@@ -509,6 +509,9 @@ export interface OwnKey {
 export interface OwnKeyBody { company?: 'anthropic'; key?: string; model?: string; limit?: number }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
+/** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
+export interface PreviewToken { token: string | null; ends: string | null }
+
 /** GET /museums/:m/rules; PUT (owner) { on: [ids] }. They come as problems of level "block" with /check and /publish. `can` false: this museum has nothing to ask it of. */
 export interface PublishRule { id: string; name: string; help: string; on: boolean; can: boolean }
 export interface PublishRules { items: PublishRule[] }
@@ -737,6 +740,7 @@ export interface Api {
   'GET /museums/:m/key': OwnKey
   'PUT /museums/:m/key': OwnKey
   'DELETE /museums/:m/key': OwnKey
+  'POST /museums/:m/preview': PreviewToken
   'GET /museums/:m/rules': PublishRules
   'PUT /museums/:m/rules': PublishRules
   'GET /museums/:m/copies': Copies

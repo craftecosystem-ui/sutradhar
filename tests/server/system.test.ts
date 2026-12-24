@@ -75,6 +75,19 @@ test('a safety copy: made by hand and by the clock, and going back to it makes d
   assert.equal(text.content.find((k: { type: string }) => k.type === 'artwork').items.find((i: { id: string }) => i.id === 'a1').title, 'Moved on', 'as it was before')
 })
 
+test('a link to the drafts in a museum’s rooms: signed as docs/MUSEUM-SIDE.md says, for who may read there', async () => {
+  assert.deepEqual((await ask('POST', `${M}/preview`, me, {})).body, { token: null, ends: null }, 'not set up')
+  process.env.SUTRADHAR_PREVIEW_SECRET = 'the same word in the museum and here'
+  try {
+    const r = await ask('POST', `${M}/preview`, second, {}), [v, payload, sign, ...more] = r.body.token.split('.'), p = JSON.parse(Buffer.from(payload, 'base64url').toString())
+    assert.deepEqual([r.status, v, more.length, p.m, p.e, Object.keys(p)], [200, 'v1', 0, 'clay', HOME.clay, ['m', 'e', 'exp']])
+    assert.equal(sign, createHmac('sha256', 'the same word in the museum and here').update(`sutradhar-preview.v1.${payload}`).digest('base64url'))
+    const left = p.exp - Date.now() / 1000; assert.ok(left > 3000 && left < 3600, String(left))
+    assert.equal((await ask('POST', '/museums/stone/preview', second, {})).status, 404)
+    assert.equal((await ask('POST', `${M}/preview`, me, { exhibition: HOME.stone })).status, 404, 'not another museum’s')
+  } finally { delete process.env.SUTRADHAR_PREVIEW_SECRET }
+})
+
 test('one visitor’s data: given out, and erased in this museum only', async () => {
   const at = new Date().toISOString()
   await db.run("INSERT INTO users (id, email, display_name, password_hash) VALUES ('v1', 'visitor@example.org', 'Vee', '')")

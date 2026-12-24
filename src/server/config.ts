@@ -21,6 +21,8 @@ export const config = {
   get owners() { return text('MASTER_ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter((s) => s.includes('@')) },
   get googleClientId() { return text('GOOGLE_CLIENT_ID') },
   get devSignIn() { return !config.production && on(process.env.SUTRADHAR_DEV_SIGNIN) },
+  /** The same word as in the museums: drafts in their rooms. */
+  get previewSecret() { return text('SUTRADHAR_PREVIEW_SECRET') },
   get cronSecret() { return text('CRON_SECRET') },
   get address() { return text('SUTRADHAR_ADDRESS').replace(/\/$/, '') },
   /** A museum's part of the file store; null: not set up. Opened only where the server database is. */

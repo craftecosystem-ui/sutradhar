@@ -19,6 +19,7 @@ import { make, open } from './made'
 import { copiesDue, copyRoutes } from './copies'
 import { outsideRoutes, tellOthers } from './outside'
 import { forget, privacyRoutes } from './privacy'
+import { previewRoutes } from './preview'
 import { ruleRoutes } from './rules'
 import { goOnWithRuns, ownRoutes } from '../agent/own'
 import { sendMail } from '../mail'
@@ -129,7 +130,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
   { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },
 
-  ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...ownRoutes,
+  ...previewRoutes, ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...ownRoutes,
   { method: 'GET', path: '/v1/museums/:id', for: 'open', agents: 'read', writes: null, run: open },
   { method: 'GET', path: '/log', for: 'signed-in', agents: 'read', writes: null, run: every.logs },
   { method: 'GET', path: '/search', for: 'signed-in', agents: 'read', writes: null, run: every.search },
