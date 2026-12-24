@@ -167,7 +167,7 @@ function Speed({ museum }: { museum: string }) {
   if (!rooms.length) return null
   const ms = (n: number | null) => (n === null ? 'Not measured' : n + ' ms')
   return (
-    <section aria-labelledby="speed" className="stack" style={{ maxWidth: 900, marginTop: 32 }}>
+    <section className="stack" style={{ maxWidth: 900, marginTop: 32 }}>
       <h2 id="speed">Time for one picture, by room</h2>
       <p className="mute">As visitors’ browsers measured it: the middle time of the last 7 days, and of the 28 days before. 17 ms is smooth; at 33 ms half the pictures are missing.</p>
       <Table label="Time for one picture, by room" rows={rooms} id={(r) => r.room + '/' + r.tier} title={(r) => `${r.name}, ${TIER[r.tier]}`} minWidth={560} columns={[

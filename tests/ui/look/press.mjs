@@ -81,6 +81,8 @@ const list = () => page.evaluate(() => {
   })
 })
 const layer = () => page.evaluate(() => document.querySelectorAll('dialog[open], .float').length)
+/** There, and not resting: what an earlier press made of it may have to be done again first. */
+const ready = async (key) => { const e = await page.$(css(key)); return !!e && !(await e.evaluate((x) => x.disabled || x.getAttribute('aria-disabled') === 'true')) }
 const css = (key) => `[data-press="${key.replace(/["\\]/g, '\\$&')}"]`
 
 /** Presses one and says what came of it. */
@@ -152,9 +154,9 @@ async function screen(route, shellToo, role) {
     let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q.key) === last(queue[0].key)); if (i < 0) i = 0
     const [q] = queue.splice(i, 1)
     if (r.pressed >= MOST || Date.now() > until || end.late()) { r.left.push(q.key); continue }
-    if (q.chain.join('>') !== at.join('>') || !(await page.$(css(q.key)))) {
+    if (q.chain.join('>') !== at.join('>') || !(await ready(q.key))) {
       let there = await open(q.chain); await list(); at = q.chain
-      if ((!there || !(await page.$(css(q.key)))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
+      if ((!there || !(await ready(q.key))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
       if (!there && (await again(q))) continue
       if (!there) { r.left.push(q.key + ' (could not be reached again)'); at = ['?']; continue }
       depth = await layer()
@@ -175,7 +177,7 @@ async function screen(route, shellToo, role) {
     for (const b of x.broke ?? []) r.broke.push(`${name}: ${b}`)
     if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
     const now = await layer()
-    if (now > depth) { at = [...q.chain, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
+    if (now > depth) { at = [...q.via, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
     else if (now < depth) { at = now === 0 ? [] : ['?']; depth = now; await list() }
     else if (q.via.length < DEEP) {
       await find(q.chain, [...q.via, q.key])
@@ -198,6 +200,8 @@ const seed = async (role) => { if (role !== 'Owner') return; laid++
   for (const c of open.filter((x) => x.item === ONE.id).reverse()) await api('DELETE', `${A}/changes/${c.id}`)
   const lost = ((await api('GET', `${A}/trash`)).body?.items ?? []).find((x) => x.type === 'artworks' && x.id === ONE.id)
   if (lost) await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, op: 'restore', path: '', value: lost.rev, base: 'new' }] })
+  const task = (await api('POST', `${A}/tasks`, { title: 'Look at the lamps' })).body
+  if (task?.id) await api('DELETE', `${A}/tasks/${task.id}`)
   const now = await its()
   for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
