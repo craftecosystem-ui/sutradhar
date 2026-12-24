@@ -42,6 +42,13 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const seen = await ask('GET', `/museums/${m}/files/${f.body.id}`, me)
   assert.deepEqual([seen.body.note.licence, seen.body.uses, seen.body.shown], ['CC0', [], false])
   assert.equal((await ask('GET', `/museums/${m}/files?q=fine&kind=image`, me)).body.total, 1)
+  // nobody uses it, until something names it
+  const unused = async () => (await ask('GET', `/museums/${m}/files?unused=1&limit=200`, me)).body as { total: number; items: { id: string }[] }
+  const free = await unused(); assert.ok(free.items.some((x) => x.id === f.body.id)); assert.ok(free.total >= free.items.length)
+  for (const x of free.items.slice(0, 5)) assert.deepEqual([x.id, (await ask('GET', `/museums/${m}/files/${x.id}`, me)).body.uses], [x.id, []], 'the same as asked one by one')
+  await db.run("INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, 'try', 'picture', $2, '', now())", [m, JSON.stringify({ src: `/media/${key}` })])
+  assert.ok(!(await unused()).items.some((x) => x.id === f.body.id), 'a setting names it')
+  await db.run("DELETE FROM sd_values WHERE museum = $1 AND scope = 'try'", [m])
   await go('DELETE', '/museums/:m/files/:id', { id: f.body.id })
   const inBin = async (item: string) => (await ask('GET', `/museums/${m}/bin`, me)).body.items.find((x: { item: string }) => x.item === item)
   await go('POST', '/museums/:m/bin/:id/restore', { id: (await inBin(f.body.id)).id })

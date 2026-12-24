@@ -447,7 +447,7 @@ export interface FileRow {
 }
 /** PATCH /museums/:m/files/:id. `focus`: the most important place of a picture, 0 to 1 from the left and the top. */
 export interface FileNote { licence: string; credit: string; description: string; focus: [number, number] | null }
-/** GET /museums/:m/files?q&kind=image|model|video|audio|other&folder&cursor */
+/** GET /museums/:m/files?q&kind=image|model|video|audio|other&folder&cursor&unused=1: with `unused`, only what no record, waiting change, setting, walk or thing in the bin names. The museum's own program may still use one: say so beside it. */
 export type Files = Page<FileRow>
 export interface FileUse { type: string; id: string; title: string; exhibition: string | null; field: string }
 /** GET /museums/:m/files/:id */

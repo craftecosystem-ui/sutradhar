@@ -50,6 +50,7 @@ export async function list(c: Call): Promise<FilePage> {
   if (kind) and(Object.hasOwn(KIND, kind) ? KIND[kind] : bad(`“kind” is one of ${Object.keys(KIND).join(', ')}.`, 'kind'))
   if (p.get('folder')) and('folder = ?', p.get('folder'))
   if (q) and("lower(filename) LIKE ? ESCAPE '\\'", `%${q.replace(/[\\%_]/g, '\\$&')}%`)
+  if (p.get('unused') === '1') { const ids = await unusedOf(c.db, c.museum); and('id IN (SELECT jsonb_array_elements_text(?::jsonb))', json(ids)) }
   const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM media WHERE ${where.join(' AND ')}`, params))!.n
   if (p.get('cursor')) {
     const [at, id] = Buffer.from(p.get('cursor')!, 'base64url').toString().split(' ')
@@ -79,6 +80,16 @@ export async function usesOf(q: Q, m: MuseumInfo, r: Row): Promise<{ uses: FileU
   if (hasReleases(m)) for (const x of all) if (find((await onShow(q, m, x.id)).content, needle).length) shown = true
   const waiting = !!(await q.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND state IN ('draft', 'proposed') AND strpos(after::text, $2) > 0 LIMIT 1", [m.id, needle]))
   return { uses, shown, waiting }
+}
+/** The files that nothing names: no record as it is or as visitors see it, no change that waits, no setting, no walk, nothing in the bin. A museum's own program may still name one. */
+async function unusedOf(q: Q, m: MuseumInfo): Promise<string[]> {
+  const texts = new Set<string>(), keep = (v: unknown): void => { if (typeof v === 'string') { if (v.includes('/')) texts.add(v) } else if (v && typeof v === 'object') for (const x of Object.values(v)) keep(x) }
+  const all = await q.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1', [m.id])
+  for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all.map((x) => x.id) : [null]) for (const s of await readAll(q, m, t, ex)) { keep(s.item); keep(s.live) }
+  if (hasReleases(m)) for (const x of all) keep((await onShow(q, m, x.id)).content)
+  for (const sql of ["SELECT after AS v FROM sd_changes WHERE museum = $1 AND state IN ('draft', 'proposed')", `SELECT json AS v FROM sd_values WHERE museum = $1 AND scope <> '${NOTES}'`, 'SELECT to_jsonb(w) AS v FROM sd_walks w WHERE museum = $1', "SELECT holds AS v FROM sd_bin WHERE museum = $1 AND kind <> 'file'"]) for (const r of await q.query<{ v: unknown }>(sql, [m.id])) keep(r.v)
+  const text = [...texts].join('\n')
+  return (await q.query<Row>('SELECT * FROM media WHERE site = $1', [m.id])).filter((r) => !text.includes(needleOf(r))).map((r) => r.id)
 }
 const one = async (c: Call) => (await c.db.one<Row>('SELECT * FROM media WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such file.')
 
