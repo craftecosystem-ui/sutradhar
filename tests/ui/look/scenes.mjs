@@ -72,6 +72,12 @@ async function worked(k) {
 /** The museum's address becomes the stand-in's, for the pages that are opened from now on. */
 const atDoor = (k) => k.page.evaluateOnNewDocument((door) => { const real = window.fetch; window.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/museums/hand-block/manifest') && r.ok ? Response.json({ ...(await r.json()), address: door }) : r } }, DOOR)
 
+/** Publish as a person does: when the museum warns, read it and press again. */
+const publish = async (k) => {
+  await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet()
+  if ((await k.text()).includes('Press again to publish')) { console.log('     warned, pressed again'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet() }
+}
+
 export const scenes = [
   { name: 'tell', at: '/tell', before: invited, act: toTell },
   { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
@@ -132,11 +138,11 @@ export const scenes = [
   { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/' + TWO.id, test: async (k) => {
     const R = A + '/records/artworks/' + TWO.id, now = async () => (await k.api('GET', R)).body.published.title, was = await now()
     await k.fill('Title', 'Named otherwise'); await k.wait(1500); await k.quiet(); must((await now()) === was, 'visitors see the draft already')
-    await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === 'Named otherwise', 'it was not published: ' + (await k.text()).slice(0, 500))
+    await publish(k); must((await now()) === 'Named otherwise', 'it was not published: ' + (await k.text()).slice(0, 500))
     await k.go(M + '/edit/artworks/' + TWO.id); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/history-open-1440.png' })
     await k.click('Put back the version', 'dialog button'); await k.wait(1500); await k.quiet()
     must((await k.api('GET', R)).body.draft?.title === was, 'the old words did not come back into the draft')
-    await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === was, 'it was not put back')
+    await k.go(M + '/publishing'); await k.page.screenshot({ path: k.out + '/history-back-1440.png' }); await publish(k); must((await now()) === was, 'it was not put back')
   } },
   { name: 'rules', route: A + '/rules', at: M + '/tasks', test: async (k) => {
     const on = async () => (await k.api('GET', A + '/rules')).body.items.find((x) => x.id === 'described').on

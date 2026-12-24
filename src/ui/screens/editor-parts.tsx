@@ -11,7 +11,7 @@ import { useGet } from '../lib/useGet'
 import { say } from '../lib/value'
 import { when } from '../lib/when'
 
-const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back' }
+const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back', before: 'As it was before Sutradhar' }
 export function History({ museum, type, id, exhibition, base, mayWrite, onClose, onBack }: { museum: string; type: string; id: string; exhibition: string | null; base: string; mayWrite: boolean; onClose: () => void; onBack: () => void }) {
   const got = useGet<{ items: Version[] }>(path(['museums', museum, 'history'], { type, id, exhibition }))
   const toast = useToast()

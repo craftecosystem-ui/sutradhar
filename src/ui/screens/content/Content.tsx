@@ -150,10 +150,10 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
       { key: 'title', head: 'Title', sorts: true, width: type.picturePath ? '27%' : '32%', cell: (r) => <span className="line named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
-      ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
-      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : 'None'}</span> }] : []),
+      ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
+      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute" title={[roomName(m, r.room), words].filter(Boolean).join(', ')}>{words}</span> } }] : []),
       ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),
-      { key: 'state', head: 'State', sorts: true, width: 104, cell: (r) => RECORD_STATE[r.state] + (r.proposals ? `, ${r.proposals} proposed` : '') },
+      { key: 'state', head: 'State', sorts: true, width: type.picturePath ? 150 : undefined, cell: (r) => RECORD_STATE[r.state] + (r.proposals ? `, ${r.proposals} proposed` : '') },
     ],
     // `shown` is a new list each time; its words are what counts
     // eslint-disable-next-line react-hooks/exhaustive-deps

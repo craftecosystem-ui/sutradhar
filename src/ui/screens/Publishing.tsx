@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { typeOf, type Field, type Manifest } from '../../shared/manifest'
+import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
@@ -18,7 +18,7 @@ import { cssUrl } from '../lib/safeUrl'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
-import { atPlace, sorted, warnsOf } from '../lib/said'
+import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
 import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
@@ -27,8 +27,9 @@ import { href } from '../lib/pages'
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
 const OP: Partial<Record<Change['op'], string>> = { create: 'New', delete: 'Taken away', restore: 'Put back' }
-export const sayBefore = (c: Change, f?: Field) => (c.op === 'create' ? 'Not there' : c.op === 'delete' ? 'On show' : c.op === 'restore' ? 'As it is' : say(c.before, f))
-export const sayAfter = (c: Change, f?: Field) => (OP[c.op] ?? (c.op === 'unset' ? 'Not set here' : say(c.after, f)))
+const joined = (c: Change, t: ContentType | undefined, k: 'label' | 'before' | 'after') => putBack(c, t)?.map((x) => x[k]).join('; ')
+export const sayBefore = (c: Change, f?: Field, t?: ContentType) => joined(c, t, 'before') ?? (c.op === 'create' ? 'Not there' : c.op === 'delete' ? 'On show' : c.op === 'restore' ? 'As it is' : say(c.before, f))
+export const sayAfter = (c: Change, f?: Field, t?: ContentType) => joined(c, t, 'after') ?? (OP[c.op] ?? (c.op === 'unset' ? 'Not set here' : say(c.after, f)))
 
 async function readAll(museum: string): Promise<Change[]> {
   const out: Change[] = []
@@ -147,8 +148,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     if (!checked) return <span className="mute">Not checked yet</span>
     if (c.stale || checked.conflicts.some((x) => x.type === c.type && x.id === c.item)) return <span className="bad bold">Changed by somebody else</span>
     const p = checked.problems.filter((x) => x.on === c.item && (!x.type || x.type === c.type) && (!x.field || !c.path || x.field.split('[')[0] === c.path.split('[')[0]))
-    const worst = p.find((x) => x.level === 'block') ?? p[0]
-    return worst ? <span className={worst.level === 'block' ? 'bad bold' : ''}>{worst.message}</span> : <span className="good">Good</span>
+    if (!p.length) return <span className="good">Good</span>
+    return [...p].sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block')).map((x, i) => <div key={i} className={x.level === 'block' ? 'bad bold' : undefined}>{x.message}</div>)
   }
   const { near, far } = sorted(checked?.problems ?? [], on)
   const loose = near.filter((p) => !changes.some((c) => atPlace(p, c)))
@@ -208,9 +209,9 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             onChosen={(s) => setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id)))}
             columns={[
               { key: 'w', head: 'Where', cell: (x) => <Link className="bold" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
-              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.label || x.path || OP[x.op] || 'The whole record'}</button> },
-              { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path))}</span> },
-              { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path))}</span> },
+              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
+              { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
+              { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
               { key: 'b', head: 'By', cell: (x) => (x.agent ? `${x.agent}, for ${x.by}` : x.by) },
               { key: 'c', head: 'Checks', cell: says },
             ]}
@@ -259,6 +260,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
 /** One change, before and after. Two pictures lie on each other, with a slider between. */
 function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
   const f = fieldOf(m, c.type, c.path)
+  const parts = putBack(c, m && typeOf(m, c.type))
   const [pos, setPos] = useState(50)
   const a = f?.accept === 'image' ? cssUrl(c.before, m?.address) : undefined
   const b = f?.accept === 'image' ? cssUrl(c.after, m?.address) : undefined
@@ -267,7 +269,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
   return (
     <section aria-labelledby="cmp" className="stack" style={{ maxWidth: 900 }}>
       <h2 id="cmp">
-        {c.title}: {c.label || 'the whole record'}, before and after
+        {c.title}: {c.op === 'restore' ? 'an older version put back' : c.label || 'the whole record'}, before and after
       </h2>
       {a && b ? (
         <>
@@ -283,12 +285,12 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
         </>
       ) : (
         <div className="two">
-          {([['Now', c.before, sayBefore(c, f)], ['After', c.after, sayAfter(c, f)]] as const).map(([t, v, text]) => (
+          {([['Now', c.before, sayBefore(c, f), 'before'], ['After', c.after, sayAfter(c, f), 'after']] as const).map(([t, v, text, side]) => (
             <div key={t}>
               <div className="small mute">{t}</div>
               <div className="side-value" lang={lang} dir={lang && m?.languages.find((l) => l.id === lang)?.dir === 'rtl' ? 'rtl' : undefined}>
                 {pic && c.path === '' && cssUrl(at(v, pic), m?.address) ? <div className="pic" style={{ aspectRatio: '16 / 9', backgroundImage: cssUrl(at(v, pic), m?.address), marginBottom: 8 }} /> : null}
-                {text}
+                {parts ? parts.map((x) => <div key={x.label}><span className="mute">{x.label}:</span> {x[side]}</div>) : text}
               </div>
             </div>
           ))}

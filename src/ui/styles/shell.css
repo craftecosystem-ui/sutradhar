@@ -52,7 +52,8 @@
 .few h3 { min-height: 44px; display: flex; align-items: center; border-top: 1px solid var(--line); }
 .few ul { list-style: none; padding: 0; margin: 0; }
 .few li { padding: 6px 0; display: grid; }
-.few li a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+.few li:has(> a) { padding: 0 0 6px; }
+.few li a { display: flex; align-items: flex-end; min-height: 44px; overflow-wrap: anywhere; }
 .jobs { display: flex; flex-wrap: wrap; gap: 8px 32px; border-block: 1px solid var(--line); }
 .job { display: flex; align-items: center; gap: 10px; min-height: 62px; text-decoration: none; color: var(--ink); }
 .job:hover { color: var(--accent); }
