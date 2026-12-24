@@ -1,0 +1,2587 @@
+{
+ "schema": 1,
+ "id": "hand-block",
+ "name": "Hand Block Printing",
+ "names": {"short":"Hand Block Museum","full":"Hand Block Printing — Virtual Museum"},
+ "craft": "Hand block printing",
+ "state": "live",
+ "address": "https://hand-block-museum.vercel.app",
+ "source": {
+  "repository": "craftecosystem-ui/virtual-walkthrough",
+  "ref": "main",
+  "commit": "9edb513a4086b628bec7aa580f3a482f477ae487",
+  "digest": "545425459495fb0f91905a0c6607ca984618f435776eefec3e498d9d4aab23b1"
+ },
+ "publishing": {"mode":"at-once"},
+ "languages": [
+  {"id":"en","name":"English","native":"English","dir":"ltr","shown":true},
+  {"id":"hi","name":"Hindi","native":"हिन्दी","dir":"ltr","shown":true},
+  {"id":"bn","name":"Bengali","native":"বাংলা","dir":"ltr","shown":true}
+ ],
+ "exhibitions": [{"id":"hand-block-printing","slug":"hand-block-printing","title":"Hand Block Printing","subtitle":"Carved wood, natural dye and cloth","isDefault":true}],
+ "types": [
+  {
+   "id": "artworks",
+   "name": "Artwork",
+   "plural": "Artworks",
+   "store": {"table":"content_items","collection":"artworks"},
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "picturePath": "image",
+   "standPath": "placement.surface",
+   "fields": [
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+    {"path":"tradition","label":"Tradition","control":"text","group":"Label","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
+    {"path":"artisan","label":"Made by","control":"text","group":"Label","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+    {"path":"artisanId","label":"Maker","control":"item","group":"Label","help":"Empty: no maker card.","to":"makers"},
+    {"path":"region","label":"Region","control":"text","group":"Label","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
+    {"path":"material","label":"Material","control":"text","group":"Label","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
+    {"path":"technique","label":"Technique","control":"text","group":"Label","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
+    {"path":"year","label":"Year","control":"text","group":"Label"},
+    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {"path":"context","label":"Context","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.context","languages":["hi","bn"]}},
+    {"path":"image","label":"Image","control":"file","group":"Media","required":true,"accept":"image"},
+    {"path":"deepZoom","label":"Picture for looking closely","control":"text","group":"Media","help":"Filled in by Capture tools → Deep zoom."},
+    {
+     "path": "highRes",
+     "label": "Very large picture",
+     "control": "file",
+     "group": "Media",
+     "help": "Optional, up to 8,000 px. Used by Examine closely when there is no deep zoom.",
+     "accept": "image"
+    },
+    {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
+    {"path":"placement.at","label":"Where along the wall","control":"number","group":"Place","required":true,"step":0.05,"unit":"m"},
+    {"path":"placement.centerHeight","label":"Height of its middle","control":"number","group":"Place","help":"Empty: 1.6 m.","step":0.05,"unit":"m"},
+    {
+     "path": "frame",
+     "label": "Frame style",
+     "control": "choice",
+     "group": "Model",
+     "options": [
+      {"value":"frameless","label":"Frameless"},
+      {"value":"textile-panel","label":"Textile panel"},
+      {"value":"thin-black","label":"Thin black"},
+      {"value":"white","label":"White"},
+      {"value":"natural-wood","label":"Natural wood"},
+      {"value":"dark-wood","label":"Dark wood"},
+      {"value":"brass-slim","label":"Brass slim"},
+      {"value":"float-walnut","label":"Float walnut"}
+     ]
+    },
+    {"path":"maxWidth","label":"Widest","control":"number","group":"Place","step":0.05,"unit":"m"},
+    {"path":"maxHeight","label":"Tallest","control":"number","group":"Place","step":0.05,"unit":"m"},
+    {"path":"physicalWidth","label":"True width","control":"number","group":"Place","help":"Optional: hangs the work at true size.","step":0.01,"unit":"m"},
+    {"path":"exhibitId","label":"Shown together with","control":"item","group":"Label","to":"exhibits"},
+    {"path":"hero","label":"One of the main works","control":"switch","group":"Rules"},
+    {"path":"placeholder","label":"Still needs content from the workshop","control":"switch","group":"Rules"},
+    {"path":"metadata","label":"Other facts","control":"pairs","group":"Label"},
+    {
+     "path": "alt",
+     "label": "In words, for people who cannot see it",
+     "control": "longtext",
+     "group": "Words",
+     "help": "A short description of the image for screen readers and the text-only guide.",
+     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+    },
+    {
+     "path": "spotlight.enabled",
+     "label": "Has its own light",
+     "control": "switch",
+     "group": "Light",
+     "inherited": {"from":"museum","value":true},
+     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":209,"text":"if (config.spotlight?.enabled === false) return null"}]
+    },
+    {
+     "path": "spotlight.intensity",
+     "label": "Strength of its light",
+     "control": "number",
+     "group": "Light",
+     "inherited": {"from":"museum","says":"the same as every picture"},
+     "readBy": [
+      {
+       "file": "src/museum/exhibits/Artwork.tsx",
+       "line": 215,
+       "text": "const intensity = (config.spotlight?.intensity ?? LIGHTING.track.artworkIntensity) * (dist / 2.2) ** 2"
+      }
+     ]
+    },
+    {
+     "path": "spotlight.spread",
+     "label": "Width of its light",
+     "control": "number",
+     "group": "Light",
+     "help": "1 just covers the frame.",
+     "inherited": {"from":"museum","value":1},
+     "readBy": [
+      {
+       "file": "src/museum/exhibits/Artwork.tsx",
+       "line": 213,
+       "text": "const angle = coverAngle(layout.outer.w, layout.outer.h, dist, config.spotlight?.spread ?? 1)"
+      }
+     ]
+    },
+    {
+     "path": "label",
+     "label": "Has its own label on the wall",
+     "control": "switch",
+     "group": "Label",
+     "help": "Off where several works share one label.",
+     "inherited": {"from":"museum","value":true},
+     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":253,"text":"{config.label !== false && <WallLabel config={config} position={labelPos} />}"}]
+    }
+   ],
+   "blank": {
+    "title": "",
+    "tradition": "Dabu",
+    "image": "",
+    "placement": {"surface":"gallery-a-partition","at":-9},
+    "maxWidth": 1.2,
+    "maxHeight": 1.5,
+    "frame": "natural-wood",
+    "placeholder": true
+   },
+   "bundled": 41
+  },
+  {
+   "id": "exhibits",
+   "name": "Exhibit",
+   "plural": "Exhibits",
+   "store": {"table":"content_items","collection":"exhibits"},
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "standPath": "placement.surface",
+   "fields": [
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+    {"path":"tradition","label":"Tradition","control":"text","group":"Label","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
+    {"path":"artworkId","label":"Shown together with","control":"item","group":"Label","to":"artworks"},
+    {"path":"artisan","label":"Made by","control":"text","group":"Label","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+    {"path":"artisanId","label":"Maker","control":"item","group":"Label","help":"Empty: no maker card.","to":"makers"},
+    {"path":"region","label":"Region","control":"text","group":"Label","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
+    {"path":"material","label":"Material","control":"text","group":"Label","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
+    {"path":"technique","label":"Technique","control":"text","group":"Label","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
+    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {"path":"model","label":"3D model","control":"file","group":"Model","help":"Empty: the museum shows a stand-in piece.","accept":"model"},
+    {"path":"modelScale","label":"Scale of the model","control":"number","group":"Model","step":0.01},
+    {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
+    {"path":"placement.at","label":"Where along the wall","control":"number","group":"Place","required":true,"step":0.05,"unit":"m"},
+    {"path":"inkColor","label":"Colour of the stand-in","control":"colour","group":"Model","help":"Only when there is no 3D model, where the stand-in uses it."},
+    {
+     "path": "placeholderMotif",
+     "label": "Pattern of the stand-in",
+     "control": "choice",
+     "group": "Model",
+     "help": "Only when there is no 3D model, where the stand-in uses it.",
+     "options": [
+      {"value":"rosette","label":"Rosette"},
+      {"value":"teardrop","label":"Teardrop"},
+      {"value":"star-lattice","label":"Star lattice"},
+      {"value":"leaf-trail","label":"Leaf trail"},
+      {"value":"diamond","label":"Diamond"}
+     ]
+    },
+    {"path":"placeholder","label":"Still needs content from the workshop","control":"switch","group":"Rules"},
+    {
+     "path": "alt",
+     "label": "In words, for people who cannot see it",
+     "control": "longtext",
+     "group": "Words",
+     "help": "A short description of the piece for screen readers and the text-only guide.",
+     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+    },
+    {
+     "path": "placeholderSize",
+     "label": "Size of the stand-in: width and height in metres",
+     "control": "json",
+     "group": "Model",
+     "readBy": [
+      {
+       "file": "src/museum/exhibits/Artifact3D.tsx",
+       "line": 41,
+       "text": "<HandBlockPlaceholder motif={exhibit.placeholderMotif} size={exhibit.placeholderSize} inkColor={exhibit.inkColor} />"
+      }
+     ]
+    }
+   ],
+   "blank": {
+    "title": "",
+    "tradition": "Hand Block Printing",
+    "artworkId": "",
+    "placement": {"surface":"gallery-a-outer","at":-9},
+    "placeholderMotif": "rosette",
+    "inkColor": "#2c3f6b",
+    "placeholder": true
+   },
+   "bundled": 9
+  },
+  {
+   "id": "infographics",
+   "name": "Infographic panel",
+   "plural": "Infographics",
+   "store": {"table":"content_items","collection":"infographics"},
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "standPath": "placement.surface",
+   "fields": [
+    {"path":"kicker","label":"Line above the title","control":"text","group":"Label","translations":{"path":"i18n.{lang}.kicker","languages":["hi","bn"]}},
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+    {"path":"body","label":"Text","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.body","languages":["hi","bn"]}},
+    {"path":"steps","label":"Steps","control":"lines","group":"Words","translations":{"path":"i18n.{lang}.steps","languages":["hi","bn"]}},
+    {
+     "path": "icon",
+     "label": "Icon",
+     "control": "choice",
+     "group": "Media",
+     "options": [{"value":"map","label":"Map"},{"value":"dye","label":"Dye"},{"value":"block","label":"Block"},{"value":"process","label":"Process"}]
+    },
+    {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
+    {"path":"placement.at","label":"Where along the wall","control":"number","group":"Place","required":true,"step":0.05,"unit":"m"},
+    {"path":"placement.centerHeight","label":"Height of its middle","control":"number","group":"Place","help":"Empty: 1.6 m.","step":0.05,"unit":"m"},
+    {"path":"width","label":"Panel width","control":"number","group":"Place","step":0.05,"unit":"m"},
+    {"path":"height","label":"Panel height","control":"number","group":"Place","step":0.05,"unit":"m"},
+    {"path":"placeholder","label":"Still needs content from the workshop","control":"switch","group":"Rules"}
+   ],
+   "blank": {"kicker":"","title":"","body":"","icon":"map","placement":{"surface":"product-wall","at":0},"width":1.45,"height":1.95,"placeholder":true},
+   "bundled": 6
+  },
+  {
+   "id": "videos",
+   "name": "Video",
+   "plural": "Videos",
+   "store": {"table":"content_items","collection":"videos"},
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "picturePath": "poster",
+   "standPath": "placement.surface",
+   "fields": [
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {"path":"src","label":"Video file","control":"file","group":"Media","required":true,"accept":"video"},
+    {"path":"poster","label":"Poster image","control":"file","group":"Media","accept":"image"},
+    {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
+    {"path":"placement.at","label":"Where along the wall","control":"number","group":"Place","required":true,"step":0.05,"unit":"m"},
+    {"path":"placement.centerHeight","label":"Height of its middle","control":"number","group":"Place","required":true,"step":0.05,"unit":"m"},
+    {"path":"width","label":"Screen width","control":"number","group":"Place","step":0.05,"unit":"m"},
+    {
+     "path": "screen",
+     "label": "Kind of screen",
+     "control": "choice",
+     "group": "Model",
+     "options": [{"value":"flat","label":"Flat"},{"value":"led-wall","label":"Wall of light"},{"value":"curved","label":"Curved"}]
+    },
+    {
+     "path": "playback",
+     "label": "When it plays",
+     "control": "choice",
+     "group": "Rules",
+     "options": [{"value":"proximity","label":"When somebody is near"},{"value":"always","label":"Always"},{"value":"click","label":"When clicked"}]
+    },
+    {"path":"loop","label":"Starts again at the end","control":"switch","group":"Rules"},
+    {"path":"placeholder","label":"Still needs content from the workshop","control":"switch","group":"Rules"},
+    {
+     "path": "alt",
+     "label": "In words, for people who cannot see it",
+     "control": "longtext",
+     "group": "Words",
+     "help": "A short description of the film for screen readers and the text-only guide.",
+     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+    },
+    {
+     "path": "curveDeg",
+     "label": "Bend of a curved screen",
+     "control": "number",
+     "group": "Model",
+     "unit": "°",
+     "inherited": {"from":"museum","value":30},
+     "when": {"path":"screen","in":["curved"]},
+     "readBy": [{"file":"src/museum/media/screenMath.ts","line":25,"text":"const th = ((cfg.curveDeg ?? 30) * Math.PI) / 180"}]
+    },
+    {
+     "path": "audio.mode",
+     "label": "Sound",
+     "control": "choice",
+     "group": "Media",
+     "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}],
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":492,"text":"if (!el || cfg.audio.mode === 'none') return"}]
+    },
+    {
+     "path": "audio.volume",
+     "label": "Loudness",
+     "control": "slider",
+     "group": "Media",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 584,
+       "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+      }
+     ]
+    },
+    {
+     "path": "audio.refDistance",
+     "label": "Full loudness within",
+     "control": "number",
+     "group": "Media",
+     "unit": "m",
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 584,
+       "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+      }
+     ]
+    },
+    {
+     "path": "audio.rolloff",
+     "label": "How fast it fades with distance",
+     "control": "number",
+     "group": "Media",
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 584,
+       "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+      }
+     ]
+    },
+    {
+     "path": "audio.maxDistance",
+     "label": "Fades until",
+     "control": "number",
+     "group": "Media",
+     "unit": "m",
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 584,
+       "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+      }
+     ]
+    },
+    {
+     "path": "audio.speakers",
+     "label": "Places of the loudspeakers",
+     "control": "json",
+     "group": "Media",
+     "when": {"path":"audio.mode","in":["surround"]},
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 583,
+       "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
+      }
+     ]
+    },
+    {
+     "path": "audio.channels",
+     "label": "Channels in the file",
+     "control": "choice",
+     "group": "Media",
+     "options": [{"value":2,"label":"Two"},{"value":6,"label":"Six (5.1)"},{"value":8,"label":"Eight (7.1)"}],
+     "inherited": {"from":"model","says":"what the file says"},
+     "readBy": [{"file":"src/museum/media/videoAudio.ts","line":231,"text":"const override = cfg.audio.channels"}]
+    },
+    {
+     "path": "audio.reverb",
+     "label": "Echo of the room",
+     "control": "slider",
+     "group": "Media",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "readBy": [{"file":"src/museum/media/videoAudio.ts","line":133,"text":"const reverbAmount = cfg.audio.reverb ?? 0.16"}]
+    },
+    {
+     "path": "lightSpill",
+     "label": "The screen lights the room",
+     "control": "switch",
+     "group": "Light",
+     "inherited": {"from":"field","says":"only a curved screen does","path":"screen"},
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":620,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
+    },
+    {
+     "path": "activationDistance",
+     "label": "Plays when somebody is within",
+     "control": "number",
+     "group": "Rules",
+     "unit": "m",
+     "when": {"path":"playback","in":["proximity","click"]},
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":425,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
+    },
+    {
+     "path": "zone",
+     "label": "Plays while somebody is in",
+     "control": "room",
+     "group": "Rules",
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":424,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
+    },
+    {
+     "path": "kind",
+     "label": "Hangs or stands",
+     "control": "choice",
+     "group": "Place",
+     "options": [{"value":"wall","label":"On the wall"},{"value":"portrait","label":"On a stand of its own, upright"}],
+     "inherited": {"from":"museum","value":"wall"},
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 86,
+       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+      }
+     ]
+    },
+    {
+     "path": "stand.x",
+     "label": "Its stand, east",
+     "control": "number",
+     "group": "Place",
+     "help": "When there is a stand, it is used and not the wall.",
+     "unit": "m",
+     "readBy": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}]
+    },
+    {
+     "path": "stand.z",
+     "label": "Its stand, south",
+     "control": "number",
+     "group": "Place",
+     "unit": "m",
+     "readBy": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}]
+    },
+    {
+     "path": "stand.rotationDeg",
+     "label": "Its stand turned by",
+     "control": "number",
+     "group": "Place",
+     "help": "0 looks south.",
+     "unit": "°",
+     "readBy": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}]
+    },
+    {
+     "path": "cropAspect",
+     "label": "Width of the upright picture for a height of 1",
+     "control": "number",
+     "group": "Media",
+     "inherited": {"from":"museum","value":0.5625},
+     "when": {"path":"kind","in":["portrait"]},
+     "readBy": [
+      {
+       "file": "src/museum/media/VideoScreen.tsx",
+       "line": 86,
+       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+      }
+     ]
+    }
+   ],
+   "blank": {
+    "title": "",
+    "src": "",
+    "placement": {"surface":"workshop-east","at":9.1,"centerHeight":2},
+    "width": 3,
+    "screen": "flat",
+    "audio": {"mode":"spatial","volume":0.8,"refDistance":3,"rolloff":1.2,"maxDistance":25},
+    "playback": "proximity",
+    "activationDistance": 8,
+    "loop": true,
+    "placeholder": true
+   },
+   "bundled": 6
+  },
+  {
+   "id": "objects",
+   "name": "Object",
+   "plural": "Objects",
+   "store": {"table":"content_items","collection":"objects"},
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "roomPath": "zone",
+   "fields": [
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {
+     "path": "kind",
+     "label": "Built-in model",
+     "control": "choice",
+     "group": "Model",
+     "required": true,
+     "options": [
+      {"value":"printing-table","label":"Printing table"},
+      {"value":"dye-vat","label":"Dye vat"},
+      {"value":"drying-line","label":"Drying line"},
+      {"value":"block-shelf","label":"Block shelf"},
+      {"value":"pigment-station","label":"Pigment station"},
+      {"value":"wash-tank","label":"Wash tank"},
+      {"value":"fabric-rolls","label":"Fabric rolls"},
+      {"value":"carving-bench","label":"Carving bench"},
+      {"value":"textile-banner","label":"Suspended textile banner"},
+      {"value":"plant-bed","label":"Plant bed"},
+      {"value":"tree","label":"Tree"},
+      {"value":"water-channel","label":"Water channel"},
+      {"value":"grand-desk","label":"Grand desk"},
+      {"value":"planter","label":"Planter"},
+      {"value":"speaker","label":"Speaker"},
+      {"value":"theatre-seating","label":"Theatre seating"},
+      {"value":"garden-bench","label":"Garden bench"},
+      {"value":"column","label":"Column"},
+      {"value":"vessel","label":"Vessel"},
+      {"value":"stool","label":"Stool"},
+      {"value":"crate","label":"Crate"},
+      {"value":"centrepiece","label":"Carved block centrepiece"},
+      {"value":"map-wall","label":"Map of India wall"},
+      {"value":"vitrine","label":"Table vitrine of hand blocks"},
+      {"value":"pedestal","label":"Plaster pedestal"},
+      {"value":"print-studio","label":"Print studio"},
+      {"value":"visitors-wall","label":"Visitors’ Wall (approved prints)"},
+      {"value":"splat","label":"Artisan capture (figure in light)"},
+      {"value":"shop-shelf","label":"Shop shelf"},
+      {"value":"shop-table","label":"Shop table"},
+      {"value":"shop-counter","label":"Shop counter"},
+      {"value":"stole-rail","label":"Stole rail"},
+      {"value":"bookcase","label":"Bookcase"},
+      {"value":"reading-table","label":"Reading table"},
+      {"value":"lounge-set","label":"Lounge set"},
+      {"value":"pattern-lectern","label":"Pattern book lectern"},
+      {"value":"drawing-wall","label":"Drawing wall"},
+      {"value":"resource-board","label":"Resource board"},
+      {"value":"credits-panel","label":"Credits / partners panel"}
+     ]
+    },
+    {"path":"model","label":"3D model","control":"file","group":"Model","accept":"model"},
+    {"path":"modelScale","label":"Scale of the model","control":"number","group":"Model","step":0.01},
+    {"path":"position","label":"Where it stands","control":"point","group":"Place","unit":"m"},
+    {"path":"rotationDeg","label":"Turned by","control":"number","group":"Place","step":1,"unit":"°"},
+    {"path":"zone","label":"Room","control":"room","group":"Place"},
+    {"path":"interactive","label":"Opens a panel when clicked","control":"switch","group":"Rules"},
+    {"path":"inspectable","label":"Can be turned round in the viewer","control":"switch","group":"Rules"},
+    {"path":"placeholder","label":"Still needs content from the workshop","control":"switch","group":"Rules"},
+    {
+     "path": "alt",
+     "label": "In words, for people who cannot see it",
+     "control": "longtext",
+     "group": "Words",
+     "help": "A short description of the object for screen readers and the text-only guide.",
+     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+    },
+    {
+     "path": "height",
+     "label": "Height",
+     "control": "number",
+     "group": "Place",
+     "unit": "m",
+     "inherited": {"from":"kind","says":"the height of its built-in model"},
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":63,"text":"<GLTFModel url={config.model} scale={config.modelScale} height={config.height} />"}]
+    },
+    {
+     "path": "footprint",
+     "label": "Room it takes on the floor: along x and z in metres",
+     "control": "json",
+     "group": "Place",
+     "help": "Without it visitors walk through it.",
+     "readBy": [{"file":"src/museum/architecture/Wings.tsx","line":303,"text":"if (o.zone !== 'workshop' || !o.interactive || !o.footprint) continue"}]
+    },
+    {
+     "path": "artisanId",
+     "label": "Maker",
+     "control": "item",
+     "group": "Label",
+     "to": "makers",
+     "readBy": [{"file":"app/guide/page.tsx","line":267,"text":"const p = item.artisanId ? artisans.get(item.artisanId) : undefined"}]
+    },
+    {
+     "path": "links",
+     "label": "Links in its panel",
+     "control": "list",
+     "group": "Words",
+     "readBy": [
+      {
+       "file": "src/museum/models/library.tsx",
+       "line": 395,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+      }
+     ]
+    },
+    {
+     "path": "links[].label",
+     "label": "Words of the link",
+     "control": "text",
+     "group": "Words",
+     "readBy": [
+      {
+       "file": "src/museum/models/library.tsx",
+       "line": 395,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+      }
+     ]
+    },
+    {
+     "path": "links[].href",
+     "label": "Where it leads",
+     "control": "text",
+     "group": "Words",
+     "help": "Without it the link is not shown.",
+     "readBy": [
+      {
+       "file": "src/museum/models/library.tsx",
+       "line": 395,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+      }
+     ]
+    },
+    {
+     "path": "links[].note",
+     "label": "Note beside it",
+     "control": "text",
+     "group": "Words",
+     "readBy": [
+      {
+       "file": "src/museum/models/library.tsx",
+       "line": 395,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+      }
+     ]
+    },
+    {
+     "path": "credit.author",
+     "label": "Credit: who made the model",
+     "control": "text",
+     "group": "Label",
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":302,"text":"{t('info.model')}: {vm.credit.author} ·{' '}"}]
+    },
+    {
+     "path": "credit.source",
+     "label": "Credit: where it is from",
+     "control": "text",
+     "group": "Label",
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":303,"text":"{/^https?:\\/\\//.test(vm.credit.source) ? ("}]
+    },
+    {
+     "path": "credit.license",
+     "label": "Credit: licence",
+     "control": "text",
+     "group": "Label",
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":310,"text":"· {vm.credit.license}"}]
+    },
+    {
+     "path": "props.motif",
+     "label": "Block motif",
+     "control": "choice",
+     "group": "Model",
+     "options": [
+      {"value":"rosette","label":"Rosette"},
+      {"value":"teardrop","label":"Teardrop"},
+      {"value":"star-lattice","label":"Star lattice"},
+      {"value":"leaf-trail","label":"Leaf trail"},
+      {"value":"diamond","label":"Diamond"}
+     ],
+     "inherited": {"from":"kind","value":"rosette"},
+     "when": {"path":"kind","in":["printing-table"]},
+     "readBy": [{"file":"src/museum/models/workshop.tsx","line":53,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}]
+    },
+    {
+     "path": "props.ink",
+     "label": "Ink colour",
+     "control": "colour",
+     "group": "Model",
+     "inherited": {"from":"kind","value":"#2c3f6b"},
+     "when": {"path":"kind","in":["printing-table"]},
+     "readBy": [{"file":"src/museum/models/workshop.tsx","line":54,"text":"const ink = str(config, 'ink', '#2c3f6b')"}]
+    },
+    {
+     "path": "props.printed",
+     "label": "Share of the cloth printed",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "inherited": {"from":"kind","value":0.62},
+     "when": {"path":"kind","in":["printing-table"]},
+     "readBy": [{"file":"src/museum/models/workshop.tsx","line":55,"text":"const printed = num(config, 'printed', 0.62)"}]
+    },
+    {
+     "path": "props.liquid",
+     "label": "Dye colour",
+     "control": "colour",
+     "group": "Model",
+     "inherited": {"from":"kind","value":"#1f2d52"},
+     "when": {"path":"kind","in":["dye-vat"]},
+     "readBy": [{"file":"src/museum/models/workshop.tsx","line":142,"text":"const liquid = str(config, 'liquid', '#1f2d52')"}]
+    },
+    {
+     "path": "props.cloths",
+     "label": "Cloths",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 12,
+     "step": 1,
+     "inherited": {"from":"kind","value":4},
+     "when": {"path":"kind","in":["drying-line"]},
+     "readBy": [{"file":"src/museum/models/courtyard.tsx","line":80,"text":"const n = Math.max(1, Math.round(num(config, 'cloths', 4)))"}]
+    },
+    {
+     "path": "props.images",
+     "label": "Cloth images",
+     "control": "longtext",
+     "group": "Model",
+     "help": "Comma-separated image addresses, one per cloth.",
+     "when": {"path":"kind","in":["drying-line"]},
+     "readBy": [{"file":"src/museum/models/courtyard.tsx","line":81,"text":"const images = str(config, 'images', '')"}]
+    },
+    {
+     "path": "props.motif",
+     "label": "Block being carved",
+     "control": "choice",
+     "group": "Model",
+     "options": [
+      {"value":"rosette","label":"Rosette"},
+      {"value":"teardrop","label":"Teardrop"},
+      {"value":"star-lattice","label":"Star lattice"},
+      {"value":"leaf-trail","label":"Leaf trail"},
+      {"value":"diamond","label":"Diamond"}
+     ],
+     "inherited": {"from":"kind","value":"star-lattice"},
+     "when": {"path":"kind","in":["carving-bench"]},
+     "readBy": [{"file":"src/museum/models/workshop.tsx","line":53,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}]
+    },
+    {
+     "path": "props.width",
+     "label": "Cloth width",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.3,
+     "max": 4,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":1.3},
+     "when": {"path":"kind","in":["textile-banner"]},
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":48,"text":"const w = num(o, 'width', 1.3)"}]
+    },
+    {
+     "path": "props.cable",
+     "label": "Cable drop",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.4},
+     "when": {"path":"kind","in":["textile-banner"]},
+     "readBy": [{"file":"src/museum/models/atrium.tsx","line":25,"text":"const cable = num(config, 'cable', 0.4)"}]
+    },
+    {
+     "path": "props.image",
+     "label": "Printed cloth image",
+     "control": "file",
+     "group": "Model",
+     "accept": "image",
+     "when": {"path":"kind","in":["textile-banner"]},
+     "readBy": [{"file":"src/museum/models/atrium.tsx","line":26,"text":"const image = str(config, 'image', '')"}]
+    },
+    {
+     "path": "props.seats",
+     "label": "Seats",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 40,
+     "step": 1,
+     "inherited": {"from":"kind","value":8},
+     "when": {"path":"kind","in":["theatre-seating"]},
+     "readBy": [{"file":"src/museum/models/atrium.tsx","line":215,"text":"const n = Math.max(1, Math.round(num(config, 'seats', 8)))"}]
+    },
+    {
+     "path": "props.motif",
+     "label": "Carved motif",
+     "control": "choice",
+     "group": "Model",
+     "options": [
+      {"value":"rosette","label":"Rosette"},
+      {"value":"teardrop","label":"Teardrop"},
+      {"value":"star-lattice","label":"Star lattice"},
+      {"value":"leaf-trail","label":"Leaf trail"},
+      {"value":"diamond","label":"Diamond"}
+     ],
+     "inherited": {"from":"kind","value":"rosette"},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":453,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}]
+    },
+    {
+     "path": "props.ink",
+     "label": "Ink colour",
+     "control": "colour",
+     "group": "Model",
+     "inherited": {"from":"kind","value":"#8a3b2b"},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":266,"text":"mats.ink.dispose()"}]
+    },
+    {
+     "path": "props.wood",
+     "label": "Block wood",
+     "control": "choice",
+     "group": "Model",
+     "options": [{"value":"teak","label":"Teak"},{"value":"rosewood","label":"Rosewood"}],
+     "inherited": {"from":"kind","value":"teak"},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":455,"text":"const wood = str(config, 'wood', 'teak') === 'rosewood' ? 'rosewood' : 'teak'"}]
+    },
+    {
+     "path": "props.dome",
+     "label": "Glass dome",
+     "control": "switch",
+     "group": "Model",
+     "inherited": {"from":"kind","value":false},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":456,"text":"const dome = config.props?.dome === true"}]
+    },
+    {
+     "path": "props.spin",
+     "label": "Turntable speed (rad/s)",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "inherited": {"from":"kind","value":0.15},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":457,"text":"const spin = num(config, 'spin', 0.15)"}]
+    },
+    {
+     "path": "props.light",
+     "label": "Accent light strength",
+     "control": "slider",
+     "group": "Light",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "inherited": {"from":"kind","value":1},
+     "when": {"path":"kind","in":["centrepiece"]},
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":406,"text":"const k = num(config, 'light', 1)"}]
+    },
+    {
+     "path": "props.width",
+     "label": "Panel width",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 12,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":8},
+     "when": {"path":"kind","in":["map-wall"]},
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":96,"text":"if (ctx.measureText(t).width > maxW && cur) {"}]
+    },
+    {
+     "path": "props.height",
+     "label": "Panel height",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 8,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":4.6},
+     "when": {"path":"kind","in":["map-wall"]},
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":112,"text":"cv.height = ch"}]
+    },
+    {
+     "path": "props.bottom",
+     "label": "Bottom edge height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.65},
+     "when": {"path":"kind","in":["map-wall"]},
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":343,"text":"const bottom = num(config, 'bottom', 0.65)"}]
+    },
+    {
+     "path": "props.title",
+     "label": "Title",
+     "control": "text",
+     "group": "Words",
+     "inherited": {"from":"kind","value":"A Map of Making"},
+     "when": {"path":"kind","in":["map-wall"]},
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":344,"text":"const title = str(config, 'title', 'A Map of Making')"}]
+    },
+    {
+     "path": "props.pins",
+     "label": "Craft cluster pins",
+     "control": "longtext",
+     "group": "Model",
+     "help": "longitude,latitude pairs separated by “;”, e.g. 73.6,25.2;78.2,22.6. Not drawn while the object needs content.",
+     "when": {"path":"kind","in":["map-wall"]},
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":346,"text":"const pinStr = config.placeholder ? '' : str(config, 'pins', '')"}]
+    },
+    {
+     "path": "props.motifs",
+     "label": "Blocks shown",
+     "control": "text",
+     "group": "Model",
+     "help": "Comma-separated, from: rosette, teardrop, star-lattice, leaf-trail, diamond",
+     "inherited": {"from":"kind","value":"rosette,diamond,leaf-trail"},
+     "when": {"path":"kind","in":["vitrine"]},
+     "readBy": [{"file":"src/museum/models/display.tsx","line":33,"text":"const motifs = str(config, 'motifs', 'rosette,diamond,leaf-trail')"}]
+    },
+    {
+     "path": "props.cover",
+     "label": "Glass cover",
+     "control": "switch",
+     "group": "Model",
+     "inherited": {"from":"kind","value":false},
+     "when": {"path":"kind","in":["pedestal"]},
+     "readBy": [{"file":"src/museum/models/display.tsx","line":95,"text":"const cover = config.props?.cover === true"}]
+    },
+    {
+     "path": "props.cols",
+     "label": "Columns",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 20,
+     "step": 1,
+     "inherited": {"from":"kind","value":8},
+     "when": {"path":"kind","in":["visitors-wall"]},
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":307,"text":"const cols = Math.max(1, Math.round(num(config, 'cols', 8)))"}]
+    },
+    {
+     "path": "props.rows",
+     "label": "Rows",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 8,
+     "step": 1,
+     "inherited": {"from":"kind","value":3},
+     "when": {"path":"kind","in":["visitors-wall"]},
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":308,"text":"const rows = Math.max(1, Math.round(num(config, 'rows', 3)))"}]
+    },
+    {
+     "path": "props.width",
+     "label": "Wall width",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 12,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":6.2},
+     "when": {"path":"kind","in":["visitors-wall"]},
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":32,"text":"cv.width = w"}]
+    },
+    {
+     "path": "props.bottom",
+     "label": "Bottom edge height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":1},
+     "when": {"path":"kind","in":["visitors-wall"]},
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":310,"text":"const bottom = num(config, 'bottom', 1.0)"}]
+    },
+    {
+     "path": "props.title",
+     "label": "Title",
+     "control": "text",
+     "group": "Words",
+     "inherited": {"from":"kind","value":"The Visitors’ Wall"},
+     "when": {"path":"kind","in":["visitors-wall"]},
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":311,"text":"const title = str(config, 'title', 'The Visitors’ Wall')"}]
+    },
+    {
+     "path": "props.seat",
+     "label": "Seat height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.2,
+     "max": 1.2,
+     "step": 0.01,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.6},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":195,"text":"const seat = num(config, 'seat', 0.6)"}]
+    },
+    {
+     "path": "props.tableHeight",
+     "label": "Table height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.4,
+     "max": 1.4,
+     "step": 0.01,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.86},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":196,"text":"const tableH = num(config, 'tableHeight', 0.86)"}]
+    },
+    {
+     "path": "props.reach",
+     "label": "Reach to the table",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.42},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":197,"text":"const reach = num(config, 'reach', 0.42)"}]
+    },
+    {
+     "path": "props.glow",
+     "label": "Glow colour",
+     "control": "colour",
+     "group": "Light",
+     "inherited": {"from":"kind","value":"#e6eef5"},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":198,"text":"const color = str(config, 'glow', '#e6eef5')"}]
+    },
+    {
+     "path": "props.cardTitle",
+     "label": "Card title",
+     "control": "text",
+     "group": "Words",
+     "inherited": {"from":"kind","value":"The printer’s place"},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":199,"text":"const title = str(config, 'cardTitle', 'The printer’s place')"}]
+    },
+    {
+     "path": "props.cardText",
+     "label": "Card text",
+     "control": "longtext",
+     "group": "Words",
+     "inherited": {"from":"kind","value":"A figure in light, seated where the printing is done."},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [
+      {"file":"src/museum/models/artisan.tsx","line":200,"text":"const line = str(config, 'cardText', 'A figure in light, seated where the printing is done.')"}
+     ]
+    },
+    {
+     "path": "props.cardSide",
+     "label": "Card side (1 right, −1 left)",
+     "control": "slider",
+     "group": "Model",
+     "min": -1,
+     "max": 1,
+     "step": 2,
+     "inherited": {"from":"kind","value":1},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":224,"text":"const cardSide = num(config, 'cardSide', 1)"}]
+    },
+    {
+     "path": "props.splatScale",
+     "label": "Capture scale",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.05,
+     "max": 10,
+     "step": 0.05,
+     "inherited": {"from":"kind","value":1},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":251,"text":"const s = num(config, 'splatScale', 1)"}]
+    },
+    {
+     "path": "props.splatY",
+     "label": "Capture height offset",
+     "control": "number",
+     "group": "Model",
+     "step": 0.01,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":252,"text":"const y = num(config, 'splatY', 0)"}]
+    },
+    {
+     "path": "props.splatRotDeg",
+     "label": "Capture rotation",
+     "control": "slider",
+     "group": "Model",
+     "min": -180,
+     "max": 180,
+     "step": 1,
+     "unit": "°",
+     "inherited": {"from":"kind","value":0},
+     "when": {"path":"kind","in":["splat"]},
+     "readBy": [{"file":"src/museum/models/artisan.tsx","line":253,"text":"const r = THREE.MathUtils.degToRad(num(config, 'splatRotDeg', 0))"}]
+    },
+    {
+     "path": "props.seed",
+     "label": "Arrangement (seed)",
+     "control": "number",
+     "group": "Model",
+     "step": 1,
+     "inherited": {"from":"kind","value":1},
+     "when": {"path":"kind","in":["shop-shelf"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}]
+    },
+    {
+     "path": "props.cushions",
+     "label": "Cushions on the shelves",
+     "control": "switch",
+     "group": "Model",
+     "inherited": {"from":"kind","value":false},
+     "when": {"path":"kind","in":["shop-shelf"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":54,"text":"const withCushions = config.props?.cushions === true"}]
+    },
+    {
+     "path": "props.seed",
+     "label": "Arrangement (seed)",
+     "control": "number",
+     "group": "Model",
+     "step": 1,
+     "inherited": {"from":"kind","value":3},
+     "when": {"path":"kind","in":["shop-table"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}]
+    },
+    {
+     "path": "props.cushions",
+     "label": "Cushions on the table",
+     "control": "switch",
+     "group": "Model",
+     "inherited": {"from":"kind","value":false},
+     "when": {"path":"kind","in":["shop-table"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":54,"text":"const withCushions = config.props?.cushions === true"}]
+    },
+    {
+     "path": "props.count",
+     "label": "Stoles",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 16,
+     "step": 1,
+     "inherited": {"from":"kind","value":7},
+     "when": {"path":"kind","in":["stole-rail"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":136,"text":"const count = Math.round(num(config, 'count', 7))"}]
+    },
+    {
+     "path": "props.seed",
+     "label": "Arrangement (seed)",
+     "control": "number",
+     "group": "Model",
+     "step": 1,
+     "inherited": {"from":"kind","value":21},
+     "when": {"path":"kind","in":["stole-rail"]},
+     "readBy": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}]
+    },
+    {
+     "path": "props.seed",
+     "label": "Arrangement (seed)",
+     "control": "number",
+     "group": "Model",
+     "step": 1,
+     "inherited": {"from":"kind","value":31},
+     "when": {"path":"kind","in":["bookcase"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":99,"text":"const seed = num(config, 'seed', 31)"}]
+    },
+    {
+     "path": "props.chairs",
+     "label": "Chairs",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 8,
+     "step": 1,
+     "inherited": {"from":"kind","value":3},
+     "when": {"path":"kind","in":["reading-table"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":183,"text":"const chairs = Math.round(num(config, 'chairs', 3))"}]
+    },
+    {
+     "path": "props.lamps",
+     "label": "Lamps",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 4,
+     "step": 1,
+     "inherited": {"from":"kind","value":2},
+     "when": {"path":"kind","in":["reading-table"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":184,"text":"const lamps = Math.round(num(config, 'lamps', 2))"}]
+    },
+    {
+     "path": "props.seed",
+     "label": "Arrangement (seed)",
+     "control": "number",
+     "group": "Model",
+     "step": 1,
+     "inherited": {"from":"kind","value":41},
+     "when": {"path":"kind","in":["pattern-lectern"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":99,"text":"const seed = num(config, 'seed', 31)"}]
+    },
+    {
+     "path": "props.cols",
+     "label": "Columns",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 8,
+     "step": 1,
+     "inherited": {"from":"kind","value":3},
+     "when": {"path":"kind","in":["drawing-wall"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":345,"text":"const cols = Math.round(num(config, 'cols', 3))"}]
+    },
+    {
+     "path": "props.rows",
+     "label": "Rows",
+     "control": "slider",
+     "group": "Model",
+     "min": 1,
+     "max": 6,
+     "step": 1,
+     "inherited": {"from":"kind","value":2},
+     "when": {"path":"kind","in":["drawing-wall"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":346,"text":"const rows = Math.round(num(config, 'rows', 2))"}]
+    },
+    {
+     "path": "props.bottom",
+     "label": "Bottom edge height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0,
+     "max": 3,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.95},
+     "when": {"path":"kind","in":["drawing-wall"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":347,"text":"const bottom = num(config, 'bottom', 0.95)"}]
+    },
+    {
+     "path": "props.width",
+     "label": "Board width",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.3,
+     "max": 3,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":0.9},
+     "when": {"path":"kind","in":["resource-board"]},
+     "readBy": [{"file":"src/museum/models/library.tsx","line":391,"text":"const w = num(config, 'width', 0.9)"}]
+    },
+    {
+     "path": "props.width",
+     "label": "Panel width",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.5,
+     "max": 6,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":2.3},
+     "when": {"path":"kind","in":["credits-panel"]},
+     "readBy": [{"file":"src/museum/models/credits.tsx","line":16,"text":"const w = num(config, 'width', 2.3)"}]
+    },
+    {
+     "path": "props.panelHeight",
+     "label": "Panel height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.3,
+     "max": 4,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":1.5},
+     "when": {"path":"kind","in":["credits-panel"]},
+     "readBy": [{"file":"src/museum/models/credits.tsx","line":17,"text":"const h = num(config, 'panelHeight', 1.5)"}]
+    },
+    {
+     "path": "props.center",
+     "label": "Centre height",
+     "control": "slider",
+     "group": "Model",
+     "min": 0.5,
+     "max": 4,
+     "step": 0.05,
+     "unit": "m",
+     "inherited": {"from":"kind","value":1.75},
+     "when": {"path":"kind","in":["credits-panel"]},
+     "readBy": [{"file":"src/museum/models/credits.tsx","line":18,"text":"const cy = num(config, 'center', 1.75)"}]
+    },
+    {
+     "path": "props.kicker",
+     "label": "Kicker",
+     "control": "text",
+     "group": "Words",
+     "inherited": {"from":"kind","value":"Presented by"},
+     "when": {"path":"kind","in":["credits-panel"]},
+     "readBy": [{"file":"src/museum/models/credits.tsx","line":19,"text":"const kicker = str(config, 'kicker', 'Presented by')"}]
+    },
+    {
+     "path": "props.logo",
+     "label": "Logo",
+     "control": "file",
+     "group": "Model",
+     "accept": "image",
+     "inherited": {"from":"kind","value":"/brand/dc-handicrafts.png"},
+     "when": {"path":"kind","in":["credits-panel"]},
+     "readBy": [{"file":"src/museum/models/credits.tsx","line":20,"text":"const logo = str(config, 'logo', '/brand/dc-handicrafts.png')"}]
+    }
+   ],
+   "blank": {"title":"","kind":"vessel","position":[0,0,0],"rotationDeg":0,"zone":"gallery-d","placeholder":true},
+   "bundled": 138
+  },
+  {
+   "id": "introduction",
+   "name": "Introduction",
+   "plural": "Introduction",
+   "store": {"table":"exhibitions","column":"exhibition_text"},
+   "many": false,
+   "of": "exhibition",
+   "shows": "at-once",
+   "settingsOnly": true,
+   "titlePath": "title",
+   "fields": [
+    {
+     "path": "kicker",
+     "label": "Line above the title",
+     "control": "text",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.kicker","languages":["hi","bn"]},
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":173,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}]
+    },
+    {
+     "path": "title",
+     "label": "Title on the wall and at the door",
+     "control": "text",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":144,"text":"const titleW100 = ctx.measureText(T.title).width"}]
+    },
+    {
+     "path": "subtitle",
+     "label": "Line under the title",
+     "control": "text",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.subtitle","languages":["hi","bn"]},
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":185,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}]
+    },
+    {
+     "path": "intro",
+     "label": "Introduction",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.intro","languages":["hi","bn"]},
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":154,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}]
+    }
+   ],
+   "bundled": 1
+  },
+  {
+   "id": "welcome",
+   "name": "Welcome",
+   "plural": "Welcome",
+   "store": {"table":"exhibitions","column":"welcome"},
+   "many": false,
+   "of": "exhibition",
+   "shows": "at-once",
+   "settingsOnly": true,
+   "titlePath": "title",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title of the welcome",
+     "control": "text",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
+     "readBy": [
+      {
+       "file": "app/guide/page.tsx",
+       "line": 286,
+       "text": "const welcomeTitle = (lang === 'en' ? str(content.welcome?.title) : str(content.welcome?.i18n?.[lang]?.title)) ?? t('guide.welcome')"
+      }
+     ]
+    },
+    {
+     "path": "body",
+     "label": "Welcome",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {"path":"i18n.{lang}.body","languages":["hi","bn"]},
+     "readBy": [{"file":"app/guide/page.tsx","line":287,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}]
+    }
+   ],
+   "bundled": 1
+  },
+  {
+   "id": "tour",
+   "name": "Guided tour",
+   "plural": "Guided tour",
+   "store": {"table":"exhibitions","column":"tour","wrap":"stops"},
+   "many": false,
+   "of": "exhibition",
+   "shows": "at-once",
+   "fields": [
+    {
+     "path": "stops",
+     "label": "Stops",
+     "control": "list",
+     "group": "Words",
+     "help": "At most 80. Without any the museum gives its own tour.",
+     "readBy": [{"file":"src/museum/content/content.ts","line":81,"text":"TOUR_OVERRIDE.stops = Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"}]
+    },
+    {"path":"stops[].id","label":"Id","control":"text","group":"Rules","required":true},
+    {
+     "path": "stops[].place",
+     "label": "Where one is",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "maxLength": 120,
+     "translations": {"path":"stops[].i18n.{lang}.place","languages":["hi","bn"]}
+    },
+    {
+     "path": "stops[].title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "maxLength": 200,
+     "translations": {"path":"stops[].i18n.{lang}.title","languages":["hi","bn"]}
+    },
+    {
+     "path": "stops[].text",
+     "label": "What is said",
+     "control": "longtext",
+     "group": "Words",
+     "maxLength": 4000,
+     "translations": {"path":"stops[].i18n.{lang}.text","languages":["hi","bn"]}
+    },
+    {"path":"stops[].view.x","label":"Stands at, east","control":"number","group":"Place","required":true,"min":-200,"max":200,"step":0.1,"unit":"m"},
+    {"path":"stops[].view.z","label":"Stands at, south","control":"number","group":"Place","required":true,"min":-200,"max":200,"step":0.1,"unit":"m"},
+    {"path":"stops[].view.yawDeg","label":"Looks towards","control":"number","group":"Place","help":"0 is north, 90 east.","required":true,"step":1,"unit":"°"},
+    {"path":"stops[].view.pitchDeg","label":"Looks up or down","control":"slider","group":"Place","min":-90,"max":90,"step":1,"unit":"°"},
+    {
+     "path": "stops[].dwellSec",
+     "label": "Stays",
+     "control": "slider",
+     "group": "Rules",
+     "min": 1,
+     "max": 600,
+     "step": 1,
+     "unit": "s",
+     "inherited": {"from":"museum","value":11},
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":270,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+    },
+    {
+     "path": "stops[].item.kind",
+     "label": "What it is about: kind",
+     "control": "choice",
+     "group": "Label",
+     "options": [
+      {"value":"artwork","label":"Artwork"},
+      {"value":"exhibit","label":"Exhibit"},
+      {"value":"infographic","label":"Infographic panel"},
+      {"value":"video","label":"Video"},
+      {"value":"object","label":"Object"}
+     ]
+    },
+    {"path":"stops[].item.id","label":"What it is about","control":"text","group":"Label","help":"The id of a record of that kind."},
+    {
+     "path": "stops[].narrationAudio.en",
+     "label": "Recorded voice",
+     "control": "file",
+     "group": "Media",
+     "help": "Without one the text is read by the browser.",
+     "accept": "audio",
+     "translations": {"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]},
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":136,"text":"const url = stop.narrationAudio?.[lang]"}]
+    }
+   ],
+   "blank": {"stops":[]},
+   "bundled": 1
+  },
+  {
+   "id": "makers",
+   "name": "Maker",
+   "plural": "Makers",
+   "store": {
+    "table": "artisans",
+    "columns": {
+     "name": "name",
+     "cluster": "cluster",
+     "craft": "craft",
+     "bio": "bio",
+     "portrait": "portrait",
+     "contact": "contact",
+     "website": "website",
+     "shopUrl": "shop_url",
+     "commissionUrl": "commission_url",
+     "verified": "verified",
+     "placeholder": "placeholder",
+     "sort": "sort"
+    }
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "titlePath": "name",
+   "picturePath": "portrait",
+   "fields": [
+    {"path":"name","label":"Name","control":"text","group":"Label","required":true,"maxLength":120},
+    {"path":"cluster","label":"Village or cluster","control":"text","group":"Label","maxLength":200},
+    {"path":"craft","label":"Craft","control":"text","group":"Label","maxLength":120},
+    {"path":"bio","label":"Their story","control":"longtext","group":"Words","maxLength":5000},
+    {"path":"portrait","label":"Portrait","control":"file","group":"Media","maxLength":1000,"accept":"image"},
+    {"path":"contact","label":"Contact","control":"text","group":"Label","help":"Visitors can see it.","maxLength":300},
+    {"path":"website","label":"Website","control":"text","group":"Label","help":"Begins with https://","maxLength":1000},
+    {"path":"shopUrl","label":"Where to buy","control":"text","group":"Label","help":"Begins with https://","maxLength":1000},
+    {"path":"commissionUrl","label":"Where to order a work","control":"text","group":"Label","help":"Begins with https://","maxLength":1000},
+    {"path":"verified","label":"Details are confirmed","control":"switch","group":"Rules"},
+    {"path":"placeholder","label":"Stand-in, not shown to visitors","control":"switch","group":"Rules"},
+    {"path":"sort","label":"Order in lists","control":"number","group":"Rules","step":1}
+   ],
+   "blank": {
+    "name": "",
+    "cluster": "",
+    "craft": "",
+    "bio": "",
+    "portrait": "",
+    "contact": "",
+    "website": "",
+    "shopUrl": "",
+    "commissionUrl": "",
+    "verified": false,
+    "placeholder": true,
+    "sort": 0
+   },
+   "bundled": 2
+  },
+  {
+   "id": "exhibitions",
+   "name": "Exhibition",
+   "plural": "Exhibitions",
+   "store": {
+    "table": "exhibitions",
+    "column": "*",
+    "columns": {"slug":"slug","title":"title","subtitle":"subtitle","theme":"theme","status":"status","sort":"sort","isDefault":"is_default"}
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "settingsOnly": true,
+   "titlePath": "title",
+   "fields": [
+    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"maxLength":120},
+    {"path":"subtitle","label":"Subtitle","control":"text","group":"Label","maxLength":200},
+    {"path":"slug","label":"Web address","control":"text","group":"Rules","help":"2 to 60 small letters, digits and “-”.","required":true,"maxLength":60},
+    {
+     "path": "status",
+     "label": "Who can visit",
+     "control": "choice",
+     "group": "Rules",
+     "help": "The exhibition people arrive in is always open to everybody.",
+     "options": [{"value":"draft","label":"Only staff"},{"value":"published","label":"Everybody"}]
+    },
+    {"path":"sort","label":"Order in lists","control":"number","group":"Rules","step":1},
+    {
+     "path": "theme.accent",
+     "label": "Accent colour",
+     "control": "colour",
+     "group": "Light",
+     "inherited": {"from":"museum","says":"the museum’s own colour"},
+     "readBy": [{"file":"src/museum/content/content.ts","line":82,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
+    }
+   ],
+   "blank": {"slug":"","title":"","subtitle":"","theme":{},"status":"draft","sort":0,"isDefault":false},
+   "kept": [{"path":"isDefault","why":"Which exhibition people arrive in is changed by its own button."}],
+   "bundled": 1
+  }
+ ],
+ "levels": [{"id":"ground","name":"Ground floor","y":0}],
+ "rooms": [
+  {
+   "id": "atrium",
+   "name": "Grand Atrium",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-10,8.5],[10,8.5],[10,20.2],[-10,20.2]]],
+   "height": 9,
+   "arrive": {"x":0,"z":18.6,"yaw":0}
+  },
+  {
+   "id": "shop",
+   "name": "Museum Shop",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[5.3,0.2],[10,0.2],[10,8.2],[5.3,8.2]]],
+   "height": 3.8,
+   "arrive": {"x":6.5,"z":4.4,"yaw":90}
+  },
+  {
+   "id": "library",
+   "name": "Reading Room & Library",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-10,0.2],[-5.3,0.2],[-5.3,8.2],[-10,8.2]]],
+   "height": 3.8,
+   "arrive": {"x":-6.5,"z":4.4,"yaw":270}
+  },
+  {"id":"reception","name":"Reception","level":"ground","floor":0,"outline":[[[-5,0.2],[5,0.2],[5,8.2],[-5,8.2]]],"height":3.8,"arrive":{"x":0,"z":6.8,"yaw":0}},
+  {
+   "id": "theatre",
+   "name": "Immersive Theatre",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-31,-2],[-10.3,-2],[-10.3,20.2],[-31,20.2]]],
+   "height": 8,
+   "arrive": {"x":-11.5,"z":17.4,"yaw":270}
+  },
+  {
+   "id": "gallery-d",
+   "name": "Gallery D — Regional Gallery",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-31,-33],[-10.3,-33],[-10.3,-2.3],[-31,-2.3]]],
+   "height": 6,
+   "arrive": {"x":-11.7,"z":-16.2,"yaw":270}
+  },
+  {
+   "id": "workshop",
+   "name": "Craft Workshop Hall",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[10.3,-2],[31,-2],[31,20.2],[10.3,20.2]]],
+   "height": 7,
+   "arrive": {"x":11.7,"z":14.3,"yaw":30}
+  },
+  {
+   "id": "courtyard",
+   "name": "Dye Garden Courtyard",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[10.3,-33],[31,-33],[31,-2.3],[10.3,-2.3]]],
+   "outdoors": true,
+   "arrive": {"x":20.6,"z":-3.5,"yaw":0}
+  },
+  {
+   "id": "passage",
+   "name": "Central Passage",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-1.6,-18],[1.6,-18],[1.6,0],[-1.6,0]]],
+   "height": 5.6,
+   "arrive": {"x":0,"z":-1.4,"yaw":0}
+  },
+  {
+   "id": "reveal",
+   "name": "Craft Court & Reveal Wall",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-10,-33],[10,-33],[10,-18],[-10,-18]]],
+   "height": 5.6,
+   "arrive": {"x":-5.4,"z":-19.6,"yaw":25}
+  },
+  {
+   "id": "gallery-a",
+   "name": "Gallery Display A",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[-10,-18],[-1.9,-18],[-1.9,0],[-10,0]]],
+   "height": 5.6,
+   "arrive": {"x":-3.85,"z":-17.2,"yaw":180}
+  },
+  {
+   "id": "gallery-b",
+   "name": "Gallery Display B",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[1.9,-18],[10,-18],[10,-9],[1.9,-9]]],
+   "height": 5.6,
+   "arrive": {"x":3.85,"z":-17.2,"yaw":180}
+  },
+  {
+   "id": "gallery-c",
+   "name": "Gallery Display C",
+   "level": "ground",
+   "floor": 0,
+   "outline": [[[1.9,-9],[10,-9],[10,0],[1.9,0]]],
+   "height": 5.6,
+   "arrive": {"x":3.85,"z":-9.2,"yaw":180}
+  }
+ ],
+ "doors": [
+  {"between":["atrium","reception"],"at":[-0.05,8.4],"width":3.2,"height":3.2},
+  {"between":["atrium","theatre"],"at":[-10.1,17.35],"width":2.4,"height":3.2},
+  {"between":["atrium","workshop"],"at":[10.2,14.25],"width":3.4,"height":3.8},
+  {"between":["shop","reception"],"at":[5.2,4.35],"width":2,"height":3},
+  {"between":["library","reception"],"at":[-5.1,4.35],"width":2,"height":3},
+  {"between":["reception","passage"],"at":[-0.05,0.1],"width":3.2,"height":3.8},
+  {"between":["theatre","gallery-d"],"at":[-14.55,-2.1],"width":2.4,"height":3.2},
+  {"between":["gallery-d","gallery-a"],"at":[-10.1,-16.25],"width":2.8,"height":3.4},
+  {"between":["workshop","courtyard"],"at":[20.55,-2.1],"width":3.6,"height":3.6},
+  {"between":["courtyard","gallery-b"],"at":[10.2,-16.25],"width":2.8,"height":3.4},
+  {"between":["passage","reveal"],"at":[-0.05,-18],"width":3.2},
+  {"between":["reveal","gallery-a"],"at":[-5.95,-18],"width":8.1},
+  {"between":["reveal","gallery-b"],"at":[5.95,-18],"width":8.1},
+  {"between":["gallery-b","gallery-c"],"at":[5.05,-9],"width":6.3}
+ ],
+ "standKinds": [{"id":"wall","name":"Wall"}],
+ "stands": [
+  {
+   "id": "atrium-north-west",
+   "name": "Atrium — north wall (west)",
+   "room": "atrium",
+   "at": [-5.8,0,8.5],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-10,"max":-1.6,"from":[-10,8.5],"to":[-1.6,8.5],"height":9},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "atrium-north-east",
+   "name": "Atrium — north wall (east)",
+   "room": "atrium",
+   "at": [5.8,0,8.5],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":1.6,"max":10,"from":[1.6,8.5],"to":[10,8.5],"height":9},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "atrium-west",
+   "name": "Atrium — west wall",
+   "room": "atrium",
+   "at": [-10,0,14.35],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":8.5,"max":20.2,"from":[-10,8.5],"to":[-10,20.2],"height":9},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "atrium-east",
+   "name": "Atrium — east wall",
+   "room": "atrium",
+   "at": [10,0,14.35],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":8.5,"max":20.2,"from":[10,8.5],"to":[10,20.2],"height":9},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "theatre-screen",
+   "name": "Theatre — screen wall",
+   "room": "theatre",
+   "at": [-31,0,9.1],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-2,"max":20.2,"from":[-31,-2],"to":[-31,20.2],"height":8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "theatre-north",
+   "name": "Theatre — north wall",
+   "room": "theatre",
+   "at": [-20.65,0,-2],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-31,"max":-10.3,"from":[-31,-2],"to":[-10.3,-2],"height":8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "theatre-south",
+   "name": "Theatre — south wall",
+   "room": "theatre",
+   "at": [-20.65,0,20.2],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-31,"max":-10.3,"from":[-31,20.2],"to":[-10.3,20.2],"height":8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-d-west",
+   "name": "Gallery D — west wall",
+   "room": "gallery-d",
+   "at": [-31,0,-17.65],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-2.3,"from":[-31,-33],"to":[-31,-2.3],"height":6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-d-north",
+   "name": "Gallery D — north wall",
+   "room": "gallery-d",
+   "at": [-20.65,0,-33],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-31,"max":-10.3,"from":[-31,-33],"to":[-10.3,-33],"height":6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-d-east",
+   "name": "Gallery D — east wall",
+   "room": "gallery-d",
+   "at": [-10.3,0,-17.65],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-2.3,"from":[-10.3,-33],"to":[-10.3,-2.3],"height":6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-d-south",
+   "name": "Gallery D — south wall",
+   "room": "gallery-d",
+   "at": [-20.65,0,-2.3],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-31,"max":-10.3,"from":[-31,-2.3],"to":[-10.3,-2.3],"height":6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "workshop-west",
+   "name": "Workshop — west wall",
+   "room": "workshop",
+   "at": [10.3,0,3.1],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-2,"max":8.2,"from":[10.3,-2],"to":[10.3,8.2],"height":7},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "workshop-east",
+   "name": "Workshop — east wall",
+   "room": "workshop",
+   "at": [31,0,9.1],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-2,"max":20.2,"from":[31,-2],"to":[31,20.2],"height":7},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "workshop-south",
+   "name": "Workshop — south wall",
+   "room": "workshop",
+   "at": [20.65,0,20.2],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":10.3,"max":31,"from":[10.3,20.2],"to":[31,20.2],"height":7},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "workshop-north",
+   "name": "Workshop — north wall",
+   "room": "workshop",
+   "at": [20.65,0,-2],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":10.3,"max":31,"from":[10.3,-2],"to":[31,-2],"height":7},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "courtyard-east",
+   "name": "Courtyard — east wall",
+   "room": "courtyard",
+   "at": [31,0,-17.65],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-2.3,"from":[31,-33],"to":[31,-2.3],"height":10},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "courtyard-north",
+   "name": "Courtyard — north wall",
+   "room": "courtyard",
+   "at": [20.65,0,-33],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":10.3,"max":31,"from":[10.3,-33],"to":[31,-33],"height":10},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "courtyard-west",
+   "name": "Courtyard — west wall",
+   "room": "courtyard",
+   "at": [10.3,0,-17.65],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-2.3,"from":[10.3,-33],"to":[10.3,-2.3],"height":10},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-a-south-inner",
+   "name": "Island a-south — inner face",
+   "room": "gallery-a",
+   "at": [-5.8,0,-4.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-6.3,"max":-2.7,"from":[-5.8,-6.3],"to":[-5.8,-2.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-a-south-outer",
+   "name": "Island a-south — outer face",
+   "room": "gallery-a",
+   "at": [-6.1,0,-4.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-6.3,"max":-2.7,"from":[-6.1,-6.3],"to":[-6.1,-2.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-a-north-inner",
+   "name": "Island a-north — inner face",
+   "room": "gallery-a",
+   "at": [-5.8,0,-13.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-15.3,"max":-11.7,"from":[-5.8,-15.3],"to":[-5.8,-11.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-a-north-outer",
+   "name": "Island a-north — outer face",
+   "room": "gallery-a",
+   "at": [-6.1,0,-13.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-15.3,"max":-11.7,"from":[-6.1,-15.3],"to":[-6.1,-11.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-b-inner",
+   "name": "Island b — inner face",
+   "room": "gallery-b",
+   "at": [5.8,0,-13.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-15.3,"max":-11.7,"from":[5.8,-15.3],"to":[5.8,-11.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-b-outer",
+   "name": "Island b — outer face",
+   "room": "gallery-b",
+   "at": [6.1,0,-13.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-15.3,"max":-11.7,"from":[6.1,-15.3],"to":[6.1,-11.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-c-inner",
+   "name": "Island c — inner face",
+   "room": "gallery-c",
+   "at": [5.8,0,-4.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-6.3,"max":-2.7,"from":[5.8,-6.3],"to":[5.8,-2.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "island-c-outer",
+   "name": "Island c — outer face",
+   "room": "gallery-c",
+   "at": [6.1,0,-4.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-6.3,"max":-2.7,"from":[6.1,-6.3],"to":[6.1,-2.7],"height":3.2},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-a-outer",
+   "name": "Gallery A — perimeter wall",
+   "room": "gallery-a",
+   "at": [-10,0,-9],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":0,"from":[-10,-18],"to":[-10,0],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-a-partition",
+   "name": "Gallery A — partition",
+   "room": "gallery-a",
+   "at": [-1.9,0,-9],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":0,"from":[-1.9,-18],"to":[-1.9,0],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-b-outer",
+   "name": "Gallery B — perimeter wall",
+   "room": "gallery-b",
+   "at": [10,0,-13.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":-9,"from":[10,-18],"to":[10,-9],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-b-partition",
+   "name": "Gallery B — partition",
+   "room": "gallery-b",
+   "at": [1.9,0,-13.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":-9,"from":[1.9,-18],"to":[1.9,-9],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-c-outer",
+   "name": "Gallery C — perimeter wall",
+   "room": "gallery-c",
+   "at": [10,0,-4.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-9,"max":0,"from":[10,-9],"to":[10,0],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "gallery-c-partition",
+   "name": "Gallery C — partition",
+   "room": "gallery-c",
+   "at": [1.9,0,-4.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-9,"max":0,"from":[1.9,-9],"to":[1.9,0],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "passage-west",
+   "name": "Passage — west face",
+   "room": "passage",
+   "at": [-1.6,0,-9],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":0,"from":[-1.6,-18],"to":[-1.6,0],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "passage-east",
+   "name": "Passage — east face",
+   "room": "passage",
+   "at": [1.6,0,-9],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-18,"max":0,"from":[1.6,-18],"to":[1.6,0],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "reveal-south",
+   "name": "Reveal wall — arrival face",
+   "room": "reveal",
+   "at": [0,0,-20.2],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-3.8,"max":3.8,"from":[-3.8,-20.2],"to":[3.8,-20.2],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "reveal-north",
+   "name": "Reveal wall — north face",
+   "room": "reveal",
+   "at": [0,0,-20.7],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-3.8,"max":3.8,"from":[-3.8,-20.7],"to":[3.8,-20.7],"height":4.4},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "product-wall",
+   "name": "Product wall (north)",
+   "room": "reveal",
+   "at": [0,0,-33],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-10,"max":10,"from":[-10,-33],"to":[10,-33],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "court-west",
+   "name": "Craft court — west wall",
+   "room": "reveal",
+   "at": [-10,0,-25.5],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-18,"from":[-10,-33],"to":[-10,-18],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "court-east",
+   "name": "Craft court — east wall",
+   "room": "reveal",
+   "at": [10,0,-25.5],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":-33,"max":-18,"from":[10,-33],"to":[10,-18],"height":5.6},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "reception-west",
+   "name": "Reception — west wall",
+   "room": "reception",
+   "at": [-5,0,4.2],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":0.2,"max":8.2,"from":[-5,0.2],"to":[-5,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "reception-east",
+   "name": "Reception — east wall",
+   "room": "reception",
+   "at": [5,0,4.2],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":0.2,"max":8.2,"from":[5,0.2],"to":[5,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "shop-north",
+   "name": "Shop — north wall",
+   "room": "shop",
+   "at": [7.65,0,0.2],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":5.3,"max":10,"from":[5.3,0.2],"to":[10,0.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "shop-south",
+   "name": "Shop — south wall",
+   "room": "shop",
+   "at": [7.65,0,8.2],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":5.3,"max":10,"from":[5.3,8.2],"to":[10,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "shop-east",
+   "name": "Shop — east wall",
+   "room": "shop",
+   "at": [10,0,4.2],
+   "yaw": 270,
+   "kind": "wall",
+   "wall": {"axis":"z","min":0.2,"max":8.2,"from":[10,0.2],"to":[10,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "library-north",
+   "name": "Library — north wall",
+   "room": "library",
+   "at": [-7.65,0,0.2],
+   "yaw": 180,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-10,"max":-5.3,"from":[-10,0.2],"to":[-5.3,0.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "library-south",
+   "name": "Library — south wall",
+   "room": "library",
+   "at": [-7.65,0,8.2],
+   "yaw": 0,
+   "kind": "wall",
+   "wall": {"axis":"x","min":-10,"max":-5.3,"from":[-10,8.2],"to":[-5.3,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  },
+  {
+   "id": "library-west",
+   "name": "Library — west wall",
+   "room": "library",
+   "at": [-10,0,4.2],
+   "yaw": 90,
+   "kind": "wall",
+   "wall": {"axis":"z","min":0.2,"max":8.2,"from":[-10,0.2],"to":[-10,8.2],"height":3.8},
+   "fits": ["artworks","infographics","videos","exhibits"]
+  }
+ ],
+ "walks": [
+  {
+   "id": "tour",
+   "name": "Guided tour",
+   "kind": "walk",
+   "type": "tour",
+   "stops": [
+    {
+     "id": "atrium",
+     "title": "Welcome to the museum",
+     "text": "You are standing in the Grand Atrium, just inside the main entrance. Printed textile lengths hang high overhead, and the doorway ahead, between the timber columns, leads to the reception and the galleries.",
+     "room": "atrium",
+     "stays": 10,
+     "stand": {"x":0,"z":17.8,"yaw":0,"pitch":9},
+     "shows": {"type":"objects","id":"banner-3"}
+    },
+    {
+     "id": "welcome-film",
+     "title": "The welcome film",
+     "text": "A large screen on the atrium’s north wall plays the welcome film, with a bench in front of it. Its sound follows the screen, so it grows louder as you approach.",
+     "room": "atrium",
+     "stand": {"x":-3.7,"z":14,"yaw":340.9,"pitch":8},
+     "shows": {"type":"videos","id":"welcome-film"}
+    },
+    {
+     "id": "atrium-textile",
+     "title": "The monumental textile",
+     "text": "On the west wall of the hall hangs a large block-printed cloth made in India in the 15th century, from the open collection of the Art Institute of Chicago; the exhibition title is across the hall above the information desk.",
+     "room": "atrium",
+     "stays": 9,
+     "stand": {"x":-2.6,"z":13.2,"yaw":279.2,"pitch":12},
+     "shows": {"type":"artworks","id":"feature-13"}
+    },
+    {
+     "id": "reception",
+     "title": "The reception",
+     "text": "A lower, quieter room between the atrium and the galleries. Small printed fragments from museum collections hang on either side, and the welcome text is on the north wall, beside the passage.",
+     "room": "reception",
+     "stays": 9,
+     "stand": {"x":2.6,"z":1.5,"yaw":90,"pitch":2},
+     "shows": {"type":"artworks","id":"study-12"}
+    },
+    {
+     "id": "credits",
+     "title": "The partners wall",
+     "text": "Turning back towards the atrium, two stone panels either side of the doorway acknowledge the partners who present the exhibition.",
+     "room": "reception",
+     "stays": 8,
+     "stand": {"x":0,"z":4.9,"yaw":180,"pitch":3},
+     "shows": {"type":"objects","id":"credits-presented"}
+    },
+    {
+     "id": "shop",
+     "title": "The museum shop",
+     "text": "Through the east doorway of the reception is the museum shop: timber shelves and low tables of folded printed cloth, cushions and stoles.",
+     "room": "shop",
+     "stays": 10,
+     "stand": {"x":5.9,"z":4.5,"yaw":88.5,"pitch":-6},
+     "shows": {"type":"objects","id":"shop-table-1"}
+    },
+    {
+     "id": "library",
+     "title": "The reading room",
+     "text": "Across the reception is a quiet reading room: bookcases along the west wall, a long reading table with lamps, framed drawings for printing blocks, and a lectern holding an open sample book. The Resources board by the door lists the text guide and other material.",
+     "room": "library",
+     "stays": 11,
+     "stand": {"x":-5.95,"z":6,"yaw":327.2,"pitch":-5},
+     "shows": {"type":"objects","id":"library-pattern-book"}
+    },
+    {
+     "id": "passage",
+     "title": "The central passage",
+     "text": "A long, narrow passage runs up the middle of the gallery beneath the skylight. The display bays open on either side of it.",
+     "room": "passage",
+     "stays": 9,
+     "stand": {"x":0,"z":-2.6,"yaw":0,"pitch":4}
+    },
+    {
+     "id": "reveal",
+     "title": "The reveal wall",
+     "text": "At the end of the passage a free-standing wall interrupts the view. It carries the exhibition title and a large framed Ajrakh by Khatri Ibrahim Isha of Kutch. Step around it on either side to reach the craft court.",
+     "room": "passage",
+     "stays": 10,
+     "stand": {"x":0.4,"z":-15.4,"yaw":0,"pitch":6},
+     "shows": {"type":"artworks","id":"feature-01"}
+    },
+    {
+     "id": "hero-01",
+     "title": "Mihrab Arches",
+     "text": "The first of the five hero textiles hangs on the perimeter wall of Gallery A: an Ajrakh by Khatri Ibrahim Isha of Kutch. Beside it, a display table holds a printing block.",
+     "room": "gallery-a",
+     "stand": {"x":-7.2,"z":-4.5,"yaw":270,"pitch":2},
+     "shows": {"type":"artworks","id":"hero-01"}
+    },
+    {
+     "id": "salon",
+     "title": "A salon hang",
+     "text": "On the passage partition, seven small fragments of cotton printed in India between the 14th and the 19th century hang together as one cluster. A key panel beside them introduces them; select any one for its details.",
+     "room": "gallery-a",
+     "stays": 9,
+     "stand": {"x":-4.5,"z":-4.5,"yaw":90,"pitch":3},
+     "shows": {"type":"infographics","id":"info-salon"}
+    },
+    {
+     "id": "hero-02",
+     "title": "Medallion Pallu",
+     "text": "In the north bay of Gallery A, the second hero textile, another Ajrakh by Khatri Ibrahim Isha. The doorway beyond it leads west into Gallery D.",
+     "room": "gallery-a",
+     "stand": {"x":-7.1,"z":-11,"yaw":270,"pitch":2},
+     "shows": {"type":"artworks","id":"hero-02"}
+    },
+    {
+     "id": "map-wall",
+     "title": "The map wall",
+     "text": "Through the doorway, an avenue of suspended printed drapes leads to a large relief map of India on the far wall.",
+     "room": "gallery-d",
+     "stays": 13,
+     "stand": {"x":-23.4,"z":-16.2,"yaw":270,"pitch":6},
+     "shows": {"type":"objects","id":"india-map-wall"}
+    },
+    {
+     "id": "gallery-d-centrepiece",
+     "title": "A block under glass",
+     "text": "At the north end of Gallery D a carved block turns slowly under a glass dome, in front of a triptych of three Balotra prints by Ramjan.",
+     "room": "gallery-d",
+     "stays": 10,
+     "stand": {"x":-20.25,"z":-23.2,"yaw":352.9,"pitch":-6},
+     "shows": {"type":"objects","id":"centrepiece-gallery-d"}
+    },
+    {
+     "id": "centrepiece",
+     "title": "The master block",
+     "text": "Back in the craft court, beneath the skylight, a large carved printing block turns slowly on a tall round table. Open it to inspect the block in 3D.",
+     "room": "reveal",
+     "stays": 12,
+     "stand": {"x":0.6,"z":-23.65,"yaw":349.4,"pitch":-7},
+     "shows": {"type":"objects","id":"centrepiece-court"}
+    },
+    {
+     "id": "product-wall",
+     "title": "The product wall",
+     "text": "The north wall of the craft court carries four panels about the craft, flanked by two tall printed panels.",
+     "room": "reveal",
+     "stand": {"x":0,"z":-29.4,"yaw":0,"pitch":3},
+     "shows": {"type":"infographics","id":"info-technique"}
+    },
+    {
+     "id": "runner",
+     "title": "The printed runner",
+     "text": "Along the east wall of the court runs a sacred heirloom cloth 4.9 metres long, block printed in India in the 14th or 15th century, with a table of blocks at its end.",
+     "room": "reveal",
+     "stays": 9,
+     "stand": {"x":6.9,"z":-26.85,"yaw":90,"pitch":2},
+     "shows": {"type":"artworks","id":"runner-01"}
+    },
+    {
+     "id": "hero-03",
+     "title": "Peacocks and Fish",
+     "text": "Gallery B opens off the court. The third hero textile, a Bagru print by Giriraj Prasad Chhipa of Jaipur, is on its perimeter wall, lit by its own track spotlight.",
+     "room": "gallery-b",
+     "stand": {"x":7.2,"z":-11.4,"yaw":90,"pitch":2},
+     "shows": {"type":"artworks","id":"hero-03"}
+    },
+    {
+     "id": "hero-05",
+     "title": "Leaf Canopy",
+     "text": "On the partition side of the bay hangs the fifth hero textile, another Bagru print by Giriraj Prasad Chhipa, with a printing block on the table nearby.",
+     "room": "gallery-b",
+     "stays": 9,
+     "stand": {"x":4.7,"z":-13.5,"yaw":270,"pitch":2},
+     "shows": {"type":"artworks","id":"hero-05"}
+    },
+    {
+     "id": "hero-04",
+     "title": "Crimson Floral Jaal",
+     "text": "Past the short return wall lies Gallery C, hung with Giriraj Prasad Chhipa’s Dabu mud-resist prints. The fourth hero textile completes the set on the perimeter wall.",
+     "room": "gallery-c",
+     "stand": {"x":7.2,"z":-4.5,"yaw":90,"pitch":2},
+     "shows": {"type":"artworks","id":"hero-04"}
+    },
+    {
+     "id": "courtyard",
+     "title": "The dye garden",
+     "text": "Through the doorway in Gallery B is an open-air courtyard. Printed cloths hang on drying lines between planting beds, with a rinsing channel along the far wall.",
+     "room": "courtyard",
+     "stand": {"x":20.6,"z":-15.2,"yaw":0,"pitch":5},
+     "shows": {"type":"objects","id":"drying-line-3"}
+    },
+    {
+     "id": "dye-vats",
+     "title": "The dye vats",
+     "text": "South of the courtyard lies the workshop hall. Just inside, four dye vats stand along the north wall beside a wash tank.",
+     "room": "workshop",
+     "stand": {"x":22,"z":2,"yaw":63.4,"pitch":-12},
+     "shows": {"type":"objects","id":"dye-vat-indigo"}
+    },
+    {
+     "id": "workshop",
+     "title": "The printing tables",
+     "text": "The hall is laid out as a working studio: four long printing tables either side of a central aisle, archive shelves of carved blocks along the east wall and a carving bench in the corner.",
+     "room": "workshop",
+     "stand": {"x":21.2,"z":14.3,"yaw":304.5,"pitch":-10},
+     "shows": {"type":"objects","id":"printing-table-1"}
+    },
+    {
+     "id": "artisan-capture",
+     "title": "The printer’s place",
+     "text": "Across the second printing table, a softly glowing seated figure marks the place where a printer sits at work.",
+     "room": "workshop",
+     "stand": {"x":23,"z":13.4,"yaw":6.5,"pitch":-6},
+     "shows": {"type":"objects","id":"artisan-capture-2"}
+    },
+    {
+     "id": "meet-the-maker",
+     "title": "Meet the maker",
+     "text": "At the end of the aisle stand two small portrait screens. Step close to one to hear it, or click a screen to pause it.",
+     "room": "workshop",
+     "stand": {"x":24.8,"z":14.3,"yaw":90,"pitch":0},
+     "shows": {"type":"videos","id":"maker-portrait-1"}
+    },
+    {
+     "id": "print-studio",
+     "title": "Print it yourself",
+     "text": "Now it is your turn. Click the small printing table to open the studio: choose a block and a dye, then click or tap the cloth to print. Hold longer for a firmer impression, use the repeat guides to line up a pattern, and download your cloth or send it to the Visitors’ Wall.",
+     "room": "workshop",
+     "stays": 13,
+     "stand": {"x":15.4,"z":8.5,"yaw":270,"pitch":-16},
+     "shows": {"type":"objects","id":"print-studio"}
+    },
+    {
+     "id": "visitors-wall",
+     "title": "The Visitors’ Wall",
+     "text": "Behind the studio table hang prints made by visitors, framed like small textiles. Each one appears after a member of the museum team has reviewed it; the empty frames are waiting for the next prints.",
+     "room": "workshop",
+     "stand": {"x":14.6,"z":8.6,"yaw":270,"pitch":6},
+     "shows": {"type":"objects","id":"visitors-wall"}
+    },
+    {
+     "id": "theatre",
+     "title": "The immersive theatre",
+     "text": "The tour ends in the theatre on the west side of the atrium. A curved screen fills the far wall and surround sound plays from speakers around the room. Take a seat and stay as long as you like.",
+     "room": "theatre",
+     "stays": 14,
+     "stand": {"x":-17,"z":9.1,"yaw":270,"pitch":4},
+     "shows": {"type":"videos","id":"theatre-film"}
+    }
+   ],
+   "readBy": [{"file":"src/museum/tour/engine.ts","line":270,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+  }
+ ],
+ "plan": {"picture":"plan.svg","box":[-33,-35,33,23]},
+ "settings": [
+  {
+   "path": "kicker",
+   "label": "Line above the title",
+   "control": "text",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.kicker","languages":["hi","bn"]},
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":173,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
+   "id": "introduction-kicker",
+   "heading": "Words at the door",
+   "type": "introduction"
+  },
+  {
+   "path": "title",
+   "label": "Title on the wall and at the door",
+   "control": "text",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":144,"text":"const titleW100 = ctx.measureText(T.title).width"}],
+   "id": "introduction-title",
+   "heading": "Words at the door",
+   "type": "introduction"
+  },
+  {
+   "path": "subtitle",
+   "label": "Line under the title",
+   "control": "text",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.subtitle","languages":["hi","bn"]},
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":185,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
+   "id": "introduction-subtitle",
+   "heading": "Words at the door",
+   "type": "introduction"
+  },
+  {
+   "path": "intro",
+   "label": "Introduction",
+   "control": "longtext",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.intro","languages":["hi","bn"]},
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":154,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
+   "id": "introduction-intro",
+   "heading": "Words at the door",
+   "type": "introduction"
+  },
+  {
+   "path": "title",
+   "label": "Title of the welcome",
+   "control": "text",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
+   "readBy": [
+    {
+     "file": "app/guide/page.tsx",
+     "line": 286,
+     "text": "const welcomeTitle = (lang === 'en' ? str(content.welcome?.title) : str(content.welcome?.i18n?.[lang]?.title)) ?? t('guide.welcome')"
+    }
+   ],
+   "id": "welcome-title",
+   "heading": "Welcome",
+   "type": "welcome"
+  },
+  {
+   "path": "body",
+   "label": "Welcome",
+   "control": "longtext",
+   "group": "Words",
+   "translations": {"path":"i18n.{lang}.body","languages":["hi","bn"]},
+   "readBy": [{"file":"app/guide/page.tsx","line":287,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}],
+   "id": "welcome-body",
+   "heading": "Welcome",
+   "type": "welcome"
+  },
+  {
+   "path": "theme.accent",
+   "label": "Accent colour",
+   "control": "colour",
+   "group": "Light",
+   "inherited": {"from":"museum","says":"the museum’s own colour"},
+   "readBy": [{"file":"src/museum/content/content.ts","line":82,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "id": "accent",
+   "heading": "Look",
+   "type": "exhibitions"
+  }
+ ],
+ "links": [
+  {
+   "opens": "gallery",
+   "pattern": "/gallery{exhibition}",
+   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":46,"text":"return <MuseumClient exhibition={ex.slug} />"}]
+  },
+  {
+   "opens": "room",
+   "pattern": "/gallery{exhibition}#zone={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {
+   "opens": "artworks",
+   "pattern": "/gallery{exhibition}#artwork={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {
+   "opens": "exhibits",
+   "pattern": "/gallery{exhibition}#exhibit={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {
+   "opens": "infographics",
+   "pattern": "/gallery{exhibition}#infographic={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {
+   "opens": "videos",
+   "pattern": "/gallery{exhibition}#video={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {
+   "opens": "objects",
+   "pattern": "/gallery{exhibition}#object={id}",
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+  },
+  {"opens":"makers","pattern":"/makers/{id}"}
+ ],
+ "leftOver": [
+  {"what":"Hour of the day, weather, music","why":"The museum fixes them in its code or lets each visitor choose; it reads none of them from what is stored."},
+  {"what":"How long visits are counted","why":"It is kept in the shared table “meta”, with the museum’s own studio, and does not change what visitors see."}
+ ]
+}
