@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New museum</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 320px">New museum</h1></div>
+<div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+<div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">Name</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f15" style="font-weight: 600; font-size: 15px">Name</label><input id="f15" type="text" value="{{name}}" onInput="{{ rename }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f16" style="font-weight: 600; font-size: 15px">Craft</label><input id="f16" type="text" value="Weaving"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f17" style="font-weight: 600; font-size: 15px">Web address</label><input id="f17" type="text" value="{{slug}}" readonly style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><div style="font-size: 14px; color: #565c68">Made from the name. You can change it until the museum opens.</div></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 14px"><h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600" id="from">Start from</h2>
+<div role="group" aria-labelledby="from" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<sc-for list="{{bases}}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{b.pick}}" aria-pressed="{{b.on}}" style="font: inherit; text-align: left; padding: 14px 16px; min-height: 104px; border-radius: 6px; cursor: pointer; border: 2px solid {{b.edge}}; background: {{b.bg}}; color: #15171c"><span style="display: block; font-weight: 600">{{b.name}}</span><span style="display: block; font-size: 15px; color: #565c68">{{b.text}}</span></button></sc-for>
+</div></section>
+<section style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">What it has</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 28px">
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="12"><label style="display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid #dadde3; cursor: pointer"><input type="checkbox" checked="{{p.on}}" onChange="{{p.flip}}"><span>{{p.name}}</span></label></sc-for>
+</div></section>
+</div>
+<aside aria-label="What will be made" style="flex: 1 1 300px; max-width: 400px; box-sizing: border-box; padding: 22px 24px; background: #f4f5f7; border-radius: 8px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">{{name}}</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 20px">
+<dt style="color: #565c68">Rooms</dt><dd style="margin: 0">{{rooms}}</dd>
+<dt style="color: #565c68">Features</dt><dd style="margin: 0">{{n}} chosen</dd>
+<dt style="color: #565c68">Languages</dt><dd style="margin: 0">English and 22 more</dd>
+<dt style="color: #565c68">Sign-in</dt><dd style="margin: 0">The same Google sign-in</dd>
+<dt style="color: #565c68">Storage</dt><dd style="margin: 0">Its own part of the shared database and files</dd>
+<dt style="color: #565c68">Visitors</dt><dd style="margin: 0">See nothing until you open it</dd>
+</dl>
+<a href="Settings.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff; justify-content: center">Create as a draft</a>
+</aside></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1010}}'>
+const B = [['A museum you have', 'Takes its rooms, settings and content types. Works stay behind.', '21, from The Carved Mountain'], ['A plan file', 'Rooms, doors and stands come from the drawing.', 'Read from the file'], ['Empty', 'One room, all settings at their usual values.', '1']];
+const F = ['Guided walks', 'Films', 'Games', 'Workshop you can use', 'Shop', 'Meet the maker', 'Visitor prints', 'Comments', 'Hours of the day', 'Weather', 'Sound and music', 'Headset (VR)', 'Live tours', 'Text-only guide'];
+class Component extends DCLogic {
+  state = { name: 'Woven India', base: 0, off: { 4: true, 6: true } };
+  renderVals() {
+    const { name, base, off } = this.state;
+    return { name, slug: (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'museum'), rooms: B[base][2], n: F.filter((_, i) => !off[i]).length, rename: (e) => this.setState({ name: e.target.value }),
+      bases: B.map((b, i) => ({ name: b[0], text: b[1], on: i === base, edge: i === base ? '#2340b8' : '#dadde3', bg: i === base ? '#e9edfb' : '#ffffff', pick: () => this.setState({ base: i }) })),
+      parts: F.map((f, i) => ({ name: f, on: !off[i], flip: () => this.setState({ off: { ...off, [i]: !off[i] } }) })) };
+  }
+}
+</script>
+</body>
+</html>

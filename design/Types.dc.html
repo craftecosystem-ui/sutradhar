@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content types</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+<aside style="flex: 0 0 232px; padding: 20px 12px; box-sizing: border-box; border-right: 1px solid #dadde3; background: #f4f5f7">
+<div style="padding: 0 0 16px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f108" style="font-weight: 600; font-size: 15px">Museum</label><select id="f108"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>The Carved Mountain</option><option>Clay Traditions</option><option>Hand Block Printing</option><option>The Great Bell</option></select></div></div>
+<nav aria-label="Museum" style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">The museum</div>
+<a href="Content.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content</a>
+<a href="Plan.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Rooms and plan</a>
+<a href="Director.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walks and films</a>
+<a href="Files.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Files</a>
+<a href="Rules.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Behaviour</a>
+<a href="Look.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Pages and look</a>
+<a href="Words.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Languages</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Make it better</div>
+<a href="Review.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walk and review</a>
+<a href="Agents.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Agents</a>
+<a href="Tasks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Tasks</a>
+<a href="Checks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Checks and speed</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Open it</div>
+<a href="Publish.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Publishing</a>
+<a href="Visitors.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Visitors</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Manage</div>
+<a href="Settings.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Settings</a>
+<a href="Types.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; background: #e9edfb; color: #2340b8; font-weight: 600">Content types</a>
+<a href="People.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">People and access</a>
+<a href="Connect.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Connections</a>
+<a href="System.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">System</a>
+</nav></aside>
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 320px">Content types</h1><button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">New type</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-start">
+<section aria-label="Fields" style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px"><div style="flex: 0 1 260px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f104" style="font-weight: 600; font-size: 15px">Type</label><select id="f104"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>Sculpture</option><option>Picture</option><option>Object</option><option>Panel</option><option>Video</option><option>Room</option><option>Shop item</option></select></div></div><div role="status" style="min-height: 44px; display: flex; align-items: center; color: #565c68">{{count}}</div></div>
+<div style="overflow-x: auto"><table style="border-collapse: collapse; width: 100%; min-width: 620px"><thead><tr><th scope="col" style="text-align: left; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #565c68; border-bottom: 1px solid #15171c; white-space: nowrap">Field</th><th scope="col" style="text-align: left; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #565c68; border-bottom: 1px solid #15171c; white-space: nowrap">Kind</th><th scope="col" style="text-align: left; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #565c68; border-bottom: 1px solid #15171c; white-space: nowrap">Must be filled</th><th scope="col" style="text-align: left; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #565c68; border-bottom: 1px solid #15171c; white-space: nowrap">In every language</th><th scope="col" style="text-align: left; padding: 12px 14px; font-size: 14px; font-weight: 600; color: #565c68; border-bottom: 1px solid #15171c; white-space: nowrap">Order</th></tr></thead>
+<tbody><sc-for list="{{fields}}" as="f" hint-placeholder-count="9"><tr>
+<td style="padding: 10px 14px; border-bottom: 1px solid #dadde3; vertical-align: middle; font-weight: 600">{{f.name}}</td><td style="padding: 10px 14px; border-bottom: 1px solid #dadde3; vertical-align: middle">{{f.kind}}</td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #dadde3; vertical-align: middle"><input type="checkbox" aria-label="{{f.sayMust}}" checked="{{f.must}}" onChange="{{f.flipMust}}"></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #dadde3; vertical-align: middle"><input type="checkbox" aria-label="{{f.sayAll}}" checked="{{f.all}}" onChange="{{f.flipAll}}"></td>
+<td style="padding: 10px 14px; border-bottom: 1px solid #dadde3; vertical-align: middle"><button type="button" onClick="{{f.up}}" aria-label="{{f.sayUp}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c; padding: 0 12px">Up</button></td>
+</tr></sc-for></tbody></table></div></section>
+<section aria-labelledby="add" style="flex: 1 1 300px; max-width: 400px; box-sizing: border-box; padding: 22px 24px; background: #f4f5f7; border-radius: 8px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="add" style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">Add a field</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f105" style="font-weight: 600; font-size: 15px">Name</label><input id="f105" type="text" value="{{name}}" onInput="{{ rename }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f106" style="font-weight: 600; font-size: 15px">Kind</label><select id="f106" value="{{kind}}" onChange="{{ pickKind }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>Number</option><option>Short text</option><option>Long text</option><option>Yes or no</option><option>Choice from a list</option><option>Date</option><option>Colour</option><option>Picture, sound or model</option><option>Link to another item</option><option>Place in the museum</option><option>Group of fields</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f107" style="font-weight: 600; font-size: 15px">Used by</label><select id="f107"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>Only this museum</option><option>All museums</option></select></div>
+<button type="button" onClick="{{ add }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff">Add field</button>
+<div style="font-size: 15px; color: #565c68">The field appears at once in the editor, the table, the import file and the languages.</div>
+</section></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  state = { name: 'Weight (kg)', kind: 'Number', f: [['Title', 'Short text', 1, 1], ['Story', 'Long text', 1, 1], ['Place', 'Short text', 0, 1], ['Date', 'Short text', 0, 1], ['Material', 'Short text', 0, 1], ['Stand', 'Place in the museum', 1, 0], ['Height as shown', 'Number', 1, 0], ['3D model', 'Picture, sound or model', 1, 0], ['Licence', 'Choice from a list', 1, 0]] };
+  renderVals() {
+    const { name, kind, f } = this.state;
+    const put = (i, k) => () => this.setState({ f: f.map((r, j) => (j === i ? r.map((x, n) => (n === k ? 1 - x : x)) : r)) });
+    return { name, kind, count: f.length + ' fields shown', rename: (e) => this.setState({ name: e.target.value }), pickKind: (e) => this.setState({ kind: e.target.value }),
+      add: () => { if (name.trim()) this.setState({ f: [[name.trim(), kind, 0, 0], ...f], name: '' }); },
+      fields: f.map((r, i) => ({ name: r[0], kind: r[1], must: !!r[2], all: !!r[3], sayMust: r[0] + ' must be filled', sayAll: r[0] + ' in every language', sayUp: 'Move ' + r[0] + ' up', flipMust: put(i, 2), flipAll: put(i, 3), up: () => { if (i) { const g = f.slice(); [g[i - 1], g[i]] = [g[i], g[i - 1]]; this.setState({ f: g }); } } })) };
+  }
+}
+</script>
+</body>
+</html>

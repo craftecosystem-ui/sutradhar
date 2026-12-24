@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Walk and review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+<aside style="flex: 0 0 232px; padding: 20px 12px; box-sizing: border-box; border-right: 1px solid #dadde3; background: #f4f5f7">
+<div style="padding: 0 0 16px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f5" style="font-weight: 600; font-size: 15px">Museum</label><select id="f5"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>The Carved Mountain</option><option>Clay Traditions</option><option>Hand Block Printing</option><option>The Great Bell</option></select></div></div>
+<nav aria-label="Museum" style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">The museum</div>
+<a href="Content.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content</a>
+<a href="Plan.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Rooms and plan</a>
+<a href="Director.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walks and films</a>
+<a href="Files.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Files</a>
+<a href="Rules.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Behaviour</a>
+<a href="Look.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Pages and look</a>
+<a href="Words.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Languages</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Make it better</div>
+<a href="Review.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; background: #e9edfb; color: #2340b8; font-weight: 600">Walk and review</a>
+<a href="Agents.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Agents</a>
+<a href="Tasks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Tasks</a>
+<a href="Checks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Checks and speed</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Open it</div>
+<a href="Publish.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Publishing</a>
+<a href="Visitors.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Visitors</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Manage</div>
+<a href="Settings.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Settings</a>
+<a href="Types.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content types</a>
+<a href="People.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">People and access</a>
+<a href="Connect.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Connections</a>
+<a href="System.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">System</a>
+</nav></aside>
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 320px">The Lotus Court</h1><div role="status" style="color: #565c68">{{walked}}</div><button type="button" onClick="{{ good }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">This room is right</button><button type="button" onClick="{{ next }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff">Next room</button></div>
+<div role="group" aria-label="Rooms walked" style="display: flex; gap: 4px"><sc-for list="{{rooms}}" as="r" hint-placeholder-count="21"><button type="button" onClick="{{r.pick}}" aria-label="{{r.say}}" title="{{r.say}}" style="flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center"><span style="display: block; width: 100%; height: {{r.h}}; border-radius: 3px; background: {{r.c}}"></span></button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div onClick="{{ point }}" style="position: relative; cursor: crosshair; border-radius: 8px; overflow: hidden"><img src="/_blob/333bc2d058416223c181916ce19b2a18" alt="A white marble lotus in a pool. A ring of thin brown spikes stands up in front of its petals." style="width: 100%; display: block">
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="2"><span aria-hidden="true" style="position: absolute; left: {{p.x}}; top: {{p.y}}; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; color: #ffffff; background: {{p.c}}; border: 3px solid #ffffff; box-sizing: border-box">{{p.n}}</span></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><div style="flex: 1 1 260px; color: #565c68">Click anything in the picture to point at it. Walk on with the arrow keys.</div><button type="button" onClick="{{ middle }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">Point at the middle</button></div>
+</div>
+<section aria-label="What you pointed at" style="flex: 1 1 330px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div role="group" aria-label="Points" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{pins}}" as="p" hint-placeholder-count="2"><button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; padding: 0 14px; border: 2px solid {{p.edge}}; background: #ffffff; color: #15171c">Point {{p.n}}</button></sc-for></div>
+<div role="group" aria-label="Your verdict" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px"><sc-for list="{{verdicts}}" as="v" hint-placeholder-count="3"><button type="button" onClick="{{v.pick}}" aria-pressed="{{v.on}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; padding: 0 6px; border: 2px solid {{v.c}}; background: {{v.bg}}; color: {{v.ink}}">{{v.t}}</button></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f2" style="font-weight: 600; font-size: 15px">What is it about</label><select id="f2" value="{{kind}}" onChange="{{ setKind }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option>Shape or damage</option><option>Light</option><option>Colour or material</option><option>Place or size</option><option>Words or facts</option><option>Sound</option><option>Walking</option><option>Something missing</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f3" style="font-weight: 600; font-size: 15px">In your words</label><textarea id="f3" rows="4" value="{{text}}" onInput="{{ write }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 12px; line-height: 1.45; resize: vertical"></textarea></div>
+<button type="button" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">Say it instead</button>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f4" style="font-weight: 600; font-size: 15px">Who mends it</label><select id="f4" value="{{who}}" onChange="{{ setWho }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option>An agent proposes, I decide</option><option>I do it myself</option><option>The stone curator</option><option>Nobody yet</option></select></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" onClick="{{ send }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff">{{sendLabel}}</button><button type="button" onClick="{{ drop }}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">Remove point</button></div>
+<div role="status" style="color: #565c68; font-size: 15px">Kept with each point: the place, where you looked, the hour, the picture quality and a photograph.</div>
+</section></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+const ROOMS = ["The Cleft","Court of the Monolith","The Sanctum","The Ambulatory","The Upper Walk","Hall of Pillars","Court of the Moon","Court of the Morning","The Descent","The Star Chamber","Nine Cells","Gallery of Reliefs","The Dark Room","The Colossus","The Nave","The Quarry","The Workshop","The Bazaar","The White Gallery","The Lotus Court","The Rim"], C = { Wrong: '#b42318', Right: '#15703c', Unsure: '#8a5300' };
+class Component extends DCLogic {
+  state = { sel: 0, done: { 0: 1, 1: 1, 2: 1, 3: 1, 5: 1, 8: 2 }, pins: [{ x: 41, y: 43, v: 'Wrong', kind: 'Shape or damage', text: 'Brown spikes stand all round the flower. They do not belong here.', who: 'An agent proposes, I decide' }, { x: 42, y: 16, v: 'Right', kind: 'Shape or damage', text: 'The petals are just right.', who: 'Nobody yet' }] };
+  renderVals() {
+    const s = this.state, p = s.pins[s.sel] || { v: '', kind: 'Shape or damage', text: '', who: 'Nobody yet' };
+    const put = (o) => this.setState({ pins: s.pins.map((q, i) => (i === s.sel ? { ...q, sent: false, ...o } : q)) });
+    const add = (x, y) => this.setState({ pins: [...s.pins, { x, y, v: 'Wrong', kind: 'Shape or damage', text: '', who: 'An agent proposes, I decide' }], sel: s.pins.length });
+    const mark = (i, v) => this.setState({ done: { ...s.done, [i]: v } });
+    return { kind: p.kind, text: p.text, who: p.who, walked: Object.keys(s.done).length + ' of 21 rooms walked', sendLabel: p.sent ? 'Handed over' : 'Hand over',
+      point: (e) => { const r = e.currentTarget.getBoundingClientRect(); add(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100); }, middle: () => add(50, 50),
+      good: () => mark(19, 1), next: () => mark(19, s.pins.some((q) => q.v === 'Wrong') ? 2 : 1), write: (e) => put({ text: e.target.value }), setKind: (e) => put({ kind: e.target.value }), setWho: (e) => put({ who: e.target.value }), send: () => put({ sent: true }),
+      drop: () => this.setState({ pins: s.pins.filter((_, i) => i !== s.sel), sel: 0 }),
+      pins: s.pins.map((q, i) => ({ n: i + 1, x: q.x + '%', y: q.y + '%', c: C[q.v], on: i === s.sel, edge: i === s.sel ? C[q.v] : '#dadde3', pick: () => this.setState({ sel: i }) })),
+      verdicts: ['Wrong', 'Right', 'Unsure'].map((t) => ({ t, on: p.v === t, c: C[t], bg: p.v === t ? C[t] : '#ffffff', ink: p.v === t ? '#ffffff' : C[t], pick: () => put({ v: t }) })),
+      rooms: ROOMS.map((n, i) => ({ say: n + (i === 19 ? ', you are here' : s.done[i] === 1 ? ', right' : s.done[i] === 2 ? ', has faults' : ', not walked yet'), h: i === 19 ? '18px' : '8px', c: s.done[i] === 1 ? '#15703c' : s.done[i] === 2 ? '#b42318' : i === 19 ? '#2340b8' : '#c3c8d1', pick: () => mark(i, ((s.done[i] || 0) + 1) % 3) })) };
+  }
+}
+</script>
+</body>
+</html>

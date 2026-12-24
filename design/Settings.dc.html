@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+<aside style="flex: 0 0 232px; padding: 20px 12px; box-sizing: border-box; border-right: 1px solid #dadde3; background: #f4f5f7">
+<div style="padding: 0 0 16px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f103" style="font-weight: 600; font-size: 15px">Museum</label><select id="f103"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>The Carved Mountain</option><option>Clay Traditions</option><option>Hand Block Printing</option><option>The Great Bell</option></select></div></div>
+<nav aria-label="Museum" style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">The museum</div>
+<a href="Content.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content</a>
+<a href="Plan.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Rooms and plan</a>
+<a href="Director.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walks and films</a>
+<a href="Files.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Files</a>
+<a href="Rules.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Behaviour</a>
+<a href="Look.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Pages and look</a>
+<a href="Words.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Languages</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Make it better</div>
+<a href="Review.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walk and review</a>
+<a href="Agents.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Agents</a>
+<a href="Tasks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Tasks</a>
+<a href="Checks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Checks and speed</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Open it</div>
+<a href="Publish.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Publishing</a>
+<a href="Visitors.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Visitors</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Manage</div>
+<a href="Settings.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; background: #e9edfb; color: #2340b8; font-weight: 600">Settings</a>
+<a href="Types.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content types</a>
+<a href="People.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">People and access</a>
+<a href="Connect.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Connections</a>
+<a href="System.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">System</a>
+</nav></aside>
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 320px">Settings</h1><div role="status" style="color: #565c68">{{note}}</div><a href="Publish.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff">Review and publish</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px 40px; align-items: flex-start">
+<div style="flex: 0 1 230px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f101" style="font-weight: 600; font-size: 15px">Find a setting</label><input id="f101" type="search" value="{{q}}" onInput="{{ find }}" placeholder="For example: speed" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div>
+<div role="group" aria-label="Settings" style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{groups}}" as="g" hint-placeholder-count="7"><button type="button" onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="font: inherit; text-align: left; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer; background: {{g.bg}}; color: {{g.ink}}">{{g.name}}</button></sc-for></div>
+</div>
+<section aria-label="Values" style="flex: 1 1 480px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding-bottom: 16px; border-bottom: 1px solid #15171c">
+<h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600; flex: 1 1 200px; min-height: 44px; display: flex; align-items: center">{{title}}</h2>
+<div style="flex: 0 1 260px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f102" style="font-weight: 600; font-size: 15px">Set for</label><select id="f102" onChange="{{ level }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option>This museum</option><option>One room: The Sanctum</option><option>All museums</option></select></div></div></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 0; border-bottom: 1px solid #dadde3">
+<div style="flex: 1 1 260px"><label for="{{r.id}}" style="font-weight: 600; font-size: 15px; font-size: 16px">{{r.name}}</label><div style="font-size: 14px; color: #565c68">{{r.from}}</div></div>
+<div style="flex: 0 1 270px; display: flex; align-items: center; min-height: 44px">
+<sc-if value="{{r.isNum}}" hint-placeholder-val="{{ true }}"><input id="{{r.id}}" type="number" step="any" value="{{r.v}}" onInput="{{r.set}}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0; max-width: 130px"></sc-if>
+<sc-if value="{{r.isBool}}" hint-placeholder-val="{{ false }}"><input id="{{r.id}}" type="checkbox" checked="{{r.v}}" onChange="{{r.flip}}" style="width: 24px; height: 24px"></sc-if>
+<sc-if value="{{r.isSel}}" hint-placeholder-val="{{ false }}"><select id="{{r.id}}" value="{{r.v}}" onChange="{{r.set}}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><sc-for list="{{r.opts}}" as="o" hint-placeholder-count="3"><option value="{{o}}">{{o}}</option></sc-for></select></sc-if>
+</div>
+<div style="flex: 0 0 130px; min-height: 44px"><sc-if value="{{r.own}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{r.back}}" aria-label="{{r.say}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">Reset</button></sc-if></div>
+</div></sc-for>
+</section></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+const S = {"Light and hours":[["Opening hour","day",["Day","Evening","Night","The visitor’s own"],"Day"],["Where the sun stands","s",["By the visitor’s place, if allowed","By the museum’s place"],"By the visitor’s place, if allowed"],["Season","s",["As today","Spring","Summer","Rains","Winter"],"As today"],["Weather","s",["Clear","Clouds","Rain","As outside"],"Clear"],["Strength of the sun","n",1,1],["Light in the rooms","n",1,1],["Warmth of lamps (K)","n",3400,3400],["Flicker of flames","n",0.3,0.3],["Mist","n",0.2,0.2],["The eye gets used to the dark (s)","n",1.5,1.5]],"Walking":[["Walking speed (m/s)","n",1.6,1.4],["Running speed (m/s)","n",3.2,3.2],["Eye height (m)","n",1.6,1.6],["Swaying of the walk","n",0.2,0.2],["Click the floor to walk","b",true,true],["Ripple where you click","b",true,true],["Jumping","b",true,true],["Swimming","b",true,false],["Speed of looking round","n",1,1],["Helped out when stuck","b",true,true]],"Picture quality":[["Quality at the start","s",["Chosen by the computer","High","Medium","Low"],"Chosen by the computer"],["Full models at every quality","b",true,true],["Reflections in water","b",true,true],["Soft shadows","b",true,true],["Sharpness of pictures on walls","s",["Best the chip can hold","4096","2048"],"Best the chip can hold"],["Glow round lights","n",0.15,0.15],["Rooms loaded ahead","n",2,2],["Memory to use at most (MB)","n",3000,3000]],"Sound":[["Music","n",0.6,0.6],["Sound of the place","n",0.8,0.8],["Footsteps","n",0.5,0.5],["Echo of the rooms","n",0.7,0.7],["Spoken guide","b",true,true],["Voice","s",["Same as the language","English"],"Same as the language"],["Silent until the first click","b",true,true]],"Works":[["Look closely","b",true,true],["Turn a work by hand","b",true,true],["Visitor’s own lamp","b",true,true],["Show real size","b",true,true],["Label opens at (m)","n",3.4,3.4],["Next and previous work","b",true,true],["Show works with unconfirmed facts","b",true,true],["Share a work","b",true,true]],"Buttons and menus":[["Map","b",true,true],["Hour of the day","b",true,true],["Photograph","b",true,true],["Films","b",true,true],["Headset (VR)","b",true,true],["Whole screen","b",true,true],["Side panel","s",["Right","Left"],"Right"],["Hints for newcomers","s",["First visit","Always","Never"],"First visit"]],"Arriving and leaving":[["Film on arrival","s",["Full","Short","None"],"Full"],["Can be skipped","b",true,true],["Begin in","s",["The Cleft","Court of the Monolith","Where the visitor left off"],"The Cleft"],["Passport with stamps","b",true,true],["Card to take home","b",true,true]],"Together with others":[["See other visitors","b",false,false],["Live guided tours","b",true,true],["People in one tour","n",30,30],["Comments","s",["Checked first","Shown at once","Off"],"Checked first"],["Visitors’ own prints","s",["Checked first","Off"],"Checked first"]],"Shop":[["Shop open","b",true,true],["Pay online","b",false,false],["Currency","s",["Rupee","By the visitor’s country"],"Rupee"],["Show unconfirmed prices as “About”","b",true,true],["Orders go to","s",["The shop manager","The workshop"],"The shop manager"]],"For every visitor":[["Text-only guide","b",true,true],["Captions on films","b",true,true],["Calm motion when the computer asks for it","b",true,true],["Smallest text size (px)","n",16,16],["Strong contrast","s",["When the computer asks","Always"],"When the computer asks"],["Everything works by keyboard","b",true,true],["Read labels aloud","b",true,true]]}, NAMES = Object.keys(S);
+class Component extends DCLogic {
+  state = { g: 'Walking', q: '', v: {}, lv: 'This museum' };
+  renderVals() {
+    const { g, q, v, lv } = this.state, w = q.trim().toLowerCase();
+    const up = lv === 'All museums' ? 'the usual value' : lv === 'This museum' ? 'all museums' : 'this museum';
+    const list = (w ? NAMES.flatMap((n) => S[n].map((s) => [n, s])) : S[g].map((s) => [g, s])).filter(([, s]) => s[0].toLowerCase().includes(w));
+    return { q, title: w ? 'Found: ' + list.length : g, find: (e) => this.setState({ q: e.target.value }), level: (e) => this.setState({ lv: e.target.value.split(':')[0] }),
+      note: Object.keys(v).length ? Object.keys(v).length + ' changed, kept as a draft' : 'No changes',
+      groups: NAMES.map((n) => ({ name: n, on: n === g && !w, bg: n === g && !w ? '#e9edfb' : 'transparent', ink: n === g && !w ? '#2340b8' : '#15171c', pick: () => this.setState({ g: n, q: '' }) })),
+      rows: list.map(([n, s], i) => { const key = lv + n + s[0], multi = Array.isArray(s[2]), base = s[3], first = lv === 'This museum' && !multi ? s[2] : base, x = key in v ? v[key] : first, own = String(x) !== String(base);
+        const put = (y) => this.setState({ v: { ...v, [key]: y } });
+        return { id: 'set' + i, name: s[0], v: x, opts: multi ? s[2] : [], isNum: s[1] === 'n', isBool: s[1] === 'b', isSel: multi, own, say: 'Reset ' + s[0], from: own ? 'Set here. From ' + up + ': ' + (base === true ? 'on' : base === false ? 'off' : base) : 'Comes from ' + up, set: (e) => put(e.target.value), flip: () => put(!x), back: () => put(base) }; }) };
+  }
+}
+</script>
+</body>
+</html>

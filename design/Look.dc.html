@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pages and look</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+<aside style="flex: 0 0 232px; padding: 20px 12px; box-sizing: border-box; border-right: 1px solid #dadde3; background: #f4f5f7">
+<div style="padding: 0 0 16px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f87" style="font-weight: 600; font-size: 15px">Museum</label><select id="f87"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>The Carved Mountain</option><option>Clay Traditions</option><option>Hand Block Printing</option><option>The Great Bell</option></select></div></div>
+<nav aria-label="Museum" style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">The museum</div>
+<a href="Content.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content</a>
+<a href="Plan.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Rooms and plan</a>
+<a href="Director.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walks and films</a>
+<a href="Files.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Files</a>
+<a href="Rules.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Behaviour</a>
+<a href="Look.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; background: #e9edfb; color: #2340b8; font-weight: 600">Pages and look</a>
+<a href="Words.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Languages</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Make it better</div>
+<a href="Review.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Walk and review</a>
+<a href="Agents.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Agents</a>
+<a href="Tasks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Tasks</a>
+<a href="Checks.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Checks and speed</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Open it</div>
+<a href="Publish.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Publishing</a>
+<a href="Visitors.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Visitors</a>
+<div style="font-size: 14px; font-weight: 600; color: #565c68; padding: 10px 12px 2px">Manage</div>
+<a href="Settings.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Settings</a>
+<a href="Types.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Content types</a>
+<a href="People.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">People and access</a>
+<a href="Connect.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">Connections</a>
+<a href="System.dc.html" style="display: flex; align-items: center; min-height: 38px; padding: 0 12px; border-radius: 6px; text-decoration: none; color: #15171c">System</a>
+</nav></aside>
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 320px">Pages and look</h1><div style="min-width: 200px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f82" style="font-weight: 600; font-size: 15px">Page</label><select id="f82"  style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option selected>Home</option><option>About</option><option>Visit</option><option>Shop</option><option>Page not found</option></select></div></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<section aria-label="Parts of the page" style="flex: 1 1 300px; max-width: 370px; min-width: 0; display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">Parts</h2><div><sc-for list="{{parts}}" as="p" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #dadde3"><input type="checkbox" aria-label="{{p.say}}" checked="{{p.on}}" onChange="{{p.flip}}"><span style="flex: 1">{{p.t}}</span><button type="button" onClick="{{p.up}}" aria-label="{{p.sayUp}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c; padding: 0 12px">Up</button></div></sc-for></div>
+<h2 style="margin: 0; font-size: 19px; line-height: 1.3; font-weight: 600">Look</h2><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f83" style="font-weight: 600; font-size: 15px">Large words</label><input id="f83" type="text" value="{{title}}" onInput="{{ setTitle }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px"><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f84" style="font-weight: 600; font-size: 15px">Accent</label><input id="f84" type="color" value="{{col}}" onInput="{{ setCol }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0; padding: 4px"></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f85" style="font-weight: 600; font-size: 15px">Corners (px)</label><input id="f85" type="number" min="0" max="30" value="{{rad}}" onInput="{{ setRad }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f86" style="font-weight: 600; font-size: 15px">Letters of titles</label><select id="f86" value="{{font}}" onChange="{{ setFont }}" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"><option>Marcellus</option><option>Hanken Grotesk</option><option>Georgia</option></select></div><div role="status" style="font-weight: 600; color: {{cInk}}">{{contrast}}</div></section>
+<div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px"><div role="group" aria-label="Preview" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{sizes}}" as="s" hint-placeholder-count="4"><button type="button" onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; padding: 0 12px; border: 1px solid {{s.edge}}; background: {{s.bg}}; color: {{s.ink}}">{{s.t}}</button></sc-for></div><div style="background: #f4f5f7; border-radius: 8px; padding: 20px"><div style="max-width: {{w}}; margin: 0 auto; background: #ffffff; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 14px rgba(20,24,34,0.14)">
+<sc-for list="{{shown}}" as="p" hint-placeholder-count="5"><div>
+<sc-if value="{{p.hero}}" hint-placeholder-val="{{ true }}"><div style="aspect-ratio: 16 / 9; background-image: url(/_blob/ae0e271cd0c554d9d3576b010c86fc0f); background-size: cover; background-position: center; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start"><div style="width: 100%; box-sizing: border-box; padding: 18px 22px; background: rgba(12,14,20,0.72); color: #ffffff; display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 200px; font-family: {{font}}, serif; font-size: 34px; line-height: 1.1">{{title}}</span><span style="padding: 11px 20px; font-weight: 600; background: {{col}}; color: {{on}}; border-radius: {{radius}}">Enter</span></div></div></sc-if>
+<sc-if value="{{p.other}}" hint-placeholder-val="{{ true }}"><div style="padding: 18px 22px; border-bottom: 1px solid #dadde3"><div style="font-family: {{font}}, serif; font-size: 22px; padding-bottom: 10px">{{p.t}}</div><div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px"><div style="aspect-ratio: 16 / 7; border-radius: {{radius}}; background-image: url(/_blob/783cc755a1173da396321c047cc56f13); background-size: cover; background-position: center"></div><div style="aspect-ratio: 16 / 7; border-radius: {{radius}}; background-image: url(/_blob/55dd522988522c1f2aadc5bf99f321c5); background-size: cover; background-position: center"></div><div style="aspect-ratio: 16 / 7; border-radius: {{radius}}; background-image: url(/_blob/8d744a4581c24350673a7f816218966f); background-size: cover; background-position: center"></div></div></div></sc-if></div></sc-for></div></div></div></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+const seg = (all, now, set) => all.map((t) => ({ t, on: t === now, bg: t === now ? '#15171c' : '#ffffff', ink: t === now ? '#ffffff' : '#15171c', edge: t === now ? '#15171c' : '#858b98', pick: () => set(t) }));
+const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+class Component extends DCLogic {
+  state = { p: [['Large picture', 1], ['The rooms', 1], ['What you can do', 1], ['Makers', 0], ['Questions', 0], ['Partners', 0]], title: 'The Carved Mountain', col: '#8f3520', rad: 6, font: 'Marcellus', size: 'Computer' };
+  renderVals() {
+    const s = this.state, l = lum(s.col), white = 1.05 / (l + 0.05), dark = (l + 0.05) / 0.056, r = Math.max(white, dark), set = (k) => (e) => this.setState({ [k]: e.target.value });
+    return { ...s, setTitle: set('title'), setCol: set('col'), setRad: set('rad'), setFont: set('font'), radius: s.rad + 'px', on: white >= dark ? '#ffffff' : '#15171c', contrast: 'Words on the button: contrast ' + r.toFixed(1) + (r >= 4.5 ? ', easy to read' : ', too weak'), cInk: r >= 4.5 ? '#15703c' : '#b42318', w: { Computer: '100%', Tablet: '520px', Phone: '330px' }[s.size], sizes: seg(['Computer', 'Tablet', 'Phone'], s.size, (t) => this.setState({ size: t })),
+      shown: s.p.filter((q) => q[1]).map((q) => ({ t: q[0], hero: q[0] === 'Large picture', other: q[0] !== 'Large picture' })),
+      parts: s.p.map((q, i) => ({ t: q[0], on: !!q[1], say: 'Show ' + q[0], sayUp: 'Move ' + q[0] + ' up', flip: () => this.setState({ p: s.p.map((x, n) => (n === i ? [x[0], x[1] ? 0 : 1] : x)) }), up: () => { if (i) { const p = s.p.slice(); [p[i - 1], p[i]] = [p[i], p[i - 1]]; this.setState({ p }); } } })) };
+  }
+}
+</script>
+</body>
+</html>

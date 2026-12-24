@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Museums</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#2340b8}a:hover{color:#142a82}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:#2340b8}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none}
+</style>
+</helmet>
+<div style="background: #ffffff; color: #15171c; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; line-height: 1.45">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 10px 24px; background-color: #1a1f4d; background-image: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%); color: #ffffff">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; gap: 10px; font-size: 21px; font-weight: 600; color: #ffffff"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="flex: none"><path d="M4 23c5 0 6-16 11-16s3 14-1 14-3-9 3-9 5 5 9 5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="17" r="2.6" fill="#f0b429"/></svg><span>Sutradhar</span></a>
+<label style="flex: 1 1 260px; max-width: 560px; margin: 0 auto"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Search every museum</span><input type="search" placeholder="Search every museum, or press Ctrl K" style="font: inherit; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 6px; border: 1px solid #a9add0; background: rgba(10,12,34,0.62); color: #ffffff"></label>
+<a href="Agents.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #ffffff; color: #ffffff; font-weight: 600">Ask an agent</a>
+<a href="People.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; min-height: 44px; color: #ffffff; font-weight: 600">Add people</a>
+<a href="Account.dc.html" aria-label="Your account" style="display: flex; align-items: center; gap: 10px; min-height: 44px; color: #ffffff; text-decoration: none; font-weight: 600"><span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 2px solid #f0b429; background: rgba(10,12,34,0.62); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.4" fill="#ffffff"/><path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#ffffff"/></svg></span>You</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch">
+
+<main style="flex: 1 1 560px; min-width: 0; padding: 28px 32px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-wrap: wrap; gap: 28px 36px; align-items: stretch">
+<section aria-label="Museums" style="flex: 1 1 360px; max-width: 470px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; flex: 1 1 160px">Museums</h1><a href="New.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">New museum</a></div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><label for="f1" style="font-weight: 600; font-size: 15px">Find a museum</label><input id="f1" type="search" value="{{q}}" onInput="{{ find }}" placeholder="Name, craft or state" style="font: inherit; min-height: 44px; padding: 0 12px; border: 1px solid #858b98; border-radius: 6px; background: #ffffff; color: #15171c; box-sizing: border-box; width: 100%; min-width: 0"></div>
+<div role="group" aria-label="Choose a museum" style="display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="m" hint-placeholder-count="6"><button type="button" onClick="{{m.pick}}" aria-pressed="{{m.on}}" style="font: inherit; text-align: left; display: flex; align-items: center; gap: 14px; padding: 10px 12px; min-height: 80px; border: 0; border-bottom: 1px solid #dadde3; background: {{m.bg}}; color: #15171c; cursor: pointer">
+<span aria-hidden="true" style="width: 84px; height: 58px; flex: none; border-radius: 4px; background-color: #d5d9e1; background-image: {{m.pic}}; background-size: cover; background-position: center"></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-weight: 600; font-size: 17px">{{m.name}}</span><span style="display: block; color: #565c68; font-size: 15px">{{m.craft}}, {{m.state}}</span></span></button></sc-for>
+</div>
+<div role="status" style="color: #565c68; font-size: 15px">{{count}} Weaving and Woodwork are examples of museums to come.</div>
+</section>
+<section aria-live="polite" aria-label="The chosen museum" style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<div role="img" aria-label="{{name}}" style="aspect-ratio: 16 / 9; border-radius: 8px; background-color: #d5d9e1; background-image: {{pic}}; background-size: cover; background-position: center"></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px"><div style="flex: 1 1 260px"><h2 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em">{{name}}</h2><div style="color: #565c68">{{address}}</div></div>
+<a href="Content.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #2340b8; background: #2340b8; color: #ffffff">Open</a><a href="Review.dc.html" style="display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 6px; cursor: pointer; border: 1px solid #858b98; background: #ffffff; color: #15171c">Walk and review</a></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 36px">
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="4"><a href="{{j.href}}" style="display: flex; align-items: center; gap: 14px; min-height: 62px; border-top: 1px solid #dadde3; text-decoration: none; color: #15171c"><span style="font-size: 26px; font-weight: 600; min-width: 40px; font-variant-numeric: tabular-nums">{{j.n}}</span><span>{{j.t}}</span></a></sc-for>
+</div>
+</section></div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const M = [
+  ['The Carved Mountain', 'carved-mountain.vercel.app', 'Stone', 'live', '/_blob/ae0e271cd0c554d9d3576b010c86fc0f', [2, 3, 5, 1]], ['Clay Traditions', 'clay-traditions.vercel.app', 'Clay', 'live', '/_blob/e786ae303ab5f4faf9a87b8f6c0ec176', [0, 1, 0, 0]],
+  ['Hand Block Printing', 'hand-block-museum.vercel.app', 'Cloth', 'live', '/_blob/0ef618138b9790e42cd350caf3bcb483', [1, 0, 0, 1]], ['The Great Bell', 'No address yet', 'Metal', 'being built', '/_blob/9a8a7ed1f218105cbdfcd24717798fc6', [4, 2, 8, 0]],
+  ['Weaving', 'No address yet', 'Cloth', 'draft', '', [0, 0, 0, 0]], ['Woodwork', 'No address yet', 'Wood', 'draft', '', [0, 0, 0, 0]]];
+class Component extends DCLogic {
+  state = { q: '', i: 0 };
+  renderVals() {
+    const { q, i } = this.state, w = q.trim().toLowerCase(), c = M[i], bg = (p) => (p ? 'url(' + p + ')' : 'none');
+    const rows = M.map((m, k) => [m, k]).filter(([m]) => (m[0] + ' ' + m[2] + ' ' + m[3]).toLowerCase().includes(w));
+    return { q, name: c[0], address: c[1], pic: bg(c[4]), find: (e) => this.setState({ q: e.target.value }), count: rows.length + ' of ' + M.length + '.',
+      jobs: [['faults to look at', 'Review.dc.html'], ['agents’ proposals to decide', 'Agents.dc.html'], ['changes ready to publish', 'Publish.dc.html'], ['stories from makers', 'Phone.dc.html']].map((t, k) => ({ n: c[5][k], t: t[0], href: t[1] })),
+      rows: rows.map(([m, k]) => ({ name: m[0], craft: m[2], state: m[3], pic: bg(m[4]), on: k === i, bg: k === i ? '#e9edfb' : '#ffffff', pick: () => this.setState({ i: k }) })) };
+  }
+}
+</script>
+</body>
+</html>
