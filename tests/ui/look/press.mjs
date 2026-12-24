@@ -9,6 +9,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 
 const [base, out, modules] = process.argv.slice(2)
+const ROOT = base + '/sutradhar'
 const need = createRequire(path.resolve(modules) + '/')
 const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
@@ -37,8 +38,8 @@ await page.evaluateOnNewDocument(() => {
   if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
 })
 const quiet = async (idle = 200) => { await page.waitForNetworkIdle({ idleTime: idle, timeout: 15000 }).catch(() => {}); await wait(80) }
-const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
-const signIn = async (email) => { await page.goto(base + '/signin', { waitUntil: 'load', timeout: 120000 }); await quiet(); const r = await api('POST', '/auth/dev', { email }); if (r.status >= 400) throw new Error(`${email} cannot sign in: ${JSON.stringify(r.body)}`) }
+const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
+const signIn = async (email) => { await page.goto(ROOT + '/signin', { waitUntil: 'load', timeout: 120000 }); await quiet(); const r = await api('POST', '/auth/dev', { email }); if (r.status >= 400) throw new Error(`${email} cannot sign in: ${JSON.stringify(r.body)}`) }
 
 /** Everything that can be pressed now, in the uppermost layer. Marked in the page with data-press. */
 const list = () => page.evaluate(() => {
@@ -102,10 +103,10 @@ async function press(key) {
 async function screen(route, shellToo, role) {
   const r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: [], off: [], left: [] }
   const until = Date.now() + MINUTES * 60_000
-  await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300)
+  await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300)
   // which museum was looked at last, the columns chosen: as they were, so that the same controls are there again
   const shelf = await page.evaluate(() => JSON.stringify({ ...localStorage })).catch(() => '{}')
-  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) return false } return true }
+  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) return false } return true }
   const queue = [], known = new Set(), groups = {}, off = new Map(), same = new Set()
   const find = async (chain, via = chain) => {
     const all = await list()
@@ -151,7 +152,7 @@ async function screen(route, shellToo, role) {
     // refused for want of rights, or of a server part, though the screen offered it
     for (const a of x.answers ?? []) if (/ (403|404|405|415|5\d\d)$/.test(a) && !/\/(stories|invites) 404$/.test(a)) r.refused.push(`${name}: ${a}`)
     for (const b of x.broke ?? []) r.broke.push(`${name}: ${b}`)
-    if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
+    if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
     const now = await layer()
     if (now > depth) { at = [...q.chain, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
     else if (now < depth) { at = now === 0 ? [] : ['?']; depth = now; await list() }

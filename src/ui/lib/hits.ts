@@ -8,7 +8,7 @@ export function hitHref(h: Pick<Hit, 'kind' | 'museum' | 'type' | 'id'>): string
     case 'museum':
       return href(h.id, 'content')
     case 'record':
-      return `/m/${encodeURIComponent(h.museum)}/edit/${encodeURIComponent(h.type ?? '')}/${encodeURIComponent(h.id)}`
+      return href(h.museum, 'edit') + `/${encodeURIComponent(h.type ?? '')}/${encodeURIComponent(h.id)}`
     case 'room':
       return at('plan', 'room')
     case 'file':

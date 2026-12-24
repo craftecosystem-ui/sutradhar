@@ -13,6 +13,7 @@ import { forget, know, refresh, useGet } from '../lib/useGet'
 import { count, dayOf } from '../lib/when'
 import { lastMuseum } from '../shell/last'
 import { Title } from '../shell/Title'
+import { to } from '../lib/base'
 
 const MAIL: [keyof Prefs['emails'], string][] = [['waiting', 'Something waits for my yes'], ['agent', 'An agent has finished'], ['visitor', 'A visitor writes or orders'], ['trouble', 'A museum becomes slow or breaks'], ['published', 'Anything is published']]
 const COMFORT: ['largerText' | 'contrast' | 'still' | 'shortcuts', string][] = [['largerText', 'Larger text'], ['contrast', 'Stronger contrast'], ['still', 'No movement'], ['shortcuts', 'Shortcuts on the keyboard']]
@@ -39,7 +40,7 @@ export function Account() {
       await box.flush()
       await api('/auth/signout', { method: 'POST', body: {} })
       forget()
-      window.location.assign('/signin')
+      window.location.assign(to('/signin'))
     } catch (e) {
       toast({ text: words(e), bad: true })
     }

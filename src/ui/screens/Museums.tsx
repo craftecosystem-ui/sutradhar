@@ -9,6 +9,7 @@ import { STATE, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { lastMuseum, rememberMuseum } from '../shell/last'
+import { to } from '../lib/base'
 
 const say = (m: MuseumCard) => [m.craft, STATE[m.state]].filter(Boolean).join(', ')
 const STEP = 60
@@ -30,7 +31,7 @@ export function Museums() {
           <div className="line">
             <h1 className="grow">Museums</h1>
             {makes ? (
-              <Link href="/new" className="btn">
+              <Link href={to('/new')} className="btn">
                 New museum
               </Link>
             ) : null}

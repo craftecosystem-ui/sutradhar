@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { scenes } from './scenes.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
+const ROOT = base + '/sutradhar'
 const need = createRequire(path.resolve(modules) + '/')
 const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
 const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
@@ -22,8 +23,8 @@ page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
 page.on('pageerror', (e) => said.push('page error: ' + e.message))
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
-const go = async (to) => { await page.goto(base + to, { waitUntil: 'load', timeout: 120000 }); await quiet() }
-const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
+const go = async (to) => { await page.goto(ROOT + (to === '/' ? '' : to), { waitUntil: 'load', timeout: 120000 }); await quiet() }
+const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const click = async (text, sel = 'button, a, [role=tab]') => {
   const h = await page.evaluateHandle((t, s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).find((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, text, sel)
   const el = h.asElement()
@@ -44,7 +45,7 @@ const choose = async (label, option) => {
 }
 const text = () => page.evaluate(() => document.body.innerText)
 const has = async (t) => { if (!(await text()).includes(t)) throw new Error(`the page does not say "${t}"`) }
-const kit = { out, page, go, api, click, fill, choose, text, has, quiet, wait }
+const kit = { out, base, browser, page, go, api, click, fill, choose, text, has, quiet, wait }
 
 const sideways = () => page.evaluate(() => { const d = document.documentElement; if (d.scrollWidth <= d.clientWidth + 1) return null
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
@@ -65,7 +66,7 @@ if (signed.status >= 400) { console.log('the sign-in failed', signed); process.e
 for (const s of scenes) {
   if (only && !s.name.includes(only)) continue
   // a test may have left the browser at an address of another program
-  if (!page.url().startsWith(base)) await go('/')
+  if (!page.url().startsWith(ROOT)) await go('/')
   if (s.museum && (await api('GET', `/museums/${s.museum}/manifest`)).status !== 200) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no manifest of', s.museum); continue }
   if (s.route && [404, 501].includes((await api('GET', s.route)).status)) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no', s.route); continue }
   try {

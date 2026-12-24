@@ -1,5 +1,5 @@
 'use client'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import type { AgentScope, Connection } from '../../shared/types'
 import { Sure } from '../controls/Dialog'
 import { TextField } from '../controls/Field'
@@ -15,15 +15,16 @@ const HOW = [
   { name: 'Claude', steps: ['In Claude, open Settings, then Connectors', 'Choose “Add custom connector” and paste the address', 'Sign in with Google, as you do here'], note: 'The work counts against your own Claude plan. In a team, an owner of the team adds it first.' },
   { name: 'ChatGPT', steps: ['In ChatGPT, add a custom MCP server', 'Paste the address', 'Sign in with Google, as you do here'], note: 'Whether ChatGPT may also change things depends on your plan. If it may only read, its proposals come as text.' },
 ]
-const none = () => () => undefined
 export function Connections() {
   const toast = useToast()
-  const got = useGet<{ items: Connection[] }>('/connections')
-  const address = useSyncExternalStore(none, () => window.location.origin + '/agent', () => '')
+  const got = useGet<{ items: Connection[]; address?: string }>('/connections')
+  // of Sutradhar itself: a museum's site forwards the pages, not the agents
+  const address = got.data?.address ?? ''
   const [ask, setAsk] = useState<Connection | null>(null)
   return (
     <>
       <Title>Connect your agent</Title>
+      {got.data && !address ? <p role="alert" className="panel">The server does not know its own address yet (SUTRADHAR_ADDRESS). Until it does, no agent can be connected.</p> : null}
       <div className="cards">
         {HOW.map((h) => (
           <section key={h.name} className="stack" aria-labelledby={'c-' + h.name}>
@@ -35,7 +36,7 @@ export function Connections() {
             </ol>
             <div className="line end">
               <TextField className="grow" label={'Address for ' + h.name} readOnly value={address} />
-              <button type="button" className="btn" aria-label={'Copy the address for ' + h.name} onClick={() => void navigator.clipboard.writeText(address).then(() => toast('The address is copied.'), () => toast('The browser did not allow it. Mark the address and copy it.'))}>
+              <button type="button" className="btn" disabled={!address} aria-label={'Copy the address for ' + h.name} onClick={() => void navigator.clipboard.writeText(address).then(() => toast('The address is copied.'), () => toast('The browser did not allow it. Mark the address and copy it.'))}>
                 Copy
               </button>
             </div>

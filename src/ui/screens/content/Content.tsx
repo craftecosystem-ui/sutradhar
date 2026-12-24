@@ -24,6 +24,7 @@ import { Bulk, told } from './Bulk'
 import { Import } from './Import'
 import { NewRecord } from './NewRecord'
 import { Trash } from './Trash'
+import { href } from '../../lib/pages'
 
 export const RECORD_STATE: Record<RecordState, string> = { live: 'Live', changed: 'Changed', new: 'New', leaving: 'Will go', hidden: 'Hidden' }
 const PANEL = 'records'
@@ -39,7 +40,7 @@ export function Content() {
           <Title>Content</Title>
           <Empty title="No kinds of content yet">
             <p>Say first what this museum holds: sculptures, cloths, panels.</p>
-            <Link className="btn main" href={`/m/${encodeURIComponent(museum)}/types`}>
+            <Link className="btn main" href={href(museum, 'types')}>
               Content types
             </Link>
           </Empty>

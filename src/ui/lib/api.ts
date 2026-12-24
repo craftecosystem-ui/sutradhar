@@ -1,4 +1,7 @@
 /** The one way to the server: JSON in, JSON out, a refusal as an ApiError with the server's own words. */
+import { again } from './again'
+import { apiAt } from './base'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
@@ -36,6 +39,8 @@ export interface Ask {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
+  /** The second try after signing in again. */
+  second?: boolean
   /** Survives the page being closed; for the last save. */
   keepalive?: boolean
 }
@@ -43,7 +48,7 @@ export interface Ask {
 export async function api<T>(path: string, ask: Ask = {}): Promise<T> {
   let res: Response
   try {
-    res = await fetch('/api' + path, {
+    res = await fetch(apiAt(path), {
       method: ask.method ?? 'GET',
       headers: ask.body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
       body: ask.body === undefined ? undefined : JSON.stringify(ask.body),
@@ -67,6 +72,7 @@ export async function api<T>(path: string, ask: Ask = {}): Promise<T> {
     if (text && body === undefined) throw new ApiError(502, 'not-json', 'The server answered with something this page cannot read.')
     return body as T
   }
+  if (res.status === 401 && !ask.second && (body as { error?: unknown } | undefined)?.error === 'sign_in_again' && (await again())) return api<T>(path, { ...ask, second: true })
   const b = (body ?? {}) as { error?: unknown; message?: unknown; field?: unknown }
   throw new ApiError(
     res.status,

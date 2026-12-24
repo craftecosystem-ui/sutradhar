@@ -10,10 +10,11 @@ import { may, useMe } from '../lib/me'
 import { MuseumProvider, useMuseums } from '../lib/museum'
 import { href, NAV } from '../lib/pages'
 import { rememberMuseum } from './last'
+import { pageOf, to } from '../lib/base'
 
 export function Frame({ museum, children }: { museum: string; children: ReactNode }) {
   const me = useMe()
-  const at = usePathname()
+  const at = pageOf(usePathname())
   const router = useRouter()
   const all = useMuseums()
   // open for this address only: another page closes it
@@ -28,7 +29,7 @@ export function Frame({ museum, children }: { museum: string; children: ReactNod
       <main id="page" className="page" tabIndex={-1}>
         <Refused error={new ApiError(403, 'not_allowed', 'You have no access to a museum with this name. An owner can give it to you.')} />
         <div>
-          <Link className="btn" href="/">
+          <Link className="btn" href={to('/') + '?all=1'}>
             To the museums
           </Link>
         </div>

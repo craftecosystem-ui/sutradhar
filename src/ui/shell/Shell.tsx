@@ -13,12 +13,18 @@ import { applyComfort } from './comfort'
 import { lastMuseum } from './last'
 import { Logo } from './Logo'
 import { Search } from './Search'
+import { pageOf, to } from '../lib/base'
+import { useDoor } from '../lib/door'
+import { useMuseums } from '../lib/museum'
+import { Again } from './Again'
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select'))
 
 function Inside({ me, children }: { me: Me; children: ReactNode }) {
-  const at = usePathname()
+  const at = pageOf(usePathname())
   const router = useRouter()
+  const door = useDoor()
+  const site = useMuseums().data?.items.find((m) => m.id === door.museum)
   const [finds, setFinds] = useState(false)
   const [keys, setKeys] = useState(false)
   const [down, setDown] = useState(false)
@@ -74,10 +80,17 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
       </a>
       {editor ? null : (
         <header className="top">
-          <Link href="/" className="logo">
+          {/* through a museum's door "/" is that museum; the list is asked for by name */}
+          <Link href={to('/') + '?all=1'} className="logo">
             <Logo />
             Sutradhar
           </Link>
+          {door.museum ? (
+            <span className="site">
+              {site ? <b>{site.name}</b> : null}
+              <a href="/">Back to the museum</a>
+            </span>
+          ) : null}
           <button type="button" className="find" onClick={() => setFinds(true)}>
             Search every museum, or press Ctrl K
           </button>
@@ -87,7 +100,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
             </Link>
           ) : null}
           {museum && mayAnywhere(me, 'people') ? <Link href={href(museum, 'people')}>Add people</Link> : null}
-          <Link href="/account" aria-label={'You, ' + (me.person.name || me.person.email) + ': your account'}>
+          <Link href={to('/account')} aria-label={'You, ' + (me.person.name || me.person.email) + ': your account'}>
             <span className="face" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20">
                 <circle cx="10" cy="7" r="3.4" fill="#fff" />
@@ -104,6 +117,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       ) : null}
       {children}
+      <Again />
       {finds ? <Search museum={museum} onClose={() => setFinds(false)} /> : null}
       {keys ? (
         <Dialog title="Shortcuts on the keyboard" onClose={() => setKeys(false)}>
@@ -130,13 +144,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const at = usePathname()
   const out = me.error?.status === 401
   useEffect(() => {
-    if (out) router.replace('/signin?to=' + encodeURIComponent(at + window.location.search))
+    if (out) router.replace(to('/signin') + '?to=' + encodeURIComponent(at + window.location.search))
   }, [out, router, at])
   if (!me.data)
     return (
       <>
         <header className="top">
-          <Link href="/" className="logo">
+          <Link href={to('/')} className="logo">
             <Logo />
             Sutradhar
           </Link>

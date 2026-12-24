@@ -23,6 +23,7 @@
  */
 import type { Page } from '../../shared/types'
 import { ApiError } from './api'
+import { apiAt } from './base'
 
 /** sent: nobody has worked on it. shown: the maker is asked. yes and no: what the maker said. */
 export type StoryState = 'sent' | 'shown' | 'yes' | 'no'
@@ -53,15 +54,15 @@ export function bars(levels: readonly number[], n = 24): number[] {
     return Math.min(1, Math.max(...levels.slice(a, Math.max(a + 1, Math.floor(((i + 1) * levels.length) / n)))) / most)
   })
 }
-/** The secret stands behind the #, so that it reaches no log and no other site. */
-export const linkOf = (origin: string, secret: string) => `${origin}/tell#${secret}`
+/** `address`: Sutradhar's own, with BASE at its end. The secret stands behind the #, so that it reaches no log and no other site. */
+export const linkOf = (address: string, secret: string) => `${address}/tell#${secret}`
 export const secretIn = (hash: string) => (/^#[A-Za-z0-9_-]{20,200}$/.test(hash) ? hash.slice(1) : null)
 
 /** The maker's way to the server: no cookie, the secret of the link instead. */
 export async function tell<T>(secret: string, p: string, ask: { method?: string; json?: unknown; sound?: Blob } = {}): Promise<T> {
   let res: Response
   try {
-    res = await fetch('/api/tell' + p, {
+    res = await fetch(apiAt('/tell' + p), {
       method: ask.method ?? 'GET',
       credentials: 'omit',
       headers: { 'x-tell': secret, ...(ask.sound ? { 'content-type': ask.sound.type.split(';')[0] } : ask.json === undefined ? {} : { 'content-type': 'application/json' }) },

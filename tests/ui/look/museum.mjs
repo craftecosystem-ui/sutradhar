@@ -1,0 +1,27 @@
+/**
+ * node museum.mjs <port> <address of Sutradhar>: what a museum's own site does with /sutradhar (forwards it) and with ?review
+ * (tells Sutradhar where the visitor stands). A stand-in for tests; it shows no museum.
+ */
+import http from 'node:http'
+
+const [port, to] = [Number(process.argv[2]), new URL(process.argv[3])]
+const own = `http://localhost:${port}`
+// a fixed list, as in a museum: never taken from the query
+const allowed = [own, to.origin]
+const walk = `<!doctype html><html lang="en"><title>A museum, for tests</title><h1>A museum, for tests</h1><button id="point">Press on a work</button><p id="room"></p><script>
+const allowed = ${JSON.stringify(allowed)}, nonce = new URLSearchParams(location.search).get('review'); let home = null
+const room = document.getElementById('room')
+if (nonce && opener) for (const o of allowed) opener.postMessage({ sutradhar: 1, kind: 'ready', nonce, museum: 'hand-block' }, o)
+addEventListener('message', (e) => {
+  if (e.source !== opener || !allowed.includes(e.origin) || e.data?.sutradhar !== 1 || e.data.nonce !== nonce) return
+  if (e.data.kind === 'hello') { home = e.origin; document.title = 'heard' }
+  if (e.data.kind === 'go') room.textContent = e.data.room
+})
+document.getElementById('point').onclick = () => home && opener.postMessage({ sutradhar: 1, kind: 'point', nonce, room: room.textContent || null, place: [1, 1.5, 2], look: { from: [0, 1.6, 0], at: [1, 1.5, 2] }, hour: '18:00', quality: 'high', record: { type: 'artworks', id: 'sample-1' }, picture: null }, home)
+</script></html>`
+http.createServer((req, res) => {
+  if (!/^\/sutradhar(?:[/?]|$)/.test(req.url)) return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(walk)
+  const on = http.request({ host: to.hostname, port: to.port, path: req.url, method: req.method, headers: { ...req.headers, host: to.host, 'x-forwarded-host': `localhost:${port}` } }, (a) => { res.writeHead(a.statusCode, a.headers); a.pipe(res) })
+  on.on('error', () => { res.writeHead(502); res.end() })
+  req.pipe(on)
+}).listen(port, () => console.log('a museum stands at', own))

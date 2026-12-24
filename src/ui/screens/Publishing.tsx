@@ -21,6 +21,7 @@ import { at, say } from '../lib/value'
 import { outcome, settled, wholeCheck } from '../lib/slow'
 import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
+import { href } from '../lib/pages'
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
@@ -234,7 +235,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       ) : (
         <Empty title="Nothing waits to be published">
           <p>What you change on Content, Languages or Settings appears here first. Visitors see it when you publish.</p>
-          <Link className="btn main" href={`/m/${encodeURIComponent(museum)}/content`}>
+          <Link className="btn main" href={href(museum, 'content')}>
             To Content
           </Link>
         </Empty>

@@ -1,79 +1,23 @@
 'use client'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Me, SignInOptions } from '../../shared/types'
-import { TextField } from '../controls/Field'
-import { Loaded } from '../controls/State'
-import { api, words } from '../lib/api'
-import { forget, useGet } from '../lib/useGet'
+import { BASE } from '../../shared/base'
+import { to as page } from '../lib/base'
+import { useDoor } from '../lib/door'
+import { forget } from '../lib/useGet'
 import { Logo } from '../shell/Logo'
+import { SignForm } from '../shell/SignForm'
 
-interface GoogleId {
-  initialize(o: { client_id: string; callback: (r: { credential?: string }) => void }): void
-  renderButton(el: HTMLElement, o: Record<string, string | number>): void
-}
-const google = () => (window as unknown as { google?: { accounts?: { id?: GoogleId } } }).google?.accounts?.id
-const SCRIPT = 'https://accounts.google.com/gsi/client'
-
-/** Only an address of this site; "//elsewhere" and "/\elsewhere" are not. */
+/** Only a page of Sutradhar: on a museum's site everything else there is the museum's; "//elsewhere" and "/\\elsewhere" are not ours at all. */
 export function inside(to: string, origin: string): string {
   try {
     const u = new URL(to, origin)
-    return to.startsWith('/') && u.origin === origin && !u.pathname.startsWith('/signin') ? u.pathname + u.search : '/'
+    const ours = u.pathname === BASE || u.pathname.startsWith(BASE + '/')
+    return to.startsWith('/') && u.origin === origin && ours && !u.pathname.startsWith(page('/signin')) && !u.pathname.startsWith(page('/api')) ? u.pathname + u.search : BASE
   } catch {
-    return '/'
+    return BASE
   }
-}
-function GoogleButton({ client, onToken, onWrong }: { client: string; onToken: (t: string) => void; onWrong: (m: string) => void }) {
-  const box = useRef<HTMLDivElement>(null)
-  const live = useRef({ onToken, onWrong })
-  useEffect(() => {
-    live.current = { onToken, onWrong }
-  })
-  useEffect(() => {
-    let gone = false
-    const draw = () => {
-      const id = google()
-      if (gone || !box.current || !id) return
-      id.initialize({ client_id: client, callback: (r) => r.credential && live.current.onToken(r.credential) })
-      box.current.replaceChildren()
-      id.renderButton(box.current, { theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(380, box.current.clientWidth) })
-    }
-    if (google()) draw()
-    else {
-      const s = document.createElement('script')
-      s.src = SCRIPT
-      s.async = true
-      s.onload = draw
-      s.onerror = () => !gone && live.current.onWrong('Google could not be reached. Check the connection, or whether something in this browser blocks it, and load the page again.')
-      document.head.append(s)
-    }
-    return () => {
-      gone = true
-    }
-  }, [client])
-  return <div ref={box} style={{ minHeight: 44 }} />
 }
 export function SignIn({ to }: { to: string }) {
-  const o = useGet<SignInOptions>('/auth/options')
-  const [mail, setMail] = useState('')
-  const [wrong, setWrong] = useState('')
-  const [busy, setBusy] = useState(false)
-  const go = async (way: 'google' | 'dev', body: Record<string, string>) => {
-    setBusy(true)
-    setWrong('')
-    try {
-      await api<Me>('/auth/' + way, { method: 'POST', body })
-      forget()
-      window.location.assign(inside(to, window.location.origin))
-    } catch (e) {
-      setWrong(words(e))
-      setBusy(false)
-    }
-  }
-  const dev = (e: FormEvent) => {
-    e.preventDefault()
-    void go('dev', { email: mail.trim() })
-  }
+  const door = useDoor()
   return (
     <div className="door">
       <header className="top">
@@ -81,30 +25,18 @@ export function SignIn({ to }: { to: string }) {
           <Logo />
           Sutradhar
         </span>
+        {door.museum ? <a href="/">Back to the museum</a> : null}
       </header>
       <main id="page">
         <div className="card">
           <h1>Sign in</h1>
           <p>With the Google address your museum was given. An owner of the museum adds people.</p>
-          <Loaded got={o}>
-            {(x) => (
-              <>
-                {x.google ? <GoogleButton client={x.google} onToken={(credential) => void go('google', { credential })} onWrong={setWrong} /> : <p className="mute">The sign-in with Google is not set up here yet.</p>}
-                {x.dev ? (
-                  <form className="stack panel" onSubmit={dev}>
-                    <TextField label="Work on this computer: sign in as" type="email" autoComplete="email" value={mail} onText={setMail} />
-                    <button type="submit" className="btn main" disabled={busy}>
-                      Sign in
-                    </button>
-                  </form>
-                ) : null}
-              </>
-            )}
-          </Loaded>
-          <div role="alert" className="bad bold">
-            {wrong}
-          </div>
-          {busy ? <div role="status">One moment</div> : null}
+          <SignForm
+            onIn={() => {
+              forget()
+              window.location.assign(inside(to, window.location.origin))
+            }}
+          />
         </div>
       </main>
     </div>

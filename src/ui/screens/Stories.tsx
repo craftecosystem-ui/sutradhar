@@ -18,6 +18,8 @@ import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, dayOf, when } from '../lib/when'
 import { Title } from '../shell/Title'
+import { apiAt } from '../lib/base'
+import { useDoor } from '../lib/door'
 
 const STATES: Record<StoryState, string> = { sent: 'To listen to', shown: 'The maker is asked', yes: 'The maker said yes', no: 'The maker said no' }
 export function Stories() {
@@ -88,7 +90,7 @@ function One({ museum, m, s, open, again }: { museum: string; m: Manifest; s: St
         </span>
       </summary>
       <div className="stack">
-        <audio controls preload="none" src={'/api' + at + '/sound'} aria-label={'The story: ' + s.title} style={{ width: '100%', maxWidth: 520 }} />
+        <audio controls preload="none" src={apiAt(at + '/sound')} aria-label={'The story: ' + s.title} style={{ width: '100%', maxWidth: 520 }} />
         <p className="mute small">
           {tongue(m, s.lang)}
           {s.seconds ? ', ' + clock(s.seconds) : ''}
@@ -166,7 +168,9 @@ function AskMaker({ museum, m, onClose }: { museum: string; m: Manifest; onClose
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
   const [link, setLink] = useState('')
+  const door = useDoor()
   const make = async () => {
+    if (!door.address) return setWrong('The server does not know its own address yet (SUTRADHAR_ADDRESS), so no link can be made.')
     if (!about.trim()) return setWrong('Say what the story is about.')
     setBusy(true)
     setWrong('')
@@ -175,7 +179,7 @@ function AskMaker({ museum, m, onClose }: { museum: string; m: Manifest; onClose
     const body: InviteBody = { title: about.trim(), maker: maker.trim(), lang, days: Number(days), ...(id && t ? { record: { type, id, ...(exhibition ? { exhibition } : {}) } } : {}) }
     try {
       const a = await api<{ invite: Invite; secret: string }>(path(['museums', museum, 'invites']), { method: 'POST', body })
-      setLink(linkOf(window.location.origin, a.secret))
+      setLink(linkOf(door.address, a.secret))
       refresh(path(['museums', museum, 'invites']))
     } catch (e) {
       setWrong(words(e))

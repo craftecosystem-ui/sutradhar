@@ -10,7 +10,7 @@ test('what is found opens with an address its screen really reads', () => {
     const u = new URL(hitHref({ kind: kind as Hit['kind'], museum: 'a b', type: null, id: 'x/y' }), 'http://x')
     const [name, value] = [...u.searchParams][0]
     assert.equal(value, 'x/y')
-    assert.ok(u.pathname.startsWith('/m/a%20b/'))
+    assert.ok(u.pathname.startsWith('/sutradhar/m/a%20b/'))
     assert.ok(fs.readFileSync(`src/ui/screens/${screen}.tsx`, 'utf8').includes(`url.get('${name}')`), `${screen} does not read “${name}”`)
   }
 })

@@ -1,5 +1,6 @@
 /** The screens of one museum, in the order of the design. `right`: who has no use for it does not see it. */
 import type { Right } from '../../shared/types'
+import { to } from './base'
 
 export interface Screen {
   slug: string
@@ -50,4 +51,4 @@ export const NAV: { group: string; screens: Screen[] }[] = [
   },
 ]
 export const SCREENS = NAV.flatMap((g) => g.screens)
-export const href = (museum: string, slug: string) => `/m/${encodeURIComponent(museum)}/${slug}`
+export const href = (museum: string, slug: string) => to(`/m/${encodeURIComponent(museum)}/${slug}`)

@@ -32,11 +32,11 @@ const SECRET = 'pretend-secret-of-forty-letters-0123456789', told = { museum: 'H
 let sent = null, line = true
 const pretend = async (r) => {
   const u = new URL(r.url())
-  if (!u.pathname.startsWith('/api/tell')) return r.continue()
+  if (!u.pathname.startsWith('/sutradhar/api/tell')) return r.continue()
   const say = (status, b) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(b) })
   if (r.headers()['x-tell'] !== SECRET) return say(404, { error: 'not_found', message: 'no' })
-  if (r.method() === 'POST' && u.pathname === '/api/tell/stories') { if (!line) return r.abort('internetdisconnected'); sent = { key: u.searchParams.get('key'), type: r.headers()['content-type'], seconds: Number(u.searchParams.get('seconds')) }; return say(200, { id: '1' }) }
-  if (u.pathname === '/api/tell') return say(200, told)
+  if (r.method() === 'POST' && u.pathname === '/sutradhar/api/tell/stories') { if (!line) return r.abort('internetdisconnected'); sent = { key: u.searchParams.get('key'), type: r.headers()['content-type'], seconds: Number(u.searchParams.get('seconds')) }; return say(200, { id: '1' }) }
+  if (u.pathname === '/sutradhar/api/tell') return say(200, told)
   return say(404, { error: 'not_found', message: 'no' })
 }
 const phone = { before: async ({ page }) => { sent = null; line = true; await page.setRequestInterception(true); page.on('request', pretend) }, after: async ({ page }) => { page.off('request', pretend); await page.setRequestInterception(false) } }

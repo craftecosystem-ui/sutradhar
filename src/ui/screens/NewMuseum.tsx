@@ -9,6 +9,7 @@ import { useMuseums } from '../lib/museum'
 import { refresh } from '../lib/useGet'
 import { Title } from '../shell/Title'
 import { slug } from './content/NewRecord'
+import { href } from '../lib/pages'
 
 export function NewMuseum() {
   const me = useMe()
@@ -41,7 +42,7 @@ export function NewMuseum() {
       const m = await api<Museum>('/museums', { method: 'POST', body: { id, name: name.trim(), craft: craft.trim(), ...(address.trim() ? { address: address.trim() } : {}), start: from === 'copy' ? of : 'empty' } })
       refresh('/museums')
       refresh('/me')
-      router.push(`/m/${encodeURIComponent(m.id)}/${from === 'copy' ? 'content' : 'types'}`)
+      router.push(href(m.id, from === 'copy' ? 'content' : 'types'))
     } catch (e) {
       setWrong(words(e))
       setBusy(false)
