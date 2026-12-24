@@ -42,6 +42,10 @@ const walks = async (k, from) => {
   // large, with the same museum in it, and small again with Escape
   const wide = () => k.page.$eval('iframe.walk', (e) => e.getBoundingClientRect().height), before = await wide(); await k.click('Large'); await k.wait(300); must((await wide()) > before + 60, 'the museum is not larger')
   await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-large-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200); must(Math.abs((await wide()) - before) < 2, 'Escape does not make it small')
+  // on a narrow page the points fold away, so that the museum gets wider too
+  const across = () => k.page.$eval('iframe.walk', (e) => e.getBoundingClientRect().width); await k.page.setViewport({ width: 1000, height: 700 }); await k.wait(300); const was = await across()
+  await k.click('Large'); await k.wait(300); must((await across()) > was, 'the large museum is narrower at 1000 px'); await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-large-1000.png' })
+  await k.click('Show the points'); await k.wait(200); await k.has('Hide the points'); await k.click('Small again'); await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
   const f = k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame()); must(f && new URL(f.url()).searchParams.has('review'), 'the museum is not in the page')
   must((await f.evaluate(() => document.body.innerText)).includes('with drafts'), 'the drafts are not asked for')
   for (const [words, press] of [['From the page', () => k.click('Point at this', '#page button')], ['From inside', () => f.evaluate(() => document.getElementById('point').click())]]) {
@@ -257,6 +261,22 @@ export const scenes = [
     for (const c of open.reverse()) await k.api('DELETE', S + '/changes/' + c.id)
   } },
   // an invented visitor asks to be forgotten; what another one wrote stays
+  // the same for a museum with comments, enquiries and a bin: here the page is told the sentence in the server's place, since this server's lock is on clay
+  { name: 'look-only-visitors', museum: 'hand-block', at: M + '/visitors', test: async (k) => {
+    const says = 'Hand Block Printing can be looked at and drafted in. Nothing goes to its visitors from here yet: publishing has not been opened for it.'
+    const gone = (await k.api('POST', A + '/tasks', { title: 'In the bin of a closed museum' })).body; await k.api('DELETE', A + '/tasks/' + gone.id)
+    const told = await k.page.evaluateOnNewDocument((says) => {
+      const real = window.fetch
+      window.fetch = async (...a) => { const r = await real(...a); if (!/\/api\/museums$/.test(new URL(r.url).pathname) || !r.ok) return r; const b = await r.json(); for (const m of b.items) if (m.id === 'hand-block') m.lookOnly = says; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) }
+    }, says)
+    const off = /^(Hide|Show|Delete|Put on the wall|Do not show|Keep the note|Put back|Remove for good)$/, clean = async (where) => { await k.has(says); const l = (await k.page.$$eval('main button, dialog button', (l) => l.map((e) => e.textContent.trim()))).filter((x) => off.test(x)); must(!l.length, where + ' still offers ' + l.join(', ')) }
+    try {
+      await k.go(M + '/visitors'); await k.click('Comments', '[role=tab]'); await k.quiet(); await k.has('An invented visitor'); await clean('Comments'); await k.page.screenshot({ path: k.out + '/look-only-comments-1440.png' })
+      await k.click('Their prints', '[role=tab]'); await k.quiet(); await clean('Prints')
+      await k.click('Orders', '[role=tab]'); await k.quiet(); await k.page.$eval('details.entry summary', (e) => e.click()); await k.wait(300); await k.has('Note for the team'); await clean('Enquiries'); await k.page.screenshot({ path: k.out + '/look-only-enquiries-1440.png' })
+      await k.go(M + '/system'); await k.click('Bin'); await k.quiet(); await k.has('In the bin of a closed museum'); await clean('The bin'); await k.page.screenshot({ path: k.out + '/look-only-bin-1440.png' })
+    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
+  } },
   { name: 'erase', museum: 'hand-block', at: M + '/system', test: async (k) => {
     const all = async () => JSON.stringify((await k.api('GET', A + '/comments')).body) + JSON.stringify((await k.api('GET', A + '/enquiries')).body), other = async () => (await k.api('POST', A + '/visitors/person', { email: 'second.visitor@example.org' })).body.comments.length
     must((await all()).includes('An invented visitor') && (await other()) === 1, 'the invented visitors are not there')
