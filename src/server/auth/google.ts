@@ -7,7 +7,7 @@ import { isAddress, type GoogleClaims } from './session'
 
 let keys: JWTVerifyGetKey | undefined
 /** Tests sign with their own key. */
-export const useKeys = (k: JWTVerifyGetKey | undefined) => { keys = k }
+export const setKeys = (k: JWTVerifyGetKey | undefined) => { keys = k }
 
 export async function checkGoogle(credential: unknown): Promise<GoogleClaims> {
   if (!config.googleClientId) return notReady('Signing in with Google is not set up here.')

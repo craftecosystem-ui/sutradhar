@@ -32,4 +32,4 @@ export function getDb(): Promise<Db> {
   return g.__sutradharDb
 }
 /** Tests give their own. */
-export const useDb = (db: Db | undefined) => { g.__sutradharDb = db && Promise.resolve(db) }
+export const setDb = (db: Db | undefined) => { g.__sutradharDb = db && Promise.resolve(db) }

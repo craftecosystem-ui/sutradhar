@@ -1,6 +1,6 @@
 /** A shared database as the museums made it, in memory, with something in every museum. Never opens another one. */
 import { openLocal } from '../../src/server/db/local'
-import { useDb, type Db } from '../../src/server/db'
+import { setDb, type Db } from '../../src/server/db'
 import { migrate } from '../../src/server/db/migrate'
 import { makeSharedTables } from '../../src/server/dev/prepare'
 import { handle } from '../../src/server/api/handle'
@@ -13,7 +13,7 @@ export async function emptyWorld(): Promise<Db> {
   const db = await openLocal()
   await makeSharedTables(db)
   await migrate(db)
-  useDb(db)
+  setDb(db)
   return db
 }
 

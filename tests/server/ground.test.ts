@@ -6,7 +6,7 @@ import { migrate, strayStatement } from '../../src/server/db/migrate'
 import { config } from '../../src/server/config'
 import { makeSharedTables } from '../../src/server/dev/prepare'
 import { openLocal } from '../../src/server/db/local'
-import { useKeys } from '../../src/server/auth/google'
+import { setKeys } from '../../src/server/auth/google'
 import { ask, emptyWorld, OWNER, signIn } from './world'
 
 let db: Db
@@ -67,7 +67,7 @@ test('the sign-in for this computer exists only with the flag, on localhost, out
 test('Google: a good token signs in; a wrong key, reader, sender or an unproved address does not', async () => {
   process.env.GOOGLE_CLIENT_ID = 'client-1'
   const good = await generateKeyPair('RS256'), other = await generateKeyPair('RS256')
-  useKeys(createLocalJWKSet({ keys: [{ ...(await exportJWK(good.publicKey)), kid: 'k', alg: 'RS256' }] }))
+  setKeys(createLocalJWKSet({ keys: [{ ...(await exportJWK(good.publicKey)), kid: 'k', alg: 'RS256' }] }))
   const token = (claims: object, o: { key?: CryptoKey; aud?: string; iss?: string; exp?: string } = {}) =>
     new SignJWT({ email: 'New.Person@Example.org', email_verified: true, name: 'New Person', ...claims }).setProtectedHeader({ alg: 'RS256', kid: 'k' }).setSubject('g-1').setIssuedAt().setIssuer(o.iss ?? 'https://accounts.google.com').setAudience(o.aud ?? 'client-1').setExpirationTime(o.exp ?? '1h').sign(o.key ?? good.privateKey)
   const go = async (t: Promise<string>) => (await ask('POST', '/auth/google', null, { credential: await t }))
@@ -87,7 +87,7 @@ test('Google: a good token signs in; a wrong key, reader, sender or an unproved 
     const u = await db.one<{ password_hash: string; role: string; google_sub: string }>("SELECT password_hash, role, google_sub FROM users WHERE id = 'squatter'")
     assert.deepEqual(u, { password_hash: '', role: 'visitor', google_sub: 'g-1' })
     assert.equal(await db.one("SELECT 1 FROM sessions WHERE token_hash = 'old'"), undefined, 'whoever made the account is signed out')
-  } finally { useKeys(undefined); delete process.env.GOOGLE_CLIENT_ID }
+  } finally { setKeys(undefined); delete process.env.GOOGLE_CLIENT_ID }
 })
 
 test('nobody signed in: 401; no rights: the museum does not exist; the museums’ own list is a floor', async () => {

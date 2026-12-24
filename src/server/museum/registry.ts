@@ -39,14 +39,14 @@ export const MUSEUM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 
 let folder: string | undefined
 /** Tests point at their own. */
-export const useMuseums = (dir: string | undefined) => { folder = dir; files.clear(); gates.clear() }
+export const setMuseums = (dir: string | undefined) => { folder = dir; files.clear(); gates.clear() }
 const home = () => folder ?? path.join(/* turbopackIgnore: true */ process.cwd(), 'museums')
 
 const files = new Map<string, { at: number; manifest: Manifest | null; why: string | null }>()
 function fromFile(id: string): { manifest: Manifest | null; why: string | null } | null {
   const file = path.join(home(), id, 'manifest.json')
-  let at = 0
-  try { at = fs.statSync(file).mtimeMs } catch { return null }
+  const at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs
+  if (at === undefined) return null
   const have = files.get(id)
   if (have && (have.at === at || config.production)) return have
   const read = Manifest.safeParse(JSON.parse(fs.readFileSync(file, 'utf8')))

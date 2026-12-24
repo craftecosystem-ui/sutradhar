@@ -17,7 +17,7 @@ const TABLES: Record<string, string> = {
     museum text not null, number integer not null, exhibition text,
     state text not null check (state in ('planned', 'published', 'failed', 'cancelled')),
     note text not null default '', by_email text not null, by_id text, planned_for timestamptz, at timestamptz,
-    release integer, restored integer, failure text, change_ids jsonb not null default '[]', held jsonb not null default '[]',
+    release integer, restored integer, failure text, digest text, change_ids jsonb not null default '[]', held jsonb not null default '[]',
     created_at timestamptz not null default now(), primary key (museum, number)`,
   sd_changes: `
     id bigint generated always as identity primary key, museum text not null, exhibition text, type text not null, item text not null,
