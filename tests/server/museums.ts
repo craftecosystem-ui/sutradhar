@@ -108,7 +108,7 @@ export async function realWorld(): Promise<Db> {
 export function memoryFiles() {
   const all = new Map<string, Buffer>()
   return { all, of: (m: string): Files => ({
-    read: async (k) => all.get(`${m}/${k}`) ?? null, range: async (k, a, b) => all.get(`${m}/${k}`)?.subarray(a, b + 1) ?? null, write: async (k, b) => { all.set(`${m}/${k}`, b) }, remove: async (k) => { all.delete(`${m}/${k}`) }, removeAll: async (ks) => { for (const k of ks) all.delete(`${m}/${k}`) }, size: async (k) => all.get(`${m}/${k}`)?.length ?? null,
+    read: async (k) => all.get(`${m}/${k}`) ?? null, range: async (k, a, b) => all.get(`${m}/${k}`)?.subarray(a, b + 1) ?? null, write: async (k, b) => { all.set(`${m}/${k}`, b) }, move: async (a, b) => { const x = all.get(`${m}/${a}`); if (x) { all.set(`${m}/${b}`, x); all.delete(`${m}/${a}`) } return !!x }, remove: async (k) => { all.delete(`${m}/${k}`) }, removeAll: async (ks) => { for (const k of ks) all.delete(`${m}/${k}`) }, size: async (k) => all.get(`${m}/${k}`)?.length ?? null,
     urlOf: (k) => `https://files.example.org/${m}/${k}`, ticket: async (key, mime) => ({ url: `https://files.example.org/${m}/${key}`, method: 'PUT', headers: { 'Content-Type': mime }, key, expiresIn: 900 }),
   }) }
 }

@@ -10,7 +10,7 @@ import { museums } from '../museum/registry'
 import { doors } from '../doors'
 import { rightsOf, roles } from './access'
 import { give, patchRole, people, take } from './people'
-import { checkGoogle } from './google'
+import { checkGoogle, onlyOnce } from './google'
 import { limiter } from './limit'
 import { DEFAULTS, prefsOf } from './prefs'
 import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow } from './session'
@@ -60,7 +60,9 @@ export const authRoutes: Route[] = [
   { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, bare: options, run: (c) => options(c.req) },
   { method: 'POST', path: '/auth/google', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
-    return enter(c, await accountOf(c.db, await checkGoogle((await c.json(16_384)).credential)))
+    const { credential } = await c.json(16_384), claims = await checkGoogle(credential)
+    await onlyOnce(c.db, credential as string)
+    return enter(c, await accountOf(c.db, claims))
   } },
   { method: 'POST', path: '/auth/dev', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!devSignIn(c)) return notFound('There is nothing at this address.')

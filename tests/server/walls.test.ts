@@ -34,8 +34,10 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const t = await go('POST', '/museums/:m/files', {}, { name: 'A Fine Pot.JPG', size: 5 })
   assert.match(t.body.key, /^artworks\/a-fine-pot-[0-9a-f]{8}\.jpg$/)
   await go('POST', '/museums/:m/files/done', {}, { key: t.body.key, name: 'A Fine Pot.JPG' }, { status: 400 })
-  files.all.set(`${m}/${t.body.key}`, Buffer.from('bytes'))
+  files.all.set(`${m}/${t.body.key}`, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]))
   const f = await go('POST', '/museums/:m/files/done', {}, { key: t.body.key, name: 'A Fine Pot.JPG' })
+  const key = f.body.url.split(`/${m}/`)[1] as string
+  assert.match(key, /^artworks\/a-fine-pot-[0-9a-f]{8}\.jpg$/); assert.notEqual(key, t.body.key, 'it stays where nobody else can write')
   await go('PATCH', '/museums/:m/files/:id', { id: f.body.id }, { licence: 'CC0', focus: [0.5, 0.2] })
   const seen = await ask('GET', `/museums/${m}/files/${f.body.id}`, me)
   assert.deepEqual([seen.body.note.licence, seen.body.uses, seen.body.shown], ['CC0', [], false])
@@ -44,11 +46,11 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const inBin = async (item: string) => (await ask('GET', `/museums/${m}/bin`, me)).body.items.find((x: { item: string }) => x.item === item)
   await go('POST', '/museums/:m/bin/:id/restore', { id: (await inBin(f.body.id)).id })
   await go('DELETE', '/museums/:m/files/:id', { id: f.body.id })
-  assert.equal(files.all.has(`${m}/${t.body.key}`), true, 'in the bin it is still whole')
+  assert.equal(files.all.has(`${m}/${key}`), true, 'in the bin it is still whole')
   const b = await inBin(f.body.id)
   await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: 'another' }, { status: 400 })
   await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: b.title })
-  assert.equal(files.all.has(`${m}/${t.body.key}`), false)
+  assert.equal(files.all.has(`${m}/${key}`), false)
   // walk and review
   const room = (await ask('GET', `/museums/${m}/manifest`, me)).body.rooms[0].id
   const p = await go('POST', '/museums/:m/points', {}, { room, kind: 'light', words: 'Too dark here', picture: 'data:image/png;base64,AAAA', place: { x: 1 } })
@@ -206,13 +208,13 @@ test('stone: the size of an uploaded model is what the server measures, whatever
     files.all.set(`${m}/${t.body.key}`, bytes)
     return (await ask('POST', `/museums/${m}/files/done`, me, { key: t.body.key, name })).body.url as string
   }
-  const id = String(ownContent('stone').sculptures[0].id), good = glb([1, 2, 0.5]), url = await add('stone', 'horse.glb', good)
+  const id = String(ownContent('stone').sculptures[0].id), good = glb([1, 2, 0.5]), broken = Buffer.from(good).fill('x', 20), url = await add('stone', 'horse.glb', good)
   const c = await change(me, 'stone', 'sculptures', id, 'model', url)
   assert.equal(c.status, 200, JSON.stringify(c.body))
   const draft = (await ask('GET', `/museums/stone/records/sculptures/${id}`, me)).body.draft
   assert.deepEqual(draft.dims, { w: 1, h: 2, d: 0.5, triangles: 12, bytes: good.length })
   assert.equal((await change(me, 'stone', 'sculptures', id, 'dims', { w: 9, h: 9, d: 9 })).status, 400, 'nobody types it')
-  for (const bad of [await add('stone', 'broken.glb', Buffer.from('this is no model at all')), await add('clay', 'theirs.glb', good), 'https://elsewhere.example.org/x.glb']) {
+  for (const bad of [await add('stone', 'broken.glb', broken), await add('clay', 'theirs.glb', good), 'https://elsewhere.example.org/x.glb']) {
     const r = await change(me, 'stone', 'sculptures', id, 'model', bad)
     assert.deepEqual([r.status, r.body.field], [400, 'model'], bad)
   }

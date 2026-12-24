@@ -12,6 +12,7 @@ import { actorOf, log, studioLog } from './log'
 import type { MuseumInfo } from './registry'
 import { titleOf } from './paths'
 import { onShow, hasReleases } from './release'
+import { isWhatItSays } from './sniff'
 import { filesOf } from './storage'
 import { exhibitionOf, readAll } from './stores'
 
@@ -102,10 +103,13 @@ export async function done(c: Call): Promise<FileRow> {
   const b = await c.json(), key = String(b.key ?? ''), m = KEY.exec(key), name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 255) : bad('What is it called?', 'name')
   if (!m) return bad('That is not a place for a file.', 'key')
   if (await c.db.one('SELECT 1 FROM media WHERE folder = $1 AND stored_name = $2 AND site = $3', [m[1], m[2], c.museum.id])) return clash('That file is here already.')
-  const f = store(c.museum.id), size = await f.size(key)
-  if (size === null) return bad('The file did not arrive. Please try again.', 'key')
-  if (size > MAX) { await f.remove(key); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
-  const row: Row = { id: randomUUID(), folder: m[1], stored_name: m[2], filename: name, mime: TYPES[m[3]][0], size, created_at: nowIso() }, a = actorOf(c.who, c.museum.id)
+  // whoever uploaded it may still send other bytes to the same place for a while: it is looked at where nobody else can write
+  const f = store(c.museum.id), last = m[2].replace(/[0-9a-f]{8}(\.\w+)$/, `${randomBytes(4).toString('hex')}$1`), at = `${m[1]}/${last}`
+  if (!(await f.move(key, at))) return bad('The file did not arrive. Please try again.', 'key')
+  const size = (await f.size(at)) ?? bad('The file did not arrive. Please try again.', 'key')
+  if (!(await isWhatItSays(f, at, m[3], size))) { await f.remove(at); throw new HttpError(415, 'bad_request', `This is not a ${m[3].slice(1).toUpperCase()} file, although its name says so. Save it again in that format.`, { field: 'name' }) }
+  if (size > MAX) { await f.remove(at); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
+  const row: Row = { id: randomUUID(), folder: m[1], stored_name: last, filename: name, mime: TYPES[m[3]][0], size, created_at: nowIso() }, a = actorOf(c.who, c.museum.id)
   await c.db.tx(async (q) => {
     await q.run('INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [row.id, row.folder, row.stored_name, row.filename, row.mime, row.size, row.created_at, c.museum.id])
     await studioLog(q, c.museum.id, a, { action: 'media.upload', kind: 'media', id: row.id, line: `Uploaded “${name}” to ${row.folder}` })
