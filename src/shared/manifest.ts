@@ -106,7 +106,8 @@ export type Field = z.infer<typeof Field>
 
 /**
  * Where records of a type lie in the shared tables. Every query also names the museum (`site`), and for `content_items`
- * and `exhibitions` the exhibition.
+ * and `exhibitions` the exhibition. A record of a type with `many: false` has the type's id as its `id`; it is stored
+ * only in `content_items`, never in a column of `exhibitions`.
  */
 export const Store = z.union([
   /** One row a record, the record in `json`. `kind`: only rows whose json.kind is this. `id`: one fixed row, not many. */
@@ -149,7 +150,7 @@ export const ContentType = z.strictObject({
   roomPath: z.string().optional(),
   standPath: z.string().optional(),
   fields: z.array(Field),
-  /** A new record that the gate accepts once its title and id are given. */
+  /** What a new record begins with. The gate takes it once its id and what is `required` are filled in. */
   blank: z.record(z.string(), Json).optional(),
   /** Keys the museum stores but nobody edits, so an export and an import keep them. */
   kept: z.array(z.strictObject({ path: Text, why: Text })).optional(),
@@ -169,7 +170,10 @@ export const Room = z.strictObject({
   level: Id,
   /** Height of its floor. */
   floor: z.number(),
-  /** One ring, or several when the room is of several pieces: [x, z], closed by itself. Rings inside another are holes ("evenodd"). */
+  /**
+   * One ring, or several when the room is of several pieces: [x, z], closed by itself. Fill rule "nonzero": pieces may lie
+   * over one another, and a hole runs the other way round than the piece it is in.
+   */
   outline: z.array(z.array(Point2).min(3)).min(1),
   /** Metres overhead; absent under the sky or where it is not one number. */
   height: z.number().positive().optional(),
@@ -364,7 +368,14 @@ export interface Gate {
    */
   normalise(type: string, item: unknown, previous?: Item | null, writer?: Writer): Item
   /** What the museum's publishing and its studio's checklist say of the whole. Records must have been through `normalise`. */
-  check(content: WholeContent): Problem[]
+  check(content: WholeContent, options?: CheckOptions): Problem[]
+}
+export interface CheckOptions {
+  /**
+   * Leave out what takes seconds and not milliseconds: whether visitors can still walk to every room (stone). For a screen
+   * where somebody is typing or dragging. Before publishing the whole check is made.
+   */
+  quick?: boolean
 }
 export interface Refusal {
   field: string
