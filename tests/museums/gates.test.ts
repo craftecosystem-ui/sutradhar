@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import vm from 'node:vm'
-import { refusalOf, type Item, type Writer } from '../../src/shared/manifest'
+import { refusalOf, typeOf, type Item, type Writer } from '../../src/shared/manifest'
 import { contentOf, gateOf, manifestOf, MUSEUMS, urlOf, type MuseumId } from './read'
 
 /** What the pavilion's own server drops from its own tour when it is saved (told in the manifest's `leftOver`). */
@@ -93,7 +93,8 @@ const WRONG: Record<MuseumId, Wrong[]> = {
 for (const id of MUSEUMS) test(`${id}: ${WRONG[id].length} wrong records are refused, each with its field`, async () => {
   const gate = await gateOf(id), content = contentOf(id)
   for (const [type, field, change, writer] of WRONG[id]) {
-    const item = copy(content[type][0])
+    // a museum that brings none: a new one, as the screen begins it
+    const item = copy(content[type][0] ?? { id: 'one', ...typeOf(manifestOf(id), type)!.blank, ...(type === 'makers' ? { name: 'A maker' } : {}) })
     const previous = copy(item)
     change(item)
     let said: unknown = 'taken'

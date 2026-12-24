@@ -7,7 +7,7 @@ import { migrate } from '../../src/server/db/migrate'
 import { setDb } from '../../src/server/db'
 import { prepareLocal } from '../../src/server/dev/prepare'
 import { ask, OWNER, signIn } from './world'
-import { ownContent, photograph } from './museums'
+import { base, change, ownContent, photograph, publish, settled } from './museums'
 
 let db: Db, me: string
 before(async () => {
@@ -26,14 +26,34 @@ for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: every record is the
       for (const x of r.body.items) have.set(x.id, x.item)
       if (!(cursor = r.body.cursor ?? r.body.next ?? '')) break
     }
-    // the makers of stone's build are the stand-ins of clay, and one name is one maker in all museums
-    if (m === 'stone' && t.id === 'makers') { assert.equal(have.size, 0); continue }
     for (const r of own[t.id] ?? []) for (const [k, v] of Object.entries(r)) if (t.fields.some((f: { path: string }) => f.path === k)) assert.deepEqual(have.get(r.id)?.[k], v, `${m} ${t.id} ${r.id}.${k}`)
     if (t.many) assert.equal(have.size, own[t.id]?.length ?? 0, t.id)
   }
   let c = await ask('POST', `/museums/${m}/check`, me, {})
   for (let i = 0; !c.body.whole && i < 600; i++) { await new Promise((ok) => setTimeout(ok, 500)); c = await ask('POST', `/museums/${m}/check`, me, {}) }
   assert.equal(c.status, 200); assert.deepEqual(c.body.problems.filter((p: { level: string }) => p.level === 'block'), [])
+})
+
+// what a build brings has no history of its own in the museum's tables
+for (const [m, type, n, path] of [['hand-block', 'artworks', 1, 'title'], ['clay', 'introduction', 0, 'title'], ['clay', 'makers', 0, 'name'], ['stone', 'sculptures', 1, 'title']] as const) test(`${m}, ${type}: the first change can be put back, by the version and by the publication`, async () => {
+  const id = ownContent(m)[type][n].id, was = String(ownContent(m)[type][n][path]), ids = (r: { body: { changes: { id: number }[] } }) => r.body.changes.map((x) => x.id)
+  const now = async () => (await ask('GET', `/museums/${m}/records/${type}/${id}`, me)).body.published
+  const versions = async () => (await ask('GET', `/museums/${m}/history?type=${type}&id=${id}`, me)).body.items
+  const before = await now(); assert.equal(before[path], was)
+  assert.deepEqual(await versions(), [])
+  const p = await publish(me, m, ids(await change(me, m, type, id, path, 'Changed once'))); assert.equal(p.status, 200, JSON.stringify(p.body))
+  const h = await versions()
+  assert.deepEqual(h.map((v: { op: string; item: Record<string, unknown> }) => [v.op === 'before', v.item[path]]), [[false, 'Changed once'], [true, was]])
+  assert.deepEqual(h[0].changed.map((x: { path: string; before: string }) => [x.path, x.before]), [[path, was]])
+  const r = await ask('POST', `/museums/${m}/changes`, me, { edits: [{ type, id, path: '', op: 'restore', value: h[1].rev, base: await base(me, m, type, id) }] })
+  assert.equal(r.status, 200, JSON.stringify(r.body))
+  assert.equal((await publish(me, m, ids(r))).status, 200)
+  assert.deepEqual(await now(), before)
+  assert.equal((await versions()).length, 3, 'the oldest stays the oldest, once')
+  // and the whole publication
+  const q = await publish(me, m, ids(await change(me, m, type, id, path, 'Changed again')))
+  const back = await settled(me, m, await ask('POST', `/museums/${m}/batches/${q.body.number - 1}/back`, me)); assert.equal(back.status, 200, JSON.stringify(back.body))
+  assert.deepEqual(await now(), before)
 })
 
 test('metal has nothing yet, each museum has its picture, and a second start changes nothing', async () => {
