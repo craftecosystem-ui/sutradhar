@@ -10,6 +10,7 @@ import { log } from '../museum/log'
 import { museums } from '../museum/registry'
 import { EVERY, isFixedOwner, rightsOf, roles } from './access'
 import { isAddress } from './session'
+import { endConnections } from './tokens'
 
 const LOCK = 72_2704
 const DOMAIN = /^@[a-z0-9-]+(\.[a-z0-9-]+)+$/
@@ -52,6 +53,7 @@ async function set(c: Call, patternIn: unknown, museum: unknown, role: unknown):
     if (beyond(known.get(role ?? '')) || beyond(known.get(was ?? ''))) return notAllowed('That role may do more than you may.')
     if (role === null) { if (!(await q.run('DELETE FROM sd_grants WHERE pattern = $1 AND museum = $2', [pattern, museum]))) return notFound('They have no role there that was given here.') }
     else await q.run('INSERT INTO sd_grants (pattern, museum, role, added_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5) ON CONFLICT (pattern, museum) DO UPDATE SET role = excluded.role, added_by = excluded.added_by, updated_at = excluded.updated_at', [pattern, museum, role, c.who.person.email, nowIso()])
+    await endConnections(q, pattern)
     if (was === 'owner' && museum === EVERY && role !== 'owner' && !(await ownersLeft(q))) return clash('This is the last owner. Make somebody else an owner first.')
     await log(q, museum === EVERY ? null : museum, { id: c.who.person.id, email: c.who.person.email, agent: null }, 'access', role === null ? `Took away the role of ${pattern}` : `Made ${pattern} ${known.get(role)!.name.toLowerCase()}`, { kind: 'person', id: pattern })
   })

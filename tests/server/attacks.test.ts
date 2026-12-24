@@ -98,7 +98,7 @@ test('an agent’s key used outside its limits: past its time, taken away, for m
   assert.equal((await ask('GET', '/museums/stone', `Bearer ${draft}`)).status, 404)
   await ask('DELETE', `/museums/clay/changes/${ids(offer)[0]}`, curator)
   await db.run("DELETE FROM sd_grants WHERE pattern = 'curator@example.org'")
-  try { assert.equal((await ask('GET', '/museums/clay', `Bearer ${draft}`)).status, 404); assert.deepEqual((await ask('GET', '/museums', `Bearer ${draft}`)).body.items, []) } finally { await grant(db, 'curator@example.org', 'clay', 'curator') }
+  try { assert.equal((await ask('GET', '/museums/clay', `Bearer ${draft}`)).status, 401); assert.equal((await mcp(read)).status, 401, 'nor any other of theirs') } finally { await grant(db, 'curator@example.org', 'clay', 'curator') }
 })
 
 test('links after their end: a key to read, and a preview whose end nobody can move', async () => {

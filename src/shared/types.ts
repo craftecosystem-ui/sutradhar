@@ -14,12 +14,14 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 /** Any status from 400 up. */
 export interface ApiError {
   /**
-   * For the program: bad_request, sign_in, not_allowed, person_only (an agent tried what only a person may do), not_found,
+   * For the program: bad_request, sign_in, not_on_list (signed out: nobody has given this `address` access), not_allowed, person_only (an agent tried what only a person may do), not_found,
    * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, failed.
    */
   error: string
   /** For the person. */
   message: string
+  /** not_on_list: the address that was used and is not on the list of people. No session is there, and none was made. */
+  address?: string
   /** The field at fault, e.g. "height" or "stops[2].view.x". */
   field?: string
   /** conflict: everything somebody else changed meanwhile. */

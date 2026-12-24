@@ -80,6 +80,7 @@ test('a token is renewed, the old one ends, and an old renewal ends the connecti
   assert.equal((await renew(t.refresh_token)).status, 400)
   assert.equal((await old(n.access_token, 'ping')).status, 401)
   const d = await tokenOf(), id = (await ask('GET', '/connections', me)).body.items[0].id
+  await ask('POST', '/people', me, { pattern: 'other@example.org', museum: 'clay', role: 'viewer' })
   assert.equal((await ask('DELETE', `/connections/${id}`, await signIn(db, 'other@example.org'))).status, 404, 'not another person’s')
   assert.equal((await ask('DELETE', `/connections/${id}`, me)).status, 200)
   assert.equal((await old(d, 'ping')).status, 401)

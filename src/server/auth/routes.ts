@@ -8,7 +8,7 @@ import { getDb, json, nowIso, type Db } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { museums } from '../museum/registry'
 import { doors } from '../doors'
-import { rightsOf, roles } from './access'
+import { mustBeOnList, rightsOf, roles } from './access'
 import { give, patchRole, people, take } from './people'
 import { checkGoogle, onlyOnce } from './google'
 import { limiter } from './limit'
@@ -62,12 +62,14 @@ export const authRoutes: Route[] = [
     if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
     const { credential } = await c.json(16_384), claims = await checkGoogle(credential)
     await onlyOnce(c.db, credential as string)
+    await mustBeOnList(c.db, claims.email)
     return enter(c, await accountOf(c.db, claims))
   } },
   { method: 'POST', path: '/auth/dev', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!devSignIn(c)) return notFound('There is nothing at this address.')
     const email = String((await c.json()).email ?? '').trim().toLowerCase()
     if (!isAddress(email)) return bad('Write a whole address.', 'email')
+    await mustBeOnList(c.db, email)
     const u = (await c.db.one<UserRow>('SELECT * FROM users WHERE email = $1', [email])) ?? (await makeAccount(c.db, email, '', null))
     return enter(c, u)
   } },

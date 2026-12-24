@@ -72,6 +72,7 @@ Publishing one batch is one transaction: lock the museum, check base stamps (409
 
 `read, works, words, settings, types, figures, shop, publish, people`. The owner's addresses come from `MASTER_ADMIN_EMAILS`. The shared `access_list` is read as a floor (curator there = curator here, admin = editor) and never written.
 At least one owner always remains; nobody can raise themselves.
+Nobody comes in who is not on the roster (`rightsOf(…).admitted`: owner by the settings, a grant for the address or its domain, or the shared list): 403 `not_on_list` with the `address`, no session, no row in `users`. The same is asked at every request and for every token.
 Only a proved address (`users.email_verified`) has rights. `users.role` belongs to the museums and is never written here. Accounts and sessions are the shared
 tables; the cookie is Sutradhar's own (`sutradhar_session`). No `sd_` table has a foreign key to a shared one: it would put triggers on their table.
 The seeded roles, each with all of the one before: viewer (read), translator (words), curator (works, figures), editor (settings, shop, publish), owner (types, people).

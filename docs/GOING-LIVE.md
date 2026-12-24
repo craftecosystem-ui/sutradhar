@@ -33,13 +33,13 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
    - They lie in the schema `public` beside the museums' tables, **not in a schema of their own**. Row security is on with no policy: Supabase's public API gives nothing of them.
    - No museum's table is altered. The running site does write rows in them: `users` and `sessions` at a sign-in; content, makers, exhibitions, files, comments, prints, enquiries, history and audit when somebody publishes or moderates.
 4. **Production**, with every museum look-only.
-5. **Try, as an owner:** sign in; every museum opens and says that it can only be looked at and drafted in; a draft in clay; "Check" on it (this proves that the museums' own checks are in the package); take the draft back. Then, signed in with a Google account that has no role: no museum is shown.
+5. **Try, as an owner:** sign in; every museum opens and says that it can only be looked at and drafted in; a draft in clay; "Check" on it (this proves that the museums' own checks are in the package); take the draft back. Then, with a Google account that is not on the roster: it is refused, by its address, and is not signed in.
 6. **The clock.** `vercel.json` has Vercel ask `/sutradhar/api/cron` every five minutes, with `CRON_SECRET` as the Bearer. Vercel's list of cron runs must show 200.
 7. **Open clay and hand block:** `node scripts/deploy/settings.mjs "SUTRADHAR_LOOK_ONLY=stone, metal"`, and deploy again: a running deployment keeps its old settings. Publish one small change in clay, see it in the museum, put it back, see that too. Then upload one picture and put it in the bin.
 
 ## Who can come in
 
-Anybody with a Google account can sign in, and without a role sees no museum; it adds a visitor's row to `users`, as a sign-in at a museum does. The first owner is whoever is in `MASTER_ADMIN_EMAILS` and proves that address through Google. Nobody becomes owner by being first; there is no password, and the dev sign-in does not exist in production.
+Only who is on the roster: an owner by the settings, an address or whole domain added under "People and access", or one in the museums' shared access list. Everybody else is told which address they used, gets no session, and leaves no row in `users`. Taken off the roster, their connections end at once and an open session is refused, and removed, at its next request. The first owner is whoever is in `MASTER_ADMIN_EMAILS` and proves that address through Google. Nobody becomes owner by being first; there is no password, and the dev sign-in does not exist in production.
 
 ## What works on the first day
 

@@ -2,6 +2,7 @@
 import { BASE } from '../../shared/base'
 import { to as page } from '../lib/base'
 import { useDoor } from '../lib/door'
+import { useRefused } from '../lib/refused'
 import { forget } from '../lib/useGet'
 import { Logo } from '../shell/Logo'
 import { SignForm } from '../shell/SignForm'
@@ -18,6 +19,7 @@ export function inside(to: string, origin: string): string {
 }
 export function SignIn({ to }: { to: string }) {
   const door = useDoor()
+  const refused = useRefused()
   return (
     <div className="door">
       <header className="side-pic">
@@ -29,8 +31,8 @@ export function SignIn({ to }: { to: string }) {
       </header>
       <main id="page">
         <div className="card">
-          <h1>Sign in</h1>
-          <p>With the Google address your museum was given. An owner of the museum adds people.</p>
+          <h1>{refused ? 'You are not on the list' : 'Sign in'}</h1>
+          {refused ? null : <p>With the Google address your museum was given. Only people an owner has added can come in.</p>}
           <SignForm
             onIn={() => {
               forget()

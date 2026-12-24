@@ -5,12 +5,12 @@
 import 'server-only'
 import type { Access, AgentScope } from '@/shared/types'
 import { rightsOf } from '../auth/access'
-import { personOf } from '../auth/session'
+import { endSession, personOf } from '../auth/session'
 import { agentOf } from '../auth/tokens'
 import { config } from '../config'
 import { getDb } from '../db'
 import { isOurs } from '../doors'
-import { bad, HttpError, notAllowed, notFound, personOnly } from '../errors'
+import { bad, HttpError, notAllowed, notFound, notOnList, personOnly } from '../errors'
 import { findMuseum, lookOnly, type MuseumInfo } from '../museum/registry'
 import type { Call, Route, Who } from './call'
 import { ROUTES } from './routes'
@@ -84,6 +84,8 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
       const person = agent ? agent.person : await personOf(db, req)
       if (!person) throw new HttpError(401, 'sign_in', 'Please sign in.')
       who = { person, rights: await rightsOf(db, person), agent: agent && { id: agent.id, name: agent.name, scopes: agent.scopes } }
+      // taken off the roster, or never on it: the session ends here, whatever was asked. A connection has ended in agentOf
+      if (!who.rights.admitted) { await endSession(db, req, headers); return notOnList(person.email) }
       if (who.agent) {
         if (route.agents === 'never') return personOnly()
         if (!covers(who.agent.scopes, route.agents)) notAllowed('This connection may not do that. Its person can allow more under Connections.')

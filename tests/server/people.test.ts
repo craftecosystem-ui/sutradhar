@@ -11,12 +11,14 @@ const give = (as: string, pattern: string, museum: string, role: string | null) 
 
 test('people are given roles, by address and by domain, and it works at once', async () => {
   const kavya = await signIn(db, 'kavya@example.org')
+  await give(me, 'kavya@example.org', 'stone', 'viewer')
   assert.equal((await ask('GET', '/museums/clay', kavya)).status, 404)
   const r = await give(me, 'Kavya@Example.org', 'clay', 'translator')
   assert.equal(r.status, 200, JSON.stringify(r.body))
   const row = r.body.people.find((p: { pattern: string }) => p.pattern === 'kavya@example.org')
-  assert.deepEqual([row.grants, row.known], [{ clay: 'translator' }, true])
+  assert.deepEqual([row.grants, row.known], [{ stone: 'viewer', clay: 'translator' }, true])
   assert.equal((await ask('GET', '/museums/clay', kavya)).body.access.role, 'translator')
+  await give(me, 'kavya@example.org', 'stone', null)
   assert.equal((await ask('GET', '/museums/stone', kavya)).status, 404)
   assert.equal((await ask('GET', '/people', kavya)).status, 403)
   await give(me, '@school.example.org', 'stone', 'viewer')
@@ -25,7 +27,7 @@ test('people are given roles, by address and by domain, and it works at once', a
   assert.equal((await give(me, 'a@example.org', 'nowhere', 'viewer')).status, 400)
   const gone = await ask('DELETE', '/people?pattern=kavya@example.org&museum=clay', me)
   assert.equal(gone.status, 200)
-  assert.equal((await ask('GET', '/museums/clay', kavya)).status, 404)
+  assert.equal((await ask('GET', '/museums/clay', kavya)).status, 403, 'on no list any more')
 })
 
 test('somebody who is not an owner cannot raise themselves, nor anybody', async () => {

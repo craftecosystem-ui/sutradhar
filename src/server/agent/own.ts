@@ -7,6 +7,7 @@ import 'server-only'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { AgentCompany, OwnKey } from '@/shared/types'
 import type { Call, Route } from '../api/call'
+import { mayStillBe } from '../auth/access'
 import { canSeal, seal, unseal } from '../auth/seal'
 import { hashOf } from '../auth/session'
 import { config } from '../config'
@@ -125,6 +126,8 @@ async function work(db: Db, id: string): Promise<void> {
       if (j?.state !== 'running') return
       const calls = co.waiting(history)
       if (!calls.length) {
+        // before each turn, since each costs: may the person who asked still be here?
+        if (!(await mayStillBe(db, run.person, run.museum))) return await end('stopped', 'Stopped: whoever asked for this has no access here any more.')
         const spent = await spentThisMonth(db, run.museum), cost = Number(j.cost ?? 0)
         if (spent >= Number(key.month_limit)) return await end('stopped', `Stopped: agents have used the ₹${Number(key.month_limit)} of this month.`)
         if (j.cost_limit !== null && cost >= Number(j.cost_limit)) return await end('stopped', 'Stopped: it reached the limit of its cost.')

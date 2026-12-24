@@ -2,10 +2,19 @@
 import 'server-only'
 import type { AgentScope } from '@/shared/types'
 import { nowIso, type Q } from '../db'
+import { domainOf, rightsOf } from './access'
 import { hashOf, toSignedIn, type SignedIn, type UserRow } from './session'
 
 export const SCOPES: readonly AgentScope[] = ['read', 'propose', 'draft']
 export interface AgentToken { id: string; name: string; scopes: AgentScope[]; person: SignedIn }
+
+export const onList = async (q: Q, u: UserRow) => (await rightsOf(q, toSignedIn(u))).admitted
+const endTokens = (q: Q, person: string) => q.run('UPDATE sd_tokens SET revoked_at = $2 WHERE person = $1 AND revoked_at IS NULL', [person, nowIso()])
+/** After somebody, or a whole domain, was taken off: the connections of all who may no longer come in end now. */
+export async function endConnections(q: Q, pattern: string): Promise<void> {
+  const people = await q.query<UserRow>('SELECT * FROM users WHERE id IN (SELECT person FROM sd_tokens WHERE revoked_at IS NULL)')
+  for (const u of people) if ((u.email === pattern || domainOf(u.email) === pattern) && !(await onList(q, u))) await endTokens(q, u.id)
+}
 
 export async function agentOf(q: Q, header: string): Promise<AgentToken | null> {
   const token = /^Bearer ([\w.~+/-]{20,200}=*)$/i.exec(header)?.[1]
@@ -14,6 +23,8 @@ export async function agentOf(q: Q, header: string): Promise<AgentToken | null> 
     'SELECT id, client, scopes, person FROM sd_tokens WHERE hash = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > $2)', [hashOf(token), nowIso()])
   const u = t && (await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [t.person]))
   if (!t || !u) return null
+  // off the roster: every connection of theirs ends
+  if (!(await onList(q, u))) { await endTokens(q, u.id); return null }
   await q.run("UPDATE sd_tokens SET last_used = $2 WHERE id = $1 AND (last_used IS NULL OR last_used < $2::timestamptz - interval '1 minute')", [t.id, nowIso()])
   return { id: t.id, name: t.client, scopes: Array.isArray(t.scopes) ? SCOPES.filter((s) => (t.scopes as unknown[]).includes(s)) : [], person: toSignedIn(u) }
 }

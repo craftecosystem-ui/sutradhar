@@ -89,6 +89,7 @@ test('the list is read exactly: no pattern, no path, no plain http on the net', 
 
 test('the cookie: for this address alone and only under /sutradhar; the museum’s own are neither read nor answered', async () => {
   process.env.SUTRADHAR_DEV_SIGNIN = '1'
+  await grant(db, 'cook@example.org', 'clay', 'viewer')
   const r = await from('clay', '/auth/dev', { method: 'POST', body: { email: 'cook@example.org' }, cookie: 'museum_session=SECRET-OF-THE-MUSEUM' })
   delete process.env.SUTRADHAR_DEV_SIGNIN
   const set = r.headers.getSetCookie(), all = `${JSON.stringify([...r.headers])}${await r.text()}`

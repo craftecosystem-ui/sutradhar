@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Me } from '../../shared/types'
 import { TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
-import { api, words } from '../lib/api'
+import { api, ApiError, words } from '../lib/api'
 import type { Options } from '../lib/door'
+import { refuse, useRefused } from '../lib/refused'
 import { useGet } from '../lib/useGet'
 
 interface GoogleId {
   initialize(o: { client_id: string; callback: (r: { credential?: string }) => void }): void
+  disableAutoSelect?(): void
   renderButton(el: HTMLElement, o: Record<string, string | number>): void
 }
 const google = () => (window as unknown as { google?: { accounts?: { id?: GoogleId } } }).google?.accounts?.id
@@ -50,13 +52,14 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
   const [mail, setMail] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
+  const refused = useRefused()
   const go = async (way: 'google' | 'dev', body: Record<string, string>) => {
     setBusy(true)
     setWrong('')
     try {
       onIn(await api<Me>('/auth/' + way, { method: 'POST', body }))
     } catch (e) {
-      setWrong(words(e))
+      if (!(e instanceof ApiError && e.code === 'not_on_list')) setWrong(words(e))
       setBusy(false)
     }
   }
@@ -64,6 +67,27 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
     e.preventDefault()
     void go('dev', { email: mail.trim() })
   }
+  if (refused)
+    return (
+      <div className="stack" role="alert">
+        <p>
+          You used <b>{refused}</b>. This address is not on the list of people who may come in, so you are not signed in.
+        </p>
+        <p>An owner of the museum adds people, under “People and access”. Ask them to add this address, or use the one they were given.</p>
+        <div>
+          <button
+            type="button"
+            className="btn main"
+            onClick={() => {
+              google()?.disableAutoSelect?.()
+              refuse(null)
+            }}
+          >
+            Use another account
+          </button>
+        </div>
+      </div>
+    )
   return (
     <>
       <Loaded got={o}>

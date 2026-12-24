@@ -73,7 +73,9 @@ export function accountOf(db: Db, c: GoogleClaims): Promise<UserRow> {
     let u = await q.one<UserRow>('SELECT * FROM users WHERE google_sub = $1', [c.sub])
     const same = await q.one<UserRow>('SELECT * FROM users WHERE email = $1', [email])
     if (u) {
-      if (u.email !== email && !same) await q.run('UPDATE users SET email = $1, email_verified = 1 WHERE id = $2', [email, u.id])
+      // who has the old address now is not known: rights go by the address that was proved, never by the one an account still carries
+      if (u.email !== email && same) throw new HttpError(409, 'conflict', 'Your Google account has another address than before, and that one has an account of its own here.')
+      if (u.email !== email) await q.run('UPDATE users SET email = $1, email_verified = 1 WHERE id = $2', [email, u.id])
     } else if (same) {
       if (same.google_sub) throw new HttpError(409, 'conflict', 'This address belongs to another Google account.')
       if (Number(same.email_verified) !== 1) {

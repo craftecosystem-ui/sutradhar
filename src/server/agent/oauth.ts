@@ -8,9 +8,9 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { BASE } from '@/shared/base'
 import type { AgentScope, ConnectAsk, Connections } from '@/shared/types'
 import type { Call, Route } from '../api/call'
-import { hashOf } from '../auth/session'
+import { hashOf, type UserRow } from '../auth/session'
 import { limiter } from '../auth/limit'
-import { SCOPES } from '../auth/tokens'
+import { onList, SCOPES } from '../auth/tokens'
 import { config } from '../config'
 import { getDb, json, nowIso, type Db } from '../db'
 import { bad, clash, notFound } from '../errors'
@@ -113,8 +113,8 @@ async function token(req: Request, db: Db): Promise<Response> {
     }
     if (Date.parse(a.expires_at) < Date.now()) return no('invalid_grant', 'This code is too old.')
     if (createHash('sha256').update(b.get('code_verifier') ?? '').digest('base64url') !== a.challenge) return no('invalid_grant', 'The word kept by the program does not fit.')
-    const u = await q.one<{ email: string }>('SELECT email FROM users WHERE id = $1', [a.person]), x = pair(), id = randomUUID()
-    if (!u) return no('invalid_grant', 'That person is not here any more.')
+    const u = await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [a.person]), x = pair(), id = randomUUID()
+    if (!u || !(await onList(q, u))) return no('invalid_grant', 'That person is not here any more.')
     await q.run('INSERT INTO sd_tokens (id, person, email, client, app, hash, scopes, expires_at, renew, renew_until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [id, a.person, u.email, a.name, a.client, hashOf(x.access), json(a.granted), later(TOKEN), hashOf(x.renew), later(RENEW)])
     await q.run('UPDATE sd_asks SET used_at = $2, token = $3, expires_at = $4 WHERE id = $1', [a.id, nowIso(), id, later(ASK)])
     await log(q, null, { id: a.person, email: u.email, agent: a.name }, 'connect', `Connected ${a.name}: ${a.granted.join(', ')}`, { kind: 'connection', id })
@@ -129,6 +129,11 @@ async function token(req: Request, db: Db): Promise<Response> {
       return no('invalid_grant', 'This was used before. The connection has been ended; connect again.')
     }
     if (Date.parse(t.renew_until) < Date.now()) return no('invalid_grant', 'This connection has ended.')
+    const u = await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [t.person])
+    if (!u || !(await onList(q, u))) {
+      await q.run('UPDATE sd_tokens SET revoked_at = $2 WHERE id = $1', [t.id, nowIso()])
+      return no('invalid_grant', 'This connection has ended.')
+    }
     const wanted = (b.get('scope') ?? '').split(' ').filter(Boolean)
     if (wanted.some((s) => !t.scopes.includes(s as AgentScope))) return no('invalid_scope', 'More than the person allowed.')
     const x = pair()
