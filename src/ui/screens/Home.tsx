@@ -13,7 +13,7 @@ export function Home() {
   const door = useDoor()
   const router = useRouter()
   const all = useSearchParams().has('all')
-  const go = !all && door.museum && door.museum in me.access ? href(door.museum, 'content') : null
+  const go = !all && door.museum && door.museum in me.access ? href(door.museum, 'today') : null
   useEffect(() => {
     if (go) router.replace(go)
   }, [go, router])

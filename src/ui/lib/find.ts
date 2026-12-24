@@ -16,10 +16,10 @@ export function score(text: string, q: string): number {
   }
   return Math.max(0, 30 - gaps * 3) || -1
 }
-export function best<T>(list: readonly T[], q: string, text: (x: T) => string, most = 50): T[] {
+export function best<T>(list: readonly T[], q: string, text: (x: T) => string, most = 50, least = 0): T[] {
   return list
     .map((x, i) => ({ x, i, s: score(text(x), q) }))
-    .filter((r) => r.s > 0)
+    .filter((r) => r.s > least)
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .slice(0, most)
     .map((r) => r.x)

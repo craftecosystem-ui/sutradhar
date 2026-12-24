@@ -1,0 +1,193 @@
+'use client'
+/** A record beside its list: seen, read and changed without leaving. The arrows go to the next one; the whole editor is one press away. */
+import Link from 'next/link'
+import { useId, useState, type ReactNode } from 'react'
+import { GROUPS, type ContentType, type Field, type Manifest } from '../../../shared/manifest'
+import type { Version } from '../../../shared/types'
+import { Refused } from '../../controls/State'
+import { FieldControl } from '../../fields/FieldControl'
+import { useRecord, type OneRecord } from '../../fields/useRecord'
+import { useSayAbout } from '../../lib/about'
+import { path } from '../../lib/api'
+import { needs } from '../../lib/fields'
+import { may, useMe } from '../../lib/me'
+import { recordHref, roomName } from '../../lib/museum'
+import { href } from '../../lib/pages'
+import { safeUrl } from '../../lib/safeUrl'
+import { useGet } from '../../lib/useGet'
+import { applies, at, say } from '../../lib/value'
+import { when } from '../../lib/when'
+import { setAgent } from '../../shell/agent'
+import { Icon } from '../../controls/icons'
+import { Side } from '../../shell/side'
+import { History } from '../editor-parts'
+import { StateChip } from './look'
+
+const FIRST = 5
+const plain = (f: Field) => !f.path.includes('[]') && !f.path.includes('*') && f.path !== 'id'
+/** What people change most: the title, what must be there, then the first of the label. */
+export function firstFields(t: ContentType, item: unknown): Field[] {
+  const all = t.fields.filter((f) => plain(f) && applies(f, item))
+  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required), ...all.filter((f) => f.group === 'Label' && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
+  return [...new Set(early)].slice(0, FIRST)
+}
+export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
+  const r = useRecord(museum, m, t, id, exhibition)
+  const title = r.rec ? r.title : ''
+  useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
+  const whole = recordHref(museum, t.id, id, exhibition)
+  return (
+    <Side label={title || t.name} onClose={onClose} onStep={onStep}>
+      <header className="side-head">
+        {onStep && place ? (
+          <>
+            <button type="button" className="ib" aria-label="The one before" disabled={place.at <= 1} onClick={() => onStep(-1)}><Icon name="up" /></button>
+            <button type="button" className="ib" aria-label="The next" disabled={place.at >= place.of} onClick={() => onStep(1)}><Icon name="down" /></button>
+            <span className="s num">{place.at} of {place.of}</span>
+          </>
+        ) : <span className="s">{t.name}</span>}
+        <span className="push" />
+        <Link href={whole} className="btn quiet"><Icon name="expand" size={18} />Open whole</Link>
+        <button type="button" className="ib" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+      </header>
+      {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
+    </Side>
+  )
+}
+const Bones = () => (
+  <div className="side-body" role="status" aria-label="Reading the record">
+    <span className="bone" style={{ aspectRatio: '4 / 3' }} />
+    <span className="bone" style={{ height: 28, width: '70%' }} />
+    {[0, 1, 2].map((i) => <span key={i} className="bone" style={{ height: 56 }} />)}
+  </div>
+)
+function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; m: Manifest; t: ContentType; r: OneRecord; id: string; exhibition: string | null; onChanged: () => void }) {
+  const me = useMe()
+  const rec = r.rec!
+  // the first fields stay the same while one types, though a choice may bring others
+  const [first] = useState(() => firstFields(t, r.item).map((f) => f.path))
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
+  const [old, setOld] = useState(false)
+  const all = t.fields.filter((f) => plain(f) && applies(f, r.item))
+  const writes = may(me, museum, needs(m, t))
+  const pic = t.picturePath ? safeUrl(at(r.item, t.picturePath), 'image', m.address) : undefined
+  const stand = t.standPath ? m.stands.find((s) => s.id === at(r.item, t.standPath as string)) : undefined
+  const room = stand?.room ?? (t.roomPath ? String(at(r.item, t.roomPath) ?? '') : '')
+  const clash = r.edits.some((e) => e.state === 'conflict') || rec.conflicts.length > 0
+  const one = (f: Field) => {
+    const p = r.of(f)
+    if (!p) return null
+    const edit = r.edits.find((e) => e.path === f.path)
+    const said = edit?.state === 'refused' || edit?.state === 'conflict' ? '' : edit ? 'Saving' : touched.has(f.path) ? 'Saved' : ''
+    return (
+      <div key={f.path} className="kept-field">
+        <FieldControl {...p} onValue={(v) => { setTouched((s) => new Set(s).add(f.path)); p.onValue(v) }} />
+        <span className={'kept' + (said === 'Saved' ? ' done' : '')} role="status">{said === 'Saved' ? <Icon name="save" size={14} /> : null}{said}</span>
+      </div>
+    )
+  }
+  return (
+    <div className="side-body">
+      {pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
+      <div>
+        <h2>{r.title}</h2>
+        <div className="line under">
+          <StateChip state={rec.state} always />
+          {room ? <span className="s">{roomName(m, room)}{stand ? `, ${stand.name ?? 'stand ' + stand.id}` : ''}</span> : null}
+        </div>
+      </div>
+      {clash ? <div className="notice" role="alert"><span className="grow">Somebody else changed this meanwhile. Choose between both.</span><Link className="btn small" href={recordHref(museum, t.id, id, exhibition)}>Look at both</Link></div> : null}
+      {rec.state === 'leaving' ? <div className="notice" role="status">This will be taken away when you publish. “Undo” below keeps it.</div> : null}
+      {r.offers.length ? (
+        <section className="offers" aria-label="Proposed">
+          {r.offers.map((c) => {
+            const f = t.fields.find((x) => x.path === c.path)
+            return (
+              <div key={c.id} className="offer">
+                <div className="s">{c.agent ?? c.by} proposes: {c.label || 'the whole record'}</div>
+                {c.before !== null && c.before !== undefined && c.path ? <del>{say(c.before, f)}</del> : null}
+                <ins>{c.path ? say(c.after, f) : 'See it in the whole editor'}</ins>
+                {c.why ? <p className="s">{c.why}</p> : null}
+                {writes ? (
+                  <div className="line">
+                    <button type="button" className="btn small" aria-label={'Take: ' + (c.label || 'the whole record')} onClick={() => void r.decide([c], true).then(onChanged)}>Take</button>
+                    <button type="button" className="btn quiet" aria-label={'Refuse: ' + (c.label || 'the whole record')} onClick={() => void r.decide([c], false).then(onChanged)}>Refuse</button>
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
+        </section>
+      ) : null}
+      <div className="side-fields">{all.filter((f) => first.includes(f.path)).sort((a, b) => first.indexOf(a.path) - first.indexOf(b.path)).map(one)}</div>
+      <div className="folds">
+        {GROUPS.map((g) => {
+          const rest = all.filter((f) => f.group === g && !first.includes(f.path))
+          return rest.length ? <Fold key={g} name={g === 'Label' && first.length ? 'More of the label' : g} keep={`${t.id}:${g}`} more={named(rest)}><div className="side-fields">{rest.map(one)}</div></Fold> : null
+        })}
+        <Fold name="History" keep={`${t.id}:history`} more={rec.updatedAt ? when(rec.updatedAt) : undefined}>
+          <Few museum={museum} type={t.id} id={id} exhibition={exhibition} />
+          <button type="button" className="btn small" onClick={() => setOld(true)}>All versions</button>
+        </Fold>
+      </div>
+      <div className="side-acts">
+        <button type="button" className="btn quiet" onClick={() => setAgent(true)}><Icon name="agents" />Ask the agent</button>
+        {t.fields.some((f) => f.translations) ? <Link className="btn quiet" href={`${href(museum, 'languages')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(id)}${exhibition ? '&exhibition=' + encodeURIComponent(exhibition) : ''}`}><Icon name="languages" />Languages</Link> : null}
+        {t.many && writes && rec.state !== 'leaving' ? <button type="button" className="btn quiet danger" onClick={() => void r.away(onChanged)}><Icon name="bin" />Take away</button> : null}
+      </div>
+      {old ? <History museum={museum} type={t.id} id={id} exhibition={exhibition} base={rec.base} mayWrite={writes} onClose={() => setOld(false)} onBack={() => { r.got.again(); onChanged() }} /> : null}
+    </div>
+  )
+}
+const named = (l: Field[]) => l.slice(0, 3).map((f) => f.label).join(', ') + (l.length > 3 ? ' and more' : '')
+const KEY = 'sutradhar.folds'
+const readFolds = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+/** A group that remembers whether it was open. What it holds is made only then. */
+export function Fold({ name, more, keep, children }: { name: string; more?: string; keep: string; children: ReactNode }) {
+  const [open, setOpen] = useState(() => readFolds().includes(keep))
+  const id = useId()
+  const flip = () => {
+    setOpen(!open)
+    try {
+      const all = readFolds().filter((x) => x !== keep)
+      localStorage.setItem(KEY, JSON.stringify(open ? all : [...all, keep].slice(-60)))
+    } catch {
+      /* for this visit only */
+    }
+  }
+  return (
+    <section className={'fold' + (open ? ' open' : '')}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={flip}>
+          <span className="grow">{name}{more && !open ? <span className="s">{more}</span> : null}</span>
+          <Icon name="down" size={18} />
+        </button>
+      </h3>
+      <div id={id} hidden={!open}>{open ? children : null}</div>
+    </section>
+  )
+}
+const DID: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back', before: 'As it was before Sutradhar' }
+function Few({ museum, type, id, exhibition }: { museum: string; type: string; id: string; exhibition: string | null }) {
+  const got = useGet<{ items: Version[] }>(path(['museums', museum, 'history'], { type, id, exhibition }))
+  if (got.error) return <p className="s">{got.error.message}</p>
+  if (!got.data) return <span className="bone" style={{ height: 40 }} />
+  if (!got.data.items.length) return <p className="s">Nothing has been published of it from here.</p>
+  return (
+    <ol className="past">
+      {got.data.items.slice(0, 4).map((v) => (
+        <li key={v.rev}>
+          <b>{DID[v.op] ?? v.op}{v.changed.filter((c) => c.path).length ? ': ' + v.changed.filter((c) => c.path).slice(0, 3).map((c) => c.label).join(', ') : ''}</b>
+          <span className="s">{when(v.at)}{v.by ? ', ' + v.by : ''}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}

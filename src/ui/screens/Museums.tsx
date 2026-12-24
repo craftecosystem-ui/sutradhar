@@ -85,16 +85,19 @@ export function Museums() {
     </main>
   )
 }
-function Chosen({ m }: { m: MuseumCard }) {
-  const address = safeUrl(m.address, 'link')
-  const c = m.counts
-  const jobs: [number, string, string][] = [
+/** What waits for somebody, and where it is done. */
+export function jobsOf(c: MuseumCard['counts']): [number, string, string][] {
+  return [
     [c.points, c.points === 1 ? 'fault to look at' : 'faults to look at', 'review'],
     [c.proposals, c.proposals === 1 ? 'proposal to decide' : 'proposals to decide', 'agents'],
     [c.drafts, c.drafts === 1 ? 'change ready to publish' : 'changes ready to publish', 'publishing'],
     [c.stories, c.stories === 1 ? 'story from a maker' : 'stories from makers', 'stories'],
     [c.tasks, c.tasks === 1 ? 'task open' : 'tasks open', 'tasks'],
   ]
+}
+function Chosen({ m }: { m: MuseumCard }) {
+  const address = safeUrl(m.address, 'link')
+  const jobs = jobsOf(m.counts)
   return (
     <section aria-label="The chosen museum" className="stack wide" style={{ flex: '2 1 480px' }}>
       <div className="pic" role="img" aria-label={m.picture ? m.name : m.name + ', no picture yet'} style={{ aspectRatio: '21 / 9', backgroundImage: cssUrl(m.picture), display: 'grid', placeItems: 'center' }}>
@@ -105,7 +108,7 @@ function Chosen({ m }: { m: MuseumCard }) {
           <h2 style={{ fontSize: '2rem', lineHeight: 1.15 }}>{m.name}</h2>
           <div className="mute wrap">{address ? <a href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}</a> : 'No address yet'}</div>
         </div>
-        <Link href={href(m.id, 'content')} className="btn main">
+        <Link href={href(m.id, 'today')} className="btn main">
           Open
         </Link>
         <Link href={href(m.id, 'review')} className="btn">
@@ -152,7 +155,7 @@ function Few({ title, got, none, all }: { title: string; got: { data: unknown; e
     </section>
   )
 }
-function Latest({ museum }: { museum: string }) {
+export function Latest({ museum }: { museum: string }) {
   const got = useGet<Page<LogEntry>>(path(['log'], { museum, limit: 4 }))
   const out = useGet<Page<Batch>>(path(['museums', museum, 'batches'])).data?.items.find((b) => b.live)
   const all = (got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by || 'nobody named'}, ` : e.by ? e.by + ', ' : ''}${when(e.at)}${e.from === 'studio' ? ', in the museum’s own studio' : ''}` }))
@@ -160,7 +163,7 @@ function Latest({ museum }: { museum: string }) {
 }
 const pc = (n: number, of: number) => (of ? Math.floor((n / of) * 100) : 0)
 /** The ways most people take, each with what is known of it. */
-function Ways({ m }: { m: MuseumCard }) {
+export function Ways({ m }: { m: MuseumCard }) {
   const me = useMe()
   const man = useManifest(m.id).data
   const t = man?.types.find((x) => x.many && !x.settingsOnly && x.fields.find((f) => f.path === x.titlePath)?.translations?.languages.length)
@@ -190,12 +193,12 @@ function Share({ museum, type, path: p, name }: { museum: string; type: string; 
   const none = useGet<Records>(path(['museums', museum, 'records'], { type, empty: p, limit: 1 })).data?.total
   return <>{name}{all !== undefined && none !== undefined ? ` ${pc(all - none, all)} %` : ''}</>
 }
-function Who({ museum }: { museum: string }) {
+export function Who({ museum }: { museum: string }) {
   const got = useGet<Page<Task>>(path(['museums', museum, 'tasks']))
   const open = (got.data?.items ?? []).filter((t) => t.who && columnOf(t) < COLUMNS.length - 1)
   return <Few title="Who works on what" got={got} none="No open task has a person." all={open.map((t) => ({ key: t.id, to: href(museum, 'tasks'), what: t.title, small: `${t.who}, ${COLUMNS[columnOf(t)].name.toLowerCase()}` }))} />
 }
-function Yes({ museum }: { museum: string }) {
+export function Yes({ museum }: { museum: string }) {
   const works = may(useMe(), museum, 'works')
   const got = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'proposed', limit: 4 }))
   const told = useGet<Page<Story>>(works ? path(['museums', museum, 'stories'], { state: 'shown' }) : null).data?.items ?? []

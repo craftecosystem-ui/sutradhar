@@ -1,28 +1,29 @@
 'use client'
-/** Everything inside one museum: the museum and its screens on the left. On a narrow page the list folds away. */
+/** Everything inside one museum: the places at the side, their pages above, the draft at the foot, the agent at the right. */
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
-import { SelectField } from '../controls/Field'
 import { Refused } from '../controls/State'
 import { ApiError } from '../lib/api'
-import { may, useMe } from '../lib/me'
-import { MuseumProvider, useManifest, useMuseums } from '../lib/museum'
-import { href, NAV } from '../lib/pages'
-import { empty } from '../lib/settings'
-import { rememberMuseum } from './last'
 import { pageOf, to } from '../lib/base'
+import { useMe } from '../lib/me'
+import { MuseumProvider, useManifest, useMuseums } from '../lib/museum'
+import { AgentPanel } from './AgentPanel'
+import { useAgent } from './agent'
+import { rememberMuseum } from './last'
+import { SideProvider } from './side'
+import { Pages, Rail } from './Rail'
+import { Tray } from './Tray'
 
 export function Frame({ museum, children }: { museum: string; children: ReactNode }) {
   const me = useMe()
   const at = pageOf(usePathname())
-  const router = useRouter()
   const all = useMuseums()
   const m = useManifest(museum in me.access ? museum : null).data
-  // open for this address only: another page closes it
-  const [openAt, setOpenAt] = useState('')
-  const open = openAt === at
+  const [agent, setAgent] = useAgent()
   const known = museum in me.access
+  // where the side panel of a page is put
+  const [side, setSide] = useState<HTMLElement | null>(null)
   useEffect(() => {
     if (known) rememberMuseum(museum)
   }, [known, museum])
@@ -38,38 +39,28 @@ export function Frame({ museum, children }: { museum: string; children: ReactNod
       </main>
     )
   const slug = at.split('/')[3] ?? 'content'
-  if (slug === 'edit') return <MuseumProvider id={museum}>{children}</MuseumProvider>
-  const list = all.data?.items ?? []
+  const card = all.data?.items.find((x) => x.id === museum)
+  const editor = slug === 'edit'
   return (
     <MuseumProvider id={museum}>
-      <div className="frame">
-        <aside className={'aside' + (open ? ' shown' : '')}>
-          <div className="which">
-            <SelectField label="Museum" value={museum} options={list.length ? list.map((m) => ({ value: m.id, label: m.name })) : [{ value: museum, label: museum }]} onPick={(v) => router.push(href(v, slug))} />
-            <button type="button" className="btn open" aria-expanded={open} aria-controls="screens" onClick={() => setOpenAt(open ? '' : at)}>
-              Pages
-            </button>
+      <SideProvider value={side}>
+        <div className={'bench' + (editor ? ' whole' : '')}>
+          <Rail museum={museum} m={m} slug={editor ? 'content' : slug} card={card} />
+          <div className="field-of-work">
+            {editor ? children : (
+              <>
+                <Pages museum={museum} m={m} slug={slug} />
+                <main id="page" className="page" tabIndex={-1}>
+                  {children}
+                </main>
+              </>
+            )}
+            {slug === 'publishing' ? null : <Tray key={museum} museum={museum} m={m} proposals={card?.counts.proposals ?? 0} />}
           </div>
-          <nav id="screens" aria-label="Museum" className="nav">
-            {NAV.map((g) => {
-              const s = g.screens.filter((x) => (!x.right || may(me, museum, x.right)) && (x.slug === slug || !empty(m, x.slug)))
-              return s.length ? (
-                <div key={g.group} className="nav" role="group" aria-label={g.group}>
-                  <div className="group">{g.group}</div>
-                  {s.map((x) => (
-                    <Link key={x.slug} href={href(museum, x.slug)} prefetch={false} aria-current={x.slug === slug ? 'page' : undefined}>
-                      {x.name}
-                    </Link>
-                  ))}
-                </div>
-              ) : null
-            })}
-          </nav>
-        </aside>
-        <main id="page" className="page" tabIndex={-1}>
-          {children}
-        </main>
-      </div>
+          <div ref={setSide} className="side-place" />
+          {agent ? <AgentPanel key={museum} museum={museum} m={m} onClose={() => setAgent(false)} /> : null}
+        </div>
+      </SideProvider>
     </MuseumProvider>
   )
 }

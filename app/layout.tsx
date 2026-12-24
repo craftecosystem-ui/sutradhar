@@ -6,7 +6,7 @@ import '../src/ui/styles/fonts.css'
 import '../src/ui/styles/base.css'
 import '../src/ui/styles/controls.css'
 import '../src/ui/styles/shell.css'
-import '../src/ui/styles/door.css'
+import '../src/ui/shell/bench.css'
 import { COMFORT_SCRIPT } from '../src/ui/shell/comfort'
 
 export const metadata: Metadata = { title: { default: 'Sutradhar', template: 'Sutradhar' }, description: 'One place to look after every museum', robots: { index: false, follow: false }, icons: { icon: BASE + '/icon.svg' } }

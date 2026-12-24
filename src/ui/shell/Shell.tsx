@@ -6,7 +6,7 @@ import type { Me } from '../../shared/types'
 import { Dialog } from '../controls/Dialog'
 import { Refused, Wait } from '../controls/State'
 import { Toasts } from '../controls/Toast'
-import { MeProvider, mayAnywhere, useOutbox } from '../lib/me'
+import { MeProvider, useOutbox } from '../lib/me'
 import { href, SCREENS } from '../lib/pages'
 import { useGet } from '../lib/useGet'
 import { applyComfort } from './comfort'
@@ -14,8 +14,8 @@ import { lastMuseum } from './last'
 import { Logo } from './Logo'
 import { Search } from './Search'
 import { pageOf, to } from '../lib/base'
-import { useDoor } from '../lib/door'
-import { useMuseums } from '../lib/museum'
+import { setAgent, useAgent } from './agent'
+import { Head } from './Head'
 import { Again } from './Again'
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select'))
@@ -23,8 +23,7 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 function Inside({ me, children }: { me: Me; children: ReactNode }) {
   const at = pageOf(usePathname())
   const router = useRouter()
-  const door = useDoor()
-  const site = useMuseums().data?.items.find((m) => m.id === door.museum)
+  const [agent] = useAgent()
   const [finds, setFinds] = useState(false)
   const [keys, setKeys] = useState(false)
   const [down, setDown] = useState(false)
@@ -50,6 +49,12 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
         setFinds(true)
         return
       }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j' && museum) {
+        e.preventDefault()
+        if (here) setAgent(!agent)
+        else router.push(href(museum, 'agents'))
+        return
+      }
       if (!me.prefs.shortcuts || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open], .float')) return
       if (e.key === '/') {
         e.preventDefault()
@@ -64,7 +69,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [me.prefs.shortcuts, museum, router])
+  }, [me.prefs.shortcuts, museum, router, agent, here])
   // the browser could not keep what was typed: only then is leaving stopped
   useEffect(() => {
     if (state.kept || !state.edits.length) return
@@ -72,45 +77,13 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
     window.addEventListener('beforeunload', stay)
     return () => window.removeEventListener('beforeunload', stay)
   }, [state])
-  const editor = /^\/m\/[^/]+\/edit\//.test(at)
+  const slug = at.split('/')[3] ?? 'content'
   return (
     <>
       <a className="skip" href="#page">
         To the page
       </a>
-      {editor ? null : (
-        <header className="top">
-          {/* through a museum's door "/" is that museum; the list is asked for by name */}
-          <Link href={to('/') + '?all=1'} className="logo">
-            <Logo />
-            Sutradhar
-          </Link>
-          {door.museum ? (
-            <span className="site">
-              {site ? <b>{site.name}</b> : null}
-              <a href="/">Back to the museum</a>
-            </span>
-          ) : null}
-          <button type="button" className="find" onClick={() => setFinds(true)}>
-            Search every museum, or press Ctrl K
-          </button>
-          {museum ? (
-            <Link href={href(museum, 'agents')} className="ask">
-              Ask an agent
-            </Link>
-          ) : null}
-          {museum && mayAnywhere(me, 'people') ? <Link href={href(museum, 'people')}>Add people</Link> : null}
-          <Link href={to('/account')} aria-label={'You, ' + (me.person.name || me.person.email) + ': your account'}>
-            <span className="face" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 20 20">
-                <circle cx="10" cy="7" r="3.4" fill="#fff" />
-                <path d="M3.5 17c.6-4 3.2-5.6 6.5-5.6s5.9 1.6 6.5 5.6z" fill="#fff" />
-              </svg>
-            </span>
-            You
-          </Link>
-        </header>
-      )}
+      <Head me={me} museum={museum} slug={!here || slug === 'edit' ? 'content' : slug} agent={agent && !!here} onFind={() => setFinds(true)} onAgent={here ? () => setAgent(!agent) : undefined} onKeys={() => setKeys(true)} />
       {down ? (
         <div className="line-off" role="status">
           No connection. What you change is kept in this browser and sent when the line is back.
@@ -118,11 +91,11 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
       ) : null}
       {children}
       <Again />
-      {finds ? <Search museum={museum} onClose={() => setFinds(false)} /> : null}
+      {finds ? <Search museum={museum} inside={!!here} onClose={() => setFinds(false)} /> : null}
       {keys ? (
         <Dialog title="Shortcuts on the keyboard" onClose={() => setKeys(false)}>
           <dl className="stack tight">
-            {[['Ctrl K or /', 'Search'], ...SCREENS.filter((s) => s.key).map((s) => ['g, then ' + s.key, s.name]), ['?', 'This list']].map(([k, t]) => (
+            {[['Ctrl K or /', 'Search, or say what to do'], ['Ctrl J', 'The agent beside the page'], ['Up and down', 'The next record, while one is open beside the list'], ['Enter, twice', 'The whole editor of a record'], ['Escape', 'Close what stands beside the page'], ...SCREENS.filter((s) => s.key).map((s) => ['g, then ' + s.key, s.name]), ['?', 'This list']].map(([k, t]) => (
               <div key={k} className="line">
                 <dt className="bold" style={{ minWidth: 120 }}>
                   {k}
@@ -149,10 +122,10 @@ export function Shell({ children }: { children: ReactNode }) {
   if (!me.data)
     return (
       <>
-        <header className="top">
-          <Link href={to('/')} className="logo">
+        <header className="head-bar">
+          <Link href={to('/')} className="mark">
             <Logo />
-            Sutradhar
+            <span>Sutradhar</span>
           </Link>
         </header>
         <main className="page" id="page">

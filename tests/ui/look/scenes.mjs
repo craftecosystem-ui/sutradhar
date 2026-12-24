@@ -16,6 +16,8 @@ const draft = async ({ api }, value = ONE.title + ', renamed') => {
   const w = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value, base: r.body.base }] })
   must(w.status === 200, 'the change was refused: ' + JSON.stringify(w.body))
 }
+/** The dark look, as somebody chose it. */
+const dark = async ({ page }) => page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
 const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
 
 /** What an agent's program does: it registers, and sends the person's browser with a question. */
@@ -125,7 +127,7 @@ export const scenes = [
   SETS,
   // through the museum's own site: its own museum opens, its name is in the header, the list stays one press away
   { name: 'door', at: DOOR + '/sutradhar', test: async (k) => {
-    await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/content', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
+    await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/today', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
     await k.click('Sutradhar', 'header a'); await k.wait(500); await k.has('Find a museum'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
     if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
@@ -142,17 +144,29 @@ export const scenes = [
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')
     await k.click('Let them in: asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
   } },
-  { name: 'people-one', route: '/people', at: M + '/people', act: async (k) => { await k.click('Asha Rao', '.roster button') }, test: async (k) => {
-    await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
-    await k.click('Suspend', 'dialog button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', 'dialog button'); await k.has('can come in again')
+  { name: 'today', museum: 'hand-block', at: M + '/today', fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => { await k.has('Go on where you were'); await k.click(ONE.title + ', renamed'); await k.wait(800); must(k.page.url().includes('open=') && (await k.page.$('.side-panel h2')), 'the work did not open beside the list') } },
+  { name: 'today-dark', museum: 'hand-block', at: M + '/today', fold: true, act: dark },
+  { name: 'content', museum: 'hand-block', at: M + '/content', fold: true, before: clear, test: async (k) => {
+    await k.has(ONE.title); await k.page.type('.find input', TWO.title); await k.wait(400); await k.quiet(); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
+    must(await k.page.evaluate(() => [...document.querySelectorAll('.shot img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
   } },
-  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
-  { name: 'content', museum: 'hand-block', at: M + '/content', before: clear, test: async (k) => {
-    await k.has(ONE.title); await k.fill('Search', TWO.title); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
-    must(await k.page.evaluate(() => [...document.querySelectorAll('.thumb img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
+  { name: 'content-chosen', museum: 'hand-block', at: M + '/content', before: clear, act: async (k) => { await k.click('Table'); await k.page.click('thead input[type=checkbox]'); await k.quiet() } },
+  { name: 'content-dark', museum: 'hand-block', at: M + '/content', fold: true, act: dark },
+  { name: 'content-table', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => k.click('Table') },
+  { name: 'content-plan', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => k.click('Plan') },
+  // a press opens the work beside the list; it is changed there, the tray says so, and takes it back
+  { name: 'content-open', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => {
+    await clear(k); await k.go(M + '/content'); await k.page.click('.work .cover'); await k.wait(600); must(await k.page.$('.side-panel h2'), 'nothing opened beside the list')
+    await k.fill('Title', 'Typed beside the list'); await k.wait(2500); await k.quiet(); await k.has('Saved'); await k.has('1 change')
+    await k.click('See them', '.tray-face'); await k.page.screenshot({ path: k.out + '/content-open-see-1440.png' })
+    await k.click('Undo the last change'); await k.wait(1500); await k.quiet(); must((await k.api('GET', A + '/changes?state=draft')).body.items.length === 0, 'the change was not taken back')
+    await k.page.focus('.side-panel h2 ~ *, .side-panel .ib'); await k.page.keyboard.press('ArrowDown'); await k.wait(600); must(!decodeURIComponent(k.page.url()).endsWith('/' + ONE.id), 'the arrow does not go to the next')
+    await k.page.keyboard.press('Escape'); await k.wait(300); must(!(await k.page.$('.side-panel')), 'Escape does not close it')
   } },
-  { name: 'content-chosen', museum: 'hand-block', at: M + '/content', before: clear, act: async ({ page, quiet }) => { await page.click('thead input[type=checkbox]'); await quiet() } },
-  { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New: ') },
+  { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: dark },
+  { name: 'content-tray', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => { await k.page.click('.tray-face'); await k.click('Check', '.tray button') } },
+  { name: 'content-agent', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: async (k) => k.click('Ask an agent', '.head-bar button') },
+  { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New ', 'button.new') },
   { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: clear, test: async (k) => {
     await k.fill('Title', 'Typed in the editor'); await k.wait(2500)
     const r = (await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body
@@ -363,7 +377,7 @@ export const scenes = [
     await k.click('Add a stand'); await k.fill('Name', 'By the door'); await k.click('Add', 'dialog .foot button')
     m = (await k.api('GET', W + '/manifest')).body
     must(m.stands[0]?.fits[0] === 'sari' && m.languages.length === 2 && m.types[0].fields[0].translations?.languages[0] === 'hi', 'room, stand or language is missing: ' + JSON.stringify([m.stands, m.languages]))
-    await k.go(V + '/content'); await k.click('New: '); await k.fill('Title', 'Red sari'); await k.click('Make it as a draft'); await k.wait(1000); await k.quiet(); await k.has('Red sari')
+    await k.go(V + '/content'); await k.click('New ', 'button.new'); await k.fill('Title', 'Red sari'); await k.click('Make it as a draft'); await k.wait(1000); await k.quiet(); await k.has('Red sari')
     must((await k.api('GET', W + '/records/sari/red-sari')).body.published === null, 'visitors see the draft already')
     await k.go(V + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet()
     const r = (await k.api('GET', W + '/records/sari/red-sari')).body
@@ -373,6 +387,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-agent', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

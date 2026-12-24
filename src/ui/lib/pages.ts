@@ -13,6 +13,7 @@ export const NAV: { group: string; screens: Screen[] }[] = [
   {
     group: 'The museum',
     screens: [
+      { slug: 'today', name: 'Today', key: 'd' },
       { slug: 'content', name: 'Content', key: 'c' },
       { slug: 'plan', name: 'Rooms and plan', key: 'r' },
       { slug: 'films', name: 'Walks and films' },
