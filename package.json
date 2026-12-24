@@ -10,6 +10,7 @@
     "dev": "next dev -p 3400 -H localhost",
     "build": "next build",
     "start": "next start -p 3400",
+    "local": "node scripts/local.mjs",
     "typecheck": "next typegen && node node_modules/@typescript/native/lib/tsc.js --noEmit",
     "lint": "eslint .",
     "test": "npm run test:server && npm run test:ui",

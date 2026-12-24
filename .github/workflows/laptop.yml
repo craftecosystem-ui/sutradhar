@@ -1,0 +1,27 @@
+# `npm run local` from a clean checkout, on Windows as on the laptop and on Linux. Only when something of it changes, or by hand.
+name: laptop
+on:
+  push:
+    paths: [scripts/local.mjs, src/server/dev/**, src/server/db/**, src/server/config.ts, instrumentation.ts, next.config.ts, package-lock.json, tests/doors/laptop.mjs, .github/workflows/laptop.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: laptop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tests/doors/laptop.mjs
