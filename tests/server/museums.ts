@@ -5,7 +5,7 @@ import type { Db } from '../../src/server/db'
 import type { Manifest } from '../../src/shared/manifest'
 import type { Files } from '../../src/server/museum/storage'
 import { setMuseums } from '../../src/server/museum/registry'
-import { ask, emptyWorld, OWNER } from './world'
+import { ask, emptyWorld, OWNER, type Answer } from './world'
 
 export const FIXTURES = path.join(process.cwd(), 'tests/fixtures/museums')
 export const SITES = ['clay', 'hand-block', 'stone'] as const
@@ -41,6 +41,7 @@ export async function photograph(db: Db): Promise<Record<string, string[]>> {
     const c = cols.split(','), site = t === 'sd_museums' ? 't.id' : c.includes('site') ? 't.site' : c.includes('museum') ? 't.museum' : c.includes('exhibition_id') ? '(SELECT site FROM exhibitions e WHERE e.id = t.exhibition_id)' : 'NULL'
     for (const r of await db.query<{ site: string | null; row: string }>(`SELECT ${site} AS site, left(t::text, 300) || ' ' || md5(t::text) AS row FROM "${t}" t ORDER BY 2`)) {
       if (t === 'meta' && r.row.startsWith('(version,')) continue // the one number all museums share
+      if (t === 'sd_checks') continue // what a check said of a content, by the content's name: kept so that it is not made twice
       if (t === 'sessions' || t === 'users') continue // signing in; checked in ground.test.ts
       (out[r.site ?? 'shared'] ??= []).push(`${t} ${r.row}`)
     }
@@ -57,7 +58,17 @@ export async function change(as: string, m: string, type: string, id: string, pa
 }
 export async function publish(as: string, m: string, ids: number[], more: object = {}) {
   const c = await ask('POST', `/museums/${m}/check`, as, { ids })
-  return ask('POST', `/museums/${m}/publish`, as, { ids, digest: c.body.digest, ...more })
+  return settled(as, m, await ask('POST', `/museums/${m}/publish`, as, { ids, digest: c.body.digest, ...more }))
+}
+/** As a screen does: a publication that is still being checked is asked for until it is out, or not. */
+export async function settled(as: string, m: string, r: Answer): Promise<Answer> {
+  if (r.status !== 202) return r
+  for (let i = 0; i < 1200; i++) {
+    const b = (await ask('GET', `/museums/${m}/batches`, as)).body.items.find((x: { number: number }) => x.number === r.body.number)
+    if (!b?.checking) return b?.state === 'published' ? { ...r, status: 200, body: b } : { ...r, status: 422, body: { error: 'refused', message: b?.failure, ...b } }
+    await new Promise((ok) => setTimeout(ok, 100))
+  }
+  throw new Error('it is still being checked')
 }
 export const grant = (db: Db, pattern: string, museum: string, role: string) => db.run('INSERT INTO sd_grants (pattern, museum, role, added_by) VALUES ($1, $2, $3, $4) ON CONFLICT (pattern, museum) DO UPDATE SET role = excluded.role', [pattern, museum, role, OWNER])
 
@@ -85,7 +96,7 @@ export async function realWorld(): Promise<Db> {
       await db.run(`INSERT INTO visitor_prints (id, session_id, display_name, storage_key, url, width, height, size, created_at, site) VALUES ($1, 'session-1', 'V', $2, '', 100, 100, 10, $3, $4)`, [`print-${m}-${n}`, `prints-pending/${n}.png`, AT, m])
       await db.run("INSERT INTO market_enquiries (id, site, ref, purpose, name, created_at, updated_at) VALUES ($1, $2, $3, 'ask', 'V', $4, $4)", [`enquiry-${m}-${n}`, m, `R${n}`, AT])
     }
-    await db.run("INSERT INTO market_listings (site, id, draft, live, created_at, updated_at) VALUES ($1, 'old', $3, NULL, $2, $2)", [m, AT, JSON.stringify({ title: 'Old', description: 'Turned from one block.', ...(m === 'stone' ? { piece: c.sculptures[0].id } : {}) })])
+    await db.run("INSERT INTO market_listings (site, id, draft, live, created_at, updated_at) VALUES ($1, 'old', $3, NULL, $2, $2)", [m, AT, JSON.stringify({ title: 'Old', description: 'Turned from one block.', category: 'vessel', availability: 'ask', photos: [], ...(m === 'stone' ? { piece: c.sculptures[0].id } : {}) })])
     const now = Date.now()
     for (const [t, type, zone, kind, id, seconds] of [[0, 'session_start'], [1000, 'zone_enter', 'hall'], [61_000, 'zone_dwell', 'hall', null, null, 60], [70_000, 'item_view', 'hall', 'artwork', 'x1'], [90_000, 'item_dwell', 'hall', 'artwork', 'x1', 20]] as [number, string, string?, string?, string?, number?][])
       await db.run('INSERT INTO analytics_events (session_id, t, type, zone, item_kind, item_id, seconds, received_at, site, exhibition_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $2, $8, $9)', [`s-${m}`, now - 3600_000 + t, type, zone ?? null, kind ?? null, id ?? null, seconds ?? null, m, ex])
@@ -96,7 +107,7 @@ export async function realWorld(): Promise<Db> {
 export function memoryFiles() {
   const all = new Map<string, Buffer>()
   return { all, of: (m: string): Files => ({
-    read: async (k) => all.get(`${m}/${k}`) ?? null, write: async (k, b) => { all.set(`${m}/${k}`, b) }, remove: async (k) => { all.delete(`${m}/${k}`) }, size: async (k) => all.get(`${m}/${k}`)?.length ?? null,
+    read: async (k) => all.get(`${m}/${k}`) ?? null, range: async (k, a, b) => all.get(`${m}/${k}`)?.subarray(a, b + 1) ?? null, write: async (k, b) => { all.set(`${m}/${k}`, b) }, remove: async (k) => { all.delete(`${m}/${k}`) }, size: async (k) => all.get(`${m}/${k}`)?.length ?? null,
     urlOf: (k) => `https://files.example.org/${m}/${k}`, ticket: async (key, mime) => ({ url: `https://files.example.org/${m}/${key}`, method: 'PUT', headers: { 'Content-Type': mime }, key, expiresIn: 900 }),
   }) }
 }

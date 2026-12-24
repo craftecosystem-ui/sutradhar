@@ -4,11 +4,14 @@ import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectComm
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { BASE } from '@/shared/base'
 import type { UploadTicket } from '@/shared/types'
 import { config } from '../config'
 
 export interface Files {
   read(key: string): Promise<Buffer | null>
+  /** Bytes `from` to `to`, both counted in. */
+  range(key: string, from: number, to: number): Promise<Buffer | null>
   write(key: string, bytes: Buffer, mime: string): Promise<void>
   remove(key: string): Promise<void>
   size(key: string): Promise<number | null>
@@ -22,9 +25,10 @@ const FIFTEEN = 15 * 60
 function local(museum: string): Files {
   const root = path.resolve(/* turbopackIgnore: true */ config.dataDir, 'files', museum)
   const at = (key: string) => { const p = path.resolve(root, key); if (!p.startsWith(root + path.sep)) throw new Error('not a key'); return p }
-  const urlOf = (key: string) => `/api/museums/${museum}/files/bytes/${encode(key)}`
+  const urlOf = (key: string) => `${BASE}/api/museums/${museum}/files/bytes/${encode(key)}`
   return {
     read: (k) => fs.readFile(at(k)).catch(() => null),
+    range: async (k, a, b) => { const f = await fs.open(at(k)).catch(() => null); if (!f) return null; try { const r = await f.read(Buffer.alloc(b - a + 1), 0, b - a + 1, a); return r.buffer.subarray(0, r.bytesRead) } finally { await f.close() } },
     async write(k, b) { await fs.mkdir(path.dirname(at(k)), { recursive: true }); await fs.writeFile(at(k), b, { flag: 'wx' }) },
     remove: (k) => fs.rm(at(k), { force: true }),
     size: (k) => fs.stat(at(k)).then((s) => s.size, () => null),
@@ -42,6 +46,7 @@ function s3(o: NonNullable<ReturnType<typeof config.files>>): Files {
   const gone = (e: unknown) => { const n = (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode; if (n === 404 || n === 403) return null; throw e }
   return {
     read: (k) => s.send(new GetObjectCommand(at(k))).then(async (r) => (r.Body ? Buffer.from(await r.Body.transformToByteArray()) : null), gone),
+    range: (k, a, b) => s.send(new GetObjectCommand({ ...at(k), Range: `bytes=${a}-${b}` })).then(async (r) => (r.Body ? Buffer.from(await r.Body.transformToByteArray()) : null), gone),
     write: async (k, b, mime) => { await s.send(new PutObjectCommand({ ...at(k), Body: b, ContentType: mime, CacheControl: CACHE })) },
     remove: async (k) => { await s.send(new DeleteObjectCommand(at(k))) },
     size: (k) => s.send(new HeadObjectCommand(at(k))).then((r) => Number(r.ContentLength ?? 0), gone),

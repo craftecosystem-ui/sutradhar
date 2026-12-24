@@ -9,6 +9,7 @@ import { personOf } from '../auth/session'
 import { agentOf } from '../auth/tokens'
 import { config } from '../config'
 import { getDb } from '../db'
+import { isOurs } from '../doors'
 import { bad, HttpError, notAllowed, notFound, personOnly } from '../errors'
 import { findMuseum, type MuseumInfo } from '../museum/registry'
 import type { Call, Route, Who } from './call'
@@ -32,7 +33,8 @@ function match(method: string, path: string[]): { route: Route; params: Record<s
 
 const answer = (data: unknown, status: number, headers: Headers) => {
   headers.set('content-type', 'application/json; charset=utf-8')
-  if (!headers.has('cache-control')) headers.set('cache-control', 'no-store')
+  // a museum's address passes our answers on: nothing on the way may keep one
+  if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store')
   headers.set('x-content-type-options', 'nosniff')
   return new Response(JSON.stringify(data ?? { ok: true }), { status, headers })
 }
@@ -42,9 +44,7 @@ function sameSite(req: Request) {
   if (req.method === 'GET' || req.method === 'HEAD') return
   const origin = req.headers.get('origin')
   if (!origin) { if (req.headers.get('sec-fetch-site') && !['same-origin', 'none'].includes(req.headers.get('sec-fetch-site')!)) notAllowed('This was sent from another site.'); return }
-  const host = URL.canParse(origin) ? new URL(origin).host : ''
-  const mine = [req.headers.get('host'), config.address && new URL(config.address).host].filter(Boolean)
-  if (!mine.includes(host)) notAllowed('This was sent from another site.')
+  if (!isOurs(origin, req.headers.get('host'))) notAllowed('This was sent from another site.')
 }
 
 async function readJson(req: Request, max: number): Promise<Record<string, unknown>> {
@@ -81,6 +81,9 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
         if (!covers(who.agent.scopes, route.agents)) notAllowed('This connection may not do that. Its person can allow more under Connections.')
       }
     }
+
+    // a script on a museum's own page shares its address with us: what gives others power needs a sign-in of today
+    if (route.fresh && who && !(Date.now() - Date.parse(who.person.since ?? '') < config.freshHours * 3600_000)) throw new HttpError(401, 'sign_in_again', 'For this, please sign in once more.')
 
     let museum: MuseumInfo | undefined, access = NO_ACCESS
     if (path[0] === 'museums' && params.m !== undefined && who) {

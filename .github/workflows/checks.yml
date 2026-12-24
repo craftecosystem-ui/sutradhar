@@ -33,3 +33,6 @@ jobs:
       - name: build
         if: ${{ !cancelled() }}
         run: npm run build
+      - name: doors
+        if: ${{ !cancelled() }}
+        run: node tests/doors/next.mjs

@@ -9,7 +9,10 @@ import type { Call } from '../api/call'
 import { json, nowIso, type Q } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
 import { actorOf, log } from './log'
-import { same } from './paths'
+import { apply, byRecord, lockMuseum, openChanges } from './drafts'
+import { same, titleOf } from './paths'
+import { plainGate } from './plain'
+import { tryClean } from './records'
 import { findMuseum, KNOWN, MUSEUM_ID, museums, type MuseumInfo } from './registry'
 import { readAll } from './stores'
 
@@ -93,6 +96,7 @@ export async function describe(c: Call, manifest: unknown, was: unknown): Promis
   if (!c.access.rights.includes('types')) return notAllowed()
   const m = c.museum
   await c.db.tx(async (q) => {
+    await lockMuseum(q, m.id)
     const row = await q.one<{ manifest: unknown }>('SELECT manifest FROM sd_museums WHERE id = $1 FOR UPDATE', [m.id])
     if (!row?.manifest) return notFound('This museum was not made here.')
     const now = Manifest.parse(row.manifest), seen = Manifest.safeParse(was)
@@ -104,6 +108,14 @@ export async function describe(c: Call, manifest: unknown, was: unknown): Promis
       if ((!kept || kept.many !== t.many) && Number(await usedBy(t.id, true))) return clash(`There are still ${t.plural.toLowerCase()}. Delete them first.`)
     }
     for (const t of next.types) if (!now.types.some((x) => x.id === t.id) && Number(await usedBy(t.id, false))) return clash(`“${t.id}” is already the name of something kept for this museum.`)
+    // records and drafts that were in order and would no longer be: nobody could save them again, and no screen would show why
+    const before = plainGate(now), will = plainGate(next), waits = byRecord((await openChanges(q, m.id)).filter((x) => x.state === 'draft')), unfit: string[] = []
+    for (const t of now.types) if (next.types.some((x) => x.id === t.id)) {
+      const all = new Map((await readAll(q, { ...m, manifest: now }, t, null)).map((s) => [s.id, s.item]))
+      for (const list of waits.values()) if (list[0].type === t.id) all.set(`${list[0].item} (draft)`, apply(t, list[0].item, all.get(list[0].item) ?? null, list))
+      for (const item of all.values()) if (item && !tryClean(before, t, item, item).problem) { const p = tryClean(will, t, item, item).problem; if (p) unfit.push(`“${titleOf(t, item, item.id)}”: ${p.message}`) }
+    }
+    if (unfit.length) return clash(`${unfit.length} ${unfit.length === 1 ? 'record does' : 'records do'} not fit this any more. ${unfit.slice(0, 3).join(' ')}`)
     await q.run('UPDATE sd_museums SET manifest = $2, updated_at = $3 WHERE id = $1', [m.id, json(next), nowIso()])
     await log(q, m.id, actorOf(c.who, m.id), 'types', 'Changed what the museum is made of')
   })
@@ -114,7 +126,7 @@ export async function open(c: Call): Promise<PublicMuseum> {
   const id = c.params.id, m = MUSEUM_ID.test(id) ? await findMuseum(c.db, id) : notFound('There is no such museum.')
   if (m.state !== 'live') return notFound('There is no such museum.')
   const card = { id: m.id, name: m.name, craft: m.craft, address: m.address, picture: m.picture }
-  c.headers.set('cache-control', 'public, max-age=60'); c.headers.set('access-control-allow-origin', '*')
+  c.headers.set('cache-control', 'private, max-age=60'); c.headers.set('access-control-allow-origin', '*')
   // the others answer for themselves, at their own address
   if (m.from !== 'here') return { ...card, content: null, rooms: null, stands: null, languages: null }
   const d = m.manifest!

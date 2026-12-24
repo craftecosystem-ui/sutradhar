@@ -5,6 +5,7 @@
  */
 import 'server-only'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { BASE } from '@/shared/base'
 import type { Person } from '@/shared/types'
 import { config } from '../config'
 import { nowIso, type Db, type Q } from '../db'
@@ -13,7 +14,7 @@ import { HttpError } from '../errors'
 export const COOKIE = 'sutradhar_session'
 export interface UserRow { id: string; email: string; display_name: string; role: string; email_verified: number; google_sub: string | null }
 /** `verified`: the address is known to be theirs. Without it no right is ever given. */
-export interface SignedIn extends Person { verified: boolean; museumRole: string }
+export interface SignedIn extends Person { verified: boolean; museumRole: string; /** When this browser signed in; not there for an agent. */ since?: string }
 
 export const toSignedIn = (u: UserRow): SignedIn => ({ id: u.id, email: u.email, name: u.display_name, verified: Number(u.email_verified) === 1, museumRole: u.role })
 export const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -25,7 +26,8 @@ export function readCookie(req: Request, name = COOKIE): string | undefined {
   }
   return undefined
 }
-const cookie = (value: string, seconds: number) => [`${COOKIE}=${value}`, 'Path=/', `Max-Age=${seconds}`, 'HttpOnly', 'SameSite=Lax', ...(config.production ? ['Secure'] : [])].join('; ')
+// for the address that was opened and nobody beside it (no Domain), and sent only with what is asked under /sutradhar
+const cookie = (value: string, seconds: number) => [`${COOKIE}=${value}`, `Path=${BASE}`, `Max-Age=${seconds}`, 'HttpOnly', 'SameSite=Lax', ...(config.production ? ['Secure'] : [])].join('; ')
 
 export async function startSession(q: Q, headers: Headers, userId: string) {
   const token = randomBytes(32).toString('base64url'), seconds = config.sessionDays * 86400
@@ -41,8 +43,8 @@ export async function endSession(q: Q, req: Request, headers: Headers) {
 export async function personOf(q: Q, req: Request): Promise<SignedIn | null> {
   const token = readCookie(req)
   if (!token || token.length > 200) return null
-  const u = await q.one<UserRow>('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > $2', [hashOf(token), Date.now()])
-  return u ? toSignedIn(u) : null
+  const u = await q.one<UserRow & { since: string }>('SELECT u.*, s.created_at AS since FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > $2', [hashOf(token), Date.now()])
+  return u ? { ...toSignedIn(u), since: u.since } : null
 }
 
 const ADDRESS = /^[^\s@,;<>"]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z0-9-]{2,}$/i

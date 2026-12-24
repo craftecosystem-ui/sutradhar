@@ -5,7 +5,8 @@
  */
 import 'server-only'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import type { AgentScope, ConnectAsk, Connection } from '@/shared/types'
+import { BASE } from '@/shared/base'
+import type { AgentScope, ConnectAsk, Connections } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { hashOf } from '../auth/session'
 import { limiter } from '../auth/limit'
@@ -89,7 +90,7 @@ async function authorize(req: Request, db: Db, me: string): Promise<Response> {
   const wanted = (p.get('scope') ?? '').split(' ').filter(Boolean), scopes = SCOPES.filter((s) => s === 'read' || !wanted.length || wanted.includes(s)), id = word()
   await db.run('DELETE FROM sd_asks WHERE expires_at < $1', [nowIso()])
   await db.run('INSERT INTO sd_asks (id, client, name, redirect, state, challenge, scopes, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, client.id, client.name, redirect, state, challenge, json(scopes), later(ASK)])
-  return Response.redirect(`${me}/connect/${id}`, 302)
+  return Response.redirect(`${me}${BASE}/connect/${id}`, 302)
 }
 const sameResource = (v: string, req: Request) => URL.canParse(v) && [resourceOf(req), origin(req)].includes(new URL(v).href.replace(/\/$/, ''))
 
@@ -158,9 +159,11 @@ async function answer(c: Call): Promise<{ to: string }> {
   if ((await c.db.run('UPDATE sd_asks SET person = $2, granted = $3, code = $4, expires_at = $5 WHERE id = $1 AND person IS NULL', [a.id, c.who.person.id, json(granted), hashOf(code), later(CODE)])) !== 1) return clash('This question has been answered.')
   return { to: back(a.redirect, me, a.state, { code }) }
 }
-async function list(c: Call): Promise<{ items: Connection[] }> {
-  const rows = await c.db.query<{ id: string; client: string; scopes: AgentScope[]; created_at: string; last_used: string | null; ended: boolean }>('SELECT id, client, scopes, created_at, last_used, (revoked_at IS NOT NULL OR coalesce(renew_until, expires_at) < $2) AS ended FROM sd_tokens WHERE person = $1 ORDER BY created_at DESC LIMIT 200', [c.who.person.id, nowIso()])
-  return { items: rows.map((r) => ({ id: r.id, client: r.client, scopes: r.scopes, since: r.created_at, lastUsed: r.last_used, revoked: r.ended })) }
+async function list(c: Call): Promise<Connections> {
+  const rows = await c.db.query<{ id: string; client: string; scopes: AgentScope[]; created_at: string; last_used: string | null; ended: boolean }>('SELECT id, client, scopes, created_at, last_used, (revoked_at IS NOT NULL OR coalesce(renew_until, expires_at) < $2) AS ended FROM sd_tokens WHERE person = $1 AND app IS DISTINCT FROM \'own\' ORDER BY created_at DESC LIMIT 200', [c.who.person.id, nowIso()])
+  const me = origin(c.req)
+  // through a museum's address it is still ours: agents come in there only
+  return { address: me && resourceOf(c.req), items: rows.map((r) => ({ id: r.id, client: r.client, scopes: r.scopes, since: r.created_at, lastUsed: r.last_used, revoked: r.ended })) }
 }
 async function end(c: Call) {
   const r = await c.db.one<{ client: string }>('UPDATE sd_tokens SET revoked_at = coalesce(revoked_at, $3) WHERE id = $1 AND person = $2 RETURNING client', [c.params.id, c.who.person.id, nowIso()])
@@ -170,7 +173,7 @@ async function end(c: Call) {
 }
 export const agentRoutes: Route[] = [
   { method: 'GET', path: '/connect/:id', for: 'signed-in', agents: 'never', writes: null, run: see },
-  { method: 'POST', path: '/connect/:id', for: 'signed-in', agents: 'never', writes: 'access', run: answer },
+  { method: 'POST', path: '/connect/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: answer },
   { method: 'GET', path: '/connections', for: 'signed-in', agents: 'never', writes: null, run: list },
-  { method: 'DELETE', path: '/connections/:id', for: 'signed-in', agents: 'never', writes: 'access', run: end },
+  { method: 'DELETE', path: '/connections/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: end },
 ]

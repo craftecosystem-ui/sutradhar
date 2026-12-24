@@ -27,5 +27,15 @@ export const config = {
     if (!(config.production || on(process.env.SUTRADHAR_USE_DATABASE)) || !bucket || !publicBase) return null
     return { bucket, publicBase, prefix: text(`S3_PREFIX_${id}`).replace(/^\/+/, '').replace(/([^/])$/, '$1/'), region: text('AWS_REGION') || 'ap-south-1', endpoint: text('S3_ENDPOINT') }
   },
+  /** The museums' own addresses that pass /sutradhar on to us (src/server/doors.ts). */
+  get doors() { return text('SUTRADHAR_DOORS') },
+  /** Locks what must be read again: a museum's key for agents, the word a call to another system is signed with. */
+  get sealSecret() { return text('SUTRADHAR_SEAL') },
+  /** Costs come in dollars and are shown in rupees. Rather too much than too little: a limit must hold. */
+  get rupeesPerDollar() { const n = Number(text('SUTRADHAR_RUPEES_PER_DOLLAR')); return n > 0 ? n : 100 },
+  get mailFrom() { return config.production || on(process.env.SUTRADHAR_USE_DATABASE) ? text('SUTRADHAR_MAIL_FROM') : '' },
+  get mailRegion() { return text('SUTRADHAR_MAIL_REGION') || text('AWS_REGION') || 'ap-south-1' },
   sessionDays: 30,
+  /** People, roles, connections and keys: only after a sign-in not older than this. */
+  freshHours: 12,
 }

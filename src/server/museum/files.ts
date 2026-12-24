@@ -2,6 +2,7 @@
 import 'server-only'
 import { randomBytes, randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { BASE } from '@/shared/base'
 import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, UploadTicket } from '@/shared/types'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Q } from '../db'
@@ -139,7 +140,7 @@ export async function remove(c: Call): Promise<{ ok: true }> {
 
 const keyOf = (c: Call) => { const key = `${c.params.folder}/${c.params.name}`; return KEY.test(key) && !config_(c) ? key : notFound() }
 /** Only where files lie in a folder of this computer; elsewhere the browser and the store talk to each other. */
-const config_ = (c: Call) => !filesOf(c.museum.id)?.urlOf('').startsWith('/api/')
+const config_ = (c: Call) => !filesOf(c.museum.id)?.urlOf('').startsWith(`${BASE}/`)
 export async function bytes(c: Call): Promise<Response> {
   const key = keyOf(c), b = await store(c.museum.id).read(key)
   if (!b) return notFound('There is no such file.')

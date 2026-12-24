@@ -27,7 +27,7 @@ test('our tables are made beside the shared ones, and nothing of the shared ones
   await makeSharedTables(fresh)
   const shape = await fresh.query(SHAPE), ledger = await fresh.query('SELECT * FROM _museum_migrations ORDER BY name')
   assert.ok(shape.length > 200)
-  assert.deepEqual(await migrate(fresh), ['001_ground', '002_agents'])
+  assert.deepEqual(await migrate(fresh), ['001_ground', '002_agents', '003_checks_stories', '004_own_agent_system'])
   assert.deepEqual(await fresh.query(SHAPE), shape)
   assert.deepEqual(await fresh.query('SELECT * FROM _museum_migrations ORDER BY name'), ledger)
   assert.deepEqual(await migrate(fresh), [], 'a second run does nothing')

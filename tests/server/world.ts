@@ -28,8 +28,8 @@ export interface Answer<T = any> { status: number; body: T; headers: Headers } /
 /** Asks the API as the browser would. `as`: a cookie, or "Bearer …" for an agent. */
 export async function ask<T = any>(method: string, path: string, as?: string | null, body?: unknown, extra: Record<string, string> = {}): Promise<Answer<T>> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const url = new URL(`http://localhost:3400/api${path}`)
-  const headers: Record<string, string> = { host: 'localhost:3400', ...(as?.startsWith('Bearer ') ? { authorization: as } : as ? { cookie: as } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...extra }
-  const res = await handle(new Request(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), url.pathname.split('/').slice(2).map(decodeURIComponent))
+  const headers: Record<string, string> = { host: 'localhost:3400', ...(as?.startsWith('Bearer ') ? { authorization: as } : as ? { cookie: as } : {}), ...(body === undefined || body instanceof Uint8Array ? {} : { 'content-type': 'application/json' }), ...extra }
+  const res = await handle(new Request(url, { method, headers, body: body === undefined ? undefined : body instanceof Uint8Array ? new Uint8Array(body) : JSON.stringify(body) }), url.pathname.split('/').slice(2).map(decodeURIComponent))
   const text = await res.text()
   return { status: res.status, body: (res.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text) as T, headers: res.headers }
 }

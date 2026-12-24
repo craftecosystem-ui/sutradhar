@@ -79,6 +79,10 @@ test('its records: edit, its own checks, publish, history, trash, put back; the 
   // a kind with records in it stays
   const m = (await ask('GET', '/museums/wood/manifest', me)).body
   assert.equal((await ask('PATCH', '/museums/wood', me, { manifest: { ...m, types: [] }, was: m })).status, 409)
+  // neither does what records use: nobody could save them again
+  const less = (f: (t: { fields: { path: string; max?: number }[] }) => unknown) => ask('PATCH', '/museums/wood', me, { manifest: { ...m, types: m.types.map((t: { id: string; fields: { path: string }[] }) => (t.id === 'bowl' ? { ...t, fields: f(t) } : t)) }, was: m })
+  const gone = await less((t) => t.fields.filter((x) => x.path !== 'height')), tight = await less((t) => t.fields.map((x) => (x.path === 'height' ? { ...x, max: 0.1 } : x)))
+  assert.deepEqual([gone.status, tight.status], [409, 409]); assert.match(gone.body.message, /2 records do not fit/) // the stored one and the draft
   // away, back, and as it was at the beginning
   const open = (await ask('GET', '/museums/wood/changes?state=draft', me)).body.items
   await ask('DELETE', `/museums/wood/changes/${open[0].id}`, me)

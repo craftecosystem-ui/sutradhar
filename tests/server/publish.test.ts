@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
+import { setPatience } from '../../src/server/museum/whole'
 import { ask, OWNER, signIn } from './world'
-import { base, change, fullWorld, grant, HOME, item, photograph, publish, SITES, theirs, versionOf } from './museums'
+import { base, change, fullWorld, grant, HOME, item, photograph, publish, settled, SITES, theirs, versionOf } from './museums'
 
 let db: Db, me: string
 before(async () => { db = await fullWorld(); me = await signIn(db, OWNER) })
@@ -194,4 +195,29 @@ test('who may not publish, or not there, cannot', async () => {
   assert.equal((await change(curator, 'stone', 'opening', 'opening', 'hour', 'night')).status, 403, 'a setting')
   assert.equal((await change(curator, 'clay', 'artwork', 'a1', 'title', 'x')).status, 404, 'another museum')
   assert.equal((await ask('POST', '/museums/clay/publish', me, { ids: [c.body.changes[0].id], digest: 'x' })).status, 404, 'a change of another museum')
+})
+
+test('a whole check that takes long: the answer is 202, the publication is seen being checked, and then it is out, once', async () => {
+  setPatience(0)
+  try {
+    const c = await change(me, 'stone', 'sculpture', 'a3', 'title', 'After a long check'), ids = [c.body.changes[0].id], look = () => ask('POST', '/museums/stone/check', me, { ids })
+    const k = await look()
+    assert.deepEqual([k.body.whole, k.body.ok], [false, true])
+    const [a, b] = await Promise.all([1, 2].map(() => ask('POST', '/museums/stone/publish', me, { ids, digest: k.body.digest })))
+    const first = a.status < 300 ? a : b, second = first === a ? b : a
+    assert.deepEqual([first.status, first.body.state, first.body.checking, second.status], [202, 'planned', true, 409], JSON.stringify([a.body, b.body]))
+    const done = await settled(me, 'stone', first)
+    assert.deepEqual([done.status, done.body.number, done.body.checking], [200, first.body.number, false], JSON.stringify(done.body))
+    assert.equal((await ask('GET', '/museums/stone/records/sculpture/a3', me)).body.published.title, 'After a long check')
+    // putting back goes the same way
+    const title = async () => (await ask('GET', '/museums/stone/records/sculpture/a3', me)).body.published.title, next = await change(me, 'stone', 'sculpture', 'a3', 'title', 'Soon gone')
+    assert.equal((await publish(me, 'stone', [next.body.changes[0].id])).status, 200)
+    assert.equal(await title(), 'Soon gone')
+    await db.run('DELETE FROM sd_checks')
+    const back = await ask('POST', `/museums/stone/batches/${first.body.number}/back`, me)
+    assert.deepEqual([back.status, back.body.checking], [202, true], JSON.stringify(back.body))
+    const out = await settled(me, 'stone', back)
+    assert.deepEqual([out.status, out.body.restored], [200, first.body.number], JSON.stringify(out.body))
+    assert.equal(await title(), 'After a long check')
+  } finally { setPatience(2500) }
 })

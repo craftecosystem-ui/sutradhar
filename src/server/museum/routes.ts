@@ -16,27 +16,36 @@ import * as values from './values'
 import * as visitors from './visitors'
 import * as work from './work'
 import { make, open } from './made'
+import { copiesDue, copyRoutes } from './copies'
+import { outsideRoutes, tellOthers } from './outside'
+import { forget, privacyRoutes } from './privacy'
+import { ruleRoutes } from './rules'
+import { goOnWithRuns, ownRoutes } from '../agent/own'
+import { sendMail } from '../mail'
+import { storyRoutes } from './stories'
 import { patchMuseum } from './settings'
 
 /** What waits, by museum, in one question a table. */
 async function waiting(q: Q): Promise<Map<string, MuseumCard['counts']>> {
   const out = new Map<string, MuseumCard['counts']>()
-  const add = (m: string, k: keyof MuseumCard['counts'], n: number) => { const c = out.get(m) ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0 }; c[k] += n; out.set(m, c) }
-  const [items, changes, points, tasks] = await Promise.all([
+  const add = (m: string, k: keyof MuseumCard['counts'], n: number) => { const c = out.get(m) ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0 }; c[k] += n; out.set(m, c) }
+  const [items, changes, points, tasks, stories] = await Promise.all([
     q.query<{ m: string; n: number }>("SELECT e.site AS m, count(*) AS n FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE ci.collection IN ('artworks', 'exhibits', 'infographics', 'videos', 'objects') GROUP BY e.site UNION ALL SELECT v.museum, count(*) FROM sd_values v JOIN sd_museums x ON x.id = v.museum WHERE x.manifest IS NOT NULL AND v.scope = 'museum' AND position('/' in v.key) > 0 GROUP BY v.museum"),
     q.query<{ m: string; s: string; n: number }>("SELECT museum AS m, state AS s, count(*) AS n FROM sd_changes WHERE state IN ('draft', 'proposed') GROUP BY museum, state"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_points WHERE state IN ('open', 'working', 'proposed') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
+    q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_stories WHERE state IN ('sent', 'no') GROUP BY museum"),
   ])
   for (const r of items) add(r.m, 'records', r.n)
   for (const r of changes) add(r.m, r.s === 'draft' ? 'drafts' : 'proposals', r.n)
   for (const r of points) add(r.m, 'points', r.n)
   for (const r of tasks) add(r.m, 'tasks', r.n)
+  for (const r of stories) add(r.m, 'stories', r.n)
   return out
 }
 export const cardOf = (m: MuseumInfo, access: Access, counts?: MuseumCard['counts']): MuseumCard => ({
   id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, picture: m.picture, sort: m.sort, access, ready: !!m.manifest, why: m.why,
-  counts: counts ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0 },
+  counts: counts ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0 },
 })
 async function one(c: Call) {
   const [counts, ex, last] = await Promise.all([
@@ -119,6 +128,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
   { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },
 
+  ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...ownRoutes,
   { method: 'GET', path: '/v1/museums/:id', for: 'open', agents: 'read', writes: null, run: open },
   { method: 'GET', path: '/log', for: 'signed-in', agents: 'read', writes: null, run: every.logs },
   { method: 'GET', path: '/search', for: 'signed-in', agents: 'read', writes: null, run: every.search },
@@ -126,6 +136,9 @@ export const museumRoutes: Route[] = [
   { method: 'GET', path: '/cron', for: 'open', agents: 'never', writes: 'content', run: async (c) => {
     const a = Buffer.from(c.req.headers.get('authorization') ?? ''), b = Buffer.from(`Bearer ${config.cronSecret}`)
     if (!config.cronSecret || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(401, 'sign_in', 'This address is for the scheduler.')
-    return { items: await publishDue(c.db) }
+    const items = await publishDue(c.db)
+    // each for itself: one that fails holds up none of the others
+    const also = async (what: string, f: (db: Call['db']) => Promise<number>) => { try { return await f(c.db) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
+    return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), agents: await also('agents', goOnWithRuns) }
   } },
 ]

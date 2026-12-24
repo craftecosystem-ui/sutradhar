@@ -88,6 +88,7 @@ export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | 
   try { return JSON.parse(fs.readFileSync(path.join(home(), m.id, 'content.json'), 'utf8')) as Record<string, Item[]> } catch { return null }
 }
 
+export const gateUrl = (id: string) => pathToFileURL(path.join(home(), id, 'gate.mjs')).href
 const gates = new Map<string, Promise<Gate>>()
 /** The museum's own checks; for one made here, those its description gives. A museum with a folder but no gate cannot be written: nothing here guesses its rules. */
 export function gateOf(m: MuseumInfo): Promise<Gate> | null {
@@ -95,7 +96,7 @@ export function gateOf(m: MuseumInfo): Promise<Gate> | null {
   if (m.from !== 'file') return null
   let g = gates.get(m.id)
   if (!g) {
-    const url = pathToFileURL(path.join(home(), m.id, 'gate.mjs')).href
+    const url = gateUrl(m.id)
     g = (import(/* turbopackIgnore: true */ /* webpackIgnore: true */ url) as Promise<Partial<Gate> & { gate?: Gate; default?: Gate }>).then((x) => {
       const gate = x.gate ?? x.default ?? (x as Gate)
       if (!gate?.normalise || !gate.check) throw new Error(`museums/${m.id}/gate.mjs has no gate`)

@@ -1,17 +1,19 @@
 import 'server-only'
+import { BASE } from '@/shared/base'
 import type { Me, Prefs, SignInOptions } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { config } from '../config'
 import { json, nowIso, type Db } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { museums } from '../museum/registry'
+import { doors } from '../doors'
 import { rightsOf, roles } from './access'
 import { give, patchRole, people, take } from './people'
 import { checkGoogle } from './google'
 import { limiter } from './limit'
+import { DEFAULTS, prefsOf } from './prefs'
 import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow } from './session'
 
-const DEFAULTS: Prefs = { language: 'en', largerText: false, contrast: false, still: false, shortcuts: true, emails: { waiting: true, agent: false, visitor: true, trouble: true, published: false }, views: [] }
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /** The sign-in for work on this computer. Every one of these must hold; otherwise the address does not exist. */
@@ -22,16 +24,14 @@ export function devSignIn(c: Pick<Call, 'req' | 'db'>): boolean {
 const tries = limiter(20, 60_000)
 const ip = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'here'
 
-async function prefsOf(db: Db, person: string): Promise<Prefs> {
-  const p = (await db.one<{ json: Partial<Prefs> }>('SELECT json FROM sd_prefs WHERE person = $1', [person]))?.json ?? {}
-  return { ...DEFAULTS, ...p, emails: { ...DEFAULTS.emails, ...p.emails } }
-}
 async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['agent']): Promise<Me> {
   const [rights, all, prefs] = await Promise.all([rightsOf(db, person), museums(db), prefsOf(db, person.id)])
   const access = Object.fromEntries(all.map((m) => [m.id, rights.in(m.id)] as const).filter(([, a]) => a.rights.includes('read')))
   return { person: { id: person.id, email: person.email, name: person.name }, prefs, access, everywhere: rights.everywhere, agent }
 }
 async function enter(c: Call, u: UserRow): Promise<Me> {
+  // signed in once more: the session before it ends
+  await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [hashOf(readCookie(c.req) ?? ''), u.id])
   await startSession(c.db, c.headers, u.id)
   return meOf(c.db, toSignedIn(u), null)
 }
@@ -53,7 +53,7 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
 }
 
 export const authRoutes: Route[] = [
-  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, run: async (c): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: devSignIn(c) }) },
+  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, run: async (c): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: devSignIn(c), doors: doors(), address: config.address && config.address + BASE }) },
   { method: 'POST', path: '/auth/google', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
     return enter(c, await accountOf(c.db, await checkGoogle((await c.json(16_384)).credential)))
@@ -92,9 +92,9 @@ export const authRoutes: Route[] = [
   } },
   // who may change whom is decided in people.ts, museum by museum
   { method: 'GET', path: '/people', for: 'signed-in', agents: 'never', writes: null, run: people },
-  { method: 'POST', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: give },
-  { method: 'PATCH', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: give },
-  { method: 'DELETE', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: take },
+  { method: 'POST', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: give },
+  { method: 'PATCH', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: give },
+  { method: 'DELETE', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: take },
   { method: 'GET', path: '/roles', for: 'signed-in', agents: 'read', writes: null, run: async (c) => ({ items: await roles(c.db) }) },
-  { method: 'PATCH', path: '/roles', for: { everywhere: 'people' }, agents: 'never', writes: 'access', run: patchRole },
+  { method: 'PATCH', path: '/roles', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: patchRole },
 ]

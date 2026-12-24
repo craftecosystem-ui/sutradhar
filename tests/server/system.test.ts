@@ -1,0 +1,166 @@
+/** Rules before publishing, safety copies, visitors' data, keys that read, other systems, e-mails. */
+import assert from 'node:assert/strict'
+import { createHmac } from 'node:crypto'
+import { after, before, test } from 'node:test'
+import type { Db } from '../../src/server/db'
+import { setMail, type Letter } from '../../src/server/mail'
+import { setSender } from '../../src/server/museum/outside'
+import { setFiles } from '../../src/server/museum/storage'
+import { ask, OWNER, signIn } from './world'
+import { change, fullWorld, grant, HOME, memoryFiles, photograph, publish } from './museums'
+
+let db: Db, me: string, second: string
+const files = memoryFiles(), M = '/museums/clay', cron = () => ask('GET', '/cron', 'Bearer the-word')
+before(async () => {
+  process.env.CRON_SECRET = 'the-word'; process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'
+  db = await fullWorld(); me = await signIn(db, OWNER); setFiles(files.of)
+  await grant(db, 'second@example.org', 'clay', 'editor'); second = await signIn(db, 'second@example.org')
+})
+after(async () => { setFiles(undefined); setMail(); setSender(); await db.close() })
+const ids = (r: { body: { changes: { id: number }[] } }) => r.body.changes.map((x) => x.id)
+
+test('rules before publishing: chosen by an owner, applied to everybody, for planned ones too', async () => {
+  const r = await ask('GET', `${M}/rules`, second)
+  assert.deepEqual(r.body.items.map((x: { id: string; can: boolean }) => [x.id, x.can]), [['second', true], ['facts', false], ['read', true], ['described', true], ['licence', false], ['speed', false]], JSON.stringify(r.body))
+  assert.equal((await ask('PUT', `${M}/rules`, second, { on: [] })).status, 403, 'an editor cannot lift what binds them')
+  assert.equal((await ask('PUT', `${M}/rules`, me, { on: ['speed'] })).status, 400)
+  assert.equal((await ask('PUT', `${M}/rules`, me, { on: ['second', 'described'] })).status, 200)
+  const c = ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'Mine')), check = await ask('POST', `${M}/check`, me, { ids: c })
+  assert.equal(check.body.ok, false); assert.match(check.body.problems[0].message, /second person/)
+  assert.equal((await publish(me, 'clay', c)).status, 422)
+  assert.equal((await publish(second, 'clay', c)).status, 200, 'somebody else may')
+  const d = ids(await change(me, 'clay', 'artwork', 'a2', 'description', ''))
+  const no = await publish(second, 'clay', d)
+  assert.equal(no.status, 422); assert.match(no.body.message, /no description/)
+  await ask('PUT', `${M}/rules`, me, { on: ['read'] })
+  const h = ids(await change(me, 'clay', 'artwork', 'a3', 'i18n.hi.title', 'नया')), un = await publish(me, 'clay', h)
+  assert.equal(un.status, 422, JSON.stringify(un.body)); assert.match(un.body.message, /Nobody has read it in: hi/)
+  assert.equal((await ask('PUT', `${M}/readings/artwork/a3/hi`, me)).status, 200)
+  assert.equal((await publish(me, 'clay', h)).status, 200)
+  await ask('PUT', `${M}/rules`, me, { on: [] })
+  await ask('DELETE', `${M}/changes/${d[0]}`, me)
+})
+
+test('a safety copy: made by hand and by the clock, and going back to it makes drafts, nothing more', async () => {
+  const c = await ask('POST', `${M}/copies`, me)
+  assert.equal(c.status, 201); assert.ok(c.body.records > 3 && c.body.size > 50)
+  const title = async (id: string) => (await ask('GET', `${M}/records/artwork/${id}`, me)).body.published?.title, was = await title('a1')
+  await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'A mistake')))
+  await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a2', '', null, { op: 'delete' })))
+  await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a9', '', { title: 'New since', description: 'x' }, { op: 'create', base: 'new~0' })))
+  const wait = ids(await change(me, 'clay', 'artwork', 'a3', 'title', 'Waits'))
+  assert.equal((await ask('POST', `${M}/copies/${c.body.id}/back`, me)).status, 409, 'not mixed with what waits')
+  await ask('DELETE', `${M}/changes/${wait[0]}`, me)
+  const b = await ask('POST', `${M}/copies/${c.body.id}/back`, me)
+  assert.equal(b.status, 200, JSON.stringify(b.body))
+  assert.deepEqual(b.body.changes.map((x: { item: string; id: number; op: string }) => x.op).sort(), ['delete', 'restore', 'restore'])
+  assert.equal(await title('a1'), 'A mistake', 'visitors still see what is published')
+  const out = await publish(me, 'clay', ids(b))
+  assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.deepEqual([await title('a1'), await title('a2'), (await ask('GET', `${M}/records/artwork/a9`, me)).status], [was, 'clay 2', 404])
+  assert.equal((await ask('POST', `${M}/copies/${c.body.id}/back`, me)).status, 409, 'nothing differs')
+  assert.equal((await ask('GET', `/museums/stone/copies/${c.body.id}`, me)).status, 404)
+  // the clock: once a night for each museum, not again at once, and not the same thing twice
+  await cron()
+  const n = async () => Number((await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_copies WHERE why = 'clock'"))!.n), first = await n()
+  assert.ok(first >= 2); await cron(); assert.equal(await n(), first)
+  assert.equal((await ask('PUT', `${M}/copies`, me, { every: 'hour', keep: 7, before: true })).status, 200)
+  await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'Copied before')))
+  const l = (await ask('GET', `${M}/copies`, me)).body
+  assert.deepEqual([l.plan, l.items[0].why], [{ every: 'hour', keep: 7, before: true }, 'publishing'])
+  const text = (await ask('GET', `${M}/copies/${l.items[0].id}`, me)).body
+  assert.equal(text.content.find((k: { type: string }) => k.type === 'artwork').items.find((i: { id: string }) => i.id === 'a1').title, was, 'as it was before')
+})
+
+test('one visitor’s data: given out, and erased in this museum only', async () => {
+  const at = new Date().toISOString()
+  await db.run("INSERT INTO users (id, email, display_name, password_hash) VALUES ('v1', 'visitor@example.org', 'Vee', '')")
+  for (const m of ['clay', 'stone']) {
+    await db.run("INSERT INTO comments (id, user_id, body, site) VALUES ($1, 'v1', 'Lovely', $2)", [`c-${m}`, m])
+    await db.run("INSERT INTO visitor_prints (id, session_id, user_id, display_name, storage_key, url, width, height, size, site) VALUES ($1, 's', 'v1', 'Vee', 'prints/x.png', '', 1, 1, 1, $2)", [`p-${m}`, m])
+    await db.run("INSERT INTO market_enquiries (id, site, ref, purpose, name, email, created_at, updated_at) VALUES ($1, $2, 'R1', 'ask', 'Vee', 'Visitor@example.org', $3, $3)", [`e-${m}`, m, at])
+    files.all.set(`${m}/prints/x.png`, Buffer.from('png'))
+  }
+  assert.equal((await ask('POST', `${M}/visitors/person`, second, { email: 'visitor@example.org' })).status, 403)
+  const x = await ask('POST', `${M}/visitors/person`, me, { email: 'Visitor@example.org' })
+  assert.deepEqual([x.body.comments.length, x.body.prints.length, x.body.enquiries.length, x.body.erased], [1, 1, 1, false], JSON.stringify(x.body))
+  const was = await photograph(db), y = await ask('POST', `${M}/visitors/person`, me, { email: 'visitor@example.org', erase: true }), now = await photograph(db)
+  assert.equal(y.body.erased, true); assert.deepEqual(now.stone, was.stone); assert.ok(files.all.has('stone/prints/x.png')); assert.ok(!files.all.has('clay/prints/x.png'))
+  assert.equal((await ask('POST', `${M}/visitors/person`, me, { email: 'visitor@example.org' })).body.comments.length, 0)
+  assert.ok(!JSON.stringify((await ask('GET', '/log?museum=clay', me)).body).includes('visitor@example.org'), 'the log does not name them')
+})
+
+test('figures and comments are kept as long as an owner says; without a word nothing goes', async () => {
+  const old = Date.now() - 100 * 86400_000, n = async (t: string, m: string) => Number((await db.one<{ n: number }>(`SELECT count(*) AS n FROM ${t} WHERE site = $1`, [m]))!.n)
+  for (const m of ['clay', 'stone']) {
+    await db.run("INSERT INTO analytics_events (session_id, t, type, received_at, site, exhibition_id) VALUES ('s', $1, 'session_start', $1, $2, $3)", [old, m, HOME[m]])
+    await db.run("INSERT INTO comments (id, user_id, body, created_at, site) VALUES ($1, 'v1', 'Old', $2, $3)", [`old-${m}`, new Date(old).toISOString(), m])
+  }
+  const before = [await n('analytics_events', 'clay'), await n('comments', 'clay')]
+  await cron(); assert.deepEqual([await n('analytics_events', 'clay'), await n('comments', 'clay')], before)
+  assert.equal((await ask('PUT', `${M}/visitors/keep`, me, { figures: 3 })).status, 400)
+  await ask('PUT', `${M}/visitors/keep`, me, { figures: 90, comments: 90 })
+  await cron()
+  assert.deepEqual([await n('analytics_events', 'clay'), await n('comments', 'clay')], [before[0] - 1, before[1] - 1])
+  assert.equal(await n('analytics_events', 'stone'), 1)
+})
+
+test('a key reads what is published in its own museum, and nothing else', async () => {
+  const k = await ask('POST', `${M}/read-keys`, me, { name: 'The app' })
+  assert.equal(k.status, 201)
+  const as = `Bearer ${k.body.secret}`, r = await ask('GET', '/v1/museums/clay/records?type=artwork', as)
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(r.body.items.length >= 3)
+  await change(me, 'clay', 'artwork', 'a1', 'title', 'Only a draft')
+  assert.ok(!JSON.stringify((await ask('GET', '/v1/museums/clay/records?type=artwork', as)).body).includes('Only a draft'))
+  assert.deepEqual([(await ask('GET', '/v1/museums/stone/records?type=sculpture', as)).status, (await ask('GET', '/v1/museums/clay/records?type=artwork')).status, (await ask('GET', '/me', as)).status, (await ask('GET', `${M}/comments`, as)).status], [401, 401, 401, 401])
+  assert.ok(!JSON.stringify((await ask('GET', `${M}/read-keys`, me)).body).includes(k.body.secret))
+  // what the studio of a museum with releases has not published stays inside
+  const s = await ask('POST', '/museums/stone/read-keys', me, { name: 'x' }), live = await ask('GET', '/v1/museums/stone/records?type=sculpture', `Bearer ${s.body.secret}`)
+  assert.equal(live.status, 200, JSON.stringify(live.body))
+  await ask('DELETE', `${M}/read-keys/${k.body.key.id}`, me)
+  assert.equal((await ask('GET', '/v1/museums/clay/records?type=artwork', as)).status, 401)
+})
+
+test('another system is told, signed, in order, and again when it did not answer; never inside our own network', async () => {
+  for (const url of ['http://example.org/x', 'https://127.0.0.1/x', 'https://[::1]/x', 'https://localhost/x', 'https://a:b@example.org/', 'https://example.org:8443/']) assert.equal((await ask('POST', `${M}/hooks`, me, { url, events: ['published'] })).status, 400, url)
+  const h = await ask('POST', `${M}/hooks`, me, { url: 'https://example.org/hear', events: ['published', 'comment'] })
+  assert.equal(h.status, 201, JSON.stringify(h.body))
+  const heard: { body: string; headers: Record<string, string> }[] = []
+  let says = 500
+  setSender(async (_url, body, headers) => { heard.push({ body, headers }); return says })
+  const later = new Date(Date.now() - 6000).toISOString()
+  await db.run("UPDATE sd_hooks SET upto = '2026-12-01T00:00:00Z'"); await db.run("DELETE FROM comments"); await db.run("DELETE FROM sd_batches")
+  await db.run("INSERT INTO comments (id, user_id, body, created_at, site) VALUES ('told', 'v1', 'Secret words', $1, 'clay'), ('other', 'v1', 'x', $1, 'stone')", [later])
+  await cron(); assert.equal(heard.length, 1)
+  assert.deepEqual([(await ask('GET', `${M}/hooks`, me)).body.items[0].lastSaid], ['500'])
+  says = 200; await cron(); await cron()
+  assert.equal(heard.length, 2, 'again once, and then no more')
+  const e = JSON.parse(heard[1].body)
+  assert.deepEqual([e.museum, e.event, e.id], ['clay', 'comment', 'told']); assert.ok(!heard[1].body.includes('Secret'))
+  assert.equal(heard[1].headers['x-sutradhar-signature'], createHmac('sha256', h.body.secret).update(`${heard[1].headers['x-sutradhar-time']}.${heard[1].body}`).digest('hex'))
+  await ask('DELETE', `${M}/hooks/${h.body.hook.id}`, me)
+  // the real one refuses a name that leads inside
+  setSender(); const { tellOthers } = await import('../../src/server/museum/outside'), { seal } = await import('../../src/server/auth/seal')
+  await db.run("INSERT INTO sd_hooks (id, museum, url, events, sealed, by_email, at, upto) VALUES ('in', 'clay', 'https://localhost/x', '[\"comment\"]', $1, 'x', now(), '2026-12-01T00:00:00Z')", [seal('clay', 's')])
+  await tellOthers(db)
+  assert.equal((await db.one<{ last_status: string }>("SELECT last_status FROM sd_hooks WHERE id = 'in'"))!.last_status, 'EINSIDE')
+  await db.run('DELETE FROM sd_hooks')
+})
+
+test('e-mails: what each has chosen, of museums they may see, once an hour, without visitors’ words', async () => {
+  const sent: Letter[] = []
+  setMail(async (l) => { sent.push(l) })
+  await cron(); assert.equal(sent.length, 0, 'nothing old is told')
+  await ask('PATCH', '/me', second, { prefs: { emails: { published: true, visitor: false } } })
+  await db.run("UPDATE sd_mailed SET upto = now() - interval '2 hours'")
+  await db.run("DELETE FROM sd_log")
+  const past = new Date(Date.now() - 6000).toISOString()
+  await db.run("INSERT INTO sd_log (at, museum, by_id, by_email, action, line) SELECT $1, m, u.id, u.email, 'publish', 'Published 1 record in ' || m FROM users u, (VALUES ('clay'), ('stone')) v(m) WHERE u.email = $2", [past, OWNER])
+  await db.run("INSERT INTO comments (id, user_id, body, created_at, site) VALUES ('mail', 'v1', 'Secret words', $1, 'clay')", [past])
+  await cron()
+  const s = sent.find((l) => l.to === 'second@example.org')!, o = sent.find((l) => l.to === OWNER)!
+  assert.match(s.text, /Published 1 record in clay/); assert.ok(!/stone|comment/.test(s.text), s.text)
+  assert.match(o.text, /1 new comment/); assert.ok(!/Published|Secret/.test(o.text), o.text)
+  assert.ok(!sent.some((l) => l.to === 'visitor@example.org'))
+  const n = sent.length; await cron(); assert.equal(sent.length, n, 'not again within the hour')
+})

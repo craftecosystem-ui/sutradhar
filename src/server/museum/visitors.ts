@@ -1,6 +1,7 @@
 /** What visitors left and did: comments, prints, enquiries, and figures. Their words are data and are marked so. Nothing here waits to be published: hiding a comment hides it. */
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { BASE } from '@/shared/base'
 import type { Enquiry, Figures, Page, VisitorComment, VisitorPrint } from '@/shared/types'
 import type { Call } from '../api/call'
 import { nowIso, stampAfter, type Param } from '../db'
@@ -44,7 +45,7 @@ export async function deleteComment(c: Call) { await onComment(c, 'delete'); ret
 /* ------------------------------------------------------------------ prints */
 interface PrintRow { id: string; display_name: string; motif: string; storage_key: string; url: string; width: number; height: number; status: VisitorPrint['status']; created_at: string; reviewed_by: string | null }
 const PRIVATE = 'prints-pending/', STATES = ['pending', 'approved', 'rejected']
-const toPrint = (c: Call) => (r: PrintRow): VisitorPrint => ({ id: r.id, url: r.status === 'approved' ? r.url : `/api/museums/${c.museum.id}/prints/${encodeURIComponent(r.id)}/image`, name: r.display_name, motif: r.motif, status: r.status, width: r.width, height: r.height, at: r.created_at, reviewedBy: r.reviewed_by, untrusted: true })
+const toPrint = (c: Call) => (r: PrintRow): VisitorPrint => ({ id: r.id, url: r.status === 'approved' ? r.url : `${BASE}/api/museums/${c.museum.id}/prints/${encodeURIComponent(r.id)}/image`, name: r.display_name, motif: r.motif, status: r.status, width: r.width, height: r.height, at: r.created_at, reviewedBy: r.reviewed_by, untrusted: true })
 export function prints(c: Call): Promise<Page<VisitorPrint>> {
   const s = c.url.searchParams.get('status')
   if (s && !STATES.includes(s)) return Promise.resolve(bad(`“status” is one of ${STATES.join(', ')}.`, 'status'))

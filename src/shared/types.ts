@@ -121,6 +121,10 @@ export interface SignInOptions {
   google: string | null
   /** The sign-in for work on this computer: POST /auth/dev { email }. Never in production. */
   dev: boolean
+  /** The museums' own addresses that also open Sutradhar, from the configuration. When the page is at one of them it opens that museum. Rights never depend on it. */
+  doors: { museum: string; origin: string }[]
+  /** Sutradhar's own address with /sutradhar; '' when it is not set here. */
+  address: string
 }
 /** GET /me/sessions. The shared table keeps no device, so there is only the day. */
 export interface Session { id: string; since: string; until: string; here: boolean }
@@ -163,7 +167,7 @@ export interface MuseumCard {
   ready: boolean
   /** Why not, when it is not. */
   why: string | null
-  counts: { records: number; drafts: number; proposals: number; points: number; tasks: number }
+  counts: { records: number; drafts: number; proposals: number; points: number; tasks: number; /** From makers, waiting for somebody here. */ stories: number }
 }
 /** POST /museums (right `types` in every museum; never an agent). `start`: a museum whose kinds of record, rooms and places it takes. Works stay behind, and so do settings: they belong to that museum's program. */
 export interface NewMuseum { id: string; name: string; craft?: string; address?: string; start?: 'empty' | (string & {}) }
@@ -324,6 +328,8 @@ export interface DecideBody { ids: number[]; take: boolean }
 /** POST /museums/:m/check { ids? }: what would happen. Changes nothing. */
 export interface CheckBody { ids?: number[]; exhibition?: string; /** Leave out what takes seconds (stone: can visitors walk everywhere). Publishing always makes the whole check. */ quick?: boolean }
 export interface CheckAnswer {
+  /** false: the museum's whole check (stone: up to a minute) goes on, and `problems` are only what is quick to say. Ask the same again in a few seconds. Publishing may begin anyway. */
+  whole: boolean
   /** May be published: nothing blocks and nothing conflicts. */
   ok: boolean
   problems: Problem[]
@@ -332,11 +338,13 @@ export interface CheckAnswer {
   digest: string
   records: { type: string; id: string; title: string; exhibition: string | null; before: Item | null; after: Item | null; changes: number[] }[]
 }
-/** POST /museums/:m/publish */
+/** POST /museums/:m/publish. 200: it is out. 202: the museum's whole check takes longer; the answer is `checking` (also of `/back`). */
 export interface PublishBody { ids: number[]; note?: string; /** Later: an ISO time. */ at?: string; digest: string }
 export interface Batch {
   number: number
   state: 'planned' | 'published' | 'failed' | 'cancelled'
+  /** `planned`, and due: it is being checked, and goes out by itself. Ask /batches every few seconds until this is false, then read `state` and `failure`. */
+  checking: boolean
   note: string
   by: string
   /** When it is or was to go out. */
@@ -477,6 +485,68 @@ export interface Enquiry {
   untrusted: true
 }
 
+/** GET /connections. `address`: what an agent's program is given, always on Sutradhar's own address; '' when that is not set here. */
+export interface Connections { address: string; items: Connection[] }
+
+/* ------------------------------------------------------------------ the museum's own agent */
+/** GET /museums/:m/key. PUT (owner) OwnKeyBody: the key is tried first and never shown again; DELETE. `ready`: this server can keep one. */
+export interface OwnKey {
+  ready: boolean
+  company: 'anthropic' | null
+  last4: string | null
+  model: string | null
+  models: string[]
+  /** Rupees a month. It stops after the answer that reaches it. */
+  limit: number | null
+  spent: number
+  /** What costs are worked out with. */
+  rupeesPerDollar: number
+  by: string | null
+  at: string | null
+}
+export interface OwnKeyBody { company?: 'anthropic'; key?: string; model?: string; limit?: number }
+
+/* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
+/** GET /museums/:m/rules; PUT (owner) { on: [ids] }. They come as problems of level "block" with /check and /publish. `can` false: this museum has nothing to ask it of. */
+export interface PublishRule { id: string; name: string; help: string; on: boolean; can: boolean }
+export interface PublishRules { items: PublishRule[] }
+
+/** GET /museums/:m/copies; POST makes one now; PUT (owner) a CopyPlan or a part of it. GET …/copies/:id: the file. POST …/copies/:id/back: drafts of all that differs; 409 while drafts wait. DELETE (owner). */
+export interface Copies { plan: CopyPlan; /** When the clock last looked; null: it has not run yet. */ checkedAt: string | null; items: Copy[] }
+/** `keep`: days. `before`: also before every publication. */
+export interface CopyPlan { every: 'off' | 'hour' | 'night' | 'week'; keep: number; before: boolean }
+export interface Copy { id: string; why: 'hand' | 'clock' | 'publishing'; by: string | null; at: string; size: number; records: number }
+
+/** GET /museums/:m/visitors/keep; PUT (owner). Days, 30 to 3650; null: no end. What is older is deleted by the clock. */
+export interface VisitorsKeep { figures: number | null; comments: number | null }
+/** POST /museums/:m/visitors/person (owner) { email, erase? }: what this museum has of one person, or, with `erase`, erased. `left`: what is not in it, to be shown. */
+export interface VisitorData {
+  email: string; name: string | null; erased: boolean; left: string[]
+  comments: { id: string; about: string | null; text: string; at: string }[]
+  prints: { id: string; name: string; motif: string; at: string }[]
+  enquiries: ({ id: string } & Record<string, unknown>)[]
+}
+
+/** GET|POST /museums/:m/read-keys { name } → { key, secret } (once), DELETE …/:id (owner). For GET /v1/museums/:id/records?type&exhibition with `Authorization: Bearer <secret>`. */
+export interface ReadKey { id: string; name: string; last4: string; by: string; at: string; lastUsed: string | null }
+export type HookEvent = 'published' | 'comment' | 'enquiry'
+/** GET|POST /museums/:m/hooks { url, events } → { hook, secret } (once), DELETE …/:id (owner). It gets { museum, event, id, at }, and x-sutradhar-signature = HMAC-SHA256(secret, `${x-sutradhar-time}.${body}`) in hex. `off`: given up after thirty failures; delete it and make it again. */
+export interface Hook { id: string; url: string; events: HookEvent[]; by: string; at: string; lastAt: string | null; lastSaid: string | null; off: boolean }
+
+/* ------------------------------------------------------------------ stories from makers */
+
+/** sent: nobody has worked on it. shown: the maker is asked. yes and no: what the maker said. Nothing of a story may be used before the yes. */
+export type StoryState = 'sent' | 'shown' | 'yes' | 'no'
+/** GET /museums/:m/stories?state&cursor (right `works`). GET …/stories/:id/sound: the sound. PATCH …/stories/:id { text?, state?: 'shown' }: a new text after an answer takes the answer back. */
+export interface Story { id: string; invite: string; title: string; lang: string; at: string; seconds: number; state: StoryState; text: string; answeredAt: string | null; record: { type: string; id: string; exhibition: string | null } | null; untrusted: true }
+export type Stories = Page<Story>
+/** `ends`: when it ended, once it has. */
+export interface Invite { id: string; title: string; maker: string; lang: string; record: Story['record']; by: string; at: string; ends: string; stories: number }
+/** POST /museums/:m/invites → { invite, secret }: the secret this once. `days`: 1 to 365. */
+export interface InviteBody { title: string; maker: string; lang: string; days: number; record?: { type: string; id: string; exhibition?: string } }
+/** For the maker, header `x-tell: <secret>`. 404: not known; 410: ended. `text` is empty while the museum still writes. */
+export interface Told { museum: string; title: string; picture: string | null; lang: string; ends: string; most: { seconds: number; bytes: number }; stories: { id: string; at: string; seconds: number; state: StoryState; text: string }[] }
+
 /* ------------------------------------------------------------------ walk and review */
 
 export type PointState = 'open' | 'working' | 'proposed' | 'done' | 'left'
@@ -530,6 +600,8 @@ export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | '
 
 export type JobState = 'waiting' | 'running' | 'proposed' | 'done' | 'failed' | 'stopped'
 export interface Job {
+  /** Done by the museum's own agent, with its key. */
+  own: boolean
   id: string
   museum: string
   request: string
@@ -547,7 +619,8 @@ export interface Job {
 }
 
 /** POST /museums/:m/jobs. `points`: the points it is to mend; they are "working" until it ends. */
-export interface JobBody { request: string; where?: Json; limit?: number | null; points?: string[] }
+/** `own`: by the museum's own agent, at once; 409 when it has no key. */
+export interface JobBody { own?: boolean; request: string; where?: Json; limit?: number | null; points?: string[] }
 /** PATCH /museums/:m/jobs/:id. People: stop, wait again, done. The agent that has it: running, proposed, failed, a step, the cost so far. */
 export interface JobPatch { state?: JobState; step?: string; cost?: number }
 
@@ -659,11 +732,40 @@ export interface Api {
   'GET /museums/:m/jobs': Page<Job>
   'POST /museums/:m/jobs': Job
   'PATCH /museums/:m/jobs/:id': Job
+  'GET /museums/:m/key': OwnKey
+  'PUT /museums/:m/key': OwnKey
+  'DELETE /museums/:m/key': OwnKey
+  'GET /museums/:m/rules': PublishRules
+  'PUT /museums/:m/rules': PublishRules
+  'GET /museums/:m/copies': Copies
+  'POST /museums/:m/copies': Copy
+  'PUT /museums/:m/copies': Copies
+  'POST /museums/:m/copies/:id/back': ChangesAnswer
+  'DELETE /museums/:m/copies/:id': { ok: true }
+  'GET /museums/:m/visitors/keep': VisitorsKeep
+  'PUT /museums/:m/visitors/keep': VisitorsKeep
+  'POST /museums/:m/visitors/person': VisitorData
+  'GET /museums/:m/read-keys': { items: ReadKey[] }
+  'POST /museums/:m/read-keys': { key: ReadKey; secret: string }
+  'DELETE /museums/:m/read-keys/:id': { ok: true }
+  'GET /museums/:m/hooks': { items: Hook[] }
+  'POST /museums/:m/hooks': { hook: Hook; secret: string }
+  'DELETE /museums/:m/hooks/:id': { ok: true }
+  'GET /museums/:m/stories': Stories
+  'PATCH /museums/:m/stories/:id': Story
+  'DELETE /museums/:m/stories/:id': { ok: true }
+  'GET /museums/:m/invites': { items: Invite[] }
+  'POST /museums/:m/invites': { invite: Invite; secret: string }
+  'DELETE /museums/:m/invites/:id': { ok: true }
+  'GET /tell': Told
+  'POST /tell/stories': { id: string }
+  'POST /tell/stories/:id': { ok: true }
+  'DELETE /tell/stories/:id': { ok: true }
   'GET /v1/museums/:id': PublicMuseum
   'GET /search': { items: Hit[] }
   'GET /log': Page<LogEntry>
   'GET /connect/:id': ConnectAsk
   'POST /connect/:id': { to: string }
-  'GET /connections': { items: Connection[] }
+  'GET /connections': Connections
   'DELETE /connections/:id': { ok: true }
 }

@@ -33,10 +33,11 @@ src/server/auth              Google sign-in, shared users and sessions, grants, 
 src/server/museum            read, change, publish, history, files, visitors, for any museum
 src/server/agent             connector (MCP), jobs, the museum's own key
 src/ui                       shell, controls, one folder a screen
-app/                         routes only; they call src/
+app/sutradhar/               the screens and the API (`src/shared/base.ts` names the folder)
+app/agent, oauth, .well-known  for connectors, at the root of Sutradhar's own address
 ```
 
-A museum that has no repository yet (made on "New museum") has a manifest in `sd_museums.manifest`, edited on "Content types" (`PATCH /museums/:m { manifest, was }`), its records in `sd_values`, checks read from its manifest, and is read by visitors' programs through `/api/v1/museums/<id>`.
+A museum that has no repository yet (made on "New museum") has a manifest in `sd_museums.manifest`, edited on "Content types" (`PATCH /museums/:m { manifest, was }`), its records in `sd_values`, checks read from its manifest, and is read by visitors' programs through `/sutradhar/api/v1/museums/<id>`.
 
 ## Tables
 
@@ -55,6 +56,11 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_tokens` | connector grants: person, client, hash, scopes, last used, revoked |
 | `sd_clients`, `sd_asks` | programs that registered, and their questions to be connected (ten minutes) |
 | `sd_prefs` | a person's language, comfort, emails |
+| `sd_checks`, `sd_stories` | results of long checks; what makers sent |
+| `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`), what it cost, the conversation of a job |
+| `sd_copies` | safety copies |
+| `sd_read_keys`, `sd_hooks` | other systems: what may read, who is told |
+| `sd_mailed` | until when somebody has had e-mails |
 | `sd_log` | who did what (person, agent for person), museum, record, one line |
 
 Publishing one batch is one transaction: lock the museum, check base stamps (409 with both versions when somebody else saved), run the gate on the whole result, write `content_items`,
@@ -69,7 +75,7 @@ tables; the cookie is Sutradhar's own (`sutradhar_session`). No `sd_` table has 
 The seeded roles, each with all of the one before: viewer (read), translator (words), curator (works, figures), editor (settings, shop, publish), owner (types, people).
 What a museum keeps for its admins (stone: lifting a hold) needs editor or owner here, which is the right `publish`; never for an agent.
 
-## API (all under `/api`, JSON, errors `{ error, message, field? }`)
+## API (all under `/sutradhar/api`, JSON, errors `{ error, message, field? }`)
 
 `GET /me` · `PATCH /me` · `GET /museums` · `POST /museums` · `GET|PATCH /museums/:m`
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
@@ -78,8 +84,10 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 `GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures`. The screen Checks asks `/check` without `ids`; `{ quick: true }` leaves out what takes seconds, publishing never does.
 `GET|POST|PATCH|DELETE /people` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
 `POST /agent` is the connector (MCP over streamable HTTP, versions 2026-07-28 and the older ones with `initialize`; OAuth 2.1 with PKCE, a program named by its
-metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).
-`GET /cron` with `Authorization: Bearer <CRON_SECRET>` publishes what is due: a scheduler has to call it every few minutes.
+metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /sutradhar/api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).
+`GET /cron` with `Authorization: Bearer <CRON_SECRET>` does what is due, each part for itself: publishing, safety copies, deleting visitors' data past its days, telling other systems, e-mails, jobs of a museum's own agent that were cut off. A scheduler has to call it every few minutes.
+Stage 4: `GET|PUT|DELETE /museums/:m/key` (the museum's own key for agents: Anthropic only) · `GET|PUT …/rules` · `GET|POST|PUT …/copies`, `GET|DELETE …/copies/:id`, `POST …/copies/:id/back` · `GET|PUT …/visitors/keep`, `POST …/visitors/person` · `GET|POST|DELETE …/read-keys` · `GET|POST|DELETE …/hooks` · `GET /v1/museums/:id/records` with a read key · `GET|POST …/stories`, `/tell/:token` for makers.
+Publishing answers 202 with `checking` when the museum's checks take long; the publication is then followed in `GET …/batches`.
 
 Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries|readings`, `GET|DELETE /connections`.
 Every answer and body is typed in `src/shared/types.ts`; its last part, `Api`, lists the addresses. Every route is one entry in `src/server/api/routes.ts` that states the right it needs,
@@ -89,7 +97,23 @@ A server database is opened only in production or with `SUTRADHAR_USE_DATABASE=1
 
 ## Museum side
 
-Old studios stay. Three small additions to a museum make the rest work, each on its own branch and released only with that museum's next release:
+### Doors: Sutradhar inside every museum's website
+
+One Sutradhar, one deployment, one database, two kinds of door: its own address, where `/` leads to `/sutradhar`, and `/sutradhar` on every museum's site. The museum rewrites `/sutradhar` and `/sutradhar/:path*` to Sutradhar's address, path unchanged.
+
+- Everything lies under `/sutradhar`: pages, API, and Next's files through `assetPrefix`. It is a folder and not `basePath`, because `/agent`, `/oauth/*` and the two `/.well-known` addresses must stay at the root, on Sutradhar's own address only; museums do not pass those on.
+- `SUTRADHAR_DOORS="stone=https://…, clay=https://…"` names each museum's address, `SUTRADHAR_ADDRESS` its own. A change (anything but GET) is taken only when `Origin` is one of exactly these or the address the request came to. No patterns; `X-Forwarded-Host` and `Forwarded` are never read.
+- `GET /auth/options` answers `doors` and `address`. A page opened at a museum's address opens in that museum. Rights never depend on the door.
+- Sign-in: the same Google client. Its allowed origins must hold every door and Sutradhar's own address. The cookie `sutradhar_session` is host only, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/sutradhar`: one sign-in for each address. The museum's own cookies come along with a request and are never read, logged or answered.
+- Every answer of the API is `private, no-store`.
+
+**What a shared origin means.** A script running on a museum's page has the same origin as Sutradhar there. It can call the API with the cookie of somebody signed in at that address, although it cannot read the cookie; `Path` is no wall. So a hole in a museum's page is a hole into Sutradhar with that person's rights. Against this: people, roles, connections, a museum's key for agents, read keys and hooks need a Google sign-in of the last 12 hours (401 `sign_in_again`); what is published is in the log and can be put back; museums should load no scripts of others and have a tight Content-Security-Policy. Publishing itself is not behind the fresh sign-in. Who wants none of this uses Sutradhar's own address, where no museum's script runs.
+
+**Size and time.** A rewrite has the host's limits for both. Files go straight to the bucket by a signed address, never through the door (the bucket's CORS must allow every door), and long checks and agents are jobs that are followed.
+
+### Three small additions to a museum
+
+Old studios stay. These make the rest work, each on its own branch and released only with that museum's next release:
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
 
 ## Order

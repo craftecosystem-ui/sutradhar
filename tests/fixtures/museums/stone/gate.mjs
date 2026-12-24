@@ -21,8 +21,10 @@ export function normalise(type, item, previous = null, writer = {}) {
   if (type === 'opening' && !['day', 'gold', 'night', 'local'].includes(out.hour)) no('hour', 'The opening hour is day, gold, night or local.')
   return out
 }
-export function check(content) {
+export function check(content, { quick } = {}) {
   const out = [], seen = new Map()
+  // stands for a check that takes long: can visitors still walk everywhere?
+  if (!quick && (content.sculpture ?? []).some((p) => p.title === 'After a long check')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500)
   for (const p of content.sculpture ?? []) {
     if (/ivory/i.test(p.material ?? '')) out.push({ level: 'block', on: p.id, type: 'sculpture', field: 'material', message: 'That is not stone, so it cannot be shown here.' })
     if (p.slot && seen.has(p.slot)) out.push({ level: 'block', on: p.id, type: 'sculpture', field: 'slot', message: 'Another work stands there.' })

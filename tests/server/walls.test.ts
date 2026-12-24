@@ -3,20 +3,21 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { ROUTES } from '../../src/server/api/routes'
+import { setClaude } from '../../src/server/agent/own'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
-import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, versionOf } from './museums'
+import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
 
 let db: Db, me: string
 const files = memoryFiles(), used = new Map<string, Set<string>>()
-before(async () => { db = await realWorld(); me = await signIn(db, OWNER); setFiles(files.of); process.env.CRON_SECRET = 'the-word' })
-after(async () => { setFiles(undefined); await db.close() })
+before(async () => { db = await realWorld(); me = await signIn(db, OWNER); setFiles(files.of); process.env.CRON_SECRET = 'the-word'; process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'; setClaude({ probe: async () => {}, turn: async () => { throw new Error('not asked') } }) })
+after(async () => { setFiles(undefined); setClaude(); await db.close() })
 
 /** Asks as the owner, with the museum in the address's place, and compares every row of everybody else. */
 function wall(m: string) {
-  return async (method: string, route: string, params: Record<string, string> = {}, body?: unknown, o: { status?: number; as?: string; query?: string } = {}): Promise<Answer> => {
+  return async (method: string, route: string, params: Record<string, string> = {}, body?: unknown, o: { status?: number; as?: string; query?: string; extra?: Record<string, string> } = {}): Promise<Answer> => {
     const path = route.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(k === 'm' ? m : params[k])) + (o.query ? `?${o.query}` : '')
-    const was = await photograph(db), v = await versionOf(db), r = await ask(method, path, o.as ?? me, body), now = await photograph(db)
+    const was = await photograph(db), v = await versionOf(db), r = await settled(me, m, await ask(method, path, o.as ?? (route.startsWith('/tell') ? null : me), body, o.extra)), now = await photograph(db)
     assert.equal(r.status, o.status ?? (r.status === 201 ? 201 : 200), `${method} ${path}: ${JSON.stringify(r.body).slice(0, 600)}`)
     for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (k !== m) assert.deepEqual(now[k], was[k], `rows of ${k} after ${method} ${path}`)
     if (r.status >= 400) { assert.deepEqual(now[m], was[m], 'a refusal writes nothing'); assert.equal(await versionOf(db), v) }
@@ -70,6 +71,29 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('DELETE', '/museums/:m/enquiries/:id', { id: `enquiry-${m}-2` })
   const fig = (await ask('GET', `/museums/${m}/figures?days=7`, me)).body
   assert.deepEqual([fig.visits, fig.usualStay, fig.rooms[0].stay, fig.works[0].opened, fig.works[0].looked], [1, 90, 60, 1, 20])
+  // a maker's story, by a link and no account
+  const inv = await go('POST', '/museums/:m/invites', {}, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7 }), extra = { 'x-tell': inv.body.secret }, sent = { ...extra, 'content-type': 'audio/webm' }
+  const st = await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=11111111-aaaa&seconds=4' })
+  await go('PATCH', '/museums/:m/stories/:id', { id: st.body.id }, { text: 'My first pot broke.', state: 'shown' })
+  await go('POST', '/tell/stories/:id', { id: st.body.id }, { yes: true, text: 'My first pot broke.' }, { extra })
+  await go('DELETE', '/tell/stories/:id', { id: st.body.id }, undefined, { extra })
+  const st2 = await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=22222222-aaaa&seconds=4' })
+  await go('DELETE', '/museums/:m/stories/:id', { id: st2.body.id })
+  await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id })
+  // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
+  await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
+  await go('DELETE', '/museums/:m/key')
+  await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }); await go('PUT', '/museums/:m/rules', {}, { on: [] })
+  const copy = await go('POST', '/museums/:m/copies'), cid = copy.body.id
+  await go('PUT', '/museums/:m/copies', {}, { every: 'off', keep: 7, before: false })
+  await go('POST', '/museums/:m/copies/:id/back', { id: cid }, undefined, { status: 409 })
+  await go('DELETE', '/museums/:m/copies/:id', { id: cid })
+  await go('PUT', '/museums/:m/visitors/keep', {}, { figures: 3650, comments: 3650 })
+  await go('POST', '/museums/:m/visitors/person', {}, { email: 'nobody-here@example.org', erase: true })
+  const rk = await go('POST', '/museums/:m/read-keys', {}, { name: 'The app' })
+  await go('DELETE', '/museums/:m/read-keys/:id', { id: rk.body.key.id })
+  const hk = await go('POST', '/museums/:m/hooks', {}, { url: 'https://example.org/hear', events: ['published'] })
+  await go('DELETE', '/museums/:m/hooks/:id', { id: hk.body.hook.id })
   // people
   for (const method of ['POST', 'PATCH']) await go(method, '/people', {}, { pattern: 'new@example.org', museum: m, role: method === 'POST' ? 'viewer' : 'curator' })
   await go('DELETE', '/people', {}, undefined, { query: `pattern=new@example.org&museum=${m}` })
@@ -105,6 +129,11 @@ for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: its own records thr
   // put back what was before everything
   const zero = await go('POST', '/museums/:m/batches/:n/back', { n: String(first.body.number - 1) })
   assert.equal(zero.body.state, 'published'); assert.equal((await stored(rec.id)).title, title)
+  // back to a safety copy: drafts, then away with them
+  const copy = await go('POST', '/museums/:m/copies'); await out(ids(await send('title', 'After the copy')))
+  const again = await go('POST', '/museums/:m/copies/:id/back', { id: copy.body.id })
+  assert.deepEqual(again.body.changes.map((x: { item: string }) => x.item), [rec.id])
+  await out(ids(again)); assert.equal((await stored(rec.id)).title, title)
   // proposals
   const q = await go('POST', '/museums/:m/changes', {}, { proposal: true, edits: [{ type, id: rec.id, path: 'title', value: 'Proposed', base: await base(me, m, type, rec.id) }] })
   const taken = await go('POST', '/museums/:m/changes/decide', {}, { ids: ids(q), take: true })
@@ -151,8 +180,35 @@ test('every kind of record of every museum goes through: what its build brings i
   }
 })
 
+test('stone: the size of an uploaded model is what the server measures, whatever is said', async () => {
+  const glb = (size: number[]) => {
+    let s = JSON.stringify({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ count: 36, componentType: 5126, type: 'VEC3', min: [0, 0, 0], max: size }] })
+    while (s.length % 4) s += ' '
+    const b = Buffer.alloc(20 + s.length); b.writeUInt32LE(0x46546c67, 0); b.writeUInt32LE(2, 4); b.writeUInt32LE(b.length, 8); b.writeUInt32LE(s.length, 12); b.writeUInt32LE(0x4e4f534a, 16); b.write(s, 20)
+    return b
+  }
+  const add = async (m: string, name: string, bytes: Buffer) => {
+    const t = await ask('POST', `/museums/${m}/files`, me, { name, size: bytes.length })
+    files.all.set(`${m}/${t.body.key}`, bytes)
+    return (await ask('POST', `/museums/${m}/files/done`, me, { key: t.body.key, name })).body.url as string
+  }
+  const id = String(ownContent('stone').sculptures[0].id), good = glb([1, 2, 0.5]), url = await add('stone', 'horse.glb', good)
+  const c = await change(me, 'stone', 'sculptures', id, 'model', url)
+  assert.equal(c.status, 200, JSON.stringify(c.body))
+  const draft = (await ask('GET', `/museums/stone/records/sculptures/${id}`, me)).body.draft
+  assert.deepEqual(draft.dims, { w: 1, h: 2, d: 0.5, triangles: 12, bytes: good.length })
+  assert.equal((await change(me, 'stone', 'sculptures', id, 'dims', { w: 9, h: 9, d: 9 })).status, 400, 'nobody types it')
+  for (const bad of [await add('stone', 'broken.glb', Buffer.from('this is no model at all')), await add('clay', 'theirs.glb', good), 'https://elsewhere.example.org/x.glb']) {
+    const r = await change(me, 'stone', 'sculptures', id, 'model', bad)
+    assert.deepEqual([r.status, r.body.field], [400, 'model'], bad)
+  }
+  // the museum's own model again: its size comes with the build
+  await change(me, 'stone', 'sculptures', id, 'model', ownContent('stone').sculptures[0].model)
+  assert.equal((await ask('GET', `/museums/stone/records/sculptures/${id}`, me)).body.draft.dims, undefined)
+})
+
 test('stone: a listing is made, published and taken away; a museum without its checks takes no content', async () => {
-  const c = await change(me, 'stone', 'listings', 'a-bowl', '', { title: 'A bowl', description: 'Turned from one block.', piece: ownContent('stone').sculptures[0].id }, { op: 'create', base: 'new~0' })
+  const c = await change(me, 'stone', 'listings', 'a-bowl', '', { title: 'A bowl', description: 'Turned from one block.', category: 'vessel', availability: 'ask', piece: ownContent('stone').sculptures[0].id }, { op: 'create', base: 'new~0' })
   assert.equal(c.status, 200, JSON.stringify(c.body))
   assert.equal((await publish(me, 'stone', ids(c))).status, 200)
   const live = await db.one<{ live: { title: string } }>("SELECT live FROM market_listings WHERE site = 'stone' AND id = 'a-bowl' AND archived = 0")
@@ -165,7 +221,7 @@ test('stone: a listing is made, published and taken away; a museum without its c
 })
 
 test('nothing that writes has been left out', () => {
-  const content = /changes|publish|batches|readings|cron/, own = /^\/(auth|me|roles|connect|connections|museums$)/ // of nobody's museum, or of a new one: ground, people, agents, new
+  const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$)/ // of nobody's museum, or of a new one: ground, people, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
     const k = `${r.method} ${r.path}`, want = r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)

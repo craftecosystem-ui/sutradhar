@@ -41,6 +41,8 @@ export interface Route {
   /** `open`: no sign-in. `signed-in`: anybody with an account. A right: in the museum of the address. `everywhere`: that right in every museum. */
   for: 'open' | 'signed-in' | Right | { everywhere: Right }
   agents: ForAgents
+  /** Only after a sign-in not older than `config.freshHours`: people, roles, connections, keys. */
+  fresh?: true
   /** Which rows it writes; null for one that only reads. The isolation test walks over every route that names something. */
   writes: string | null
   run(c: Call): Promise<unknown>

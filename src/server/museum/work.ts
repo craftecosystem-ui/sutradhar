@@ -3,9 +3,10 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { Job, JobState, Page, Point, PointState, Task, Walk } from '@/shared/types'
 import type { Call } from '../api/call'
-import { json, nowIso, type Param } from '../db'
-import { bad, clash, notAllowed, notFound } from '../errors'
-import { actorOf, log } from './log'
+import { readyRun, startRun } from '../agent/own'
+import { json, nowIso, type Param, type Q } from '../db'
+import { bad, clash, notAllowed, notFound, personOnly } from '../errors'
+import { actorOf, log, type Actor } from './log'
 
 /** Everybody but a viewer. */
 export const working = (c: Call) => { if (!c.access.rights.some((r) => r !== 'read')) notAllowed('Your role is to look. Ask an owner for more.') }
@@ -144,9 +145,9 @@ export async function deleteTask(c: Call) {
 }
 
 /* ------------------------------------------------------------------ jobs */
-interface JobRow { id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string }
+export interface JobRow { own: boolean; id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string }
 const num = (v: number | string | null) => (v === null ? null : Number(v))
-const toJob = (r: JobRow): Job => ({ id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
+const toJob = (r: JobRow): Job => ({ own: r.own, id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
 /** What may follow what. An agent takes a job, tells its steps, and ends in "proposed": a person says it is done. */
 const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], done: [] }
 const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
@@ -159,39 +160,55 @@ export async function jobs(c: Call): Promise<Page<Job>> {
 export async function addJob(c: Call): Promise<Job> {
   working(c)
   const b = await c.json(), a = by(c), request = text(b.request, 'request', 8000) || bad('Say what is to be done.', 'request'), limit = b.limit === undefined || b.limit === null ? null : typeof b.limit === 'number' && b.limit >= 0 && b.limit <= 1e7 ? b.limit : bad('That is not an amount.', 'limit')
+  const own = b.own === true
+  // it costs the museum money
+  if (own && a.agent) return personOnly()
   const r = await c.db.tx(async (q) => {
-    const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso()]))!
+    const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso(), own]))!
+    if (own) await readyRun(q, c.museum.id, row.id, c.who.person.id)
     const points = Array.isArray(b.points) ? b.points.filter((x): x is string => typeof x === 'string').slice(0, 200) : []
     for (const id of points) await q.run("UPDATE sd_points SET job = $3, state = 'working', updated_at = $4 WHERE museum = $1 AND id = $2", [c.museum.id, id, row.id, nowIso()])
     await log(q, c.museum.id, a, 'job', `Asked an agent: ${request.slice(0, 200)}`, { kind: 'job', id: row.id })
     return row
   })
+  if (own) await startRun(c.db, r.id)
   c.status = 201
   return toJob(r)
 }
 export async function patchJob(c: Call): Promise<Job> {
   working(c)
   const b = await c.json(), a = by(c)
-  return c.db.tx(async (q) => {
+  const out = await c.db.tx(async (q) => {
     const was = await q.one<JobRow>('SELECT * FROM sd_jobs WHERE museum = $1 AND id = $2 FOR UPDATE', [c.museum.id, c.params.id])
     if (!was) return notFound('There is no such job.')
     const state = (b.state ?? was.state) as JobState, moves = state !== was.state
     if (moves && !NEXT[was.state].includes(state)) return clash(`This job is ${was.state}: it cannot become ${String(state)}.`)
     if (a.agent) {
+      if (was.own) return clash('The museum’s own agent has this job.')
       if (moves && !FOR_AGENTS.includes(state)) return notAllowed('A person decides that.')
       if (was.agent && was.agent !== a.agent) return clash(`${was.agent} has this job.`)
       if (!moves && was.state !== 'running') return clash(`This job is ${was.state}. Stop working on it.`)
     }
+    if (was.own && moves && state === 'running') return clash('It begins by itself.')
+    if (was.own && moves && state === 'waiting') await readyRun(q, c.museum.id, was.id, c.who.person.id)
     const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }[state] }] : [])].slice(-200)
     const cost = b.cost === undefined ? num(was.cost) : a.agent && typeof b.cost === 'number' && b.cost >= (num(was.cost) ?? 0) ? b.cost : bad('What it has cost is told by the agent, and only rises.', 'cost'), limit = num(was.cost_limit)
     const over = limit !== null && cost !== null && cost > limit && state === 'running'
     if (over) steps.push({ at: nowIso(), text: 'Stopped: it reached the limit of its cost' })
     const now: JobState = over ? 'stopped' : state, r = (await q.one<JobRow>('UPDATE sd_jobs SET state = $3, steps = $4, cost = $5, agent = $6, updated_at = $7 WHERE museum = $1 AND id = $2 RETURNING *', [c.museum.id, was.id, now, json(steps), cost, now === 'waiting' ? null : (a.agent ?? was.agent), nowIso()]))!
-    if (now !== was.state) {
-      await log(q, c.museum.id, a, 'job', `A job is ${now}: ${was.request.slice(0, 200)}`, { kind: 'job', id: was.id })
-      const p = { proposed: 'proposed', done: 'done', failed: 'open', stopped: 'open' }[now as string]
-      if (p) await q.run("UPDATE sd_points SET state = $3, updated_at = $4 WHERE museum = $1 AND job = $2 AND state IN ('working', 'proposed')", [c.museum.id, was.id, p, nowIso()])
-    }
+    if (now !== was.state) await moved(q, was, now, a)
     return toJob(r)
   })
+  if (out.own && out.state === 'waiting') await startRun(c.db, out.id)
+  return out
+}
+async function moved(q: Q, j: JobRow, now: JobState, a: Pick<Actor, 'id' | 'email' | 'agent'>) {
+  await log(q, j.museum, a, 'job', `A job is ${now}: ${j.request.slice(0, 200)}`, { kind: 'job', id: j.id })
+  const p = { proposed: 'proposed', done: 'done', failed: 'open', stopped: 'open' }[now as string]
+  if (p) await q.run("UPDATE sd_points SET state = $3, updated_at = $4 WHERE museum = $1 AND job = $2 AND state IN ('working', 'proposed')", [j.museum, j.id, p, nowIso()])
+}
+/** The museum's own agent ends its job, unless a person has stopped it meanwhile. */
+export async function endJob(q: Q, id: string, state: JobState, said?: string): Promise<void> {
+  const j = await q.one<JobRow>("UPDATE sd_jobs SET state = $2, steps = steps || $3::jsonb, updated_at = $4 WHERE id = $1 AND state = 'running' RETURNING *", [id, state, json(said ? [{ at: nowIso(), text: said.slice(0, 4000) }] : []), nowIso()])
+  if (j) await moved(q, j, state, { id: null, email: j.by_email, agent: j.agent })
 }

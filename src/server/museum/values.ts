@@ -4,12 +4,13 @@ import { createHash } from 'node:crypto'
 import type { ContentType, Item } from '@/shared/manifest'
 import type { Json, Reading, Readings, Value } from '@/shared/types'
 import type { Call } from '../api/call'
-import { json, stampAfter } from '../db'
+import { json, stampAfter, type Q } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
 import { apply, byRecord, keyOf, openChanges } from './drafts'
 import { log } from './log'
 import { getAt, stable, stepsOf } from './paths'
 import { placeIn } from './records'
+import type { MuseumInfo } from './registry'
 import { readAll, readOne, typeIn } from './stores'
 
 interface Row { museum: string; scope: string; key: string; json: Json; updated_by: string | null; updated_at: string }
@@ -86,3 +87,11 @@ export async function mark(c: Call): Promise<Reading> {
   return { type: t.id, id, exhibition: ex, lang, by: c.who.person.email, at, holds: true }
 }
 export async function unmark(c: Call) { const { key } = await markAt(c); await c.db.run('DELETE FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', [c.museum.id, MARKS, key]); return { ok: true } }
+
+/** Languages a record has words in, and nobody has marked "read and right" for the words as they are. */
+export async function readLanguages(q: Q, m: Pick<MuseumInfo, 'id'>, t: ContentType, ex: string | null, id: string, next: Item): Promise<string[]> {
+  const all = [...new Set(t.fields.flatMap((f) => f.translations?.languages ?? []))].filter((l) => t.fields.some((f) => f.translations?.languages.includes(l) && stepsOf(f.path) && !/\[\]/.test(f.path) && getAt(next, f.translations.path.replace('{lang}', l))))
+  if (!all.length) return []
+  const marks = new Map((await q.query<{ key: string; json: Mark }>('SELECT key, json FROM sd_values WHERE museum = $1 AND scope = $2', [m.id, MARKS])).map((r) => [r.key, r.json.hash]))
+  return all.filter((l) => marks.get([t.id, ex ?? '', id, l].join('|')) !== hashOf(t, next, l))
+}

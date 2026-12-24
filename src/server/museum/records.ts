@@ -144,3 +144,12 @@ export async function trash(c: Call): Promise<{ items: TrashItem[] }> {
   }
   return { items: out.sort((a, b) => b.at.localeCompare(a.at)) }
 }
+
+/** Records as visitors get them: what is published and shown, without the fields for the staff. */
+export async function published(q: Q, m: MuseumInfo, t: ContentType, ex: string | null): Promise<Item[]> {
+  const seen = await seenBy(q, m, ex), staff = t.fields.filter((f) => f.staffOnly).map((f) => f.path.split(/[.[]/)[0])
+  return (await readAll(q, m, t, ex)).flatMap((s) => {
+    const x = seen(t, s), i = x === undefined ? s.item : x
+    return !i || i.visible === false || i.held === true || i.status === 'draft' ? [] : [Object.fromEntries(Object.entries({ ...i, id: s.id }).filter(([k]) => !staff.includes(k))) as Item]
+  })
+}

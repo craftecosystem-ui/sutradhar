@@ -4,6 +4,7 @@ import type { ContentType, Field, Item, Manifest } from '@/shared/manifest'
 import type { Json } from '@/shared/types'
 
 type Step = string | number
+export const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor'])
 
 /** null: not a path. */

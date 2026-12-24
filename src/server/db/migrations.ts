@@ -99,4 +99,48 @@ alter table sd_tokens add column if not exists renew_until timestamptz;
 create unique index if not exists sd_tokens_renew on sd_tokens(renew);
 create index if not exists sd_tokens_spent on sd_tokens(spent)`,
   },
+  {
+    // what a museum's whole check said of exactly this content; stories that makers tell by telephone
+    name: '003_checks_stories',
+    sql: `create table if not exists sd_checks (key text primary key, museum text not null, json jsonb not null, at timestamptz not null default now());
+alter table sd_checks enable row level security;
+create table if not exists sd_invites (
+  id text primary key, museum text not null, hash text not null unique, title text not null, maker text not null, lang text not null, record jsonb,
+  by_email text not null, at timestamptz not null default now(), ends timestamptz not null, ended_at timestamptz);
+alter table sd_invites enable row level security;
+create table if not exists sd_stories (
+  id text primary key, museum text not null, invite text not null, key text not null, seconds integer not null, mime text not null, sound bytea not null,
+  state text not null default 'sent' check (state in ('sent', 'shown', 'yes', 'no')), text text not null default '', answered_at timestamptz,
+  at timestamptz not null default now(), unique (invite, key));
+alter table sd_stories enable row level security;
+create index if not exists sd_stories_museum on sd_stories(museum, at)`,
+  },
+  {
+    // the museum's own agent, safety copies, what other systems read and hear, e-mails
+    name: '004_own_agent_system',
+    sql: `alter table sd_jobs add column if not exists own boolean not null default false;
+create table if not exists sd_keys (
+  museum text primary key, sealed text not null, last4 text not null, model text not null, month_limit numeric not null, by_email text not null, at timestamptz not null default now());
+alter table sd_keys enable row level security;
+create table if not exists sd_spend (
+  id bigint generated always as identity primary key, museum text not null, job text not null, model text not null, tokens_in bigint not null, tokens_again bigint not null, tokens_out bigint not null,
+  rupees numeric not null, at timestamptz not null default now());
+alter table sd_spend enable row level security;
+create index if not exists sd_spend_month on sd_spend(museum, at);
+create table if not exists sd_runs (job text primary key, museum text not null, person text not null, messages jsonb not null default '[]', turns integer not null default 0, tries integer not null default 0, lease timestamptz);
+alter table sd_runs enable row level security;
+create table if not exists sd_copies (
+  id text primary key, museum text not null, why text not null check (why in ('hand', 'clock', 'publishing')), by_email text, at timestamptz not null default now(), hash text not null, records integer not null, content bytea not null);
+alter table sd_copies enable row level security;
+create index if not exists sd_copies_museum on sd_copies(museum, at);
+create table if not exists sd_read_keys (
+  id text primary key, museum text not null, name text not null, hash text not null unique, last4 text not null, by_email text not null, at timestamptz not null default now(), last_used timestamptz);
+alter table sd_read_keys enable row level security;
+create table if not exists sd_hooks (
+  id text primary key, museum text not null, url text not null, events jsonb not null, sealed text not null, by_email text not null, at timestamptz not null default now(), upto timestamptz not null,
+  last_at timestamptz, last_status text, fails integer not null default 0);
+alter table sd_hooks enable row level security;
+create table if not exists sd_mailed (person text primary key, upto timestamptz not null, tried_at timestamptz);
+alter table sd_mailed enable row level security`,
+  },
 ]
