@@ -128,6 +128,16 @@ export const scenes = [
     await k.click('Show what visitors see now', 'label'); await k.wait(800); must(!f().url().includes('preview='), 'the drafts are shown as what visitors see')
   } },
   { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check', '#page button') },
+  // an old sign-in: the page asks for a new one, then publishes what was chosen, under the name that was written. The first refusal is the test's own
+  { name: 'publishing-again', museum: 'hand-block', at: M + '/publishing', test: async (k) => {
+    await clear(k); await draft(k, ONE.title + ', again'); await k.go(M + '/publishing')
+    await k.page.evaluate(() => { const real = window.fetch; let told = false; window.fetch = (u, i) => { if (told || !String(u).endsWith('/publish') || i?.method !== 'POST') return real(u, i); told = true; return Promise.resolve(Response.json({ error: 'sign_in_again', message: 'Sign in again.' }, { status: 401 })) } })
+    await k.fill('What it is called', 'After a new sign-in'); await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet()
+    if ((await k.text()).includes('Press again to publish')) { await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet() }
+    await k.has('Sign in once more'); await k.page.screenshot({ path: k.out + '/publishing-again-open-1440.png' })
+    await k.fill('Work on this computer', 'owner@example.org'); await k.click('Sign in', 'dialog button[type=submit], dialog form button'); await k.wait(2000); await k.quiet()
+    const b = (await k.api('GET', A + '/batches')).body.items[0]; must(b?.note === 'After a new sign-in', 'it was not published under its name: ' + JSON.stringify(b).slice(0, 300))
+  } },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
@@ -231,6 +241,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

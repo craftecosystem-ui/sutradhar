@@ -41,7 +41,7 @@ export function Again() {
         </>
       ) : (
         <>
-          <p>Changing who has access, or a key, needs a sign-in of the last 12 hours. What you asked for is done right afterwards.</p>
+          <p>This needs a sign-in of the last 12 hours. What you asked for is done right afterwards; nothing you wrote is lost.</p>
           <p className="mute">Use the same address: {me.person.email}</p>
           <SignForm onIn={(now) => (now.person.id === me.person.id ? end(true) : setOther(now.person.email))} />
         </>

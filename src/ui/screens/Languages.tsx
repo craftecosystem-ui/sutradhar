@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import type { Language, Manifest } from '../../shared/manifest'
@@ -12,7 +13,7 @@ import { api, path, words } from '../lib/api'
 import { download, fromCsv, toCsv } from '../lib/csv'
 import { change } from '../lib/edits'
 import { may, useKeep, useMe, useOutbox } from '../lib/me'
-import { roomName, useManifest, useMuseumId } from '../lib/museum'
+import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { editOf, laidOver, ofRecord } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
 import { speak } from '../lib/speech'
@@ -132,7 +133,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
             first.data ? <p>There are no {type.plural.toLowerCase()} yet.</p> : null
           ) : (
             <Loaded got={rec} what="Reading the words">
-              {(r) => <Words key={id + lang.id + type.id} {...{ museum, m, lang, r, edits, exhibition }} type={type} next={next} onNext={() => go({ lang: next.id })} />}
+              {(r) => r.draft === null && r.published ? <p>“{r.title}” is marked to be taken away, so its words cannot be changed. <Link prefetch={false} href={recordHref(museum, type.id, id, exhibition)}>Open it</Link> to keep it after all.</p> : <Words key={id + lang.id + type.id} {...{ museum, m, lang, r, edits, exhibition }} type={type} next={next} onNext={() => go({ lang: next.id })} />}
             </Loaded>
           )}
         </section>

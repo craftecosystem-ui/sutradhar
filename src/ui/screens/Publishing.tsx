@@ -191,9 +191,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
               {later ? (
                 <>
                   <TextField label="On show from" type="datetime-local" value={at9} onText={setAt9} />
-                  <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
-                    Tonight at 9
-                  </button>
+                  {at9 === local(tonight()) ? null : (
+                    <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
+                      Tonight at 9
+                    </button>
+                  )}
                 </>
               ) : null}
               <TextField className="grow" label="What it is called" note="For the list of earlier publications. May stay empty." placeholder="For example: lamps in the Nave" value={note} maxLength={200} onText={setNote} />

@@ -23,7 +23,9 @@ const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
 const EVERY = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
 /** ROLE: one role only. CORE=1: only the screens judged first. */
 const CORE = ['/', ...M('hand-block', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
-const PAGES = process.env.CORE ? CORE : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
+/** HALF=1: hand block's screens and the common ones; HALF=2: the other museums'. */
+const HALF = process.env.HALF, other = (r) => r.startsWith('/m/') && !r.startsWith('/m/hand-block/')
+const PAGES = process.env.CORE ? CORE : HALF ? EVERY.filter((r) => other(r) === (HALF === '2')) : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
 let stands = 'the sign-in'
 const end = deadline(Number(process.env.MINUTES ?? 19), () => stands)
 
@@ -47,6 +49,8 @@ await page.evaluateOnNewDocument(() => {
   HTMLInputElement.prototype.click = function () { if (this.type === 'file') window.__did.push('chooses a file'); else file.call(this) }
   const a = HTMLAnchorElement.prototype.click
   HTMLAnchorElement.prototype.click = function () { if (this.download) window.__did.push('gives a file'); else a.call(this) }
+  // a link that gives a file, pressed by hand
+  document.addEventListener('click', (e) => { if (e.target.closest?.('a[download]')) window.__did.push('gives a file') }, true)
   if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
 })
 const quiet = async (ms = 200) => { await still(ms); await wait(80) }
