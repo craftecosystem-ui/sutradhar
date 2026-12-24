@@ -6,7 +6,7 @@ export const Later = ({ name }: { name: string }) => (
   <>
     <Title>{name}</Title>
     <Empty title="This page is still being built">
-      <p>It comes in one of the next steps. Nothing is lost: until then this is done in the museum’s own studio.</p>
+      <p>It comes in one of the next steps.</p>
     </Empty>
   </>
 )

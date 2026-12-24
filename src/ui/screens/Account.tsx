@@ -70,7 +70,7 @@ export function Account() {
                 {items.map((m) => (
                   <div key={m.id} className="line" style={{ padding: '13px 0' }}>
                     <span className="grow bold">{m.name}</span>
-                    <span>{roles.data?.items.find((r) => r.id === m.access.role)?.name ?? m.access.role ?? 'Your own rights'}</span>
+                    <span>{roles.data?.items.find((r) => r.id === m.access.role)?.name ?? (m.access.role ? m.access.role[0].toUpperCase() + m.access.role.slice(1) : 'Your own rights')}</span>
                   </div>
                 ))}
                 {!items.length ? <p style={{ padding: '13px 0' }}>No museum yet. An owner can give you one.</p> : null}

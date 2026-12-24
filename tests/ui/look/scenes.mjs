@@ -1,6 +1,6 @@
 /**
  * What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API.
- * `museum`: only when the server has that museum's manifest; otherwise the scene is named as not run.
+ * `route`: only when the server has that address. `museum`: only when the server has that museum's manifest; otherwise the scene is named as not run.
  */
 const M = '/m/hand-block', A = '/museums/hand-block'
 const must = (ok, what) => { if (!ok) throw new Error(what) }
@@ -22,7 +22,7 @@ export const scenes = [
     must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
     await k.click('Larger text', 'label')
   } },
-  { name: 'people', at: M + '/people', test: async (k) => {
+  { name: 'people', route: '/people', at: M + '/people', test: async (k) => {
     await k.fill('Add by Google address', 'new.person@example.org'); await k.click('Add', 'form button'); await k.has('new.person@example.org was added')
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org'), 'the person was not kept')
   } },
@@ -44,5 +44,20 @@ export const scenes = [
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
     must((await k.api('GET', `${A}/records/artworks/sample-1`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
-  { name: 'files', museum: 'hand-block', at: M + '/files' },
+  { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
+  { name: 'tasks', route: A + '/tasks', at: M + '/tasks', test: async (k) => {
+    await k.click('New task'); await k.fill('What is to be done', 'Look at the lamps'); await k.click('Save', 'dialog button')
+    const t = (await k.api('GET', A + '/tasks')).body.items.find((x) => x.title === 'Look at the lamps'); must(t, 'the task was not kept')
+    await k.click('Begin: Look at the lamps'); must((await k.api('GET', A + '/tasks')).body.items.find((x) => x.id === t.id).column === 'work', 'the task did not move')
+  } },
+  { name: 'agents', route: A + '/jobs', at: M + '/agents', test: async (k) => {
+    await k.fill('What should be done', 'Make the labels shorter'); await k.click('Start', 'form button')
+    must((await k.api('GET', A + '/jobs')).body.items.some((j) => j.request === 'Make the labels shorter'), 'the request was not kept')
+  } },
+  { name: 'connections', route: '/connections', at: M + '/connections' },
+  { name: 'review', museum: 'hand-block', route: A + '/points', at: M + '/review', act: async ({ click }) => click('Point at the middle'), test: async (k) => {
+    await k.click('Point at the middle'); await k.fill('In your words', 'Too dark here'); await k.page.reload(); await k.quiet()
+    await k.click('Hand over'); must((await k.api('GET', A + '/points')).body.items.some((p) => p.words === 'Too dark here'), 'the point was not handed over')
+  } },
+  { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything') },
 ]

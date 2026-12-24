@@ -12,7 +12,7 @@ export const outlineOf = (r: Room) => r.outline.map((ring) => 'M' + ring.map((p)
 export function RoomPlan({ manifest, room, stand, dark }: { manifest: Manifest; room: Room; stand: Stand | undefined; dark?: boolean }) {
   const [x0, z0, x1, z1] = boxOf([room])
   const s = Math.max(x1 - x0, z1 - z0) / 60
-  const a = stand ? ((stand.yaw - 90) * Math.PI) / 180 : 0
+  const a = stand ? (((stand.yaw ?? 0) - 90) * Math.PI) / 180 : 0
   return (
     <svg viewBox={`${x0} ${z0} ${x1 - x0} ${z1 - z0}`} role="img" aria-label={`${room.name} from above${stand ? ', stand ' + (stand.name ?? stand.id) + ' marked' : ''}`} style={{ width: '100%', maxHeight: '64dvh', display: 'block', color: dark ? '#fff' : 'var(--ink)' }}>
       <path d={outlineOf(room)} fill={dark ? '#2b2622' : '#fff'} stroke="currentColor" strokeWidth={s * 0.5} />
@@ -28,7 +28,7 @@ export function RoomPlan({ manifest, room, stand, dark }: { manifest: Manifest; 
             <title>{t.name ?? t.id}</title>
           </rect>
         ))}
-      {stand ? <path d={`M${stand.at[0]} ${stand.at[2]}l${Math.cos(a) * s * 4} ${Math.sin(a) * s * 4}`} stroke="#f0b429" strokeWidth={s * 0.5} strokeLinecap="round" /> : null}
+      {stand?.yaw !== undefined ? <path d={`M${stand.at[0]} ${stand.at[2]}l${Math.cos(a) * s * 4} ${Math.sin(a) * s * 4}`} stroke="#f0b429" strokeWidth={s * 0.5} strokeLinecap="round" /> : null}
     </svg>
   )
 }

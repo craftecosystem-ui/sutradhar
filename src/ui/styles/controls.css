@@ -130,3 +130,14 @@ dialog.dialog::backdrop { background: rgba(10, 12, 34, 0.55); }
 .langs .t { display: block; font-weight: 600; line-height: 1.4; }
 .langs .s { display: block; font-size: 0.875rem; color: var(--mute); }
 .words-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 20px; align-items: start; }
+.board > section { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; min-width: 0; }
+.board h2 { font-size: 1.125rem; }
+.board article { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.walked { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; }
+.walked button { flex: 1 1 24px; min-width: 24px; max-width: 64px; height: 44px; padding: 0 0 6px; border: 0; background: none; display: flex; align-items: flex-end; cursor: pointer; }
+.walked span { width: 100%; height: 8px; border-radius: 4px; background: #c3c8d1; }
+.walked [aria-pressed='true'] span { height: 18px; }
+.walked .right-room { background: var(--green); }
+.walked .faults { background: var(--red); }
+.spot { position: relative; background: #1b1713; border-radius: 8px; cursor: crosshair; }

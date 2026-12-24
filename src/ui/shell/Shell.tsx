@@ -87,7 +87,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
             </Link>
           ) : null}
           {museum && mayAnywhere(me, 'people') ? <Link href={href(museum, 'people')}>Add people</Link> : null}
-          <Link href="/account" aria-label={'Your account, ' + (me.person.name || me.person.email)}>
+          <Link href="/account" aria-label={'You, ' + (me.person.name || me.person.email) + ': your account'}>
             <span className="face" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 20 20">
                 <circle cx="10" cy="7" r="3.4" fill="#fff" />

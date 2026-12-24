@@ -16,16 +16,16 @@ export const Empty = ({ title, children }: { title: string; children?: ReactNode
   </div>
 )
 export function Refused({ error, again }: { error: ApiError; again?: () => void }) {
-  const title = error.status === 401 ? 'Please sign in' : error.status === 403 ? 'You may not see this' : error.status === 404 ? 'This is not here' : error.lost ? 'No connection' : 'This could not be loaded'
+  const title = error.status === 401 ? 'Please sign in' : error.status === 403 ? 'You may not see this' : error.unbuilt ? 'The server cannot do this yet' : error.status === 404 ? 'This is not here' : error.lost ? 'No connection' : 'This could not be loaded'
   return (
     <div className="state" role="alert">
       <h2>{title}</h2>
-      <p>{error.message}</p>
+      <p>{error.unbuilt && error.status === 404 ? 'This part of the server is still being built. Nothing you did is lost.' : error.message}</p>
       {error.status === 401 ? (
         <a className="btn main" href="/signin">
           Sign in
         </a>
-      ) : again && error.status !== 403 ? (
+      ) : again && error.status !== 403 && !error.unbuilt ? (
         <button type="button" className="btn" onClick={again}>
           Try again
         </button>

@@ -1,0 +1,225 @@
+'use client'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useState, type FormEvent } from 'react'
+import type { Change, ChangesAnswer, Connection, Job, JobState } from '../../shared/types'
+import { SelectField, TextField } from '../controls/Field'
+import { Empty, Refused, Wait } from '../controls/State'
+import { Table } from '../controls/Table'
+import { useToast } from '../controls/Toast'
+import { api, path, words } from '../lib/api'
+import { takeBack } from '../lib/edits'
+import { useDrafts } from '../lib/me'
+import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
+import { href } from '../lib/pages'
+import { refresh, useGet } from '../lib/useGet'
+import { usePages } from '../lib/usePages'
+import { count, when } from '../lib/when'
+import { Title } from '../shell/Title'
+import { fieldOf, sayAfter, sayBefore } from './Publishing'
+
+const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', stopped: 'stopped' }
+export function Agents() {
+  const museum = useMuseumId()
+  const url = useSearchParams()
+  const router = useRouter()
+  const toast = useToast()
+  const m = useManifest(museum).data
+  const about = url.get('type') && url.get('id') ? { type: url.get('type') as string, id: url.get('id') as string } : null
+  const agents = useGet<{ items: Connection[] }>('/connections')
+  const live = (agents.data?.items ?? []).filter((c) => !c.revoked)
+  const [turn, setTurn] = useState(0)
+  const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
+  const [ask, setAsk] = useState('')
+  const [where, setWhere] = useState(about ? 'record' : '')
+  const [by, setBy] = useState('')
+  const [busy, setBusy] = useState(false)
+  const chosen = l.data?.find((j) => j.id === url.get('job')) ?? l.data?.[0]
+  const working = !!l.data?.some((j) => j.state === 'waiting' || j.state === 'running')
+  useEffect(() => {
+    if (!working) return
+    const t = setInterval(() => document.visibilityState === 'visible' && setTurn((n) => n + 1), 15_000)
+    return () => clearInterval(t)
+  }, [working])
+  const pick = (id: string) => {
+    const n = new URLSearchParams(url)
+    n.set('job', id)
+    router.replace('?' + n.toString(), { scroll: false })
+  }
+  const start = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!ask.trim()) return
+    setBusy(true)
+    try {
+      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, agent: by || null } })
+      setAsk('')
+      setTurn((n) => n + 1)
+      pick(j.id)
+    } catch (x) {
+      toast({ text: words(x), bad: true })
+    }
+    setBusy(false)
+  }
+  return (
+    <>
+      <Title
+        right={
+          <Link className="btn" href={href(museum, 'connections')}>
+            Connections
+          </Link>
+        }
+      >
+        Agents
+      </Title>
+      <form className="line end panel" onSubmit={(e) => void start(e)}>
+        <div style={{ flex: '3 1 320px' }}>
+          <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: make the labels in the Nave shorter" onText={setAsk} />
+        </div>
+        <div style={{ flex: '1 1 160px' }}>
+          <SelectField label="Where" value={where} empty="This museum" options={[...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
+        </div>
+        <div style={{ flex: '1 1 140px' }}>
+          <SelectField label="Agent" value={by} empty="Whoever is free" options={live.map((c) => ({ value: c.client, label: c.client }))} onPick={setBy} />
+        </div>
+        <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
+          {busy ? 'One moment' : 'Start'}
+        </button>
+        {agents.data && !live.length ? (
+          <p className="mute" style={{ flexBasis: '100%' }}>
+            No agent is connected to you yet. What you write here waits until one is: see <Link href={href(museum, 'connections')}>Connections</Link>.
+          </p>
+        ) : null}
+      </form>
+      {l.data ? (
+        l.data.length ? (
+          <div className="cols">
+            <div role="group" aria-label="Jobs" className="pick" style={{ flex: '1 1 260px', maxWidth: 380 }}>
+              {l.data.map((j) => (
+                <button key={j.id} type="button" aria-pressed={j === chosen} onClick={() => pick(j.id)}>
+                  <span>
+                    <span className="t">{j.request}</span>
+                    <span className="s">
+                      {j.agent ?? 'No agent yet'}, {SAID[j.state]}
+                    </span>
+                  </span>
+                </button>
+              ))}
+              {l.next ? (
+                <button type="button" disabled={l.busy} onClick={l.more}>
+                  Show more
+                </button>
+              ) : null}
+            </div>
+            {chosen ? <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={() => setTurn((n) => n + 1)} /> : null}
+          </div>
+        ) : (
+          <Empty title="Nothing has been asked yet">
+            <p>An agent looks, and proposes. Nothing in the museum changes until you take its proposal and publish it.</p>
+          </Empty>
+        )
+      ) : l.error ? (
+        <Refused error={l.error} again={l.again} />
+      ) : (
+        <Wait what="Reading the jobs" />
+      )}
+    </>
+  )
+}
+function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn: number; onChanged: () => void }) {
+  const toast = useToast()
+  const m = useManifest(museum).data
+  const drafts = useDrafts(museum)
+  const l = usePages<Change>(path(['museums', museum, 'changes'], { job: job.id, state: 'proposed,draft,published,refused', limit: 200 }), turn)
+  const [off, setOff] = useState<ReadonlySet<number>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const open = (l.data ?? []).filter((c) => c.state === 'proposed')
+  const on = open.filter((c) => !off.has(c.id))
+  const inDraft = (l.data ?? []).filter((c) => c.state === 'draft')
+  const run = async (f: () => Promise<string>) => {
+    setBusy(true)
+    try {
+      toast(await f())
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    refresh(path(['museums', museum]))
+    refresh('/museums')
+    drafts.again()
+    onChanged()
+    setBusy(false)
+  }
+  const decide = (take: boolean) => run(async () => {
+    await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: on.map((c) => c.id), take } })
+    return take ? 'In your draft. Visitors see it when you publish.' : 'Sent back. Say in the field above what to do instead.'
+  })
+  return (
+    <section aria-label="The chosen job" className="stack" style={{ flex: '3 1 480px', minWidth: 0 }}>
+      <div>
+        <h2 className="wrap">{job.request}</h2>
+        <div className="mute">
+          {job.by}, {when(job.at)}. {SAID[job.state][0].toUpperCase() + SAID[job.state].slice(1)}.{job.cost !== null ? ` Cost so far: ₹${job.cost}.` : ''}
+        </div>
+      </div>
+      {job.steps.length ? (
+        <ol aria-live="polite">
+          {job.steps.map((s, i) => (
+            <li key={i} className="wrap">
+              {s.text}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {l.error ? <Refused error={l.error} again={l.again} /> : null}
+      {l.data?.length ? (
+        <Table
+          label="Proposals"
+          rows={l.data}
+          id={(c) => String(c.id)}
+          title={(c) => `${c.label} of ${c.title}`}
+          minWidth={680}
+          onEnd={l.more}
+          chosen={new Set(on.map((c) => String(c.id)))}
+          onChosen={(s) => setOff(new Set(open.filter((c) => !s.has(String(c.id))).map((c) => c.id)))}
+          columns={[
+            { key: 'w', head: 'Where', cell: (c) => <Link className="bold" prefetch={false} href={recordHref(museum, c.type, c.item, c.exhibition)}>{c.title || c.item}</Link> },
+            { key: 'f', head: 'What', cell: (c) => <>{c.label || 'The whole record'}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
+            { key: 'n', head: 'Now', cell: (c) => <span className="mute clip">{sayBefore(c, fieldOf(m, c.type, c.path))}</span> },
+            { key: 'p', head: 'Proposal', cell: (c) => <span className="clip">{sayAfter(c, fieldOf(m, c.type, c.path))}</span> },
+            { key: 's', head: 'State', cell: (c) => (c.stale ? 'Overtaken' : { proposed: 'Waits', draft: 'In the draft', published: 'Published', refused: 'Sent back', undone: 'Taken back' }[c.state]) },
+          ]}
+        />
+      ) : null}
+      <div className="line">
+        {open.length ? (
+          <>
+            <button type="button" className="btn main" disabled={busy || !on.length} onClick={() => void decide(true)}>
+              {on.length === open.length ? 'Take into my draft' : `Take ${on.length} into my draft`}
+            </button>
+            <button type="button" className="btn" disabled={busy || !on.length} onClick={() => void decide(false)}>
+              Not like this
+            </button>
+          </>
+        ) : null}
+        {inDraft.length ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await takeBack(museum, inDraft); return `${count(inDraft.length, 'change')} taken back out of the draft.` })}>
+            Take it back
+          </button>
+        ) : null}
+        {l.data?.[0] ? (
+          <Link className="btn" href={recordHref(museum, l.data[0].type, l.data[0].item, l.data[0].exhibition)}>
+            Do it by hand
+          </Link>
+        ) : null}
+        {job.state === 'waiting' || job.state === 'running' ? (
+          <button type="button" className="btn danger" disabled={busy} onClick={() => void run(async () => { await api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state: 'stopped' } }); return 'Stopped.' })}>
+            Stop
+          </button>
+        ) : null}
+        <div role="status" className="mute">
+          {open.length ? 'Nothing is changed until you decide.' : ''}
+          {roomName(m, (job.where as { room?: string } | null)?.room) ? ` About: ${roomName(m, (job.where as { room?: string }).room)}.` : ''}
+        </div>
+      </div>
+    </section>
+  )
+}

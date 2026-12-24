@@ -12,6 +12,10 @@ export class ApiError extends Error {
     this.field = field
     this.body = body
   }
+  /** The address exists in the plan but the server has nothing there yet. Not the same as a record that is gone. */
+  get unbuilt(): boolean {
+    return this.status === 501 || (this.status === 404 && this.message === 'There is nothing at this address.')
+  }
   /** No answer came at all: the line is down, or the server is. Worth trying again. */
   get lost(): boolean {
     return this.status === 0 || this.status === 502 || this.status === 503 || this.status === 504
