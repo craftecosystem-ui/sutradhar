@@ -45,7 +45,9 @@ const fill = async (label, value) => {
   if (!id) throw new Error(`no field called "${label}"`)
   const el = await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id)))
   await el.evaluate((e) => e.select?.())
-  await el.type(value); await quiet()
+  if (value) await el.type(value)
+  else await el.press('Backspace')
+  await quiet()
 }
 const choose = async (label, option) => {
   const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)

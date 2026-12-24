@@ -54,7 +54,6 @@ export function Files() {
         <Segments label="Kind" options={KINDS} value={kind} onPick={setKind} />
         <Tick label="Only what nobody uses" checked={idle} onFlip={setIdle} />
       </div>
-      {idle ? <p className="mute">No record, draft, setting or walk names these files. The museum’s own program may still use one by its address, which cannot be seen from here: look before you put one in the bin.</p> : null}
       <div className="cols">
         <div className="main">
           <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />

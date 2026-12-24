@@ -130,7 +130,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
                 {l.name}
                 {say(l)}
               </span>
-              {mark(l) ? <span className={mark(l) === 'Not read yet' ? 's unread' : 's'}>{mark(l)}</span> : null}
+              {mark(l) ? <span className={mark(l) === 'Not read yet' ? 's toread' : 's'}>{mark(l)}</span> : null}
             </button>
           ))}
         </div>

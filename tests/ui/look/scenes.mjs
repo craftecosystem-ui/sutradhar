@@ -147,7 +147,17 @@ export const scenes = [
     must((await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
-  { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', act: async ({ page, quiet }) => { await page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await quiet() }, test: (k) => k.has('look before you put one in the bin') },
+  { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
+    // a small real picture nobody uses, sent up in the three steps of the API
+    const sent = await k.page.evaluate(async (A) => {
+      const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); g.fillStyle = '#28308c'; g.fillRect(0, 0, 320, 240); g.fillStyle = '#f0b429'; g.fillRect(80, 60, 160, 120)
+      const file = await new Promise((r) => c.toBlob(r, 'image/png')), ask = (p, body) => fetch('/sutradhar/api' + A + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      const t = await (await ask('/files', { name: 'nobody-uses-this.png', size: file.size })).json(); if (!t.url) return JSON.stringify(t)
+      const put = await fetch(t.url, { method: t.method, headers: t.headers, body: file }); if (!put.ok) return 'not taken: ' + put.status
+      const done = await ask('/files/done', { key: t.key, name: 'nobody-uses-this.png' }); return done.ok ? '' : JSON.stringify(await done.json())
+    }, A)
+    must(!sent, 'the picture was not taken: ' + sent)
+  }, act: async ({ page, quiet }) => { await page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await quiet() }, test: async (k) => { await k.page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await k.wait(400); await k.quiet(); await k.has('look before you put one in the bin'); await k.has('nobody-uses-this') } },
   // one work changed, published, found in its history and put back: the whole way through the screens
   { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/' + TWO.id, test: async (k) => {
     const R = A + '/records/artworks/' + TWO.id, now = async () => (await k.api('GET', R)).body.published.title, was = await now()
@@ -222,7 +232,7 @@ export const scenes = [
     for (const [l, w] of Object.entries(words)) { await k.fill('Find a language', L.find((x) => x.id === l).name); await k.wait(150); await k.click(L.find((x) => x.id === l).native, '.langs button'); await k.wait(300); await k.fill('Title, ' + L.find((x) => x.id === l).name, w); await k.wait(1200); await k.quiet() }
     await k.click('Mark as read and right'); await k.wait(600); await k.fill('Find a language', 'اردو'); await k.wait(200); must((await k.page.$$('.langs button')).length === 1, 'a language is not found by its own name')
     await k.click('اردو', '.langs button'); await k.wait(400); await k.fill('Find a language', ''); await k.wait(200)
-    const got = await k.page.evaluate((w) => { const e = [...document.querySelectorAll('input, textarea')].find((x) => x.value === w); return e && { dir: getComputedStyle(e).direction, tiles: document.querySelectorAll('.langs button').length, unread: document.querySelectorAll('.langs .unread').length } }, words.ur)
+    const got = await k.page.evaluate((w) => { const e = [...document.querySelectorAll('input, textarea')].find((x) => x.value === w); return e && { dir: getComputedStyle(e).direction, tiles: document.querySelectorAll('.langs button').length, unread: document.querySelectorAll('.langs .toread').length } }, words.ur)
     must(got?.dir === 'rtl' && got.tiles === 22 && got.unread === 4, 'Urdu does not stand from right to left, or the marks are wrong: ' + JSON.stringify(got))
     const draft = (await k.api('GET', W + '/records/' + kind.id + '/red-sari')).body.draft; must(JSON.stringify(draft).includes(words.sd) && JSON.stringify(draft).includes(words.ks), 'words are lost')
     for (const [n, w] of [['1440', 1440], ['390', 390]]) { await k.page.setViewport({ width: w, height: 900 }); await k.wait(300); await k.page.screenshot({ path: k.out + '/languages-22-ur-' + n + '.png', fullPage: true }) }

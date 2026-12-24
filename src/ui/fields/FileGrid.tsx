@@ -12,9 +12,10 @@ export type FileQuery = { q?: string; kind?: string; folder?: string; /** Only f
 export function FileGrid({ museum, query, chosen, onPick, turn }: { museum: string; query: FileQuery; chosen?: string; onPick: (f: FileRow) => void; turn?: unknown }) {
   const l = usePages<Files['items'][number]>(path(['museums', museum, 'files'], query), turn)
   if (!l.data) return l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the files" />
-  if (!l.data.length) return <Empty title={query.unused && !query.q && !query.kind && !query.folder ? 'Every file is used' : query.q || query.kind || query.folder ? 'No file fits' : 'No files yet'}>{query.q ? <p>Try a shorter word.</p> : null}</Empty>
+  if (!l.data.length) return <Empty title={query.unused && !query.q && !query.kind && !query.folder ? 'There is no file that nobody uses' : query.q || query.kind || query.folder ? 'No file fits' : 'No files yet'}>{query.q ? <p>Try a shorter word.</p> : null}</Empty>
   return (
     <div className="stack">
+      {query.unused ? <p className="mute">No record, draft, setting or walk names these files. The museum’s own program may still use one by its address, which cannot be seen from here: look before you put one in the bin.</p> : null}
       <div role="group" aria-label="Files" className="files">
         {l.data.map((f) => (
           <button key={f.id} type="button" className="file" aria-pressed={chosen === undefined ? undefined : f.id === chosen} onClick={() => onPick(f)}>
