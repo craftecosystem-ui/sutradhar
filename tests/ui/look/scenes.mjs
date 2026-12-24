@@ -13,6 +13,17 @@ const draft = async ({ api }, value = 'Sample cloth 1, renamed') => {
 }
 const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
 
+/** What an agent's program does: it registers, and sends the person's browser with a question. */
+const asks = async ({ page, quiet }) => {
+  const to = await page.evaluate(async () => {
+    const back = 'http://localhost:9/back'
+    const c = await (await fetch('/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A sample agent', redirect_uris: [back] }) })).json()
+    return '/oauth/authorize?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: back, response_type: 'code', state: 's', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43) })
+  })
+  await page.goto(new URL(to, page.url()).href, { waitUntil: 'load' }); await quiet()
+  must(page.url().includes('/connect/'), 'the question did not open: ' + page.url())
+}
+
 export const scenes = [
   { name: 'signin', at: '/signin' },
   { name: 'museums', at: '/', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
@@ -55,6 +66,13 @@ export const scenes = [
     must((await k.api('GET', A + '/jobs')).body.items.some((j) => j.request === 'Make the labels shorter'), 'the request was not kept')
   } },
   { name: 'connections', route: '/connections', at: M + '/connections' },
+  { name: 'connect', route: '/connections', at: M + '/connections', act: asks, test: async (k) => {
+    await asks(k); await k.has('a program on this computer'); await k.has('A sample agent')
+    // nothing listens there: what counts is where the browser is sent
+    const sent = k.page.waitForRequest((r) => r.url().startsWith('http://localhost:9/back'), { timeout: 15000 })
+    await k.click('Connect', 'main button'); const u = new URL((await sent).url())
+    must(u.searchParams.get('code') && u.searchParams.get('state') === 's', 'the program got no answer: ' + u)
+  } },
   { name: 'review', museum: 'hand-block', route: A + '/points', at: M + '/review', act: async ({ click }) => click('Point at the middle'), test: async (k) => {
     await k.click('Point at the middle'); await k.fill('In your words', 'Too dark here'); await k.page.reload(); await k.quiet()
     await k.click('Hand over'); must((await k.api('GET', A + '/points')).body.items.some((p) => p.words === 'Too dark here'), 'the point was not handed over')

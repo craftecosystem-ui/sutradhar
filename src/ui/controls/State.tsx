@@ -22,7 +22,7 @@ export function Refused({ error, again }: { error: ApiError; again?: () => void 
       <h2>{title}</h2>
       <p>{error.unbuilt && error.status === 404 ? 'This part of the server is still being built. Nothing you did is lost.' : error.message}</p>
       {error.status === 401 ? (
-        <a className="btn main" href="/signin">
+        <a className="btn main" href={'/signin' + (typeof window === 'undefined' ? '' : '?to=' + encodeURIComponent(window.location.pathname + window.location.search))}>
           Sign in
         </a>
       ) : again && error.status !== 403 && !error.unbuilt ? (
