@@ -151,8 +151,8 @@ async function screen(route, shellToo, role) {
   const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); await seed(role); queue.push(q); at = ['?']; return true }
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
-  // leaving for good comes last
-  const last = (k) => /sign out|delete|take away|disconnect/i.test(k) ? 1 : 0
+  // what uses up the page comes last
+  const last = (k) => /sign out|delete|take away|disconnect|publish|forget/i.test(k) ? 1 : 0
   while (queue.length) {
     queue.sort((a, b) => last(a.key) - last(b.key))
     // stay where we are as long as there is something to press here
