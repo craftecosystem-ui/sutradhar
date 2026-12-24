@@ -63,6 +63,10 @@ Publishing one batch is one transaction: lock the museum, check base stamps (409
 
 `read, works, words, settings, types, figures, shop, publish, people`. The owner's addresses come from `MASTER_ADMIN_EMAILS`. The shared `access_list` is read as a floor (admin = curator with publish, curator = editor) and never written.
 At least one owner always remains; nobody can raise themselves.
+Only a proved address (`users.email_verified`) has rights. `users.role` belongs to the museums and is never written here. Accounts and sessions are the shared
+tables; the cookie is Sutradhar's own (`sutradhar_session`). No `sd_` table has a foreign key to a shared one: it would put triggers on their table.
+The rights of the seeded roles are in `src/server/db/migrations.ts`: a curator may also publish, settings and shop; an editor works, words and figures.
+(`design/People.dc.html` shows these two the other way round; the plan holds, because the museums' admins become curators and their curators editors.)
 
 ## API (all under `/api`, JSON, errors `{ error, message, field? }`)
 
@@ -73,6 +77,12 @@ At least one owner always remains; nobody can raise themselves.
 `GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures` · `/checks`
 `GET|POST|PATCH|DELETE /people` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
 `POST /agent` is the connector (MCP over streamable HTTP, OAuth with dynamic registration, sign-in by Google). Public and read-only: `GET /v1/museums/:id`.
+
+Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries`, `GET|DELETE /connections`.
+Every answer and body is typed in `src/shared/types.ts`; its last part, `Api`, lists the addresses. Every route is one entry in `src/server/api/routes.ts` that states the right it needs,
+what agents may do with it and which rows it writes; `src/server/api/handle.ts` enforces that in one place.
+`base` is the stamp of a record as it was loaded; an edit gives it back, and "new" makes a record.
+A server database is opened only in production or with `SUTRADHAR_USE_DATABASE=1`; otherwise PGlite in `.data/`, whatever `.env.local` says.
 
 ## Museum side
 

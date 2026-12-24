@@ -1,0 +1,4 @@
+* text=auto eol=lf
+tests/fixtures/** -text
+museums/** -text
+*.woff2 binary

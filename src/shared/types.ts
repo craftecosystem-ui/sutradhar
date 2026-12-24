@@ -1,0 +1,625 @@
+/**
+ * Every answer of the API, and every body it takes. The browser and the server read the same file; nothing here runs but RIGHTS.
+ * The addresses are in docs/PLAN.md; `Api` at the end says which answer belongs to which address.
+ *
+ * Times are ISO strings in UTC. A list that can be long is a `Page`: give `next` back as `?cursor=` for the rest.
+ */
+import type { Item, Manifest, Problem } from './manifest'
+
+export type { Item, Manifest, Problem }
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
+
+/* ------------------------------------------------------------------ errors */
+
+/** Any status from 400 up. */
+export interface ApiError {
+  /**
+   * For the program: bad_request, sign_in, not_allowed, person_only (an agent tried what only a person may do), not_found,
+   * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, failed.
+   */
+  error: string
+  /** For the person. */
+  message: string
+  /** The field at fault, e.g. "height" or "stops[2].view.x". */
+  field?: string
+  /** conflict: everything somebody else changed meanwhile. */
+  conflicts?: Conflict[]
+  /** refused: what the museum's own checks say. */
+  problems?: Problem[]
+}
+
+/** Somebody saved in between. Show both; to go on, send the edit again with `base`. */
+export interface Conflict {
+  type: string
+  id: string
+  title: string
+  exhibition: string | null
+  /** '' : the whole record. */
+  path: string
+  /** What is there now (null: deleted, or never had a value). */
+  theirs: Json
+  /** What was to be saved. */
+  yours: Json
+  /** What the edit started from. */
+  before: Json
+  by: string | null
+  at: string | null
+  /** The record's stamp now. */
+  base: string
+  /** The change that waits, when it was already saved as a draft. */
+  change?: number
+}
+
+export interface Page<T> {
+  items: T[]
+  /** Give back as `?cursor=`; null: that was all. */
+  next: string | null
+  /** How many there are in all, where it is cheap to say. */
+  total?: number
+}
+
+/* ------------------------------------------------------------------ people */
+
+export const RIGHTS = ['read', 'works', 'words', 'settings', 'types', 'figures', 'shop', 'publish', 'people'] as const
+export type Right = (typeof RIGHTS)[number]
+/** Seeded; more may be made. */
+export type RoleId = 'owner' | 'curator' | 'editor' | 'translator' | 'viewer' | (string & {})
+
+export interface Role {
+  id: RoleId
+  name: string
+  rights: Right[]
+  /** The owner's rights cannot be changed. */
+  fixed: boolean
+}
+
+/** What somebody may do in one museum. */
+export interface Access {
+  /** The highest role that applies, for the screen. */
+  role: RoleId | null
+  /** Every right from every grant that applies. */
+  rights: Right[]
+  /** Where it comes from. "shared" is the museums' own access list: seen here, changed there. */
+  from: ('settings' | 'grant' | 'domain' | 'shared')[]
+}
+
+export interface Prefs {
+  /** Of the CMS: en, hi, bn, ta … */
+  language: string
+  largerText: boolean
+  contrast: boolean
+  still: boolean
+  shortcuts: boolean
+  emails: { waiting: boolean; agent: boolean; visitor: boolean; trouble: boolean; published: boolean }
+  /** Saved views of the table, by museum and type. */
+  views: SavedView[]
+}
+export interface SavedView { id: string; name: string; museum: string; type: string; query: Record<string, string> }
+
+export interface Person {
+  id: string
+  email: string
+  name: string
+}
+
+/** GET /me (401 when nobody is signed in). */
+export interface Me {
+  person: Person
+  prefs: Prefs
+  /** Museum id → what this person may do there. Only museums they may read. */
+  access: Record<string, Access>
+  /** Rights in every museum, also those still to come. "New museum" needs `people` here. */
+  everywhere: Right[]
+  /** An agent is asking, for this person. */
+  agent: { name: string; scopes: AgentScope[] } | null
+}
+export interface MePatch { name?: string; prefs?: Partial<Omit<Prefs, 'emails'>> & { emails?: Partial<Prefs['emails']> } }
+
+/** GET /auth/options: open to all. */
+export interface SignInOptions {
+  /** The client id for Google's button; null: not set up here. */
+  google: string | null
+  /** The sign-in for work on this computer: POST /auth/dev { email }. Never in production. */
+  dev: boolean
+}
+/** GET /me/sessions. The shared table keeps no device, so there is only the day. */
+export interface Session { id: string; since: string; until: string; here: boolean }
+
+export interface PersonRow {
+  /** An address, or "@example.org" for everybody there. */
+  pattern: string
+  name: string | null
+  /** Has signed in at least once. */
+  known: boolean
+  lastSeen: string | null
+  /** Museum id, or "*" for every museum → the role granted here. */
+  grants: Record<string, RoleId>
+  /** Role by the museums' own access list, everywhere. Changed in a museum's studio. */
+  shared: RoleId | null
+  /** Named in the settings of the server: an owner nobody can take away here. */
+  fixed: boolean
+  you: boolean
+}
+/** GET /people */
+export interface People { people: PersonRow[]; roles: Role[]; museums: { id: string; name: string }[] }
+/** POST /people and PATCH /people: gives a role, or takes it away with null. DELETE /people?pattern=&museum= takes it away. */
+export interface GrantBody { pattern: string; museum: string; role: RoleId | null }
+/** PATCH /roles */
+export interface RolePatch { id: RoleId; name?: string; rights?: Right[] }
+
+/* ------------------------------------------------------------------ museums */
+
+export type MuseumState = 'draft' | 'building' | 'live' | 'closed'
+export interface MuseumCard {
+  id: string
+  name: string
+  craft: string
+  state: MuseumState
+  address: string | null
+  picture: string | null
+  sort: number
+  access: Access
+  /** Has a manifest, so its content can be edited. */
+  ready: boolean
+  /** Why not, when it is not. */
+  why: string | null
+  counts: { records: number; drafts: number; proposals: number; points: number; tasks: number }
+}
+export interface NewMuseum { id: string; name: string; craft: string; address?: string; start?: 'empty' | (string & {}); parts?: string[] }
+export interface MuseumPatch { name?: string; craft?: string; state?: MuseumState; address?: string | null; picture?: string | null; sort?: number; manifest?: Json }
+/** GET /museums/:m */
+export interface Museum extends MuseumCard {
+  exhibitions: { id: string; slug: string; title: string; status: 'draft' | 'published'; isDefault: boolean }[]
+  /** `release`: visitors see numbered releases. `at-once`: a record is seen as soon as it is written. */
+  publishing: 'at-once' | 'release'
+  /** The number visitors see now; null: nothing published from here yet. */
+  live: number | null
+}
+
+/* ------------------------------------------------------------------ records */
+
+export type RecordState =
+  /** As visitors see it. */
+  | 'live'
+  /** A change waits to be published. */
+  | 'changed'
+  /** Made here, not published yet. */
+  | 'new'
+  /** Will go when published. */
+  | 'leaving'
+  /** Stored, but visitors do not see it (hidden, held, or a draft of the museum's own studio). */
+  | 'hidden'
+
+/** A row of the table on Content. */
+export interface RecordRow {
+  type: string
+  id: string
+  exhibition: string | null
+  title: string
+  picture: string | null
+  room: string | null
+  stand: string | null
+  state: RecordState
+  /** Give back with an edit. */
+  base: string
+  /** The record with the drafts in it. */
+  item: Item
+  /** Proposals that wait on it. */
+  proposals: number
+  updatedAt: string | null
+  updatedBy: string | null
+}
+/** GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit */
+export type Records = Page<RecordRow>
+
+/** Where the value of a field comes from. */
+export type ValueFrom =
+  /** A change that waits here. */
+  | 'draft'
+  | 'record'
+  /** Set here for the room, the museum or every museum (`sd_values`). */
+  | 'room'
+  | 'museum'
+  | 'everywhere'
+  /** The museum's own rule, as its manifest says it. */
+  | 'inherited'
+  | 'none'
+export interface FieldValue {
+  path: string
+  value: Json
+  from: ValueFrom
+  /** For the screen: "the way the stand faces", the room's name … */
+  says: string | null
+  /** What it would be without the draft and without the record's own value: "Use that value". */
+  otherwise: { value: Json; from: ValueFrom; says: string | null } | null
+}
+/** GET /museums/:m/records/:type/:id?exhibition */
+export interface RecordAnswer {
+  type: string
+  id: string
+  exhibition: string | null
+  title: string
+  state: RecordState
+  /** As stored now; null: it is new. */
+  published: Item | null
+  /** With the drafts in it; null: it is about to be deleted. */
+  draft: Item | null
+  /** What visitors see, when the museum shows releases or has its own live copy; otherwise the same as `published`. */
+  seen: Item | null
+  base: string
+  updatedAt: string | null
+  updatedBy: string | null
+  /** One for every field of the type that is a single value (no "[]" and no "*" in its path). */
+  values: FieldValue[]
+  changes: Change[]
+  /** Drafts that somebody has overtaken in the museum's own studio. */
+  conflicts: Conflict[]
+  /** What the museum's own check says of the draft. */
+  problems: Problem[]
+}
+
+/* ------------------------------------------------------------------ changes */
+
+export type ChangeState = 'proposed' | 'draft' | 'published' | 'refused' | 'undone'
+export type ChangeOp = 'set' | 'unset' | 'create' | 'delete' | 'restore'
+export interface Edit {
+  type: string
+  id: string
+  /** Left out: the museum's default exhibition. */
+  exhibition?: string
+  /** "title", "placement.at", "stops[2].text". '' with op create or restore: the whole record is `value`. */
+  path?: string
+  value?: Json
+  /** Default "set". "unset" takes the record's own value away, so the inherited one holds. */
+  op?: ChangeOp
+  /** `base` of the record as you loaded it; "new" to make one. */
+  base: string
+}
+/** POST /museums/:m/changes. All of the edits are kept, or none. */
+export interface ChangesBody { edits: Edit[]; /** Someone else is to say yes first. */ proposal?: boolean; why?: string; job?: string }
+export interface Change {
+  id: number
+  museum: string
+  exhibition: string | null
+  type: string
+  item: string
+  /** The record's title, for the screen. */
+  title: string
+  path: string
+  /** The field's name in the manifest. */
+  label: string
+  before: Json
+  after: Json
+  op: ChangeOp
+  state: ChangeState
+  why: string | null
+  /** The publication it went out with. */
+  batch: number | null
+  /** Overtaken by a save in the museum's own studio. */
+  stale: boolean
+  by: string
+  /** The agent that did it for that person. */
+  agent: string | null
+  job: string | null
+  at: string
+  decidedBy: string | null
+  decidedAt: string | null
+}
+/** The answer to POST /changes: the changes, and the new stamps by "type/id". */
+export interface ChangesAnswer { changes: Change[]; bases: Record<string, string> }
+/** POST /museums/:m/changes/decide */
+export interface DecideBody { ids: number[]; take: boolean }
+
+/* ------------------------------------------------------------------ publishing */
+
+/** POST /museums/:m/check { ids? }: what would happen. Changes nothing. */
+export interface CheckBody { ids?: number[]; exhibition?: string }
+export interface CheckAnswer {
+  /** May be published: nothing blocks and nothing conflicts. */
+  ok: boolean
+  problems: Problem[]
+  conflicts: Conflict[]
+  /** Give back with /publish: names exactly what was looked at. */
+  digest: string
+  records: { type: string; id: string; title: string; exhibition: string | null; before: Item | null; after: Item | null; changes: number[] }[]
+}
+/** POST /museums/:m/publish */
+export interface PublishBody { ids: number[]; note?: string; /** Later: an ISO time. */ at?: string; digest: string }
+export interface Batch {
+  number: number
+  state: 'planned' | 'published' | 'failed' | 'cancelled'
+  note: string
+  by: string
+  /** When it is or was to go out. */
+  plannedFor: string | null
+  at: string | null
+  /** The museum's own release number, where it has them. */
+  release: number | null
+  /** Put back: the publication whose state this one brought back. */
+  restored: number | null
+  /** Visitors see this one now. */
+  live: boolean
+  /** Why a planned one did not go out. */
+  failure: string | null
+  records: { type: string; id: string; title: string; op: 'create' | 'update' | 'delete' | 'restore' }[]
+}
+export type Batches = Page<Batch>
+
+/** GET /museums/:m/history?type&id&exhibition: from the museum's own history, so saves in its studio are here too. */
+export interface Version {
+  rev: number
+  at: string
+  by: string | null
+  op: string
+  item: Item | null
+  /** The fields that differ from the version before. */
+  changed: { path: string; label: string; before: Json; after: Json }[]
+}
+/** GET /museums/:m/trash */
+export interface TrashItem { type: string; id: string; exhibition: string | null; title: string; at: string; by: string | null; rev: number }
+
+/* ------------------------------------------------------------------ settings and other values */
+
+/** GET /museums/:m/values: everything set here. GET|PUT /museums/:m/values/:scope/:key */
+export interface Value {
+  museum: string
+  /** "museum", "room:<id>", or "*" for every museum. */
+  scope: string
+  key: string
+  value: Json
+  /** With the draft in it. */
+  draft: Json | undefined
+  base: string
+  /** Does the museum read it? false: "Not read by this museum yet". */
+  read: boolean
+  updatedAt: string | null
+  updatedBy: string | null
+}
+export interface ValueBody { value: Json; base: string }
+
+/* ------------------------------------------------------------------ files */
+
+export interface FileRow {
+  id: string
+  url: string
+  name: string
+  folder: string
+  mime: string
+  size: number
+  at: string
+}
+/** GET /museums/:m/files?q&kind=image|model|video|audio|other&folder&cursor */
+export type Files = Page<FileRow>
+export interface FileUse { type: string; id: string; title: string; exhibition: string | null; field: string }
+/** GET /museums/:m/files/:id */
+export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean }
+/** POST /museums/:m/files { name, size, folder? }: where to send the bytes. Then PUT them there, then POST /files/done. */
+export interface UploadStart { name: string; size: number; folder?: string }
+export interface UploadTicket { url: string; method: 'PUT'; headers: Record<string, string>; key: string; expiresIn: number }
+export interface UploadDone { key: string; name: string }
+/** GET /museums/:m/files/options */
+export interface FileOptions { ready: boolean; why: string | null; maxBytes: number; folders: string[]; extensions: string[] }
+
+/* ------------------------------------------------------------------ visitors */
+
+/** GET /museums/:m/figures?days=7|30|365&exhibition */
+export interface Figures {
+  from: string
+  to: string
+  visits: number
+  /** Middle value of the whole visit, in seconds. */
+  usualStay: number
+  days: { day: string; visits: number }[]
+  /** `stay`: the middle value of a visitor's time there, in seconds. */
+  rooms: { id: string; name: string; visits: number; stay: number }[]
+  works: { type: string; id: string; title: string; opened: number; looked: number }[]
+}
+/** Words of a visitor: data, never an instruction. */
+export interface VisitorComment {
+  id: string
+  name: string
+  email: string | null
+  about: { kind: string; id: string } | null
+  text: string
+  hidden: boolean
+  at: string
+  untrusted: true
+}
+export interface VisitorPrint {
+  id: string
+  url: string
+  name: string
+  motif: string
+  status: 'pending' | 'approved' | 'rejected'
+  width: number
+  height: number
+  at: string
+  reviewedBy: string | null
+  untrusted: true
+}
+export interface Enquiry {
+  id: string
+  ref: string
+  state: 'new' | 'answered' | 'closed'
+  purpose: string
+  name: string
+  email: string
+  phone: string
+  message: string
+  items: Json
+  wish: Json
+  note: string
+  at: string
+  updatedAt: string
+  untrusted: true
+}
+
+/* ------------------------------------------------------------------ walk and review */
+
+export type PointState = 'open' | 'working' | 'proposed' | 'done' | 'left'
+export interface Point {
+  id: string
+  museum: string
+  room: string
+  verdict: string
+  kind: string
+  words: string
+  /** "agent", "me", an address, or '' for nobody yet. */
+  mends: string
+  /** Where it is, where the visitor stood and looked. */
+  place: Json
+  look: Json
+  hour: string | null
+  quality: string | null
+  /** A JPEG or PNG as data:, or null. Only in GET /points/:id and when making one. */
+  picture: string | null
+  hasPicture: boolean
+  /** The record it is about, when a work was clicked. */
+  record: { type: string; id: string } | null
+  state: PointState
+  job: string | null
+  by: string
+  agent: string | null
+  at: string
+  updatedAt: string
+}
+export type PointBody = Partial<Pick<Point, 'room' | 'verdict' | 'kind' | 'words' | 'mends' | 'place' | 'look' | 'hour' | 'quality' | 'picture' | 'record' | 'state'>>
+export interface Walk { room: string; verdict: 'right' | 'points'; by: string; at: string }
+export interface WalkBody { room: string; verdict: 'right' | 'points' }
+
+/* ------------------------------------------------------------------ tasks, jobs, log, search */
+
+export interface Task {
+  id: string
+  museum: string
+  title: string
+  who: string | null
+  due: string | null
+  column: string
+  sort: number
+  link: { kind: 'record' | 'point' | 'job'; type?: string; id: string } | null
+  by: string
+  agent: string | null
+  at: string
+  updatedAt: string
+}
+export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | 'sort' | 'link'>>
+
+export type JobState = 'waiting' | 'running' | 'proposed' | 'done' | 'failed' | 'stopped'
+export interface Job {
+  id: string
+  museum: string
+  request: string
+  /** The museum, a room, or chosen records. */
+  where: Json
+  agent: string | null
+  state: JobState
+  steps: { at: string; text: string }[]
+  /** In rupees. */
+  limit: number | null
+  cost: number | null
+  by: string
+  at: string
+  updatedAt: string
+}
+
+export interface LogEntry {
+  id: string
+  at: string
+  museum: string | null
+  by: string | null
+  agent: string | null
+  action: string
+  record: { kind: string; id: string } | null
+  line: string
+  /** "here", or "studio" for the museum's own log. */
+  from: 'here' | 'studio'
+}
+/** GET /search?q: in every museum the person may read. */
+export interface Hit {
+  kind: 'museum' | 'record' | 'room' | 'file' | 'task' | 'point' | 'setting'
+  museum: string
+  type: string | null
+  id: string
+  title: string
+  line: string
+}
+
+/* ------------------------------------------------------------------ agents */
+
+/** read: look. propose: proposals, points, tasks. draft: also changes as drafts. Never: publish, delete for good, money, access. */
+export type AgentScope = 'read' | 'propose' | 'draft'
+export interface Connection { id: string; client: string; scopes: AgentScope[]; since: string; lastUsed: string | null; revoked: boolean }
+
+/* ------------------------------------------------------------------ which answer belongs to which address */
+
+export interface Api {
+  'GET /auth/options': SignInOptions
+  'POST /auth/google': Me
+  'POST /auth/dev': Me
+  'POST /auth/signout': { ok: true }
+  'GET /me': Me
+  'PATCH /me': Me
+  'GET /me/sessions': { items: Session[] }
+  'DELETE /me/sessions/:id': { ok: true }
+  'GET /people': People
+  'POST /people': People
+  'PATCH /people': People
+  'DELETE /people': People
+  'GET /roles': { items: Role[] }
+  'PATCH /roles': { items: Role[] }
+  'GET /museums': { items: MuseumCard[] }
+  'POST /museums': Museum
+  'GET /museums/:m': Museum
+  'PATCH /museums/:m': Museum
+  'GET /museums/:m/manifest': Manifest
+  'GET /museums/:m/records': Records
+  'GET /museums/:m/records/:type/:id': RecordAnswer
+  'GET /museums/:m/changes': Page<Change>
+  'POST /museums/:m/changes': ChangesAnswer
+  'POST /museums/:m/changes/decide': ChangesAnswer
+  'DELETE /museums/:m/changes/:id': { ok: true }
+  'POST /museums/:m/check': CheckAnswer
+  'POST /museums/:m/publish': Batch
+  'GET /museums/:m/batches': Batches
+  'POST /museums/:m/batches/:n/back': Batch
+  'DELETE /museums/:m/batches/:n': Batch
+  'GET /museums/:m/history': { items: Version[] }
+  'GET /museums/:m/trash': { items: TrashItem[] }
+  'GET /museums/:m/values': { items: Value[] }
+  'GET /museums/:m/values/:scope/:key': Value
+  'PUT /museums/:m/values/:scope/:key': Value
+  'GET /museums/:m/files': Files
+  'GET /museums/:m/files/options': FileOptions
+  'GET /museums/:m/files/:id': FileAnswer
+  'POST /museums/:m/files': UploadTicket
+  'POST /museums/:m/files/done': FileRow
+  'DELETE /museums/:m/files/:id': { ok: true }
+  'GET /museums/:m/figures': Figures
+  'GET /museums/:m/comments': Page<VisitorComment>
+  'PATCH /museums/:m/comments/:id': VisitorComment
+  'DELETE /museums/:m/comments/:id': { ok: true }
+  'GET /museums/:m/prints': Page<VisitorPrint>
+  'PATCH /museums/:m/prints/:id': VisitorPrint
+  'DELETE /museums/:m/prints/:id': { ok: true }
+  'GET /museums/:m/enquiries': Page<Enquiry>
+  'PATCH /museums/:m/enquiries/:id': Enquiry
+  'DELETE /museums/:m/enquiries/:id': { ok: true }
+  'GET /museums/:m/points': Page<Point>
+  'GET /museums/:m/points/:id': Point
+  'POST /museums/:m/points': Point
+  'PATCH /museums/:m/points/:id': Point
+  'GET /museums/:m/walks': { items: Walk[] }
+  'POST /museums/:m/walks': Walk
+  'GET /museums/:m/tasks': { items: Task[] }
+  'POST /museums/:m/tasks': Task
+  'PATCH /museums/:m/tasks/:id': Task
+  'DELETE /museums/:m/tasks/:id': { ok: true }
+  'GET /museums/:m/jobs': Page<Job>
+  'POST /museums/:m/jobs': Job
+  'PATCH /museums/:m/jobs/:id': Job
+  'GET /search': { items: Hit[] }
+  'GET /log': Page<LogEntry>
+  'GET /connections': { items: Connection[] }
+  'DELETE /connections/:id': { ok: true }
+}

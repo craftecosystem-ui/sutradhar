@@ -1,0 +1,47 @@
+import 'server-only'
+import type { Access, AgentScope, Right } from '@/shared/types'
+import type { Rights } from '../auth/access'
+import type { SignedIn } from '../auth/session'
+import type { Db } from '../db'
+import type { MuseumInfo } from '../museum/registry'
+
+/** Who is asking: a person, or an agent for one. An agent never has more than its person. */
+export interface Who {
+  person: SignedIn
+  rights: Rights
+  agent: { id: string; name: string; scopes: AgentScope[] } | null
+}
+export interface Call {
+  db: Db
+  req: Request
+  url: URL
+  /** From the pattern: `:m` → params.m */
+  params: Record<string, string>
+  headers: Headers
+  status: number
+  /** null only on a route that is open to all. */
+  who: Who
+  /** Set on routes under /museums/:m. */
+  museum: MuseumInfo
+  access: Access
+  json(maxBytes?: number): Promise<Record<string, unknown>>
+  /** 403 unless they may, in this museum. */
+  need(right: Right): void
+}
+
+/**
+ * What an agent's token may do with a route. `read`: with any token. `propose` and `draft`: only with that scope (draft
+ * includes propose). `never`: publishing, deleting for good, money, access. Every route must say.
+ */
+export type ForAgents = 'read' | 'propose' | 'draft' | 'never'
+export interface Route {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** "/museums/:m/records/:type/:id" */
+  path: string
+  /** `open`: no sign-in. `signed-in`: anybody with an account. A right: in the museum of the address. `everywhere`: that right in every museum. */
+  for: 'open' | 'signed-in' | Right | { everywhere: Right }
+  agents: ForAgents
+  /** Which rows it writes; null for one that only reads. The isolation test walks over every route that names something. */
+  writes: string | null
+  run(c: Call): Promise<unknown>
+}

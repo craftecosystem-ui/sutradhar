@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
+import type { Db } from '../../src/server/db'
+import { migrate, strayStatement } from '../../src/server/db/migrate'
+import { config } from '../../src/server/config'
+import { makeSharedTables } from '../../src/server/dev/prepare'
+import { openLocal } from '../../src/server/db/local'
+import { useKeys } from '../../src/server/auth/google'
+import { ask, emptyWorld, OWNER, signIn } from './world'
+
+let db: Db
+before(async () => { db = await emptyWorld() })
+after(() => db.close())
+
+/** Everything a statement could have altered in the museums' tables: columns, constraints, indexes, triggers, policies, row security. */
+const SHAPE = `
+  SELECT 'column ' || table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable || ' ' || coalesce(column_default, '') AS x FROM information_schema.columns WHERE table_schema = 'public' AND table_name NOT LIKE 'sd\\_%'
+  UNION ALL SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conrelid::regclass::text NOT LIKE 'sd\\_%'
+  UNION ALL SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename NOT LIKE 'sd\\_%'
+  UNION ALL SELECT 'trigger ' || tgrelid::regclass || ' ' || pg_get_triggerdef(t.oid) FROM pg_trigger t JOIN pg_class c ON c.oid = tgrelid WHERE c.relnamespace = 'public'::regnamespace AND c.relname NOT LIKE 'sd\\_%'
+  UNION ALL SELECT 'table ' || relname || ' ' || relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname NOT LIKE 'sd\\_%'
+  ORDER BY 1`
+
+test('our tables are made beside the shared ones, and nothing of the shared ones is altered', async () => {
+  const fresh = await openLocal()
+  await makeSharedTables(fresh)
+  const shape = await fresh.query(SHAPE), ledger = await fresh.query('SELECT * FROM _museum_migrations ORDER BY name')
+  assert.ok(shape.length > 200)
+  assert.deepEqual(await migrate(fresh), ['001_ground'])
+  assert.deepEqual(await fresh.query(SHAPE), shape)
+  assert.deepEqual(await fresh.query('SELECT * FROM _museum_migrations ORDER BY name'), ledger)
+  assert.deepEqual(await migrate(fresh), [], 'a second run does nothing')
+  const open = await fresh.query("SELECT relname FROM pg_class WHERE relname LIKE 'sd\\_%' AND relkind = 'r' AND NOT relrowsecurity")
+  assert.deepEqual(open, [], 'row security is on for every table of ours')
+  await assert.rejects(migrate(fresh, [{ name: '001_ground', sql: 'create table sd_x (id text)' }]), /was changed after it ran/)
+  await fresh.close()
+})
+
+test('a step that names a table of the museums is refused before it runs', () => {
+  for (const sql of ['alter table exhibitions add column x text', 'create index i on content_items(id)', 'create table sd_a (u text references users(id))', 'update meta set value = 1', 'create table notes (id text)'])
+    assert.ok(strayStatement(sql), sql)
+  assert.equal(strayStatement('create table sd_a (r text references sd_roles(role)); create index sd_i on sd_a(r)'), null)
+})
+
+test('DATABASE_URL alone never opens a server database on this computer', () => {
+  process.env.DATABASE_URL = 'postgres://u:p@db.example.org/x'
+  try { assert.equal(config.databaseUrl, '') } finally { delete process.env.DATABASE_URL }
+})
+
+test('the sign-in for this computer exists only with the flag, on localhost, outside production', async () => {
+  const go = (extra = {}) => ask('POST', '/auth/dev', null, { email: OWNER }, extra), env = process.env as Record<string, string | undefined>
+  assert.equal((await go()).status, 404)
+  env.SUTRADHAR_DEV_SIGNIN = '1'
+  try {
+    const ok = await go()
+    assert.equal(ok.status, 200)
+    assert.ok(ok.body.everywhere.includes('people'))
+    assert.match(ok.headers.get('set-cookie')!, /^sutradhar_session=[\w-]{43}; .*HttpOnly; SameSite=Lax$/)
+    assert.equal((await go({ host: 'sutradhar.example.org' })).status, 404)
+    env.NODE_ENV = 'production'
+    assert.equal((await go()).status, 404)
+    assert.equal((await ask('GET', '/auth/options')).body.dev, false)
+  } finally { delete env.SUTRADHAR_DEV_SIGNIN; env.NODE_ENV = 'test' }
+})
+
+test('Google: a good token signs in; a wrong key, reader, sender or an unproved address does not', async () => {
+  process.env.GOOGLE_CLIENT_ID = 'client-1'
+  const good = await generateKeyPair('RS256'), other = await generateKeyPair('RS256')
+  useKeys(createLocalJWKSet({ keys: [{ ...(await exportJWK(good.publicKey)), kid: 'k', alg: 'RS256' }] }))
+  const token = (claims: object, o: { key?: CryptoKey; aud?: string; iss?: string; exp?: string } = {}) =>
+    new SignJWT({ email: 'New.Person@Example.org', email_verified: true, name: 'New Person', ...claims }).setProtectedHeader({ alg: 'RS256', kid: 'k' }).setSubject('g-1').setIssuedAt().setIssuer(o.iss ?? 'https://accounts.google.com').setAudience(o.aud ?? 'client-1').setExpirationTime(o.exp ?? '1h').sign(o.key ?? good.privateKey)
+  const go = async (t: Promise<string>) => (await ask('POST', '/auth/google', null, { credential: await t }))
+  try {
+    // somebody made an account with this address and a password, without ever proving it
+    await db.run("INSERT INTO users (id, email, display_name, password_hash) VALUES ('squatter', 'new.person@example.org', 'Not them', 'scrypt$x')")
+    await db.run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('old', 'squatter', 99999999999999)")
+    assert.equal((await go(token({}, { key: other.privateKey }))).status, 401)
+    assert.equal((await go(token({}, { aud: 'somebody-else' }))).status, 401)
+    assert.equal((await go(token({}, { iss: 'https://evil.example' }))).status, 401)
+    assert.equal((await go(token({}, { exp: '-2h' }))).status, 401)
+    assert.equal((await go(token({ email_verified: false }))).status, 403)
+    const r = await go(token({}))
+    assert.equal(r.status, 200)
+    assert.equal(r.body.person.email, 'new.person@example.org')
+    assert.deepEqual(r.body.access, {}, 'an account alone opens nothing')
+    const u = await db.one<{ password_hash: string; role: string; google_sub: string }>("SELECT password_hash, role, google_sub FROM users WHERE id = 'squatter'")
+    assert.deepEqual(u, { password_hash: '', role: 'visitor', google_sub: 'g-1' })
+    assert.equal(await db.one("SELECT 1 FROM sessions WHERE token_hash = 'old'"), undefined, 'whoever made the account is signed out')
+  } finally { useKeys(undefined); delete process.env.GOOGLE_CLIENT_ID }
+})
+
+test('nobody signed in: 401; no rights: the museum does not exist; the museums’ own list is a floor', async () => {
+  assert.equal((await ask('GET', '/me')).status, 401)
+  assert.equal((await ask('GET', '/museums/clay')).status, 401)
+  const nobody = await signIn(db, 'nobody@example.org')
+  assert.equal((await ask('GET', '/museums/clay', nobody)).status, 404)
+  assert.deepEqual((await ask('GET', '/museums', nobody)).body.items, [])
+  await db.run("INSERT INTO access_list (pattern, role) VALUES ('@museum.example', 'curator'), ('head@museum.example', 'admin')")
+  const editor = (await ask('GET', '/museums/clay', await signIn(db, 'staff@museum.example'))).body.access, head = (await ask('GET', '/museums/clay', await signIn(db, 'head@museum.example'))).body.access
+  assert.equal(editor.role, 'editor'); assert.ok(!editor.rights.includes('publish'))
+  assert.equal(head.role, 'curator'); assert.ok(head.rights.includes('publish') && !head.rights.includes('people'))
+  await db.run("UPDATE users SET email_verified = 0 WHERE email = 'head@museum.example'")
+  const again = await db.one<{ role: string }>("SELECT role FROM users WHERE email = 'head@museum.example'")
+  assert.equal(again?.role, 'visitor', 'the museums’ own column is never written from here')
+})
+
+test('a request from another site is refused', async () => {
+  const me = await signIn(db, OWNER)
+  assert.equal((await ask('PATCH', '/me', me, { name: 'X' }, { origin: 'https://evil.example' })).status, 403)
+  assert.equal((await ask('PATCH', '/me', me, { name: 'Owner' }, { origin: 'http://localhost:3400' })).status, 200)
+})
