@@ -43,7 +43,7 @@ export async function photograph(db: Db): Promise<Record<string, string[]>> {
       if (t === 'meta' && r.row.startsWith('(version,')) continue // the one number all museums share
       if (t === 'sd_checks') continue // what a check said of a content, by the content's name: kept so that it is not made twice
       if (t === 'sd_values' && r.row.startsWith('(*,clock,')) continue // which call of the scheduler is at it: of no museum
-      if (t === 'sessions' || t === 'users') continue // signing in; checked in ground.test.ts
+      if (['sessions', 'users', 'sd_sessions', 'sd_links', 'sd_tries', 'sd_outbox'].includes(t)) continue // signing in; checked in ground.test.ts
       (out[r.site ?? 'shared'] ??= []).push(`${t} ${r.row}`)
     }
   }

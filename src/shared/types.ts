@@ -22,6 +22,12 @@ export interface ApiError {
   message: string
   /** not_on_list: the address that was used and is not on the list of people. No session is there, and none was made. */
   address?: string
+  /** not_on_list: what the roster says of that address, if anything. */
+  standing?: 'waiting' | 'refused' | 'suspended' | 'ended'
+  /** too_many: seconds until the next try. */
+  wait?: number
+  /** not_on_list: with this word, which is used once and only for a quarter of an hour, that address can ask for access. */
+  ask?: string
   /** The field at fault, e.g. "height" or "stops[2].view.x". */
   field?: string
   /** conflict: everything somebody else changed meanwhile. */
@@ -114,6 +120,8 @@ export interface Me {
   everywhere: Right[]
   /** An agent is asking, for this person. */
   agent: { name: string; scopes: AgentScope[] } | null
+  /** Requests for access that wait; only for who decides them. */
+  asking?: number
 }
 export interface MePatch { name?: string; prefs?: Partial<Omit<Prefs, 'emails'>> & { emails?: Partial<Prefs['emails']> } }
 
@@ -130,8 +138,10 @@ export interface SignInOptions {
   /** Sutradhar's own address with /sutradhar; '' when it is not set here. */
   address: string
 }
-/** GET /me/sessions. The shared table keeps no device, so there is only the day. */
-export interface Session { id: string; since: string; until: string; here: boolean }
+/** GET /me/sessions. `browser`: "Chrome on Windows", or ''. */
+export interface Session { id: string; since: string; until: string; here: boolean; browser: string; way: 'google' | 'password' | 'link' | 'dev'; seen: string }
+/** POST /auth/link { token }: what a link to choose a password is for. 410 link_over when it was used or is too old. */
+export interface LinkSeen { address: string; kind: 'invite' | 'reset'; until: string; name: string | null }
 
 export interface PersonRow {
   /** An address, or "@example.org" for everybody there. */
@@ -147,9 +157,28 @@ export interface PersonRow {
   /** Named in the settings of the server: an owner nobody can take away here. */
   fixed: boolean
   you: boolean
+  /** ended: a guest whose time is over. All but `active` cannot come in, `waiting` unless their domain may. */
+  state: 'active' | 'waiting' | 'refused' | 'suspended' | 'ended'
+  /** Their own words when they asked. */
+  why: string
+  /** A word of the owners' among themselves. */
+  note: string
+  ends: string | null
+  addedBy: string | null
+  addedAt: string | null
+  askedAt: string | null
+  asks: number
+  decidedBy: string | null
+  decidedAt: string | null
+  /** Comes in only through this domain. */
+  through: string | null
+  /** The last letter to them: waiting, sending, sent, refused (their address does not take letters), failed, late. */
+  letter: { state: string; at: string } | null
 }
-/** GET /people */
-export interface People { people: PersonRow[]; roles: Role[]; museums: { id: string; name: string }[] }
+/** GET /people. `everywhere`: requests, notes and suspending are shown to them. `most`: so many requests may wait. */
+export interface People { people: PersonRow[]; roles: Role[]; museums: { id: string; name: string }[]; everywhere: boolean; most: number }
+/** POST /people/add { entries: [{ pattern, museum, role, name?, note?, ends? }], dry?, invite? } */
+export interface AddVerdict { pattern: string; verdict: 'new' | 'more' | 'same' | 'barred' | 'wrong'; says: string }
 /** POST /people and PATCH /people: gives a role, or takes it away with null. DELETE /people?pattern=&museum= takes it away. */
 export interface GrantBody { pattern: string; museum: string; role: RoleId | null }
 /** PATCH /roles */
@@ -858,6 +887,20 @@ export interface Api {
   'GET /auth/options': SignInOptions
   'POST /auth/google': Me
   'POST /auth/dev': Me
+  'POST /auth/password': Me
+  'POST /auth/forgot': { ok: true }
+  'POST /auth/link': LinkSeen
+  'POST /auth/link/password': Me
+  'POST /auth/ask': { ok: true }
+  'GET /me/ways': { password: boolean; google: boolean }
+  'PUT /me/password': { ok: true }
+  'POST /people/add': { lines: AddVerdict[]; done: boolean; letters: number; people?: People }
+  'POST /people/decide': People
+  'POST /people/suspend': People
+  'PATCH /people/person': People
+  'DELETE /people/person': People
+  'POST /people/link': { sent: boolean; link: string | null; until: string | null }
+  'GET /people/history': { items: LogEntry[] }
   'POST /auth/signout': { ok: true }
   'GET /me': Me
   'PATCH /me': Me

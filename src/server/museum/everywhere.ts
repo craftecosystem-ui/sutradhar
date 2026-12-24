@@ -20,6 +20,8 @@ export async function logs(c: Call): Promise<Page<LogEntry>> {
   const params: Param[] = list.map((m) => m.id), IN = `(${params.map((_, i) => `$${i + 1}`).join(', ')})`
   let ours = `${every ? '(museum IS NULL OR ' : '('}museum IN ${IN})`, theirs = `site IN ${IN} AND detail->>'via' IS DISTINCT FROM 'sutradhar'`
   const and = (a: string, b: string, v: Param) => { params.push(v); ours += ` AND ${a} $${params.length}`; theirs += ` AND ${b} $${params.length}` }
+  // who has access, and who asked for it, is for those who decide it: never for an agent
+  if (c.who.agent || !(c.who.rights.everywhere.includes('people') || list.some((m) => c.who.rights.in(m.id).rights.includes('people')))) ours += " AND action NOT IN ('access', 'role', 'password')"
   if (p.get('by')) and('by_email =', 'actor_email =', p.get('by'))
   if (p.get('kind')) and('kind =', 'target_kind =', p.get('kind'))
   if (p.get('id')) and('item =', 'target_id =', p.get('id'))

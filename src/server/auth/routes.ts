@@ -10,10 +10,12 @@ import { museums } from '../museum/registry'
 import { doors } from '../doors'
 import { mustBeOnList, rightsOf, roles } from './access'
 import { give, patchRole, people, take } from './people'
+import { addMany, change, decide, history, linkFor, remove, suspend } from './roster'
 import { checkGoogle, onlyOnce } from './google'
+import { askForAccess, byLink, changePassword, forgot, myWays, placeOf, seeLink, withPassword } from './door'
 import { limiter } from './limit'
 import { DEFAULTS, prefsOf } from './prefs'
-import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow } from './session'
+import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow, type Way } from './session'
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]'])
 
@@ -23,7 +25,6 @@ export function devSignIn(c: Pick<Call, 'req' | 'db'>): boolean {
   return config.devSignIn && c.db.kind === 'local' && LOCAL.has(name) && LOCAL.has(new URL(c.req.url).hostname)
 }
 const tries = limiter(20, 60_000)
-const ip = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'here'
 
 /** The sign-in page stands even when the database does not: only the dev sign-in asks which one it is. */
 const options = async (req: Request): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: config.devSignIn && devSignIn({ req, db: await getDb() }), doors: doors(), mail: canMail(), address: config.address && config.address + BASE })
@@ -31,12 +32,13 @@ const options = async (req: Request): Promise<SignInOptions> => ({ google: confi
 async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['agent']): Promise<Me> {
   const [rights, all, prefs] = await Promise.all([rightsOf(db, person), museums(db), prefsOf(db, person.id)])
   const access = Object.fromEntries(all.map((m) => [m.id, rights.in(m.id)] as const).filter(([, a]) => a.rights.includes('read')))
-  return { person: { id: person.id, email: person.email, name: person.name }, prefs, access, everywhere: rights.everywhere, agent }
+  return { person: { id: person.id, email: person.email, name: person.name }, prefs, access, everywhere: rights.everywhere, agent, ...(agent || !rights.everywhere.includes('people') ? {} : { asking: (await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_people WHERE state = 'waiting'"))?.n ?? 0 }) }
 }
-async function enter(c: Call, u: UserRow): Promise<Me> {
+async function enter(c: Call, u: UserRow, way: Way): Promise<Me> {
   // signed in once more: the session before it ends
-  await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [hashOf(readCookie(c.req) ?? ''), u.id])
-  await startSession(c.db, c.headers, u.id)
+  const old = hashOf(readCookie(c.req) ?? '')
+  if (await c.db.run('UPDATE sd_sessions SET ended_at = $3 WHERE hash = $1 AND person = $2 AND ended_at IS NULL', [old, u.id, nowIso()])) await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [old, u.id])
+  await startSession(c.db, c.headers, u.id, way, c.req)
   return meOf(c.db, toSignedIn(u), null)
 }
 
@@ -59,11 +61,11 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
 export const authRoutes: Route[] = [
   { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, bare: options, run: (c) => options(c.req) },
   { method: 'POST', path: '/auth/google', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
-    if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
+    if (!tries(placeOf(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
     const { credential } = await c.json(16_384), claims = await checkGoogle(credential)
     await onlyOnce(c.db, credential as string)
     await mustBeOnList(c.db, claims.email)
-    return enter(c, await accountOf(c.db, claims))
+    return enter(c, await accountOf(c.db, claims), 'google')
   } },
   { method: 'POST', path: '/auth/dev', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!devSignIn(c)) return notFound('There is nothing at this address.')
@@ -71,8 +73,15 @@ export const authRoutes: Route[] = [
     if (!isAddress(email)) return bad('Write a whole address.', 'email')
     await mustBeOnList(c.db, email)
     const u = (await c.db.one<UserRow>('SELECT * FROM users WHERE email = $1', [email])) ?? (await makeAccount(c.db, email, '', null))
-    return enter(c, u)
+    return enter(c, u, 'dev')
   } },
+  { method: 'POST', path: '/auth/password', for: 'open', agents: 'never', writes: 'session', run: withPassword(enter) },
+  { method: 'POST', path: '/auth/forgot', for: 'open', agents: 'never', writes: 'session', run: forgot },
+  { method: 'POST', path: '/auth/link', for: 'open', agents: 'never', writes: null, run: seeLink },
+  { method: 'POST', path: '/auth/link/password', for: 'open', agents: 'never', writes: 'session', run: byLink(enter) },
+  { method: 'POST', path: '/auth/ask', for: 'open', agents: 'never', writes: 'access', run: askForAccess },
+  { method: 'GET', path: '/me/ways', for: 'signed-in', agents: 'never', writes: null, run: myWays },
+  { method: 'PUT', path: '/me/password', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: changePassword },
   { method: 'POST', path: '/auth/signout', for: 'open', agents: 'never', writes: 'session', run: async (c) => { await endSession(c.db, c.req, c.headers); return { ok: true } } },
   { method: 'GET', path: '/me', for: 'signed-in', agents: 'read', writes: null, run: (c) => meOf(c.db, c.who.person, c.who.agent && { name: c.who.agent.name, scopes: c.who.agent.scopes }) },
   { method: 'PATCH', path: '/me', for: 'signed-in', agents: 'never', writes: 'prefs', run: async (c) => {
@@ -88,14 +97,15 @@ export const authRoutes: Route[] = [
   } },
   { method: 'GET', path: '/me/sessions', for: 'signed-in', agents: 'never', writes: null, run: async (c) => {
     const here = hashOf(readCookie(c.req) ?? '')
-    const rows = await c.db.query<{ token_hash: string; created_at: string; expires_at: number }>('SELECT token_hash, created_at, expires_at FROM sessions WHERE user_id = $1 AND expires_at > $2 ORDER BY created_at DESC', [c.who.person.id, Date.now()])
+    const rows = await c.db.query<{ token_hash: string; created_at: string; expires_at: number; browser: string; way: Way; seen_at: string }>('SELECT s.token_hash, s.created_at, s.expires_at, d.browser, d.way, d.seen_at FROM sessions s JOIN sd_sessions d ON d.hash = s.token_hash WHERE s.user_id = $1 AND s.expires_at > $2 AND d.ended_at IS NULL ORDER BY s.created_at DESC', [c.who.person.id, Date.now()])
     // the list names a session by a hash of its hash, so that it cannot be used for anything else
-    return { items: rows.map((r) => ({ id: hashOf(r.token_hash).slice(0, 24), since: r.created_at, until: new Date(r.expires_at).toISOString(), here: r.token_hash === here })) }
+    return { items: rows.map((r) => ({ id: hashOf(r.token_hash).slice(0, 24), since: r.created_at, until: new Date(r.expires_at).toISOString(), browser: r.browser, way: r.way, seen: r.seen_at, here: r.token_hash === here })) }
   } },
   { method: 'DELETE', path: '/me/sessions/:id', for: 'signed-in', agents: 'never', writes: 'session', run: async (c) => {
-    const rows = await c.db.query<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE user_id = $1', [c.who.person.id]), hit = rows.find((r) => hashOf(r.token_hash).slice(0, 24) === c.params.id)
+    const rows = await c.db.query<{ token_hash: string }>('SELECT hash AS token_hash FROM sd_sessions WHERE person = $1 AND ended_at IS NULL', [c.who.person.id]), hit = rows.find((r) => hashOf(r.token_hash).slice(0, 24) === c.params.id)
     if (!hit) return notFound('That session has ended already.')
     await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [hit.token_hash, c.who.person.id])
+    await c.db.run('UPDATE sd_sessions SET ended_at = $2 WHERE hash = $1', [hit.token_hash, nowIso()])
     return { ok: true }
   } },
   // who may change whom is decided in people.ts, museum by museum
@@ -103,6 +113,13 @@ export const authRoutes: Route[] = [
   { method: 'POST', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: give },
   { method: 'PATCH', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: give },
   { method: 'DELETE', path: '/people', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: take },
+  { method: 'POST', path: '/people/add', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: addMany },
+  { method: 'POST', path: '/people/decide', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: decide },
+  { method: 'POST', path: '/people/suspend', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: suspend },
+  { method: 'PATCH', path: '/people/person', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: change },
+  { method: 'DELETE', path: '/people/person', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: remove },
+  { method: 'POST', path: '/people/link', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: linkFor },
+  { method: 'GET', path: '/people/history', for: { everywhere: 'people' }, agents: 'never', writes: null, run: history },
   { method: 'GET', path: '/roles', for: 'signed-in', agents: 'read', writes: null, run: async (c) => ({ items: await roles(c.db) }) },
   { method: 'PATCH', path: '/roles', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: patchRole },
 ]

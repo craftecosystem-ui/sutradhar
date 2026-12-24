@@ -27,7 +27,7 @@ test('people are given roles, by address and by domain, and it works at once', a
   assert.equal((await give(me, 'a@example.org', 'nowhere', 'viewer')).status, 400)
   const gone = await ask('DELETE', '/people?pattern=kavya@example.org&museum=clay', me)
   assert.equal(gone.status, 200)
-  assert.equal((await ask('GET', '/museums/clay', kavya)).status, 403, 'on no list any more')
+  assert.equal((await ask('GET', '/museums/clay', kavya)).status, 401, 'on no list any more')
 })
 
 test('somebody who is not an owner cannot raise themselves, nor anybody', async () => {

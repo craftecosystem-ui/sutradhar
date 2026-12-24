@@ -29,26 +29,48 @@ export function readCookie(req: Request, name = COOKIE): string | undefined {
 // for the address that was opened and nobody beside it (no Domain), and sent only with what is asked under /sutradhar
 const cookie = (value: string, seconds: number) => [`${COOKIE}=${value}`, `Path=${BASE}`, `Max-Age=${seconds}`, 'HttpOnly', 'SameSite=Lax', ...(config.production ? ['Secure'] : [])].join('; ')
 
-export async function startSession(q: Q, headers: Headers, userId: string) {
+export type Way = 'google' | 'password' | 'link' | 'dev'
+/** "Chrome on Windows": enough to know one's own browsers again, and no more than that is kept. */
+export function browserOf(req?: Request): string {
+  const a = req?.headers.get('user-agent') ?? ''
+  const name = /Edg\//.test(a) ? 'Edge' : /OPR\//.test(a) ? 'Opera' : /SamsungBrowser/.test(a) ? 'Samsung Internet' : /Firefox|FxiOS/.test(a) ? 'Firefox' : /Chrome|CriOS/.test(a) ? 'Chrome' : /Safari/.test(a) ? 'Safari' : ''
+  const on = /iPhone/.test(a) ? 'iPhone' : /iPad/.test(a) ? 'iPad' : /Android/.test(a) ? 'Android' : /Windows/.test(a) ? 'Windows' : /Mac OS X/.test(a) ? 'Mac' : /CrOS/.test(a) ? 'Chromebook' : /Linux/.test(a) ? 'Linux' : ''
+  return name && on ? `${name} on ${on}` : name || on
+}
+/**
+ * The row in the museums' `sessions` is what the cookie stands for; the one in `sd_sessions` says that it is ours. A session of a
+ * museum, put into our cookie, is none here; and ours can be ended without signing anybody out of a museum.
+ */
+export async function startSession(q: Q, headers: Headers, userId: string, way: Way = 'google', req?: Request) {
   const token = randomBytes(32).toString('base64url'), seconds = config.sessionDays * 86400
   await q.run('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES ($1, $2, $3, $4)', [hashOf(token), userId, nowIso(), Date.now() + seconds * 1000])
+  await q.run('INSERT INTO sd_sessions (hash, person, way, browser, at, seen_at) VALUES ($1, $2, $3, $4, $5, $5)', [hashOf(token), userId, way, browserOf(req), nowIso()])
   headers.append('set-cookie', cookie(token, seconds))
   return token
 }
 export async function endSession(q: Q, req: Request, headers: Headers) {
   const token = readCookie(req)
-  if (token) await q.run('DELETE FROM sessions WHERE token_hash = $1', [hashOf(token)])
+  // a museum's session in our cookie is not ours to end
+  if (token && (await q.run('UPDATE sd_sessions SET ended_at = $2 WHERE hash = $1 AND ended_at IS NULL', [hashOf(token), nowIso()]))) await q.run('DELETE FROM sessions WHERE token_hash = $1', [hashOf(token)])
   headers.append('set-cookie', cookie('', 0))
 }
+/** All of somebody's sessions here, but for one; `museums`: those at the museums too, for when the password they share has changed. */
+export async function endSessions(q: Q, person: string, o: { but?: string; museums?: boolean } = {}): Promise<void> {
+  const but = o.but ?? ''
+  if (o.museums) await q.run('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [person, but])
+  else await q.run('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2 AND token_hash IN (SELECT hash FROM sd_sessions WHERE person = $1)', [person, but])
+  await q.run('UPDATE sd_sessions SET ended_at = $3 WHERE person = $1 AND hash <> $2 AND ended_at IS NULL', [person, but, nowIso()])
+}
+const SEEN = 5 * 60_000
 export async function personOf(q: Q, req: Request): Promise<SignedIn | null> {
   const token = readCookie(req)
   if (!token || token.length > 200) return null
-  const u = await q.one<UserRow & { since: string }>('SELECT u.*, s.created_at AS since FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > $2', [hashOf(token), Date.now()])
+  const u = await q.one<UserRow & { since: string; seen_at: string }>('SELECT u.*, s.created_at AS since, d.seen_at FROM sessions s JOIN sd_sessions d ON d.hash = s.token_hash AND d.ended_at IS NULL JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > $2', [hashOf(token), Date.now()])
+  if (u && Date.now() - Date.parse(u.seen_at) > SEEN) await q.run('UPDATE sd_sessions SET seen_at = $2 WHERE hash = $1', [hashOf(token), nowIso()])
   return u ? { ...toSignedIn(u), since: u.since } : null
 }
 
-const ADDRESS = /^[^\s@,;<>"]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z0-9-]{2,}$/i
-export const isAddress = (v: string) => ADDRESS.test(v) && v.length <= 200
+export { isAddress } from '@/shared/address'
 
 /** A new account as the museums make one: a visitor, with no password. */
 export async function makeAccount(q: Q, email: string, name: string, googleSub: string | null): Promise<UserRow> {
@@ -59,6 +81,15 @@ export async function makeAccount(q: Q, email: string, name: string, googleSub: 
   return (await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [id]))!
 }
 
+/**
+ * Somebody has just proved that this address is theirs. At a museum anybody can make an account with any address and a password, so
+ * for one that was not proved before, that password and every session made with it are thrown away first: they may be a stranger's.
+ */
+export async function proved(q: Q, u: UserRow): Promise<void> {
+  if (Number(u.email_verified) === 1) return
+  await q.run("UPDATE users SET password_hash = '', email_verified = 1 WHERE id = $1", [u.id])
+  await endSessions(q, u.id, { museums: true })
+}
 /** What Google says about somebody, already checked. */
 export interface GoogleClaims { sub: string; email: string; name?: string }
 /**
@@ -78,11 +109,8 @@ export function accountOf(db: Db, c: GoogleClaims): Promise<UserRow> {
       if (u.email !== email) await q.run('UPDATE users SET email = $1, email_verified = 1 WHERE id = $2', [email, u.id])
     } else if (same) {
       if (same.google_sub) throw new HttpError(409, 'conflict', 'This address belongs to another Google account.')
-      if (Number(same.email_verified) !== 1) {
-        await q.run("UPDATE users SET password_hash = '' WHERE id = $1", [same.id])
-        await q.run('DELETE FROM sessions WHERE user_id = $1', [same.id])
-      }
-      await q.run('UPDATE users SET google_sub = $1, email_verified = 1 WHERE id = $2', [c.sub, same.id])
+      await proved(q, same)
+      await q.run('UPDATE users SET google_sub = $1 WHERE id = $2', [c.sub, same.id])
       u = same
     } else u = await makeAccount(q, email, c.name ?? '', c.sub)
     await q.run('UPDATE users SET last_login_at = $1 WHERE id = $2', [nowIso(), u.id])

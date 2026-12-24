@@ -4,7 +4,7 @@
  */
 import 'server-only'
 import type { Access, AgentScope } from '@/shared/types'
-import { rightsOf } from '../auth/access'
+import { rightsOf, turnAway } from '../auth/access'
 import { endSession, personOf } from '../auth/session'
 import { agentOf } from '../auth/tokens'
 import { config } from '../config'
@@ -86,7 +86,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
       if (!person) throw new HttpError(401, 'sign_in', 'Please sign in.')
       who = { person, rights: await rightsOf(db, person), agent: agent && { id: agent.id, name: agent.name, scopes: agent.scopes } }
       // taken off the roster, or never on it: the session ends here, whatever was asked. A connection has ended in agentOf
-      if (!who.rights.admitted) { await endSession(db, req, headers); return notOnList(person.email) }
+      if (!who.rights.admitted) { await endSession(db, req, headers); if (person.verified) await turnAway(db, person.email, who.rights.standing); return notOnList(person.email) }
       if (who.agent) {
         if (route.agents === 'never') return personOnly()
         if (!covers(who.agent.scopes, route.agents)) notAllowed('This connection may not do that. Its person can allow more under Connections.')

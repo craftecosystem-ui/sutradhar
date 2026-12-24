@@ -39,7 +39,8 @@ test('somebody who is not on the roster: 403 with their address, no session, no 
   for (const email of ['unproved@example.org', 'proved@example.org', 'nobody@example.org']) {
     const r = await enter(email)
     assert.deepEqual([r.status, r.body.error, r.body.address, r.headers.getSetCookie()], [403, 'not_on_list', email, []])
-    said.push(JSON.stringify(r.body).replaceAll(email, 'X'))
+    assert.match(r.body.ask, /^[\w-]{43}$/)
+    said.push(JSON.stringify({ ...r.body, ask: '' }).replaceAll(email, 'X'))
   }
   assert.equal(new Set(said).size, 1, 'the same answer to all three')
   assert.deepEqual(await people(), was, 'no row was made or changed')
@@ -64,7 +65,7 @@ test('a Google account whose address has changed has the rights of the address i
   assert.deepEqual((await people()).sessions, was.sessions)
 })
 
-test('taken off the roster: the session ends at the next request, the connections at once; those in a museum stay', async () => {
+test('taken off the roster: the session and the connections end at once; those in a museum stay', async () => {
   await grant(db, 'leaver@example.org', 'clay', 'editor')
   const cookie = cookieOf(await enter('leaver@example.org')), c = await connect('leaver@example.org'), other = await connect(OWNER)
   await db.run("INSERT INTO sessions (token_hash, user_id, expires_at) SELECT 'leavers-museum', id, 99999999999999 FROM users WHERE email = 'leaver@example.org'")
@@ -73,9 +74,7 @@ test('taken off the roster: the session ends at the next request, the connection
   assert.ok(await ended(c.id), 'before anything was asked with it')
   assert.deepEqual([(await mcp(c.t)).status, (await ask('GET', '/museums', `Bearer ${c.t}`)).status, (await c.renew()).status], [401, 401, 400])
   const r = await ask('PATCH', '/me', cookie, { name: 'Still here' })
-  assert.deepEqual([r.status, r.body.error, r.body.address], [403, 'not_on_list', 'leaver@example.org'])
-  assert.match(r.headers.getSetCookie()[0], /^sutradhar_session=; .*Max-Age=0/)
-  assert.equal((await ask('GET', '/me', cookie)).status, 401, 'the session is gone')
+  assert.equal(r.status, 401, 'the session is gone')
   assert.notEqual((await db.one<{ display_name: string }>("SELECT display_name FROM users WHERE email = 'leaver@example.org'"))!.display_name, 'Still here')
   assert.ok(await db.one("SELECT 1 FROM sessions WHERE token_hash = 'leavers-museum'"), 'signed in at a museum they stay')
   assert.ok(!(await ended(other.id)), 'nobody else’s')

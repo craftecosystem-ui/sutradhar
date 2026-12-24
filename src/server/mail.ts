@@ -14,15 +14,21 @@ import { config } from './config'
 import { nowIso, type Db } from './db'
 import { museums } from './museum/registry'
 
-export interface Letter { to: string; subject: string; text: string }
+export interface Letter { to: string; subject: string; text: string; html?: string }
 let client: SESv2Client | undefined
 const ses = async (l: Letter) => {
   client ??= new SESv2Client({ region: config.mailRegion })
-  await client.send(new SendEmailCommand({ FromEmailAddress: config.mailFrom, Destination: { ToAddresses: [l.to] }, Content: { Simple: { Subject: { Data: l.subject, Charset: 'UTF-8' }, Body: { Text: { Data: l.text, Charset: 'UTF-8' } } } } }))
+  await client.send(new SendEmailCommand({ FromEmailAddress: config.mailFrom, Destination: { ToAddresses: [l.to] }, Content: { Simple: { Subject: { Data: l.subject, Charset: 'UTF-8' }, Body: { Text: { Data: l.text, Charset: 'UTF-8' }, ...(l.html ? { Html: { Data: l.html, Charset: 'UTF-8' } } : {}) } } } }))
 }
 let send = ses, fake = false
 /** Tests read them in its place. */
 export const setMail = (f?: (l: Letter) => Promise<void>) => { send = f ?? ses; fake = !!f }
+/** One letter, now. Only the outbox (post.ts) and the hourly news below send any. */
+export const deliver = (l: Letter) => {
+  // nobody is there, and a letter that comes back counts against us
+  if (!fake && /@(.+\.)?(example\.(com|org|net)|[a-z0-9-]+\.(test|example|invalid|localhost))$/i.test(l.to)) return Promise.reject(Object.assign(new Error('kept for examples'), { name: 'MessageRejected' }))
+  return send(l)
+}
 export const canMail = () => fake || !!config.mailFrom
 
 type Kind = keyof Prefs['emails']

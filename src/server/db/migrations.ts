@@ -156,4 +156,32 @@ alter table sd_runs add column if not exists company text not null default 'anth
 create table if not exists sd_pace (museum text not null, day date not null, room text not null, tier text not null, ms integer not null, n integer not null, primary key (museum, day, room, tier, ms));
 alter table sd_pace enable row level security`,
   },
+  {
+    // the roster, our own list of sessions, links that are used once, limits against guessing, letters that are tried again
+    name: '010_roster',
+    sql: `create table if not exists sd_people (
+  box text primary key, shown text not null, name text, state text not null check (state in ('active', 'waiting', 'refused', 'suspended')),
+  why text not null default '', note text not null default '', ends timestamptz, added_by text, added_at timestamptz not null default now(),
+  asked_at timestamptz, asks integer not null default 0, decided_by text, decided_at timestamptz);
+alter table sd_people enable row level security;
+create index if not exists sd_people_state on sd_people(state, asked_at);
+create table if not exists sd_sessions (
+  hash text primary key, person text not null, way text not null check (way in ('google', 'password', 'link', 'dev')), browser text not null default '',
+  at timestamptz not null default now(), seen_at timestamptz not null default now(), ended_at timestamptz);
+alter table sd_sessions enable row level security;
+create index if not exists sd_sessions_person on sd_sessions(person, seen_at);
+create table if not exists sd_links (
+  hash text primary key, kind text not null check (kind in ('ask', 'invite', 'reset')), address text not null, name text, by_email text,
+  at timestamptz not null default now(), ends timestamptz not null, used_at timestamptz, ended_at timestamptz);
+alter table sd_links enable row level security;
+create index if not exists sd_links_address on sd_links(address, kind, at);
+create table if not exists sd_tries (kind text not null, key text not null, n integer not null, until timestamptz not null, at timestamptz not null default now(), primary key (kind, key));
+alter table sd_tries enable row level security;
+create table if not exists sd_outbox (
+  id text primary key, address text not null, kind text not null, sealed text, state text not null default 'waiting' check (state in ('waiting', 'sending', 'sent', 'refused', 'failed', 'late')),
+  tries integer not null default 0, next_at timestamptz not null default now(), ends timestamptz, error text, at timestamptz not null default now(), sent_at timestamptz);
+alter table sd_outbox enable row level security;
+create index if not exists sd_outbox_due on sd_outbox(state, next_at);
+create index if not exists sd_outbox_address on sd_outbox(address, at)`,
+  },
 ]
