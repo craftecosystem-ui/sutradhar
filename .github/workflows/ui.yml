@@ -17,9 +17,12 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 jobs:
   look:
+    # look: pictures and rules. press: every button once, as Translator and as Owner.
+    strategy: { fail-fast: false, matrix: { part: [look, press] } }
+    name: ${{ matrix.part }}
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ matrix.part == 'press' && 120 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -39,9 +42,9 @@ jobs:
       - name: look
         env:
           ONLY: ${{ inputs.only }}
-        run: node tests/ui/look/look.mjs http://localhost:3400 out ../look/node_modules
+        run: node tests/ui/look/${{ matrix.part }}.mjs http://localhost:3400 out ../look/node_modules
       - if: always()
         run: mkdir -p out && cp next.log out/ || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: ui, path: out, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: 'ui-${{ matrix.part }}', path: out, if-no-files-found: ignore, retention-days: 7 }

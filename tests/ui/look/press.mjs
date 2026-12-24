@@ -1,0 +1,182 @@
+/**
+ * node press.mjs <address> <out> <modules>: presses every button, link, tab, tick and list of every screen once, with real clicks,
+ * as Translator and as Owner, dialogs included, and lists what does nothing, what is covered, what the server refuses though the
+ * screen offers it, and what cannot be pressed at all. A row that repeats is pressed in its first two lines; the rest is counted.
+ * Never leaves this machine: every other host has no address here. Exit 1 when something offered does nothing or breaks.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+
+const [base, out, modules] = process.argv.slice(2)
+const need = createRequire(path.resolve(modules) + '/')
+const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
+const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
+fs.mkdirSync(out, { recursive: true })
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const MOST = 260, MINUTES = 6, DEEP = 3
+const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
+const PAGES = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/sample-1', 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content')]
+
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
+const page = await browser.newPage()
+await page.setViewport({ width: 1440, height: 900 })
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+let asked = 0, answers = [], broke = [], popups = 0
+page.on('request', (r) => { if (r.url().includes('/api/')) asked++ })
+page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) answers.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`) })
+page.on('pageerror', (e) => broke.push(e.message.slice(0, 200)))
+page.on('dialog', (d) => void d.accept().catch(() => {}))
+browser.on('targetcreated', async (t) => { if (t.type() !== 'page') return; const p = await t.page().catch(() => null); if (p && p !== page) { popups++; await p.close().catch(() => {}) } })
+await page.evaluateOnNewDocument(() => {
+  window.__did = []
+  const file = HTMLInputElement.prototype.click
+  HTMLInputElement.prototype.click = function () { if (this.type === 'file') window.__did.push('chooses a file'); else file.call(this) }
+  const a = HTMLAnchorElement.prototype.click
+  HTMLAnchorElement.prototype.click = function () { if (this.download) window.__did.push('gives a file'); else a.call(this) }
+  if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
+})
+const quiet = async (idle = 200) => { await page.waitForNetworkIdle({ idleTime: idle, timeout: 15000 }).catch(() => {}); await wait(80) }
+const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
+const signIn = async (email) => { await page.goto(base + '/signin', { waitUntil: 'load', timeout: 120000 }); await quiet(); const r = await api('POST', '/auth/dev', { email }); if (r.status >= 400) throw new Error(`${email} cannot sign in: ${JSON.stringify(r.body)}`) }
+
+/** Everything that can be pressed now, in the uppermost layer. Marked in the page with data-press. */
+const list = () => page.evaluate(() => {
+  const top = [...document.querySelectorAll('.float')].at(-1) ?? [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body
+  const seen = {}
+  document.querySelectorAll('[data-press]').forEach((e) => e.removeAttribute('data-press'))
+  return [...top.querySelectorAll('button, a[href], summary, [role=tab], [role=option], [role=menuitem], input[type=checkbox], input[type=radio], select')].filter((e) => e.getClientRects().length && !e.closest('.skip, .hide, .toasts, [inert]')).map((e) => {
+    const name = (e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90) || '(no name)'
+    const kind = e.getAttribute('role') ?? (e.type === 'checkbox' || e.type === 'radio' ? e.type : e.tagName.toLowerCase())
+    const n = (seen[kind + name] = (seen[kind + name] ?? 0) + 1)
+    const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
+    e.setAttribute('data-press', key)
+    const row = e.closest('tbody tr, .rows > *, .entry, [role=option], .pick > *, article, li, .grid > *')
+    const shell = e.closest('header.top, nav, .nav')
+    return {
+      key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
+      // the same control in line after line
+      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${name.split(' ').slice(0, 1)}` : null,
+      here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick')),
+      why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
+    }
+  })
+})
+const layer = () => page.evaluate(() => document.querySelectorAll('dialog[open], .float').length)
+const css = (key) => `[data-press="${key.replace(/["\\]/g, '\\$&')}"]`
+
+/** Presses one and says what came of it. */
+async function press(key) {
+  const el = await page.$(css(key))
+  if (!el) return { gone: true }
+  const kind = key.split(' ')[0], url = page.url()
+  asked = 0; answers = []; broke = []; popups = 0
+  await page.evaluate(() => {
+    window.__did = []; window.__mut = 0; window.__focus = document.activeElement
+    window.__ob?.disconnect()
+    window.__ob = new MutationObserver((l) => { for (const m of l) if (m.type !== 'childList' || !m.target.closest?.('.toasts') || m.addedNodes.length) window.__mut++ })
+    window.__ob.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'style', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked', 'open', 'disabled', 'value', 'd', 'hidden'] })
+  })
+  const before = await el.evaluate((e) => String(e.type === 'checkbox' || e.type === 'radio' ? e.checked : (e.value ?? '')))
+  if (kind === 'select') {
+    const v = await el.evaluate((e) => [...e.options].find((o) => !o.disabled && o.value !== e.value)?.value)
+    if (v === undefined) return { did: 'has only one choice' }
+    await el.select(v)
+  } else {
+    await el.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
+    const over = await el.evaluate((e) => { const r = e.getClientRects()[0], t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !t ? 'out of sight' : e.contains(t) || t.closest('label')?.contains(e) ? null : `${t.tagName}.${String(t.className?.baseVal ?? t.className)}` })
+    if (over) return { covered: over }
+    await el.click()
+  }
+  await wait(120); await quiet(150)
+  if (page.url() !== url) return { did: 'goes to ' + new URL(page.url()).pathname, moved: true, answers, broke }
+  const s = await page.evaluate(() => ({ did: window.__did ?? ['loads'], mut: window.__mut ?? 1 })).catch(() => ({ did: ['loads'], mut: 1 }))
+  const after = await el.evaluate((e) => (e.isConnected ? String(e.type === 'checkbox' || e.type === 'radio' ? e.checked : (e.value ?? '')) : null)).catch(() => null)
+  const did = s.did[0] ?? (popups ? 'opens another page' : asked ? 'asks the server' : s.mut ? 'changes the page' : after !== before ? 'changes itself' : null)
+  return { did, answers, broke }
+}
+async function screen(route, shellToo, role) {
+  const r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: [], off: [], left: [] }
+  const until = Date.now() + MINUTES * 60_000
+  const open = async (chain) => { await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) return false } return true }
+  const queue = [], known = new Set(), groups = {}, off = new Map(), same = new Set()
+  const find = async (chain) => {
+    const all = await list()
+    for (const x of all) {
+      const id = `${chain.length}|${x.key}`
+      if (x.shell && !shellToo) continue
+      if (x.off) { if (!known.has(id)) off.set(id, x); continue }
+      if (known.has(id)) continue
+      if (x.here) { same.add(id); continue }
+      same.delete(id)
+      off.delete(id); known.add(id)
+      if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
+      queue.push({ key: x.key, chain, id })
+    }
+    return all
+  }
+  if (!(await open([]))) return r
+  await find([])
+  let at = [], depth = await layer()
+  // leaving for good comes last
+  const last = (k) => /sign out|delete|take away|disconnect/i.test(k) ? 1 : 0
+  while (queue.length) {
+    queue.sort((a, b) => last(a.key) - last(b.key))
+    // stay where we are as long as there is something to press here
+    let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q.key) === last(queue[0].key)); if (i < 0) i = 0
+    const [q] = queue.splice(i, 1)
+    if (r.pressed >= MOST || Date.now() > until) { r.left.push(q.key); continue }
+    if (q.chain.join('>') !== at.join('>') || !(await page.$(css(q.key)))) {
+      if (!(await open(q.chain))) { r.left.push(q.key + ' (could not be reached again)'); at = ['?']; continue }
+      at = q.chain; depth = await layer(); await list()
+    }
+    let x
+    try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
+    if (x.gone) { r.left.push(q.key + ' (was there only once)'); at = ['?']; continue }
+    r.pressed++
+    const name = [...q.chain, q.key].join(' > ')
+    if (x.covered) { r.covered.push(`${name}: under ${x.covered}`); continue }
+    if (!x.did) r.nothing.push(name)
+    // refused for want of rights, or of a server part, though the screen offered it
+    for (const a of x.answers ?? []) if (/ (403|404|405|415|5\d\d)$/.test(a)) r.refused.push(`${name}: ${a}`)
+    for (const b of x.broke ?? []) r.broke.push(`${name}: ${b}`)
+    if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
+    const now = await layer()
+    if (now > depth) { at = [...q.chain, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
+    else if (now < depth) { at = now === 0 ? [] : ['?']; depth = now; await list() }
+    else if (q.chain.length < DEEP) { await find(q.chain) }
+  }
+  r.already = same.size
+  r.off = [...off.values()].map((x) => x.key + (x.why ? `: ${x.why}` : ''))
+  return r
+}
+
+await signIn('owner@example.org')
+// something of each kind, so that the screens have rows; all of it in this machine's own throwaway database
+const A = '/museums/hand-block', rec = (await api('GET', `${A}/records/artworks/sample-1`)).body
+for (const [m, p, b] of [
+  ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
+  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: 'sample-1', path: 'title', value: 'Sample cloth 1, renamed', base: rec?.base }] }],
+  ['POST', `${A}/tasks`, { title: 'Look at the lamps' }],
+  ['POST', `${A}/jobs`, { request: 'Make the labels shorter' }],
+]) { const r = await api(m, p, b); if (r.status >= 400) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) }
+
+const all = []
+for (const role of ['Translator', 'Owner']) {
+  try { await signIn(role.toLowerCase() + '@example.org') } catch (e) { console.log('NOT RUN', role, e.message); all.push({ role, route: '(all)', left: ['the sign-in failed: ' + e.message], nothing: [], covered: [], refused: [], broke: [], off: [], pressed: 0, repeated: 0, already: 0 }); continue }
+  let shell = true
+  for (const route of PAGES) {
+    let r
+    try { r = await screen(route, shell, role) } catch (e) { r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: ['the test stopped: ' + e.message], off: [], left: [] } }
+    shell = false
+    all.push(r)
+    console.log(`${role} ${route}: ${r.pressed} pressed, ${r.nothing.length} nothing, ${r.covered.length} covered, ${r.refused.length} refused, ${r.broke.length} broken, ${r.off.length} off, ${r.left.length} not reached`)
+    for (const k of ['nothing', 'covered', 'refused', 'broke', 'left']) for (const x of r[k]) console.log('   ', k.toUpperCase(), x)
+    fs.writeFileSync(`${out}/press.json`, JSON.stringify(all, null, 1))
+    if ((await api('GET', '/me')).status !== 200) await signIn(role.toLowerCase() + '@example.org')
+  }
+}
+await browser.close()
+const sum = (k) => all.reduce((n, r) => n + (Array.isArray(r[k]) ? r[k].length : r[k]), 0)
+console.log(`pressed ${sum('pressed')}; nothing ${sum('nothing')}; covered ${sum('covered')}; refused ${sum('refused')}; broken ${sum('broke')}; cannot be pressed ${sum('off')}; already chosen ${sum('already')}; repeated lines not pressed ${sum('repeated')}; not reached ${sum('left')}`)
+process.exit(sum('nothing') + sum('covered') + sum('refused') + sum('broke') + sum('left') ? 1 : 0)

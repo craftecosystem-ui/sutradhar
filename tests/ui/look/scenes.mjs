@@ -24,7 +24,33 @@ const asks = async ({ page, quiet }) => {
   must(page.url().includes('/connect/'), 'the question did not open: ' + page.url())
 }
 
+/**
+ * A maker's telephone with a PRETEND server (the real one has nothing at /tell yet): proves the page, not the server.
+ * To be taken out as soon as the server answers.
+ */
+const SECRET = 'pretend-secret-of-forty-letters-0123456789', told = { museum: 'Hand Block', title: 'this cloth', picture: null, lang: 'en', ends: '2027-01-24T00:00:00Z', most: { seconds: 300, bytes: 4000000 }, stories: [] }
+let sent = null, line = true
+const pretend = async (r) => {
+  const u = new URL(r.url())
+  if (!u.pathname.startsWith('/api/tell')) return r.continue()
+  const say = (status, b) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(b) })
+  if (r.headers()['x-tell'] !== SECRET) return say(404, { error: 'not_found', message: 'no' })
+  if (r.method() === 'POST' && u.pathname === '/api/tell/stories') { if (!line) return r.abort('internetdisconnected'); sent = { key: u.searchParams.get('key'), type: r.headers()['content-type'], seconds: Number(u.searchParams.get('seconds')) }; return say(200, { id: '1' }) }
+  if (u.pathname === '/api/tell') return say(200, told)
+  return say(404, { error: 'not_found', message: 'no' })
+}
+const phone = { before: async ({ page }) => { sent = null; line = true; await page.setRequestInterception(true); page.on('request', pretend) }, after: async ({ page }) => { page.off('request', pretend); await page.setRequestInterception(false) } }
+const loud = async ({ page, quiet }) => { await page.reload({ waitUntil: 'load' }); await quiet() }
+
 export const scenes = [
+  { name: 'tell-pretend', at: '/tell#' + SECRET, ...phone, act: loud },
+  { name: 'tell-check-pretend', at: '/tell#' + SECRET, ...phone, act: async (k) => { await loud(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }, test: async (k) => {
+    line = false; await k.click('Send to the museum'); await k.has('There is no connection'); await loud(k); await k.has('Is this right?') // still there after a reload
+    line = true; await k.click('Send to the museum'); await k.has('Thank you'); must(sent?.key && /^audio\//.test(sent.type), 'no sound arrived: ' + JSON.stringify(sent))
+    await loud(k); await k.has('Tell us about this cloth')
+  } },
+  { name: 'tell-no-link', at: '/tell' },
+  { name: 'stories', at: M + '/stories' },
   { name: 'signin', at: '/signin' },
   { name: 'museums', at: '/', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
   { name: 'search', at: '/', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },

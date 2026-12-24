@@ -15,7 +15,7 @@ const report = [], bad = [], missed = []
 const note = (scene, width, rule, what) => { bad.push(`${scene} ${width}: ${rule}: ${what}`); console.log('BAD ', scene, width, rule, what) }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--force-color-profile=srgb'] })
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--force-color-profile=srgb'] })
 const page = await browser.newPage()
 const said = []
 page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
@@ -96,6 +96,7 @@ for (const s of scenes) {
     }
     report.push({ scene: s.name, stops: seen.size })
     if (s.test) { await go(s.at); await s.test(kit); console.log('works', s.name) }
+    if (s.after) await s.after(kit)
     console.log('ok  ', s.name, seen.size, 'stops')
   } catch (e) {
     note(s.name, 0, 'failed', String(e.message ?? e))
