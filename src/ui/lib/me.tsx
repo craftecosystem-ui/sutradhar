@@ -1,0 +1,73 @@
+'use client'
+/** Who is here, what they may do, and their outbox. Everything inside the shell can rely on `me`. */
+import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import type { ChangesAnswer, ApiError as Refusal, Change, Me, Page, Right } from '../../shared/types'
+import { api, ApiError, path } from './api'
+import { Outbox, type Answer, type Edit, type Kept, type Shelf } from './outbox'
+import { refresh, useGet } from './useGet'
+
+const MeCtx = createContext<Me | null>(null)
+const BoxCtx = createContext<Outbox | null>(null)
+
+export function useMe(): Me {
+  const me = use(MeCtx)
+  if (!me) throw new Error('useMe outside the shell')
+  return me
+}
+export const may = (me: Me, museum: string, right: Right) => me.access[museum]?.rights.includes(right) ?? me.everywhere.includes(right)
+export const mayAnywhere = (me: Me, right: Right) => me.everywhere.includes(right) || Object.values(me.access).some((a) => a.rights.includes(right))
+
+const shelf = (): Shelf | null => {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+async function send(museum: string, edits: Edit[]): Promise<Answer> {
+  try {
+    const a = await api<ChangesAnswer>(path(['museums', museum, 'changes']), { method: 'POST', body: { edits: edits.map(({ museum: _m, ...e }) => e) }, keepalive: JSON.stringify(edits).length < 60_000 })
+    refresh(path(['museums', museum]))
+    refresh('/museums')
+    return { ok: true, bases: a.bases }
+  } catch (e) {
+    // not signed in any more: keep everything; it goes when they are back
+    if (!(e instanceof ApiError) || e.lost || e.status === 401 || e.status === 429 || e.status >= 500) return { ok: false, kind: 'lost' }
+    if (e.status === 409) return { ok: false, kind: 'conflict', message: e.message, theirs: (e.body as Refusal | undefined)?.conflicts ?? [] }
+    return { ok: false, kind: 'refused', message: e.message, field: e.field }
+  }
+}
+export function MeProvider({ me, children }: { me: Me; children: ReactNode }) {
+  const box = useMemo(() => new Outbox(me.person.id, shelf(), send), [me.person.id])
+  useEffect(() => {
+    box.start()
+    const now = () => void box.flush()
+    const hidden = () => document.visibilityState === 'hidden' && now()
+    window.addEventListener('online', now)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      window.removeEventListener('online', now)
+      document.removeEventListener('visibilitychange', hidden)
+      box.stop()
+    }
+  }, [box])
+  return (
+    <MeCtx value={me}>
+      <BoxCtx value={box}>{children}</BoxCtx>
+    </MeCtx>
+  )
+}
+export function useOutbox(museum?: string) {
+  const box = use(BoxCtx) as Outbox
+  const state = useSyncExternalStore(box.watch, box.state, box.state)
+  const edits = useMemo<Kept[]>(() => (museum ? state.edits.filter((e) => e.museum === museum) : state.edits), [state, museum])
+  return { box, state: useMemo(() => ({ ...state, edits }), [state, edits]) }
+}
+/** Drafts of a museum that wait to be published. */
+export const useDrafts = (museum: string | null) => useGet<Page<Change>>(museum && path(['museums', museum, 'changes'], { state: 'draft' }))
+
+/** Keeps edits: into the browser at once, to the server when typing stops. */
+export function useKeep(museum: string) {
+  const { box } = useOutbox()
+  return useCallback((e: Omit<Edit, 'museum'>) => box.put({ ...e, museum }), [box, museum])
+}

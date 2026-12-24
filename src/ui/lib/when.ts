@@ -1,0 +1,24 @@
+/** Times as people say them. */
+const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' })
+const DAY = 86_400_000
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+
+export function when(iso: string | null | undefined, now = new Date()): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const days = Math.round((midnight(now) - midnight(d)) / DAY)
+  const at = clock.format(d)
+  if (days === 0) return 'today, ' + at
+  if (days === 1) return 'yesterday, ' + at
+  if (days === -1) return 'tomorrow, ' + at
+  return day.format(d) + ', ' + at
+}
+export const dayOf = (iso: string | null | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? day.format(new Date(iso)) : '')
+export const count = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`
+export function size(bytes: number): string {
+  if (bytes < 1000) return bytes + ' bytes'
+  if (bytes < 1e6) return Math.round(bytes / 1e3) + ' kB'
+  return (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) + ' MB'
+}
