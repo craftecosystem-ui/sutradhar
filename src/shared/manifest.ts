@@ -108,7 +108,7 @@ export type Field = z.infer<typeof Field>
  * Where records of a type lie in the shared tables. Every query also names the museum (`site`), and for `content_items`
  * and `exhibitions` the exhibition.
  */
-export const Store = z.discriminatedUnion('table', [
+export const Store = z.union([
   /** One row a record, the record in `json`. `kind`: only rows whose json.kind is this. `id`: one fixed row, not many. */
   z.strictObject({ table: z.literal('content_items'), collection: Id, kind: z.string().optional(), id: Id.optional() }),
   /** One JSON column of the exhibition's row. `wrap`: the column holds the bare list, the record is { [wrap]: list }; an empty column means the museum's own. */
