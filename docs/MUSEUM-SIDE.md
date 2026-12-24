@@ -46,3 +46,5 @@ Metal is made from stone, so take these from stone: the commit "Sutradhar under 
 ## Proof
 
 `.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. The branches of the museums lie in `tests/together/bundles` until they are released; after that, name the released commit in `tests/together/museums.mjs`. It needs no secret and reaches no live museum.
+
+The runner has no graphics chip: the museum paints there only while a picture is wanted, and at the lowest quality. Such a run proves that everything arrives, not how a room looks or how fast it is.

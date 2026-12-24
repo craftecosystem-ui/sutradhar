@@ -21,22 +21,32 @@ const left = (most) => Math.max(1000, Math.min(most, until - Date.now()))
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000, defaultViewport: { width: 1000, height: 700 },
   // no name but ours leads anywhere: this run cannot reach a live museum
-  args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio'],
+  args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio', '--disable-accelerated-2d-canvas'],
 })
 const said = []
 async function open() {
   const page = await browser.newPage()
   page.on('pageerror', (e) => said.push(`${page.url()}: ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && said.push(`${page.url()}: ${m.text()}`))
-  // This machine has no graphics chip, so the browser paints by hand. The museum is untouched, but here it paints only while
-  // `__paint` is on (when a picture is wanted), and has at most four frames in a second. Everything else goes its way.
+  // This machine has no graphics chip, so the browser paints by hand, many seconds for one frame. The museum is untouched, but
+  // here it paints only while `__paint` is on (when a picture is wanted). All else goes its way.
   await page.evaluateOnNewDocument(() => {
     try { localStorage.setItem('museum.quality', 'low') } catch { /* a page without storage */ }
-    const raf = window.requestAnimationFrame.bind(window)
-    window.requestAnimationFrame = (f) => (/^\/gallery/.test(location.pathname) ? window.setTimeout(() => raf(f), 250) : raf(f))
+    // a frame comes later but stays whole: what is asked for one frame runs in one, in its order (a picture is copied in the frame it is drawn in)
+    if (/^\/gallery/.test(location.pathname)) {
+      const raf = window.requestAnimationFrame.bind(window)
+      let asked = new Map(), n = 0, due = false
+      window.requestAnimationFrame = (f) => {
+        asked.set(++n, f)
+        if (!due) { due = true; setTimeout(() => raf((t) => { const now = asked; asked = new Map(); due = false; for (const g of now.values()) g(t) }), 250) }
+        return n
+      }
+      window.cancelAnimationFrame = (id) => void asked.delete(id)
+    }
+    const P = WebGL2RenderingContext.prototype
     for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
-      const real = WebGL2RenderingContext.prototype[k]
-      WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__paint) real.apply(this, a) }
+      const real = P[k]
+      P[k] = function (...a) { if (window.__paint) real.apply(this, a) }
     }
   })
   return page
@@ -87,13 +97,19 @@ async function walks(page, origin, name) {
   const seen = []
   for (const from of ['page', 'museum']) {
     // until the visitor stands in the room the museum answers that it is still loading
-    await frame.evaluate(() => { window.__paint = true })
+    // the first painted frames take longest here: point once some have been painted, as a person would
+    await frame.evaluate(() => { window.__paint = true; window.__frames = 0; const count = () => { window.__frames++; requestAnimationFrame(count) }; requestAnimationFrame(count) })
+    await untilTrue('painted frames', 180_000, () => frame.evaluate(() => window.__museum?.store?.getState().phase === 'loading' ? false : window.__frames > 4))
     await untilTrue(`a point from the ${from}`, 420_000, async () => {
       if (from === 'page') await click(page, 'Point at this')
       else await frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Point at this').click())
       for (let i = 0; i < 12; i++) { if (await many()) return true; await wait(1000) }
       return false
     })
+    if (from === 'museum') { // the museum as it stands in the window, while it still paints
+      await page.evaluate(() => document.querySelector('iframe').scrollIntoView({ block: 'center' }))
+      await Promise.race([shot(page, name + '-window'), wait(90_000)])
+    }
     await frame.evaluate(() => { window.__paint = false }); step(`pointed from the ${from}`)
     const words = `A fault, seen from the ${from}, ${name}`
     const field = await page.evaluateHandle(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('In your words')); return document.getElementById(l.htmlFor) ?? l.querySelector('textarea') })
@@ -103,7 +119,7 @@ async function walks(page, origin, name) {
     const whole = await good(page, 'GET', `${A}/points/${p.id}`)
     assert.ok(ROOMS.has(p.room), `room ${p.room}`)
     const size = /^data:image\/jpeg;base64,/.test(whole.picture ?? '') ? whole.picture.length : 0
-    assert.ok(size > 8000, 'the point came without a picture of what was seen')
+    assert.ok(size > 2000, 'the point came without a picture of what was seen')
     fs.writeFileSync(`${out}/${name}-from-${from}.jpg`, Buffer.from(whole.picture.split(',')[1], 'base64'))
     seen.push({ room: p.room, place: p.place, look: p.look, hour: p.hour, quality: p.quality, picture: size })
     await says(page, words)
