@@ -28,12 +28,13 @@ interface Plan { writes: (Write & { title: string; changes: number[]; raw: Item 
 async function exhibitionFor(q: Q, m: MuseumInfo, targets: Target[], asked?: string | null) {
   const all = [...new Set(targets.flatMap((t) => (t.exhibition ? [t.exhibition] : [])))]
   if (all.length > 1) return bad('Publish one exhibition at a time.', 'ids')
+  if (m.from === 'here') return '' // it has none
   return (await exhibitionOf(q, m.id, all[0] ?? asked)).id
 }
 const targetsOf = (m: MuseumInfo, rows: ChangeRow[]): Target[] => [...byRecord(rows).values()].map((l) => ({ type: typeIn(m, l[0].type), exhibition: l[0].exhibition, id: l[0].item, changes: l }))
 
-/** What would be written and what stands in the way. Writes nothing. `tx`: takes the locks first. */
-async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin: boolean, asked?: string | null): Promise<Plan> {
+/** What would be written and what stands in the way. Writes nothing. `tx`: takes the locks first. `quick` leaves out the museum's slow checks: never when publishing. */
+async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin: boolean, asked?: string | null, quick = false): Promise<Plan> {
   const gate = await gateFor(m), ex = await exhibitionFor(q, m, targets, asked), sorted = [...targets].sort((a, b) => (`${a.type.id}/${a.id}` < `${b.type.id}/${b.id}` ? -1 : 1))
   if (tx) { if (hasReleases(m)) await lockReleases(tx, ex); for (const t of sorted) await lockRecord(tx, t.type, t.exhibition, t.id) }
   const p: Plan = { writes: [], problems: [], conflicts: [], exhibition: ex, digest: '', adminOnly: false }
@@ -54,13 +55,13 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next, raw, op, title, changes: t.changes.map((c) => c.id) })
   }
   await files(q, m, p)
-  if (gate && !p.problems.some((x) => x.level === 'block')) p.problems.push(...(await whole(q, m, gate, p)))
+  if (gate && !p.problems.some((x) => x.level === 'block')) p.problems.push(...(await whole(q, m, gate, p, quick)))
   p.digest = createHash('sha256').update(stable([m.id, p.writes.map((w) => [w.type.id, w.exhibition, w.id, w.stored.stamp, w.raw, w.changes])])).digest('hex').slice(0, 32)
   return p
 }
 
 /** The museum with the changes in it, and what its own checks say of that. */
-async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan): Promise<Problem[]> {
+async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, quick: boolean): Promise<Problem[]> {
   const out: Problem[] = [], content: Record<string, Item[]> = {}, over = p.writes.map((w) => ({ type: w.type, id: w.id, next: w.next }))
   if (hasReleases(m)) Object.assign(content, asContent(m, await compose(q, m, p.exhibition, over, (t, i) => tryClean(gate, t, i, i).item)))
   for (const t of m.manifest!.types) {
@@ -76,8 +77,16 @@ async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan): Promise<Problem[
     for (const w of mine.values()) if (w.next) list.push(w.next)
     if (list.length || t.many) content[t.id] = list
   }
-  return [...out, ...gate.check(content)]
+  const key = createHash('sha256').update(gate.about.commit).update(stable(content)).digest('hex')
+  let said = checked.get(key)
+  if (!said) {
+    said = gate.check(content, { quick })
+    if (!quick) { if (checked.size >= 20) checked.delete(checked.keys().next().value!); checked.set(key, said) }
+  }
+  return [...out, ...said]
 }
+/** What the whole check said of exactly this content. It can take many seconds, and is made before the museum is locked. */
+const checked = new Map<string, Problem[]>()
 
 /** Addresses of files must be this museum's own: a gate has no database to look them up in. */
 async function files(q: Q, m: MuseumInfo, p: Plan) {
@@ -93,7 +102,7 @@ const blocks = (p: Plan) => p.problems.filter((x) => x.level === 'block')
 /** POST /check: everything publishing would look at, without publishing. */
 export async function check(c: Call): Promise<CheckAnswer> {
   const b = await c.json(), rows = b.ids === undefined ? (await openChanges(c.db, c.museum.id)).filter((x) => x.state === 'draft') : await c.db.tx((q) => changesBy(q, c, readIds(b.ids)))
-  const p = await plan(c.db, null, c.museum, targetsOf(c.museum, rows), isAdmin(c) && !c.who.agent, typeof b.exhibition === 'string' ? b.exhibition : null)
+  const p = await plan(c.db, null, c.museum, targetsOf(c.museum, rows), isAdmin(c) && !c.who.agent, typeof b.exhibition === 'string' ? b.exhibition : null, b.quick === true)
   return {
     ok: !!rows.length && !blocks(p).length && !p.conflicts.length && rows.every((x) => x.state === 'draft'), problems: p.problems, conflicts: p.conflicts, digest: p.digest,
     records: p.writes.map((w) => ({ type: w.type.id, id: w.id, title: w.title, exhibition: w.exhibition, before: w.stored.item, after: w.next, changes: w.changes })),
@@ -126,7 +135,7 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
   if (o.planned !== undefined) await q.run('DELETE FROM sd_batches WHERE museum = $1 AND number = $2', [m.id, o.planned])
   const row = (await q.one<BatchRow>(
     `INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, at, release, restored, change_ids, held, digest)
-     VALUES ($1, $2, $3, 'published', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`, [m.id, number, p.exhibition, note, actor.email, actor.id, at, releaseNumber, o.restored ?? null, json(ids), json(held), p.digest]))!
+     VALUES ($1, $2, $3, 'published', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`, [m.id, number, p.exhibition || null, note, actor.email, actor.id, at, releaseNumber, o.restored ?? null, json(ids), json(held), p.digest]))!
   await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : `Put back what was on show after number ${o.restored} (as number ${number})`)
   return toBatch(row, number)
 }
@@ -137,6 +146,7 @@ export async function publish(c: Call): Promise<Batch> {
   if (typeof b.digest !== 'string') return bad('Check first: “digest” names what you looked at.', 'digest')
   const later = b.at === undefined || b.at === null ? null : typeof b.at === 'string' && !Number.isNaN(Date.parse(b.at)) ? new Date(b.at) : bad('That is not a time.', 'at')
   if (later && later.getTime() < Date.now() - 60_000) return bad('That time has passed.', 'at')
+  await plan(c.db, null, c.museum, targetsOf(c.museum, await c.db.tx((q) => waiting(q, c, ids))), true)
   return c.db.tx(async (q) => {
     await lockMuseum(q, c.museum.id)
     const rows = await waiting(q, c, ids), p = await plan(q, q, c.museum, targetsOf(c.museum, rows), true)
@@ -146,7 +156,7 @@ export async function publish(c: Call): Promise<Batch> {
     if (blocks(p).length) return refuse(p)
     const number = ((await q.one<{ n: number | null }>('SELECT max(number) AS n FROM sd_batches WHERE museum = $1', [c.museum.id]))?.n ?? 0) + 1
     const held: Held[] = p.writes.map((w) => ({ type: w.type.id, id: w.id, exhibition: w.exhibition, title: w.title, op: w.op, before: null, after: null }))
-    const row = (await q.one<BatchRow>(`INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, planned_for, change_ids, held, digest) VALUES ($1, $2, $3, 'planned', $4, $5, $6, $7, $8, $9, $10) RETURNING *`, [c.museum.id, number, p.exhibition, note, actor.email, actor.id, later.toISOString(), json(ids), json(held), p.digest]))!
+    const row = (await q.one<BatchRow>(`INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, planned_for, change_ids, held, digest) VALUES ($1, $2, $3, 'planned', $4, $5, $6, $7, $8, $9, $10) RETURNING *`, [c.museum.id, number, p.exhibition || null, note, actor.email, actor.id, later.toISOString(), json(ids), json(held), p.digest]))!
     await log(q, c.museum.id, actor, 'plan', `Planned a publication for ${later.toISOString()}`)
     return toBatch(row, null)
   })
@@ -196,7 +206,7 @@ export async function putBack(c: Call): Promise<Batch> {
     await lockMuseum(q, m.id)
     const all = await q.query<BatchRow>("SELECT * FROM sd_batches WHERE museum = $1 AND state = 'published' ORDER BY number", [m.id]), then = all.find((x) => x.number === n)
     if (n > 0 && !then) return notFound('There is no such publication.')
-    const wanted = then?.exhibition ?? new URL(c.req.url).searchParams.get('exhibition') ?? (await exhibitionOf(q, m.id)).id
+    const wanted = then?.exhibition ?? new URL(c.req.url).searchParams.get('exhibition') ?? (await exhibitionFor(q, m, []))
     const targets = new Map<string, Target & { last: Item | null }>()
     for (const x of all.filter((y) => y.number > n)) for (const h of x.held) {
       if (h.exhibition !== null && h.exhibition !== wanted) continue

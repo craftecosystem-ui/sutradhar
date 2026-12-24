@@ -21,5 +21,11 @@ export const config = {
   get devSignIn() { return !config.production && on(process.env.SUTRADHAR_DEV_SIGNIN) },
   get cronSecret() { return text('CRON_SECRET') },
   get address() { return text('SUTRADHAR_ADDRESS').replace(/\/$/, '') },
+  /** A museum's part of the file store; null: not set up. Opened only where the server database is. */
+  files(museum: string): { bucket: string; prefix: string; publicBase: string; region: string; endpoint: string } | null {
+    const id = museum.toUpperCase().replace(/-/g, '_'), bucket = text(`S3_BUCKET_${id}`), publicBase = text(`S3_PUBLIC_BASE_URL_${id}`).replace(/\/$/, '')
+    if (!(config.production || on(process.env.SUTRADHAR_USE_DATABASE)) || !bucket || !publicBase) return null
+    return { bucket, publicBase, prefix: text(`S3_PREFIX_${id}`).replace(/^\/+/, '').replace(/([^/])$/, '$1/'), region: text('AWS_REGION') || 'ap-south-1', endpoint: text('S3_ENDPOINT') }
+  },
   sessionDays: 30,
 }

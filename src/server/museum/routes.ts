@@ -10,13 +10,20 @@ import { decide, edit, listChanges, withdraw } from './changes'
 import { batches, cancel, check, publish, publishDue, putBack } from './publish'
 import { history, listRecords, oneRecord, trash } from './records'
 import { museums, type MuseumInfo } from './registry'
+import * as every from './everywhere'
+import * as files from './files'
+import * as values from './values'
+import * as visitors from './visitors'
+import * as work from './work'
+import { make, open } from './made'
+import { patchMuseum } from './settings'
 
 /** What waits, by museum, in one question a table. */
 async function waiting(q: Q): Promise<Map<string, MuseumCard['counts']>> {
   const out = new Map<string, MuseumCard['counts']>()
   const add = (m: string, k: keyof MuseumCard['counts'], n: number) => { const c = out.get(m) ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0 }; c[k] += n; out.set(m, c) }
   const [items, changes, points, tasks] = await Promise.all([
-    q.query<{ m: string; n: number }>("SELECT e.site AS m, count(*) AS n FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE ci.collection IN ('artworks', 'exhibits', 'infographics', 'videos', 'objects') GROUP BY e.site"),
+    q.query<{ m: string; n: number }>("SELECT e.site AS m, count(*) AS n FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE ci.collection IN ('artworks', 'exhibits', 'infographics', 'videos', 'objects') GROUP BY e.site UNION ALL SELECT v.museum, count(*) FROM sd_values v JOIN sd_museums x ON x.id = v.museum WHERE x.manifest IS NOT NULL AND v.scope = 'museum' AND position('/' in v.key) > 0 GROUP BY v.museum"),
     q.query<{ m: string; s: string; n: number }>("SELECT museum AS m, state AS s, count(*) AS n FROM sd_changes WHERE state IN ('draft', 'proposed') GROUP BY museum, state"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_points WHERE state IN ('open', 'working', 'proposed') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
@@ -64,6 +71,57 @@ export const museumRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/batches', for: 'read', agents: 'read', writes: null, run: batches },
   { method: 'POST', path: '/museums/:m/batches/:n/back', for: 'publish', agents: 'never', writes: 'content', run: putBack },
   { method: 'DELETE', path: '/museums/:m/batches/:n', for: 'publish', agents: 'never', writes: 'batches', run: cancel },
+  { method: 'POST', path: '/museums', for: { everywhere: 'types' }, agents: 'never', writes: 'museum', run: async (c) => { c.museum = await make(c); c.access = c.who.rights.in(c.museum.id); return one(c) } },
+  { method: 'PATCH', path: '/museums/:m', for: 'settings', agents: 'never', writes: 'museum', run: async (c) => { c.museum = await patchMuseum(c); return one(c) } },
+
+  { method: 'GET', path: '/museums/:m/values', for: 'read', agents: 'read', writes: null, run: values.list },
+  { method: 'GET', path: '/museums/:m/values/:scope/:key', for: 'read', agents: 'read', writes: null, run: values.one },
+  { method: 'PUT', path: '/museums/:m/values/:scope/:key', for: 'settings', agents: 'never', writes: 'values', run: values.put },
+  { method: 'GET', path: '/museums/:m/readings', for: 'read', agents: 'read', writes: null, run: values.readings },
+  { method: 'PUT', path: '/museums/:m/readings/:type/:id/:lang', for: 'words', agents: 'never', writes: 'values', run: values.mark },
+  { method: 'DELETE', path: '/museums/:m/readings/:type/:id/:lang', for: 'words', agents: 'never', writes: 'values', run: values.unmark },
+
+  { method: 'GET', path: '/museums/:m/files', for: 'read', agents: 'read', writes: null, run: files.list },
+  { method: 'GET', path: '/museums/:m/files/options', for: 'read', agents: 'read', writes: null, run: files.options },
+  { method: 'GET', path: '/museums/:m/files/:id', for: 'read', agents: 'read', writes: null, run: files.get },
+  // a place in the store and no row: nothing of a museum changes until /done
+  { method: 'POST', path: '/museums/:m/files', for: 'works', agents: 'draft', writes: null, run: files.start },
+  { method: 'POST', path: '/museums/:m/files/done', for: 'works', agents: 'draft', writes: 'files', run: files.done },
+  { method: 'PATCH', path: '/museums/:m/files/:id', for: 'works', agents: 'draft', writes: 'values', run: files.note },
+  { method: 'DELETE', path: '/museums/:m/files/:id', for: 'works', agents: 'never', writes: 'files', run: files.remove },
+  { method: 'GET', path: '/museums/:m/files/bytes/:folder/:name', for: 'read', agents: 'read', writes: null, run: files.bytes },
+  { method: 'PUT', path: '/museums/:m/files/bytes/:folder/:name', for: 'works', agents: 'draft', writes: null, run: files.putBytes },
+
+  { method: 'GET', path: '/museums/:m/figures', for: 'figures', agents: 'read', writes: null, run: visitors.figures },
+  { method: 'GET', path: '/museums/:m/comments', for: 'figures', agents: 'read', writes: null, run: visitors.comments },
+  { method: 'PATCH', path: '/museums/:m/comments/:id', for: 'publish', agents: 'never', writes: 'visitors', run: visitors.patchComment },
+  { method: 'DELETE', path: '/museums/:m/comments/:id', for: 'publish', agents: 'never', writes: 'visitors', run: visitors.deleteComment },
+  { method: 'GET', path: '/museums/:m/prints', for: 'figures', agents: 'read', writes: null, run: visitors.prints },
+  { method: 'GET', path: '/museums/:m/prints/:id/image', for: 'figures', agents: 'read', writes: null, run: visitors.printImage },
+  { method: 'PATCH', path: '/museums/:m/prints/:id', for: 'publish', agents: 'never', writes: 'visitors', run: visitors.patchPrint },
+  { method: 'DELETE', path: '/museums/:m/prints/:id', for: 'publish', agents: 'never', writes: 'visitors', run: visitors.deletePrint },
+  // names, addresses and orders of visitors: for people only
+  { method: 'GET', path: '/museums/:m/enquiries', for: 'shop', agents: 'never', writes: null, run: visitors.enquiries },
+  { method: 'PATCH', path: '/museums/:m/enquiries/:id', for: 'shop', agents: 'never', writes: 'visitors', run: visitors.patchEnquiry },
+  { method: 'DELETE', path: '/museums/:m/enquiries/:id', for: 'shop', agents: 'never', writes: 'visitors', run: visitors.deleteEnquiry },
+
+  { method: 'GET', path: '/museums/:m/points', for: 'read', agents: 'read', writes: null, run: work.points },
+  { method: 'GET', path: '/museums/:m/points/:id', for: 'read', agents: 'read', writes: null, run: work.point },
+  { method: 'POST', path: '/museums/:m/points', for: 'read', agents: 'propose', writes: 'points', run: work.addPoint },
+  { method: 'PATCH', path: '/museums/:m/points/:id', for: 'read', agents: 'propose', writes: 'points', run: work.patchPoint },
+  { method: 'GET', path: '/museums/:m/walks', for: 'read', agents: 'read', writes: null, run: work.walks },
+  { method: 'POST', path: '/museums/:m/walks', for: 'read', agents: 'never', writes: 'walks', run: work.walk },
+  { method: 'GET', path: '/museums/:m/tasks', for: 'read', agents: 'read', writes: null, run: work.tasks },
+  { method: 'POST', path: '/museums/:m/tasks', for: 'read', agents: 'propose', writes: 'tasks', run: work.addTask },
+  { method: 'PATCH', path: '/museums/:m/tasks/:id', for: 'read', agents: 'propose', writes: 'tasks', run: work.patchTask },
+  { method: 'DELETE', path: '/museums/:m/tasks/:id', for: 'read', agents: 'never', writes: 'tasks', run: work.deleteTask },
+  { method: 'GET', path: '/museums/:m/jobs', for: 'read', agents: 'read', writes: null, run: work.jobs },
+  { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
+  { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },
+
+  { method: 'GET', path: '/v1/museums/:id', for: 'open', agents: 'read', writes: null, run: open },
+  { method: 'GET', path: '/log', for: 'signed-in', agents: 'read', writes: null, run: every.logs },
+  { method: 'GET', path: '/search', for: 'signed-in', agents: 'read', writes: null, run: every.search },
   // the scheduler's address: it has a word of its own, not a person
   { method: 'GET', path: '/cron', for: 'open', agents: 'never', writes: 'content', run: async (c) => {
     const a = Buffer.from(c.req.headers.get('authorization') ?? ''), b = Buffer.from(`Bearer ${config.cronSecret}`)

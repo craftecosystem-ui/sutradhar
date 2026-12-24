@@ -1,0 +1,197 @@
+/** Walk and review (points and rooms walked), tasks, and jobs for agents. All in tables of our own. */
+import 'server-only'
+import { randomUUID } from 'node:crypto'
+import type { Job, JobState, Page, Point, PointState, Task, Walk } from '@/shared/types'
+import type { Call } from '../api/call'
+import { json, nowIso, type Param } from '../db'
+import { bad, clash, notAllowed, notFound } from '../errors'
+import { actorOf, log } from './log'
+
+/** Everybody but a viewer. */
+export const working = (c: Call) => { if (!c.access.rights.some((r) => r !== 'read')) notAllowed('Your role is to look. Ask an owner for more.') }
+const text = (v: unknown, field: string, max: number, was = ''): string => (v === undefined ? was : typeof v !== 'string' ? bad('That is not a text.', field) : v.length > max ? bad(`At most ${max} letters.`, field) : v.trim())
+const small = (v: unknown, field: string, was: unknown = null) => (v === undefined ? was : JSON.stringify(v).length > 20_000 ? bad('That is too long.', field) : v)
+const by = (c: Call) => actorOf(c.who, c.museum.id)
+const jsonOrNull = (v: unknown) => (v === null || v === undefined ? null : json(v))
+
+/* ------------------------------------------------------------------ points */
+interface PointRow { id: string; museum: string; room: string; verdict: string; kind: string; words: string; mends: string; place: never; look: never; hour: string | null; quality: string | null; picture: string | null; has: boolean; record: Point['record']; state: PointState; job: string | null; by_email: string; agent: string | null; at: string; updated_at: string }
+const POINT = 'id, museum, room, verdict, kind, words, mends, place, look, hour, quality, picture IS NOT NULL AS has, record, state, job, by_email, agent, at, updated_at'
+const toPoint = (r: PointRow): Point => ({ id: r.id, museum: r.museum, room: r.room, verdict: r.verdict, kind: r.kind, words: r.words, mends: r.mends, place: r.place, look: r.look, hour: r.hour, quality: r.quality, picture: r.picture ?? null, hasPicture: r.has, record: r.record, state: r.state, job: r.job, by: r.by_email, agent: r.agent, at: r.at, updatedAt: r.updated_at })
+const POINT_STATES: PointState[] = ['open', 'working', 'proposed', 'done', 'left']
+const PICTURE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/
+
+export async function points(c: Call): Promise<Page<Point>> {
+  const p = c.url.searchParams, params: Param[] = [c.museum.id], where = ['museum = $1'], limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 200)), from = Math.max(0, Number(p.get('cursor')) || 0)
+  const states = (p.get('state') ?? '').split(',').filter((s) => POINT_STATES.includes(s as PointState))
+  if (states.length) { where.push(`state IN (${states.map((s) => { params.push(s); return `$${params.length}` }).join(', ')})`) }
+  for (const k of ['room', 'mends', 'job']) if (p.get(k)) { params.push(p.get(k)); where.push(`${k} = $${params.length}`) }
+  const W = where.join(' AND '), rows = await c.db.query<PointRow>(`SELECT ${POINT} FROM sd_points WHERE ${W} ORDER BY at DESC, id LIMIT ${limit + 1} OFFSET ${from}`, params), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_points WHERE ${W}`, params)
+  return { items: rows.slice(0, limit).map(toPoint), next: rows.length > limit ? String(from + limit) : null, total: n!.n }
+}
+export async function point(c: Call): Promise<Point> {
+  const r = await c.db.one<PointRow>(`SELECT ${POINT}, picture FROM sd_points WHERE museum = $1 AND id = $2`, [c.museum.id, c.params.id])
+  return r ? toPoint(r) : notFound('There is no such point.')
+}
+function readPoint(c: Call, b: Record<string, unknown>, was?: Point) {
+  const room = text(b.room, 'room', 60, was?.room), rooms = c.museum.manifest?.rooms ?? []
+  if (b.room !== undefined && room && rooms.length && !rooms.some((r) => r.id === room)) bad('There is no such room.', 'room')
+  const state = (b.state ?? was?.state ?? 'open') as PointState
+  if (!POINT_STATES.includes(state)) bad(`“state” is one of ${POINT_STATES.join(', ')}.`, 'state')
+  if (typeof b.picture === 'string' && (b.picture.length > 3 * 1024 * 1024 || !PICTURE.test(b.picture))) bad('A picture is a PNG or JPEG of at most 2 MB.', 'picture')
+  const rec = b.record as { type?: unknown; id?: unknown } | null | undefined
+  if (rec && (typeof rec.type !== 'string' || typeof rec.id !== 'string' || rec.id.length > 100)) bad('Name the record by its type and id.', 'record')
+  return {
+    room, state, verdict: text(b.verdict, 'verdict', 40, was?.verdict), kind: text(b.kind, 'kind', 40, was?.kind), words: text(b.words, 'words', 4000, was?.words), mends: text(b.mends, 'mends', 200, was?.mends),
+    place: small(b.place, 'place', was?.place), look: small(b.look, 'look', was?.look), hour: b.hour === undefined ? (was?.hour ?? null) : b.hour === null ? null : text(b.hour, 'hour', 20), quality: b.quality === undefined ? (was?.quality ?? null) : b.quality === null ? null : text(b.quality, 'quality', 20),
+    picture: b.picture === undefined ? undefined : ((b.picture as string | null) || null), record: rec === undefined ? (was?.record ?? null) : rec && { type: rec.type, id: rec.id },
+  }
+}
+export async function addPoint(c: Call): Promise<Point> {
+  working(c)
+  const x = readPoint(c, await c.json(4 * 1024 * 1024)), a = by(c), at = nowIso()
+  if (!x.words && !x.kind) return bad('Say what it is about.', 'words')
+  const r = await c.db.tx(async (q) => {
+    const row = (await q.one<PointRow>(
+      `INSERT INTO sd_points (id, museum, room, verdict, kind, words, mends, place, look, hour, quality, picture, record, state, by_email, agent, at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $17) RETURNING ${POINT}, picture`,
+      [randomUUID(), c.museum.id, x.room, x.verdict, x.kind, x.words, x.mends, jsonOrNull(x.place), jsonOrNull(x.look), x.hour, x.quality, x.picture ?? null, jsonOrNull(x.record), x.state, a.email, a.agent, at]))!
+    await log(q, c.museum.id, a, 'point', `Made a point${x.room ? ` in ${c.museum.manifest?.rooms.find((y) => y.id === x.room)?.name ?? x.room}` : ''}: ${x.words.slice(0, 200)}`, { kind: 'point', id: row.id })
+    return row
+  })
+  c.status = 201
+  return toPoint(r)
+}
+export async function patchPoint(c: Call): Promise<Point> {
+  working(c)
+  const b = await c.json(4 * 1024 * 1024), a = by(c)
+  return c.db.tx(async (q) => {
+    const was = await q.one<PointRow>(`SELECT ${POINT} FROM sd_points WHERE museum = $1 AND id = $2 FOR UPDATE`, [c.museum.id, c.params.id])
+    if (!was) return notFound('There is no such point.')
+    const x = readPoint(c, b, toPoint(was))
+    // that something is right again is for a person to say
+    if (a.agent && x.state !== was.state && (x.state === 'done' || x.state === 'left')) return notAllowed('A person says when a point is done. Set it to “proposed”.')
+    const r = (await q.one<PointRow>(
+      `UPDATE sd_points SET room = $3, verdict = $4, kind = $5, words = $6, mends = $7, place = $8, look = $9, hour = $10, quality = $11, record = $12, state = $13, updated_at = $14${x.picture === undefined ? '' : ', picture = $15'}
+       WHERE museum = $1 AND id = $2 RETURNING ${POINT}, picture`,
+      [c.museum.id, was.id, x.room, x.verdict, x.kind, x.words, x.mends, jsonOrNull(x.place), jsonOrNull(x.look), x.hour, x.quality, jsonOrNull(x.record), x.state, nowIso(), ...(x.picture === undefined ? [] : [x.picture])]))!
+    if (x.state !== was.state) await log(q, c.museum.id, a, 'point', `Set a point to ${x.state}: ${x.words.slice(0, 200)}`, { kind: 'point', id: was.id })
+    return toPoint(r)
+  })
+}
+
+/* ------------------------------------------------------------------ rooms walked */
+export async function walks(c: Call): Promise<{ items: Walk[] }> {
+  return { items: await c.db.query<Walk & object>('SELECT DISTINCT ON (room) room, verdict, by_email AS by, at FROM sd_walks WHERE museum = $1 ORDER BY room, at DESC, id DESC', [c.museum.id]) }
+}
+export async function walk(c: Call): Promise<Walk> {
+  working(c)
+  const b = await c.json(), room = String(b.room ?? ''), a = by(c), name = c.museum.manifest?.rooms.find((r) => r.id === room)?.name ?? bad('There is no such room.', 'room')
+  if (b.verdict !== 'right' && b.verdict !== 'points') return bad('It is “right” or has “points”.', 'verdict')
+  const verdict = b.verdict
+  return c.db.tx(async (q) => {
+    const r = (await q.one<Walk & object>('INSERT INTO sd_walks (museum, room, verdict, by_email, at) VALUES ($1, $2, $3, $4, $5) RETURNING room, verdict, by_email AS by, at', [c.museum.id, room, verdict, a.email, nowIso()]))!
+    await log(q, c.museum.id, a, 'walk', `Walked ${name}: ${verdict === 'right' ? 'all right' : 'there are points'}`, { kind: 'room', id: room })
+    return r
+  })
+}
+
+/* ------------------------------------------------------------------ tasks */
+interface TaskRow { id: string; museum: string; title: string; who: string | null; due: string | Date | null; col: string; sort: number; link: Task['link']; by_email: string; agent: string | null; at: string; updated_at: string }
+const TASK = "id, museum, title, who, to_char(due, 'YYYY-MM-DD') AS due, col, sort, link, by_email, agent, at, updated_at"
+const toTask = (r: TaskRow): Task => ({ id: r.id, museum: r.museum, title: r.title, who: r.who, due: r.due as string | null, column: r.col, sort: r.sort, link: r.link, by: r.by_email, agent: r.agent, at: r.at, updatedAt: r.updated_at })
+const dayOk = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v)
+function readTask(b: Record<string, unknown>, was?: Task) {
+  const l = b.link as Task['link'] | undefined, column = text(b.column, 'column', 40, was?.column ?? 'todo')
+  if (!/^[a-z0-9-]{1,40}$/.test(column)) bad('That is not a column.', 'column')
+  if (l && (!['record', 'point', 'job'].includes(l.kind) || typeof l.id !== 'string' || l.id.length > 100 || (l.type !== undefined && typeof l.type !== 'string'))) bad('A task may be linked to a record, a point or a job.', 'link')
+  return {
+    title: text(b.title, 'title', 300, was?.title) || bad('Say what is to be done.', 'title'), column, sort: b.sort === undefined ? was?.sort : Number.isFinite(b.sort) ? (b.sort as number) : bad('That is not a number.', 'sort'),
+    who: b.who === undefined ? (was?.who ?? null) : b.who === null ? null : text(b.who, 'who', 200) || null, due: b.due === undefined ? (was?.due ?? null) : b.due === null || b.due === '' ? null : typeof b.due === 'string' && dayOk(b.due) ? b.due : bad('That is not a day.', 'due'),
+    link: l === undefined ? (was?.link ?? null) : l && { kind: l.kind, id: l.id, ...(l.type ? { type: l.type } : {}) },
+  }
+}
+export const tasks = async (c: Call): Promise<{ items: Task[] }> => ({ items: (await c.db.query<TaskRow>(`SELECT ${TASK} FROM sd_tasks WHERE museum = $1 ORDER BY col, sort, at LIMIT 2000`, [c.museum.id])).map(toTask) })
+export async function addTask(c: Call): Promise<Task> {
+  working(c)
+  const x = readTask(await c.json()), a = by(c)
+  const r = await c.db.tx(async (q) => {
+    const row = (await q.one<TaskRow>(`INSERT INTO sd_tasks (id, museum, title, who, due, col, sort, link, by_email, agent, at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, coalesce($7, (SELECT coalesce(max(sort), 0) + 1 FROM sd_tasks WHERE museum = $2 AND col = $6)), $8, $9, $10, $11, $11) RETURNING ${TASK}`, [randomUUID(), c.museum.id, x.title, x.who, x.due, x.column, x.sort ?? null, jsonOrNull(x.link), a.email, a.agent, nowIso()]))!
+    await log(q, c.museum.id, a, 'task', `New task: ${x.title}`, { kind: 'task', id: row.id })
+    return row
+  })
+  c.status = 201
+  return toTask(r)
+}
+export async function patchTask(c: Call): Promise<Task> {
+  working(c)
+  const b = await c.json(), a = by(c)
+  return c.db.tx(async (q) => {
+    const was = await q.one<TaskRow>(`SELECT ${TASK} FROM sd_tasks WHERE museum = $1 AND id = $2 FOR UPDATE`, [c.museum.id, c.params.id])
+    if (!was) return notFound('There is no such task.')
+    const x = readTask(b, toTask(was)), r = (await q.one<TaskRow>(`UPDATE sd_tasks SET title = $3, who = $4, due = $5, col = $6, sort = $7, link = $8, updated_at = $9 WHERE museum = $1 AND id = $2 RETURNING ${TASK}`, [c.museum.id, was.id, x.title, x.who, x.due, x.column, x.sort!, jsonOrNull(x.link), nowIso()]))!
+    if (x.column !== was.col) await log(q, c.museum.id, a, 'task', `Moved “${x.title}” to ${x.column}`, { kind: 'task', id: was.id })
+    return toTask(r)
+  })
+}
+export async function deleteTask(c: Call) {
+  working(c)
+  await c.db.tx(async (q) => {
+    const r = (await q.one<{ title: string }>('DELETE FROM sd_tasks WHERE museum = $1 AND id = $2 RETURNING title', [c.museum.id, c.params.id])) ?? notFound('There is no such task.')
+    await log(q, c.museum.id, by(c), 'task', `Deleted the task “${r.title}”`, { kind: 'task', id: c.params.id })
+  })
+  return { ok: true }
+}
+
+/* ------------------------------------------------------------------ jobs */
+interface JobRow { id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string }
+const num = (v: number | string | null) => (v === null ? null : Number(v))
+const toJob = (r: JobRow): Job => ({ id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
+/** What may follow what. An agent takes a job, tells its steps, and ends in "proposed": a person says it is done. */
+const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], done: [] }
+const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
+
+export async function jobs(c: Call): Promise<Page<Job>> {
+  const s = c.url.searchParams.get('state'), from = Math.max(0, Number(c.url.searchParams.get('cursor')) || 0), W = `museum = $1${s ? ' AND state = $2' : ''}`, p: Param[] = [c.museum.id, ...(s ? [Object.hasOwn(NEXT, s) ? s : bad('There is no such state.', 'state')] : [])]
+  const rows = await c.db.query<JobRow>(`SELECT * FROM sd_jobs WHERE ${W} ORDER BY at DESC, id LIMIT 51 OFFSET ${from}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_jobs WHERE ${W}`, p)
+  return { items: rows.slice(0, 50).map(toJob), next: rows.length > 50 ? String(from + 50) : null, total: n!.n }
+}
+export async function addJob(c: Call): Promise<Job> {
+  working(c)
+  const b = await c.json(), a = by(c), request = text(b.request, 'request', 8000) || bad('Say what is to be done.', 'request'), limit = b.limit === undefined || b.limit === null ? null : typeof b.limit === 'number' && b.limit >= 0 && b.limit <= 1e7 ? b.limit : bad('That is not an amount.', 'limit')
+  const r = await c.db.tx(async (q) => {
+    const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso()]))!
+    const points = Array.isArray(b.points) ? b.points.filter((x): x is string => typeof x === 'string').slice(0, 200) : []
+    for (const id of points) await q.run("UPDATE sd_points SET job = $3, state = 'working', updated_at = $4 WHERE museum = $1 AND id = $2", [c.museum.id, id, row.id, nowIso()])
+    await log(q, c.museum.id, a, 'job', `Asked an agent: ${request.slice(0, 200)}`, { kind: 'job', id: row.id })
+    return row
+  })
+  c.status = 201
+  return toJob(r)
+}
+export async function patchJob(c: Call): Promise<Job> {
+  working(c)
+  const b = await c.json(), a = by(c)
+  return c.db.tx(async (q) => {
+    const was = await q.one<JobRow>('SELECT * FROM sd_jobs WHERE museum = $1 AND id = $2 FOR UPDATE', [c.museum.id, c.params.id])
+    if (!was) return notFound('There is no such job.')
+    const state = (b.state ?? was.state) as JobState, moves = state !== was.state
+    if (moves && !NEXT[was.state].includes(state)) return clash(`This job is ${was.state}: it cannot become ${String(state)}.`)
+    if (a.agent) {
+      if (moves && !FOR_AGENTS.includes(state)) return notAllowed('A person decides that.')
+      if (was.agent && was.agent !== a.agent) return clash(`${was.agent} has this job.`)
+      if (!moves && was.state !== 'running') return clash(`This job is ${was.state}. Stop working on it.`)
+    }
+    const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }[state] }] : [])].slice(-200)
+    const cost = b.cost === undefined ? num(was.cost) : a.agent && typeof b.cost === 'number' && b.cost >= (num(was.cost) ?? 0) ? b.cost : bad('What it has cost is told by the agent, and only rises.', 'cost'), limit = num(was.cost_limit)
+    const over = limit !== null && cost !== null && cost > limit && state === 'running'
+    if (over) steps.push({ at: nowIso(), text: 'Stopped: it reached the limit of its cost' })
+    const now: JobState = over ? 'stopped' : state, r = (await q.one<JobRow>('UPDATE sd_jobs SET state = $3, steps = $4, cost = $5, agent = $6, updated_at = $7 WHERE museum = $1 AND id = $2 RETURNING *', [c.museum.id, was.id, now, json(steps), cost, now === 'waiting' ? null : (a.agent ?? was.agent), nowIso()]))!
+    if (now !== was.state) {
+      await log(q, c.museum.id, a, 'job', `A job is ${now}: ${was.request.slice(0, 200)}`, { kind: 'job', id: was.id })
+      const p = { proposed: 'proposed', done: 'done', failed: 'open', stopped: 'open' }[now as string]
+      if (p) await q.run("UPDATE sd_points SET state = $3, updated_at = $4 WHERE museum = $1 AND job = $2 AND state IN ('working', 'proposed')", [c.museum.id, was.id, p, nowIso()])
+    }
+    return toJob(r)
+  })
+}

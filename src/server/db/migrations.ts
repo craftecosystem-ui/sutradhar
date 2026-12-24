@@ -83,4 +83,20 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
       ...ROLES.map(([r, n, rights], i) => `insert into sd_roles (role, name, rights, sort) values ('${r}', '${n}', '${JSON.stringify(rights)}', ${i}) on conflict (role) do nothing`),
     ].join(';\n'),
   },
+  {
+    // agents that may ask to be connected, what they asked, and tokens that are renewed
+    name: '002_agents',
+    sql: `create table if not exists sd_clients (id text primary key, name text not null, redirects jsonb not null, created_at timestamptz not null default now());
+alter table sd_clients enable row level security;
+create table if not exists sd_asks (
+  id text primary key, client text not null, name text not null, redirect text not null, state text, challenge text not null, scopes jsonb not null,
+  person text, granted jsonb, code text unique, expires_at timestamptz not null, used_at timestamptz, token text, created_at timestamptz not null default now());
+alter table sd_asks enable row level security;
+alter table sd_tokens add column if not exists app text;
+alter table sd_tokens add column if not exists renew text;
+alter table sd_tokens add column if not exists spent text;
+alter table sd_tokens add column if not exists renew_until timestamptz;
+create unique index if not exists sd_tokens_renew on sd_tokens(renew);
+create index if not exists sd_tokens_spent on sd_tokens(spent)`,
+  },
 ]

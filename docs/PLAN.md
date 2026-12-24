@@ -36,7 +36,7 @@ src/ui                       shell, controls, one folder a screen
 app/                         routes only; they call src/
 ```
 
-A museum that has no repository yet (made on "New museum") has a manifest in `sd_museums.manifest`, edited on "Content types", and is read by visitors' programs through `/api/v1/museums/<id>`.
+A museum that has no repository yet (made on "New museum") has a manifest in `sd_museums.manifest`, edited on "Content types" (`PATCH /museums/:m { manifest, was }`), its records in `sd_values`, checks read from its manifest, and is read by visitors' programs through `/api/v1/museums/<id>`.
 
 ## Tables
 
@@ -47,12 +47,13 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_roles` | role, rights (json); seeded: owner, editor, curator, translator, viewer |
 | `sd_changes` | id, museum, exhibition, collection, item, field path, before, after, op, state (proposed, draft, published, refused, undone), batch, base stamp, by person, by agent, job, at |
 | `sd_batches` | a publication: number, note, by, planned for, at, what it held; put back = a new number |
-| `sd_values` | published settings, rules, pages and types that have no place in the shared tables: museum, scope (`museum`, `room:<id>`, `*`), key, json |
+| `sd_values` | settings, rules, pages and types that have no place in the shared tables: museum, scope (`museum`, `room:<id>`, `*`; also `files`: notes on a file, `readings`: "read and right"), key, json |
 | `sd_points` | walk and review: museum, room, verdict, kind, words, who mends, place, look, hour, quality, picture, state, job |
 | `sd_walks` | rooms walked, by whom, verdict |
 | `sd_jobs` | agent jobs: request, where, agent, state, steps, limits, cost |
 | `sd_tasks` | tasks: title, who, due, column, link to a record or point |
 | `sd_tokens` | connector grants: person, client, hash, scopes, last used, revoked |
+| `sd_clients`, `sd_asks` | programs that registered, and their questions to be connected (ten minutes) |
 | `sd_prefs` | a person's language, comfort, emails |
 | `sd_log` | who did what (person, agent for person), museum, record, one line |
 
@@ -74,11 +75,13 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`
 `POST /museums/:m/check` · `POST /museums/:m/publish` `{ ids, note, at?, digest }` · `GET /museums/:m/batches` · `POST /museums/:m/batches/:n/back`
-`GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures` · `/checks`
+`GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures`. The screen Checks asks `/check` without `ids`; `{ quick: true }` leaves out what takes seconds, publishing never does.
 `GET|POST|PATCH|DELETE /people` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
-`POST /agent` is the connector (MCP over streamable HTTP, OAuth with dynamic registration, sign-in by Google). Public and read-only: `GET /v1/museums/:id`.
+`POST /agent` is the connector (MCP over streamable HTTP, versions 2026-07-28 and the older ones with `initialize`; OAuth 2.1 with PKCE, a program named by its
+metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).
+`GET /cron` with `Authorization: Bearer <CRON_SECRET>` publishes what is due: a scheduler has to call it every few minutes.
 
-Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries`, `GET|DELETE /connections`.
+Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries|readings`, `GET|DELETE /connections`.
 Every answer and body is typed in `src/shared/types.ts`; its last part, `Api`, lists the addresses. Every route is one entry in `src/server/api/routes.ts` that states the right it needs,
 what agents may do with it and which rows it writes; `src/server/api/handle.ts` enforces that in one place.
 `base` is the stamp of a record as it was loaded; an edit gives it back, and "new" makes a record.

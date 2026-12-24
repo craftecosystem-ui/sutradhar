@@ -5,7 +5,8 @@ import { config } from '../config'
 import { json, nowIso, type Db } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { museums } from '../museum/registry'
-import { rightsOf } from './access'
+import { rightsOf, roles } from './access'
+import { give, patchRole, people, take } from './people'
 import { checkGoogle } from './google'
 import { limiter } from './limit'
 import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow } from './session'
@@ -89,4 +90,11 @@ export const authRoutes: Route[] = [
     await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [hit.token_hash, c.who.person.id])
     return { ok: true }
   } },
+  // who may change whom is decided in people.ts, museum by museum
+  { method: 'GET', path: '/people', for: 'signed-in', agents: 'never', writes: null, run: people },
+  { method: 'POST', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: give },
+  { method: 'PATCH', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: give },
+  { method: 'DELETE', path: '/people', for: 'signed-in', agents: 'never', writes: 'access', run: take },
+  { method: 'GET', path: '/roles', for: 'signed-in', agents: 'read', writes: null, run: async (c) => ({ items: await roles(c.db) }) },
+  { method: 'PATCH', path: '/roles', for: { everywhere: 'people' }, agents: 'never', writes: 'access', run: patchRole },
 ]

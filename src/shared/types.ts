@@ -4,7 +4,7 @@
  *
  * Times are ISO strings in UTC. A list that can be long is a `Page`: give `next` back as `?cursor=` for the rest.
  */
-import type { Item, Manifest, Problem } from './manifest'
+import type { Item, Language, Manifest, ManifestInput, Problem, Room, Stand } from './manifest'
 
 export type { Item, Manifest, Problem }
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
@@ -108,7 +108,7 @@ export interface Me {
   prefs: Prefs
   /** Museum id → what this person may do there. Only museums they may read. */
   access: Record<string, Access>
-  /** Rights in every museum, also those still to come. "New museum" needs `people` here. */
+  /** Rights in every museum, also those still to come. "New museum" needs `types` here. */
   everywhere: Right[]
   /** An agent is asking, for this person. */
   agent: { name: string; scopes: AgentScope[] } | null
@@ -165,8 +165,13 @@ export interface MuseumCard {
   why: string | null
   counts: { records: number; drafts: number; proposals: number; points: number; tasks: number }
 }
-export interface NewMuseum { id: string; name: string; craft: string; address?: string; start?: 'empty' | (string & {}); parts?: string[] }
-export interface MuseumPatch { name?: string; craft?: string; state?: MuseumState; address?: string | null; picture?: string | null; sort?: number; manifest?: Json }
+/** POST /museums (right `types` in every museum; never an agent). `start`: a museum whose kinds of record, rooms and places it takes. Works stay behind, and so do settings: they belong to that museum's program. */
+export interface NewMuseum { id: string; name: string; craft?: string; address?: string; start?: 'empty' | (string & {}) }
+export interface MuseumPatch { name?: string; craft?: string; state?: MuseumState; address?: string | null; picture?: string | null; sort?: number }
+/** PATCH /museums/:m for a museum made here (right `types`): what it is made of. `was`: the manifest as it was loaded. For a museum with a repository: 501. */
+export interface ManifestPatch { manifest: ManifestInput; was: Manifest }
+/** GET /v1/museums/:id: open to all, for a museum that is live. What is null, the museum gives at its own address. */
+export interface PublicMuseum { id: string; name: string; craft: string; address: string | null; picture: string | null; content: Record<string, Item[]> | null; rooms: Room[] | null; stands: Stand[] | null; languages: Language[] | null }
 /** GET /museums/:m */
 export interface Museum extends MuseumCard {
   exhibitions: { id: string; slug: string; title: string; status: 'draft' | 'published'; isDefault: boolean }[]
@@ -317,7 +322,7 @@ export interface DecideBody { ids: number[]; take: boolean }
 /* ------------------------------------------------------------------ publishing */
 
 /** POST /museums/:m/check { ids? }: what would happen. Changes nothing. */
-export interface CheckBody { ids?: number[]; exhibition?: string }
+export interface CheckBody { ids?: number[]; exhibition?: string; /** Leave out what takes seconds (stone: can visitors walk everywhere). Publishing always makes the whole check. */ quick?: boolean }
 export interface CheckAnswer {
   /** May be published: nothing blocks and nothing conflicts. */
   ok: boolean
@@ -364,15 +369,16 @@ export interface TrashItem { type: string; id: string; exhibition: string | null
 
 /* ------------------------------------------------------------------ settings and other values */
 
-/** GET /museums/:m/values: everything set here. GET|PUT /museums/:m/values/:scope/:key */
+/**
+ * GET /museums/:m/values: everything set here. GET|PUT /museums/:m/values/:scope/:key. What a museum reads is a record or a
+ * setting and is changed with /changes; a value here is kept for the museum but not read by it yet, so it is written at once.
+ */
 export interface Value {
   museum: string
   /** "museum", "room:<id>", or "*" for every museum. */
   scope: string
   key: string
   value: Json
-  /** With the draft in it. */
-  draft: Json | undefined
   base: string
   /** Does the museum read it? false: "Not read by this museum yet". */
   read: boolean
@@ -380,6 +386,15 @@ export interface Value {
   updatedBy: string | null
 }
 export interface ValueBody { value: Json; base: string }
+
+/**
+ * "Mark as read and right" on Languages: a person has read the words of a record in a language. It holds until those
+ * words, or the English ones, change (drafts count). GET /museums/:m/readings?type&id&exhibition; without `id`, all.
+ * PUT and DELETE /museums/:m/readings/:type/:id/:lang?exhibition (right `words`; never an agent).
+ */
+export interface Reading { type: string; id: string; exhibition: string | null; lang: string; by: string; at: string; holds: boolean }
+/** `counts`: language → how many marks hold. */
+export interface Readings { items: Reading[]; counts: Record<string, number> }
 
 /* ------------------------------------------------------------------ files */
 
@@ -391,7 +406,11 @@ export interface FileRow {
   mime: string
   size: number
   at: string
+  /** Kept here for the people who work on it. No museum reads it: a credit visitors see is a field of the record. */
+  note: FileNote | null
 }
+/** PATCH /museums/:m/files/:id. `focus`: the most important place of a picture, 0 to 1 from the left and the top. */
+export interface FileNote { licence: string; credit: string; description: string; focus: [number, number] | null }
 /** GET /museums/:m/files?q&kind=image|model|video|audio|other&folder&cursor */
 export type Files = Page<FileRow>
 export interface FileUse { type: string; id: string; title: string; exhibition: string | null; field: string }
@@ -527,6 +546,12 @@ export interface Job {
   updatedAt: string
 }
 
+/** POST /museums/:m/jobs. `points`: the points it is to mend; they are "working" until it ends. */
+export interface JobBody { request: string; where?: Json; limit?: number | null; points?: string[] }
+/** PATCH /museums/:m/jobs/:id. People: stop, wait again, done. The agent that has it: running, proposed, failed, a step, the cost so far. */
+export interface JobPatch { state?: JobState; step?: string; cost?: number }
+
+/** GET /log?museum&by&kind&id&agent=1&cursor&limit */
 export interface LogEntry {
   id: string
   at: string
@@ -553,6 +578,14 @@ export interface Hit {
 
 /** read: look. propose: proposals, points, tasks. draft: also changes as drafts. Never: publish, delete for good, money, access. */
 export type AgentScope = 'read' | 'propose' | 'draft'
+/**
+ * An agent asks to be connected. Its program sends the person's browser to /oauth/authorize, which checks the question and
+ * goes on to the screen /connect/<id>. There: GET /connect/:id, then POST /connect/:id { allow, scopes } → { to }, and the
+ * browser goes to `to`. The screen must show `host` (where the answer goes) and, when `here` is true, say that the program runs on this computer.
+ */
+export interface ConnectAsk { id: string; client: string; host: string; here: boolean; scopes: AgentScope[]; until: string }
+export interface ConnectBody { allow: boolean; scopes?: AgentScope[] }
+/** GET /connections: one's own. DELETE /connections/:id ends one at once. */
 export interface Connection { id: string; client: string; scopes: AgentScope[]; since: string; lastUsed: string | null; revoked: boolean }
 
 /* ------------------------------------------------------------------ which answer belongs to which address */
@@ -593,11 +626,15 @@ export interface Api {
   'GET /museums/:m/values': { items: Value[] }
   'GET /museums/:m/values/:scope/:key': Value
   'PUT /museums/:m/values/:scope/:key': Value
+  'GET /museums/:m/readings': Readings
+  'PUT /museums/:m/readings/:type/:id/:lang': Reading
+  'DELETE /museums/:m/readings/:type/:id/:lang': { ok: true }
   'GET /museums/:m/files': Files
   'GET /museums/:m/files/options': FileOptions
   'GET /museums/:m/files/:id': FileAnswer
   'POST /museums/:m/files': UploadTicket
   'POST /museums/:m/files/done': FileRow
+  'PATCH /museums/:m/files/:id': FileRow
   'DELETE /museums/:m/files/:id': { ok: true }
   'GET /museums/:m/figures': Figures
   'GET /museums/:m/comments': Page<VisitorComment>
@@ -622,8 +659,11 @@ export interface Api {
   'GET /museums/:m/jobs': Page<Job>
   'POST /museums/:m/jobs': Job
   'PATCH /museums/:m/jobs/:id': Job
+  'GET /v1/museums/:id': PublicMuseum
   'GET /search': { items: Hit[] }
   'GET /log': Page<LogEntry>
+  'GET /connect/:id': ConnectAsk
+  'POST /connect/:id': { to: string }
   'GET /connections': { items: Connection[] }
   'DELETE /connections/:id': { ok: true }
 }

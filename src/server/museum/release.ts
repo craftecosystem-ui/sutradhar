@@ -9,7 +9,7 @@ import type { Json } from '@/shared/types'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { studioLog, type Actor } from './log'
 import { stable } from './paths'
-import type { MuseumInfo } from './registry'
+import { ownRecords, type MuseumInfo } from './registry'
 import { exhibitionOf, readAll, readOne, type Exhibition, type Stored } from './stores'
 
 /** What a release row holds: the museum's own shape. */
@@ -45,8 +45,10 @@ export function fromRelease(content: Snapshot, part: Part, type: ContentType, id
   return { id: type.id, ...content.texts }
 }
 
-/** The film the museum's build brings, as its manifest shows it: used when nobody has saved one yet. */
+/** The film the museum's build brings, used when nobody has saved one yet; from its walk when its records are not here. */
 export function bundledFilm(m: MuseumInfo): Json {
+  const own = ownRecords(m)?.film?.[0]?.stops
+  if (Array.isArray(own)) return own as Json
   const w = m.manifest?.walks.find((x) => x.kind === 'film')
   return (w?.stops ?? []).map((s) => ({ t: s.t ?? 0, p: s.eye ?? [0, 0, 0], l: s.looksAt ?? [0, 0, 0], ...(s.text ? { say: s.text } : {}), ...(s.hour ? { hour: s.hour } : {}) })) as Json
 }

@@ -10,7 +10,9 @@
     "start": "next start -p 3400",
     "typecheck": "next typegen && node node_modules/@typescript/native/lib/tsc.js --noEmit",
     "lint": "eslint .",
-    "test": "tsx --conditions=react-server --test --test-concurrency=2 \"tests/**/*.test.ts\"",
+    "test": "npm run test:server && npm run test:ui",
+    "test:server": "tsx --conditions=react-server --test --test-concurrency=2 \"tests/{server,museums}/**/*.test.ts\"",
+    "test:ui": "tsx --test --test-concurrency=2 \"tests/ui/**/*.test.ts\"",
     "db:migrate": "tsx --conditions=react-server scripts/db-migrate.ts"
   },
   "dependencies": {

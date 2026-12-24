@@ -6,11 +6,12 @@ import 'server-only'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Manifest, type Gate } from '@/shared/manifest'
+import { Manifest, type Gate, type Item } from '@/shared/manifest'
 import type { MuseumState } from '@/shared/types'
 import { config } from '../config'
 import type { Q } from '../db'
 import { notFound } from '../errors'
+import { plainGate } from './plain'
 
 export interface MuseumInfo {
   id: string
@@ -29,7 +30,7 @@ export interface MuseumInfo {
 interface Row { id: string; name: string; craft: string; state: MuseumState; address: string | null; picture: string | null; manifest: unknown; sort: number }
 
 /** The museums that exist whether or not their manifest is here yet. */
-const KNOWN: Record<string, Pick<MuseumInfo, 'name' | 'craft' | 'state' | 'sort'>> = {
+export const KNOWN: Record<string, Pick<MuseumInfo, 'name' | 'craft' | 'state' | 'sort'>> = {
   stone: { name: 'The Carved Mountain', craft: 'Stone', state: 'live', sort: 0 },
   clay: { name: 'Clay Traditions', craft: 'Clay', state: 'live', sort: 1 },
   'hand-block': { name: 'Hand Block Printing', craft: 'Textiles', state: 'live', sort: 2 },
@@ -49,7 +50,10 @@ function fromFile(id: string): { manifest: Manifest | null; why: string | null }
   if (at === undefined) return null
   const have = files.get(id)
   if (have && (have.at === at || config.production)) return have
-  const read = Manifest.safeParse(JSON.parse(fs.readFileSync(file, 'utf8')))
+  let raw: unknown
+  // one that is broken closes that museum's editing, not every museum's
+  try { raw = JSON.parse(fs.readFileSync(file, 'utf8')) } catch (e) { const broken = { at, manifest: null, why: `museums/${id}/manifest.json is not JSON: ${(e as Error).message.slice(0, 120)}` }; files.set(id, broken); return broken }
+  const read = Manifest.safeParse(raw)
   const why = read.success ? (read.data.id === id ? null : `museums/${id}/manifest.json is of “${read.data.id}”.`) : `museums/${id}/manifest.json cannot be read: ${read.error.issues[0]?.path.join('.')} ${read.error.issues[0]?.message}`
   const now = { at, manifest: why ? null : read.data!, why }
   files.set(id, now)
@@ -58,7 +62,7 @@ function fromFile(id: string): { manifest: Manifest | null; why: string | null }
 
 function put(id: string, row?: Row): MuseumInfo {
   const f = fromFile(id), k = KNOWN[id], own = row?.manifest ? Manifest.safeParse(row.manifest) : null
-  const m = f ? f.manifest : own?.success ? own.data : null
+  const m = f ? f.manifest : own?.success ? { ...own.data, name: row!.name, craft: row!.craft } : null
   return {
     id, name: row?.name ?? m?.name ?? k?.name ?? id, craft: row?.craft || m?.craft || k?.craft || '', state: row?.state ?? m?.state ?? k?.state ?? 'draft',
     address: row?.address ?? m?.address ?? null, picture: row?.picture ?? null, sort: row?.sort ?? k?.sort ?? 100,
@@ -79,9 +83,15 @@ export async function findMuseum(q: Q, id: string): Promise<MuseumInfo> {
   return row || KNOWN[id] || fromFile(id) ? put(id, row) : notFound('There is no such museum.')
 }
 
+/** The records the museum's own build brings (content.json), by type; null: not made. */
+export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | null {
+  try { return JSON.parse(fs.readFileSync(path.join(home(), m.id, 'content.json'), 'utf8')) as Record<string, Item[]> } catch { return null }
+}
+
 const gates = new Map<string, Promise<Gate>>()
-/** The museum's own checks. A museum with a folder but no gate cannot be written: nothing here guesses its rules. */
+/** The museum's own checks; for one made here, those its description gives. A museum with a folder but no gate cannot be written: nothing here guesses its rules. */
 export function gateOf(m: MuseumInfo): Promise<Gate> | null {
+  if (m.from === 'here') return Promise.resolve(plainGate(m.manifest!))
   if (m.from !== 'file') return null
   let g = gates.get(m.id)
   if (!g) {

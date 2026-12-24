@@ -17,8 +17,12 @@ const config: NextConfig = {
   // PGlite finds its own .wasm and .data files beside its code; it must not be bundled. `pg` is on Next's own list.
   serverExternalPackages: ['pg', '@electric-sql/pglite'],
   // Read from disk by id at run time (src/server/museum/registry.ts), so the tracer cannot see them.
-  outputFileTracingIncludes: { '/api/**': ['./museums/**'] },
+  outputFileTracingIncludes: { '/api/**': ['./museums/**'], '/agent': ['./museums/**'] },
   outputFileTracingExcludes: { '/**': ['./design/**', './tests/**', './node_modules/@electric-sql/**'] },
+  // the addresses an agent's program looks up by rule (RFC 8414, RFC 9728)
+  async rewrites() {
+    return ['oauth-protected-resource', 'oauth-authorization-server'].flatMap((x) => [{ source: `/.well-known/${x}`, destination: `/oauth/${x}` }, { source: `/.well-known/${x}/agent`, destination: `/oauth/${x}` }])
+  },
   async headers() {
     return [{ source: '/:path*', headers: security }]
   },

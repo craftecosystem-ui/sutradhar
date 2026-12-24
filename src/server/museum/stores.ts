@@ -178,13 +178,16 @@ async function writeExhibition(q: Tx, museum: MuseumInfo, w: Write, columns: Rec
   if (!SLUG.test(slug)) return bad('The web address has 2 to 60 small letters, digits and “-”.', 'slug')
   if (by.status !== undefined && by.status !== 'draft' && by.status !== 'published') return bad('It is a draft or published.', 'status')
   if (await q.one('SELECT 1 FROM exhibitions WHERE (slug = $1 OR id = $1) AND id <> $2', [slug, id])) return clash(`The web address “${slug}” is already used, here or in another museum.`)
+  if (by.is_default === true && (by.status ?? 'draft') !== 'published') return clash('Publish the exhibition before visitors come to it first.')
   if (prev) {
     const now = await exhibitionOf(q, museum.id, id)
     if (Number(now.is_default) === 1 && by.status === 'draft') return clash('The exhibition visitors come to first cannot be hidden. Make another one the first before.')
+    if (Number(now.is_default) === 1 && by.is_default === false) return clash('Visitors have to come to one exhibition first. Choose another one, and this one stops by itself.')
+    if (Number(now.is_default) !== 1 && by.is_default === true) await makeFirst(q, museum, id, title, actor)
     const sets = Object.entries(columns).filter(([k, c]) => !['id', 'is_default', 'created_at', 'updated_at', 'site'].includes(c) && !same(prev[k], next[k]))
     const params: Param[] = [id, museum.id, nowIso(), ...sets.map(([k, c]) => (c === 'slug' ? slug : toColumn(c, next[k])))]
     await q.run(`UPDATE exhibitions SET updated_at = $3${sets.map(([, c], i) => `, ${column(c)} = $${i + 4}`).join('')} WHERE id = $1 AND site = $2`, params)
-    await studioLog(q, museum.id, actor, { action: 'exhibition.update', kind: 'exhibition', id, exhibition: id, line: `Edited “${now.title}” (${sets.map(([k]) => k).join(', ')})`, detail: { fields: sets.map(([k]) => k) } })
+    if (sets.length) await studioLog(q, museum.id, actor, { action: 'exhibition.update', kind: 'exhibition', id, exhibition: id, line: `Edited “${now.title}” (${sets.map(([k]) => k).join(', ')})`, detail: { fields: sets.map(([k]) => k) } })
   } else {
     if (!SLUG.test(id)) return bad('The id of an exhibition has small letters, digits and “-”.', 'id')
     if (await q.one('SELECT 1 FROM exhibitions WHERE id = $1 OR slug = $1', [id])) return clash(`“${id}” is already used, here or in another museum.`)
@@ -194,8 +197,15 @@ async function writeExhibition(q: Tx, museum: MuseumInfo, w: Write, columns: Rec
        VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, NULL, (SELECT coalesce(max(sort), 0) + 1 FROM exhibitions WHERE site = $10), $9, $9, $10)`,
       [id, slug, title, subtitle, by.status === 'published' ? 'published' : 'draft', json(by.theme ?? {}), json({ kicker: '', title, subtitle, intro: '' }), json({ title: `Welcome to ${title}`, body: '' }), at, museum.id])
     await studioLog(q, museum.id, actor, { action: 'exhibition.create', kind: 'exhibition', id, exhibition: id, line: `Created exhibition “${title}”` })
+    if (by.is_default === true) await makeFirst(q, museum, id, title, actor)
   }
   return (await readOne(q, museum, w.type, w.exhibition, w.id)).stamp
+}
+
+async function makeFirst(q: Tx, museum: MuseumInfo, id: string, title: string, actor: Actor) {
+  await q.run('UPDATE exhibitions SET is_default = 0 WHERE site = $1 AND is_default = 1 AND id <> $2', [museum.id, id])
+  await q.run('UPDATE exhibitions SET is_default = 1 WHERE site = $1 AND id = $2', [museum.id, id])
+  await studioLog(q, museum.id, actor, { action: 'exhibition.default', kind: 'exhibition', id, exhibition: id, line: `Made “${title}” the exhibition at /gallery` })
 }
 
 async function writeMaker(q: Tx, museum: MuseumInfo, w: Write, columns: Record<string, string>, actor: Actor) {

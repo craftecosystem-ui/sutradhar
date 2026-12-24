@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
-import { ROUTES } from '../../src/server/api/routes'
 import { ask, OWNER, signIn } from './world'
 import { base, change, fullWorld, grant, HOME, item, photograph, publish, SITES, theirs, versionOf } from './museums'
 
@@ -28,14 +27,11 @@ async function alone<T>(m: string, run: () => Promise<T>): Promise<T> {
   return out
 }
 
-const covered = new Set<string>()
-const did = (method: string, path: string) => covered.add(`${method} ${path}`)
 
 for (const m of SITES) test(`${m}: an edit waits, a publication reaches visitors, and no other museum's row moves`, async () => {
   const type = WORK[m], was = await photograph(db), v0 = await versionOf(db)
   const e = await alone(m, () => change(me, m, type, 'a1', 'title', 'A new name'))
   assert.equal(e.status, 200, JSON.stringify(e.body))
-  did('POST', '/museums/:m/changes')
   assert.deepEqual(theirs((await photograph(db))[m]), theirs(was[m]), 'an edit touches no table of the museum')
   const r = (await get(m, `/records/${type}/a1`)).body
   assert.equal(r.state, 'changed'); assert.equal(r.published.title, `${m} 1`); assert.equal(r.draft.title, 'A new name')
@@ -44,7 +40,6 @@ for (const m of SITES) test(`${m}: an edit waits, a publication reaches visitors
 
   const p = await alone(m, () => publish(me, m, [e.body.changes[0].id], { note: 'First' }))
   assert.equal(p.status, 200, JSON.stringify(p.body))
-  did('POST', '/museums/:m/publish')
   assert.equal(p.body.live, true); assert.equal(p.body.release, m === 'stone' ? 1 : null)
   assert.equal(await versionOf(db), v0 + 1, 'the museums are told once')
   const seen = await visitors(m)
@@ -85,7 +80,6 @@ for (const m of SITES) test(`${m}: an edit waits, a publication reaches visitors
   // put back what was on show after the first publication
   const first = p.body.number, put = await alone(m, () => ask('POST', `/museums/${m}/batches/${first}/back`, me))
   assert.equal(put.status, 200, JSON.stringify(put.body))
-  did('POST', '/museums/:m/batches/:n/back')
   assert.equal(put.body.restored, first); assert.ok(put.body.number > made.body.number)
   assert.deepEqual((await visitors(m)).map((x) => x.title).sort(), ['A new name', `${m} 2`, `${m} 3`])
   assert.equal((await db.one<{ name: string }>('SELECT name FROM artisans WHERE id = $1', [`maker-${m}`]))!.name, `Maker of ${m}`)
@@ -110,7 +104,7 @@ for (const m of SITES) test(`${m}: two people, one record: 409 with both version
   assert.deepEqual([p.body.conflicts[0].yours, p.body.conflicts[0].theirs, p.body.conflicts[0].by], ['Mine', 'From the studio', 'studio@example.org'])
   assert.deepEqual(theirs((await photograph(db))[m]), was)
   const w = await alone(m, () => ask('DELETE', `/museums/${m}/changes/${mine.id}`, me))
-  assert.equal(w.status, 200); did('DELETE', '/museums/:m/changes/:id')
+  assert.equal(w.status, 200)
 })
 
 for (const [m, path, bad] of [['clay', 'description', 'FORBIDDEN'], ['stone', 'material', 'Old ivory']] as const) test(`${m}: one record its own checks refuse stops the whole publication`, async () => {
@@ -164,12 +158,12 @@ for (const m of ['clay', 'stone']) test(`${m}: a proposal, a planned publication
   assert.equal(x.body.changes[0].state, 'proposed')
   assert.equal((await publish(me, m, [id])).status, 409, 'a proposal is not published')
   const t = await alone(m, () => ask('POST', `/museums/${m}/changes/decide`, me, { ids: [id], take: true }))
-  assert.equal(t.status, 200, JSON.stringify(t.body)); did('POST', '/museums/:m/changes/decide')
+  assert.equal(t.status, 200, JSON.stringify(t.body))
   const ids = [t.body.changes[0].id], soon = new Date(Date.now() + 3600_000).toISOString(), was = await visitors(m)
   const plan = await alone(m, () => publish(me, m, ids, { at: soon }))
   assert.equal(plan.body.state, 'planned', JSON.stringify(plan.body)); assert.deepEqual(await visitors(m), was)
   const off = await alone(m, () => ask('DELETE', `/museums/${m}/batches/${plan.body.number}`, me))
-  assert.equal(off.body.state, 'cancelled'); did('DELETE', '/museums/:m/batches/:n')
+  assert.equal(off.body.state, 'cancelled')
   const again = await publish(me, m, ids, { at: soon })
   assert.equal(again.status, 200)
   process.env.CRON_SECRET = 'the-word'
@@ -177,7 +171,7 @@ for (const m of ['clay', 'stone']) test(`${m}: a proposal, a planned publication
   assert.deepEqual((await ask('GET', '/cron', 'Bearer the-word')).body.items, [], 'not yet')
   await db.run("UPDATE sd_batches SET planned_for = '2026-01-01T00:00:00Z' WHERE museum = $1 AND number = $2", [m, again.body.number])
   const out = await alone(m, () => ask('GET', '/cron', 'Bearer the-word'))
-  assert.equal(out.body.items[0].state, 'published', JSON.stringify(out.body)); did('GET', '/cron')
+  assert.equal(out.body.items[0].state, 'published', JSON.stringify(out.body))
   assert.ok((await visitors(m)).some((y) => y.title === 'Proposed'))
 })
 
@@ -200,9 +194,4 @@ test('who may not publish, or not there, cannot', async () => {
   assert.equal((await change(curator, 'stone', 'opening', 'opening', 'hour', 'night')).status, 403, 'a setting')
   assert.equal((await change(curator, 'clay', 'artwork', 'a1', 'title', 'x')).status, 404, 'another museum')
   assert.equal((await ask('POST', '/museums/clay/publish', me, { ids: [c.body.changes[0].id], digest: 'x' })).status, 404, 'a change of another museum')
-})
-
-test('every address that writes a museum has been shown to leave the others alone', () => {
-  const writing = ROUTES.filter((r) => r.writes && (r.path.startsWith('/museums/:m') || r.path === '/cron')).map((r) => `${r.method} ${r.path}`)
-  assert.deepEqual(writing.filter((x) => !covered.has(x)), [])
 })

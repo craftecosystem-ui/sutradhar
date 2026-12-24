@@ -1,0 +1,65 @@
+/** Where a museum's files lie: its own part of the bucket, with the same keys its own server uses; on this computer a folder. */
+import 'server-only'
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import type { UploadTicket } from '@/shared/types'
+import { config } from '../config'
+
+export interface Files {
+  read(key: string): Promise<Buffer | null>
+  write(key: string, bytes: Buffer, mime: string): Promise<void>
+  remove(key: string): Promise<void>
+  size(key: string): Promise<number | null>
+  urlOf(key: string): string
+  ticket(key: string, mime: string): Promise<UploadTicket>
+}
+const CACHE = 'public, max-age=31536000, immutable'
+const encode = (key: string) => key.split('/').map(encodeURIComponent).join('/')
+const FIFTEEN = 15 * 60
+
+function local(museum: string): Files {
+  const root = path.resolve(/* turbopackIgnore: true */ config.dataDir, 'files', museum)
+  const at = (key: string) => { const p = path.resolve(root, key); if (!p.startsWith(root + path.sep)) throw new Error('not a key'); return p }
+  const urlOf = (key: string) => `/api/museums/${museum}/files/bytes/${encode(key)}`
+  return {
+    read: (k) => fs.readFile(at(k)).catch(() => null),
+    async write(k, b) { await fs.mkdir(path.dirname(at(k)), { recursive: true }); await fs.writeFile(at(k), b, { flag: 'wx' }) },
+    remove: (k) => fs.rm(at(k), { force: true }),
+    size: (k) => fs.stat(at(k)).then((s) => s.size, () => null),
+    urlOf,
+    ticket: async (key, mime) => ({ url: urlOf(key), method: 'PUT', headers: { 'Content-Type': mime }, key, expiresIn: FIFTEEN }),
+  }
+}
+
+const clients = new Map<string, S3Client>()
+function s3(o: NonNullable<ReturnType<typeof config.files>>): Files {
+  const id = `${o.region} ${o.endpoint}`
+  let client = clients.get(id)
+  if (!client) { client = new S3Client({ region: o.region, ...(o.endpoint ? { endpoint: o.endpoint, forcePathStyle: true } : {}), requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED' }); clients.set(id, client) }
+  const s = client, at = (key: string) => { if (key.includes('..') || key.startsWith('/')) throw new Error('not a key'); return { Bucket: o.bucket, Key: o.prefix + key } }
+  const gone = (e: unknown) => { const n = (e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode; if (n === 404 || n === 403) return null; throw e }
+  return {
+    read: (k) => s.send(new GetObjectCommand(at(k))).then(async (r) => (r.Body ? Buffer.from(await r.Body.transformToByteArray()) : null), gone),
+    write: async (k, b, mime) => { await s.send(new PutObjectCommand({ ...at(k), Body: b, ContentType: mime, CacheControl: CACHE })) },
+    remove: async (k) => { await s.send(new DeleteObjectCommand(at(k))) },
+    size: (k) => s.send(new HeadObjectCommand(at(k))).then((r) => Number(r.ContentLength ?? 0), gone),
+    urlOf: (k) => `${o.publicBase}/${encode(o.prefix + k)}`,
+    // the browser sends the bytes straight to the store: they never pass through here
+    ticket: async (key, mime) => ({
+      url: await getSignedUrl(s, new PutObjectCommand({ ...at(key), ContentType: mime, CacheControl: CACHE }), { expiresIn: FIFTEEN, signableHeaders: new Set(['content-type', 'cache-control']) }),
+      method: 'PUT', headers: { 'Content-Type': mime, 'Cache-Control': CACHE }, key, expiresIn: FIFTEEN,
+    }),
+  }
+}
+
+let made: ((museum: string) => Files | null) | undefined
+/** Tests put their own in. */
+export const setFiles = (f: typeof made) => { made = f }
+/** null: this museum's store is not set up here. */
+export function filesOf(museum: string): Files | null {
+  if (made) return made(museum)
+  const o = config.files(museum)
+  return o ? s3(o) : config.production || config.databaseUrl ? null : local(museum)
+}

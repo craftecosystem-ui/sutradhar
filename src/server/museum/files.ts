@@ -1,0 +1,160 @@
+/** The museum's library of files: rows in the shared `media`, bytes in its own store. */
+import 'server-only'
+import { randomBytes, randomUUID } from 'node:crypto'
+import path from 'node:path'
+import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, UploadTicket } from '@/shared/types'
+import type { Call } from '../api/call'
+import { json, nowIso, type Param, type Q } from '../db'
+import { bad, clash, HttpError, notFound, notReady } from '../errors'
+import { actorOf, log, studioLog } from './log'
+import { titleOf } from './paths'
+import { onShow, hasReleases } from './release'
+import { filesOf } from './storage'
+import { exhibitionOf, readAll } from './stores'
+
+const FOLDERS = ['artworks', 'models', 'videos', 'audio', 'textures']
+const TYPES: Record<string, [mime: string, folder: string]> = {
+  '.jpg': ['image/jpeg', 'artworks'], '.jpeg': ['image/jpeg', 'artworks'], '.png': ['image/png', 'artworks'], '.webp': ['image/webp', 'artworks'],
+  '.glb': ['model/gltf-binary', 'models'], '.gltf': ['model/gltf+json', 'models'], '.mp4': ['video/mp4', 'videos'], '.webm': ['video/webm', 'videos'],
+  '.mp3': ['audio/mpeg', 'audio'], '.ogg': ['audio/ogg', 'audio'], '.wav': ['audio/wav', 'audio'], '.m4a': ['audio/mp4', 'audio'],
+}
+const MAX = 500 * 1024 * 1024
+const KEY = new RegExp(`^(${FOLDERS.join('|')})/([a-z0-9-]{1,60}-[0-9a-f]{8}(${Object.keys(TYPES).map((e) => `\\${e}`).join('|')}))$`)
+const KIND: Record<string, string> = {
+  image: "(mime LIKE 'image/%' OR folder = 'deepzoom')", model: "mime LIKE 'model/%'", video: "mime LIKE 'video/%'", audio: "mime LIKE 'audio/%'",
+  other: "NOT (mime LIKE 'image/%' OR mime LIKE 'model/%' OR mime LIKE 'video/%' OR mime LIKE 'audio/%' OR folder = 'deepzoom')",
+}
+interface Row { id: string; folder: string; stored_name: string; filename: string; mime: string; size: number; created_at: string }
+
+const store = (m: string) => filesOf(m) ?? notReady('The place for this museum’s files is not set up here.')
+const NOTES = 'files'
+async function notes(q: Q, m: string, ids: string[]): Promise<Map<string, FileNote>> {
+  if (!ids.length) return new Map()
+  return new Map((await q.query<{ key: string; json: FileNote }>(`SELECT key, json FROM sd_values WHERE museum = $1 AND scope = $2 AND key IN (${ids.map((_, i) => `$${i + 3}`).join(', ')})`, [m, NOTES, ...ids])).map((r) => [r.key, r.json]))
+}
+const toRow = (m: string, r: Row, note?: FileNote): FileRow => ({ id: r.id, url: filesOf(m)?.urlOf(`${r.folder}/${r.stored_name}`) ?? '', name: r.filename, folder: r.folder, mime: r.mime, size: Number(r.size), at: r.created_at, note: note ?? null })
+
+export async function options(c: Call): Promise<FileOptions> {
+  const ready = !!filesOf(c.museum.id)
+  return { ready, why: ready ? null : 'The place for this museum’s files is not set up here.', maxBytes: MAX, folders: FOLDERS, extensions: Object.keys(TYPES) }
+}
+
+export async function list(c: Call): Promise<FilePage> {
+  const p = c.url.searchParams, limit = Math.min(200, Math.max(1, Number(p.get('limit')) || 60)), params: Param[] = [c.museum.id], where = ['site = $1']
+  const and = (sql: string, ...v: Param[]) => { where.push(sql.replace(/\?/g, () => { params.push(v.shift()!); return `$${params.length}` })) }
+  const kind = p.get('kind'), q = (p.get('q') ?? '').trim().toLowerCase().slice(0, 100)
+  if (kind) and(Object.hasOwn(KIND, kind) ? KIND[kind] : bad(`“kind” is one of ${Object.keys(KIND).join(', ')}.`, 'kind'))
+  if (p.get('folder')) and('folder = ?', p.get('folder'))
+  if (q) and("lower(filename) LIKE ? ESCAPE '\\'", `%${q.replace(/[\\%_]/g, '\\$&')}%`)
+  const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM media WHERE ${where.join(' AND ')}`, params))!.n
+  if (p.get('cursor')) {
+    const [at, id] = Buffer.from(p.get('cursor')!, 'base64url').toString().split(' ')
+    if (!id || Number.isNaN(Date.parse(at))) return bad('That page cannot be found.', 'cursor')
+    and('(created_at, id) < (?::timestamptz, ?)', at, id)
+  }
+  const rows = await c.db.query<Row>(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), n = await notes(c.db, c.museum.id, page.map((r) => r.id)), last = page.at(-1)
+  return { items: page.map((r) => toRow(c.museum.id, r, n.get(r.id))), next: rows.length > limit && last ? Buffer.from(`${last.created_at} ${last.id}`).toString('base64url') : null, total }
+}
+
+/** Every text in `v` that names the file, with its place. */
+function find(v: unknown, needle: string, at = '', out: string[] = []): string[] {
+  if (typeof v === 'string') { if (v.includes(needle)) out.push(at) }
+  else if (Array.isArray(v)) v.forEach((x, i) => find(x, needle, `${at}[${i}]`, out))
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) find(x, needle, at ? `${at}.${k}` : k, out)
+  return out
+}
+const needleOf = (r: Row) => (r.folder === 'deepzoom' ? `deepzoom/${r.stored_name.split('/')[0]}/` : `${r.folder}/${r.stored_name}`)
+async function usesOf(c: Call, r: Row): Promise<{ uses: FileUse[]; shown: boolean; waiting: boolean }> {
+  const needle = needleOf(r), uses: FileUse[] = [], m = c.museum
+  let shown = false
+  const all = await c.db.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort', [m.id])
+  for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all.map((x) => x.id) : [null]) for (const s of await readAll(c.db, m, t, ex)) {
+    for (const field of new Set([...find(s.item, needle), ...find(s.live, needle)])) uses.push({ type: t.id, id: s.id, title: titleOf(t, s.item, s.id), exhibition: ex, field })
+    if (t.shows === 'own' ? find(s.live, needle).length : t.shows !== 'release' && find(s.item, needle).length) shown = true
+  }
+  if (hasReleases(m)) for (const x of all) if (find((await onShow(c.db, m, x.id)).content, needle).length) shown = true
+  const waiting = !!(await c.db.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND state IN ('draft', 'proposed') AND strpos(after::text, $2) > 0 LIMIT 1", [m.id, needle]))
+  return { uses, shown, waiting }
+}
+const one = async (c: Call) => (await c.db.one<Row>('SELECT * FROM media WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such file.')
+
+export async function get(c: Call): Promise<FileAnswer> {
+  const r = await one(c), { uses, shown } = await usesOf(c, r)
+  return { ...toRow(c.museum.id, r, (await notes(c.db, c.museum.id, [r.id])).get(r.id)), uses, shown }
+}
+
+/** Where to send the bytes. */
+export async function start(c: Call): Promise<UploadTicket> {
+  const b = await c.json(), name = typeof b.name === 'string' ? b.name : '', ext = path.extname(name).toLowerCase(), t = Object.hasOwn(TYPES, ext) ? TYPES[ext] : undefined, size = Number(b.size)
+  if (!t) throw new HttpError(415, 'bad_request', `Files may be ${Object.keys(TYPES).map((e) => e.slice(1)).join(', ')}.`, { field: 'name' })
+  if (!Number.isFinite(size) || size <= 0) return bad('How big is it?', 'size')
+  if (size > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.', { field: 'size' })
+  const folder = b.folder === undefined || b.folder === '' ? t[1] : FOLDERS.includes(b.folder as string) ? (b.folder as string) : bad(`A folder is one of ${FOLDERS.join(', ')}.`, 'folder')
+  const base = path.basename(name, path.extname(name)).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'file'
+  return store(c.museum.id).ticket(`${folder}/${base}-${randomBytes(4).toString('hex')}${ext}`, t[0])
+}
+
+/** The bytes have arrived: now the museum has the file. */
+export async function done(c: Call): Promise<FileRow> {
+  const b = await c.json(), key = String(b.key ?? ''), m = KEY.exec(key), name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 255) : bad('What is it called?', 'name')
+  if (!m) return bad('That is not a place for a file.', 'key')
+  if (await c.db.one('SELECT 1 FROM media WHERE folder = $1 AND stored_name = $2 AND site = $3', [m[1], m[2], c.museum.id])) return clash('That file is here already.')
+  const f = store(c.museum.id), size = await f.size(key)
+  if (size === null) return bad('The file did not arrive. Please try again.', 'key')
+  if (size > MAX) { await f.remove(key); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
+  const row: Row = { id: randomUUID(), folder: m[1], stored_name: m[2], filename: name, mime: TYPES[m[3]][0], size, created_at: nowIso() }, a = actorOf(c.who, c.museum.id)
+  await c.db.tx(async (q) => {
+    await q.run('INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [row.id, row.folder, row.stored_name, row.filename, row.mime, row.size, row.created_at, c.museum.id])
+    await studioLog(q, c.museum.id, a, { action: 'media.upload', kind: 'media', id: row.id, line: `Uploaded “${name}” to ${row.folder}` })
+    await log(q, c.museum.id, a, 'file', `Added the file “${name}”`, { kind: 'file', id: row.id })
+  })
+  c.status = 201
+  return toRow(c.museum.id, row)
+}
+
+export async function note(c: Call): Promise<FileRow> {
+  const r = await one(c), b = await c.json(), was = (await notes(c.db, c.museum.id, [r.id])).get(r.id) ?? { licence: '', credit: '', description: '', focus: null }
+  const text = (k: 'licence' | 'credit' | 'description') => (b[k] === undefined ? was[k] : typeof b[k] === 'string' ? (b[k] as string).trim().slice(0, 2000) : bad('That is not a text.', k))
+  const f = b.focus, focus = f === undefined ? was.focus : f === null ? null : Array.isArray(f) && f.length === 2 && f.every((x) => typeof x === 'number' && x >= 0 && x <= 1) ? (f as [number, number]) : bad('Two numbers from 0 to 1.', 'focus')
+  const now: FileNote = { licence: text('licence'), credit: text('credit'), description: text('description'), focus }
+  await c.db.run('INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at', [c.museum.id, NOTES, r.id, json(now), c.who.person.email, nowIso()])
+  return toRow(c.museum.id, r, now)
+}
+
+export async function remove(c: Call): Promise<{ ok: true }> {
+  const r = await one(c), { shown, waiting } = await usesOf(c, r), a = actorOf(c.who, c.museum.id)
+  if (shown) return clash('Visitors are looking at this now. Publish the museum without it first.')
+  if (waiting) return clash('A change that waits uses this file. Publish it or take it back first.')
+  if (r.folder === 'deepzoom') return notReady('A picture cut into tiles is deleted in the museum’s own studio.')
+  const f = store(c.museum.id)
+  await c.db.tx(async (q) => {
+    await q.run('DELETE FROM media WHERE id = $1 AND site = $2', [r.id, c.museum.id])
+    await q.run('DELETE FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', [c.museum.id, NOTES, r.id])
+    await studioLog(q, c.museum.id, a, { action: 'media.delete', kind: 'media', id: r.id, line: `Deleted “${r.filename}” from the media library` })
+    await log(q, c.museum.id, a, 'file-delete', `Deleted the file “${r.filename}”`, { kind: 'file', id: r.id })
+    await f.remove(`${r.folder}/${r.stored_name}`) // last: if it fails, the row stays
+  })
+  return { ok: true }
+}
+
+const keyOf = (c: Call) => { const key = `${c.params.folder}/${c.params.name}`; return KEY.test(key) && !config_(c) ? key : notFound() }
+/** Only where files lie in a folder of this computer; elsewhere the browser and the store talk to each other. */
+const config_ = (c: Call) => !filesOf(c.museum.id)?.urlOf('').startsWith('/api/')
+export async function bytes(c: Call): Promise<Response> {
+  const key = keyOf(c), b = await store(c.museum.id).read(key)
+  if (!b) return notFound('There is no such file.')
+  const size = b.length, r = /^bytes=(\d+)-(\d*)$/.exec(c.req.headers.get('range') ?? ''), from = r ? Number(r[1]) : 0, to = r && r[2] ? Math.min(Number(r[2]), size - 1) : size - 1
+  if (from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } })
+  return new Response(new Uint8Array(b.subarray(from, to + 1)), { status: r ? 206 : 200, headers: { 'content-type': TYPES[path.extname(key)][0], 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', ...(r ? { 'content-range': `bytes ${from}-${to}/${size}` } : {}) } })
+}
+export async function putBytes(c: Call): Promise<{ ok: true }> {
+  const key = keyOf(c), chunks: Uint8Array[] = []
+  let n = 0
+  for await (const x of (c.req.body ?? []) as AsyncIterable<Uint8Array>) { n += x.byteLength; if (n > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.'); chunks.push(x) }
+  const f = store(c.museum.id)
+  if ((await f.size(key)) !== null) return clash('That file is here already.')
+  await f.write(key, Buffer.concat(chunks), TYPES[path.extname(key)][0])
+  return { ok: true }
+}
+/** For the first exhibition when none is named. */
+export const homeOf = async (c: Call) => (await exhibitionOf(c.db, c.museum.id, c.url.searchParams.get('exhibition'))).id
