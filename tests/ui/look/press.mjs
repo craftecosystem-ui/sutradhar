@@ -124,10 +124,10 @@ async function screen(route, shellToo, role) {
   await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300)
   // which museum was looked at last, the columns chosen: as they were, so that the same controls are there again
   const shelf = await page.evaluate(() => JSON.stringify({ ...localStorage })).catch(() => '{}')
-  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
+  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const [i, k] of chain.entries()) { await list(); const x = await press(k); /* a step that is done for good, as "Keep it", is left out when the next can be taken without it */ if (x.gone && chain[i + 1] && (await list(), await ready(chain[i + 1]))) continue; if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
   let stop = ''
   const seen = async () => 'The page said: ' + (await page.evaluate(() => ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.getElementById('page') ?? document.body).innerText.replace(/\s+/g, ' ').slice(0, 260)).catch(() => 'nothing'))
-  const queue = [], known = new Set(), groups = {}, off = new Map(), same = new Set()
+  const queue = [], known = new Set(), groups = {}, did = new Set(), off = new Map(), same = new Set()
   const find = async (chain, via = chain) => {
     const all = await list()
     for (const x of all) {
@@ -139,7 +139,7 @@ async function screen(route, shellToo, role) {
       same.delete(id)
       off.delete(id); known.add(id)
       if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
-      queue.push({ key: x.key, chain, via, id })
+      queue.push({ key: x.key, chain, via, id, group: x.group })
     }
     return all
   }
@@ -160,6 +160,7 @@ async function screen(route, shellToo, role) {
       let there = await open(q.chain); await list(); at = q.chain
       if ((!there || !(await ready(q.key))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
       if (!there && (await again(q))) continue
+      if (!there && q.group && did.has(q.group)) { r.repeated++; at = ['?']; continue }
       if (!there) { r.left.push(`${q.key} (could not be reached again by ${[...q.via].join(' > ') || 'the page itself'}; stopped at ${stop}). ${await seen()}`); at = ['?']; continue }
       depth = await layer()
     }
@@ -169,8 +170,10 @@ async function screen(route, shellToo, role) {
     stands = `${role} ${route} ${q.key}`
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone && (await again(q))) continue
+    // the same control was pressed in another line; this second line is used up
+    if (x.gone && q.group && did.has(q.group)) { r.repeated++; at = ['?']; continue }
     if (x.gone) { r.left.push(`${q.key} (was there only once, by ${[...q.via].join(' > ') || 'the page itself'}). ${await seen()}`); at = ['?']; continue }
-    r.pressed++
+    r.pressed++; if (q.group && x.did) did.add(q.group)
     const name = [...q.via, q.key].join(' > ')
     if (x.covered) { r.covered.push(`${name}: under ${x.covered}`); continue }
     if (!x.did) r.nothing.push(name)
@@ -204,6 +207,7 @@ const seed = async (role) => { if (role !== 'Owner') return; laid++
   if (lost) { const b = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, op: 'restore', path: '', value: lost.rev, base: 'new' }] }); if (b.status >= 400) console.log('SEED restore', b.status, JSON.stringify(b.body)) }
   const task = (await api('POST', `${A}/tasks`, { title: 'Look at the lamps' })).body
   if (task?.id) await api('DELETE', `${A}/tasks/${task.id}`)
+  for (const e of (await api('GET', `${A}/enquiries`)).body?.items ?? []) if (e.state !== 'new') await api('PATCH', `${A}/enquiries/${e.id}`, { state: 'new' })
   const now = await its()
   for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
