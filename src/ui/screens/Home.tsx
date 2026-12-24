@@ -20,6 +20,7 @@ export function Home() {
   if (!all && (!door.known || go))
     return (
       <main id="page" className="page" tabIndex={-1}>
+        <h1 className="hide">Sutradhar</h1>
         <Wait what="Opening the museum" />
       </main>
     )

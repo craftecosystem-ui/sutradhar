@@ -141,7 +141,7 @@ export const scenes = [
     await k.fill('Work on this computer', 'owner@example.org'); await k.click('Sign in', 'dialog button[type=submit], dialog form button'); await k.wait(2000); await k.quiet()
     const b = (await k.api('GET', A + '/batches')).body.items[0]; must(b?.note === 'After a new sign-in', 'it was not published under its name: ' + JSON.stringify(b).slice(0, 300))
   } },
-  { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
+  { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear, test: async (k) => { await k.click('To Content'); await k.wait(800); must(k.page.url().includes(M + '/content'), 'To Content leads elsewhere: ' + k.page.url()) } },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
     must((await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')

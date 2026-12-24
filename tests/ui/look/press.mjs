@@ -75,6 +75,7 @@ const list = () => page.evaluate(() => {
       // the same control in line after line
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
+      twin: `${kind}|${name}`,
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
@@ -139,7 +140,7 @@ async function screen(route, shellToo, role) {
       same.delete(id)
       off.delete(id); known.add(id)
       if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
-      queue.push({ key: x.key, chain, via, id, group: x.group })
+      queue.push({ key: x.key, chain, via, id, group: x.group, twin: `${chain.length}|${x.twin}` })
     }
     return all
   }
@@ -147,7 +148,9 @@ async function screen(route, shellToo, role) {
   await find([])
   let at = [], depth = await layer()
   // an earlier press used it up (the draft is published, the task is in the bin): laid out anew, and tried once more
-  const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; await seed(role); queue.push(q); at = ['?']; return true }
+  const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); await seed(role); queue.push(q); at = ['?']; return true }
+  // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
+  const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
   // leaving for good comes last
   const last = (k) => /sign out|delete|take away|disconnect/i.test(k) ? 1 : 0
   while (queue.length) {
@@ -160,7 +163,7 @@ async function screen(route, shellToo, role) {
       let there = await open(q.chain); await list(); at = q.chain
       if ((!there || !(await ready(q.key))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
       if (!there && (await again(q))) continue
-      if (!there && q.group && did.has(q.group)) { r.repeated++; at = ['?']; continue }
+      if (!there && used(q)) { r.repeated++; at = ['?']; continue }
       if (!there) { r.left.push(`${q.key} (could not be reached again by ${[...q.via].join(' > ') || 'the page itself'}; stopped at ${stop}). ${await seen()}`); at = ['?']; continue }
       depth = await layer()
     }
@@ -170,10 +173,10 @@ async function screen(route, shellToo, role) {
     stands = `${role} ${route} ${q.key}`
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone && (await again(q))) continue
-    // the same control was pressed in another line; this second line is used up
-    if (x.gone && q.group && did.has(q.group)) { r.repeated++; at = ['?']; continue }
+    // the same control was pressed in another line, or in a scene of its own; this one is used up
+    if (x.gone && used(q)) { r.repeated++; at = ['?']; continue }
     if (x.gone) { r.left.push(`${q.key} (was there only once, by ${[...q.via].join(' > ') || 'the page itself'}). ${await seen()}`); at = ['?']; continue }
-    r.pressed++; if (q.group && x.did) did.add(q.group)
+    r.pressed++; if (x.did) { did.add(q.twin); if (q.group) did.add(q.group) }
     const name = [...q.via, q.key].join(' > ')
     if (x.covered) { r.covered.push(`${name}: under ${x.covered}`); continue }
     if (!x.did) r.nothing.push(name)
