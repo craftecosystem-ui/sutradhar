@@ -1,34 +1,7 @@
 // Made by scripts/museums/make.mjs from clay's own code at 3ee7fee84c887993413a1977b3ed510bcc99bf3a. Do not edit: change the museum, then make it again.
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
-  try {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  } catch (e) {
-    throw err = [e], e;
-  }
-};
-
-// <define:import.meta.env>
-var init_define_import_meta_env = __esm({
-  "<define:import.meta.env>"() {
-  }
-});
-
-// .sutradhar/gate-clay.mjs
-init_define_import_meta_env();
-
-// src/museum/content/content.ts
-init_define_import_meta_env();
-
-// src/museum/config/artworks.ts
-init_define_import_meta_env();
-
-// src/museum/config/layout.ts
-init_define_import_meta_env();
+const NO_ENV = {}
 
 // src/museum/config/museum.ts
-init_define_import_meta_env();
 var FT = 0.3048;
 var DEG = Math.PI / 180;
 function polar(r, aDeg, cx = 0, cz = 0) {
@@ -226,7 +199,6 @@ function archOf(a) {
 var ARCH = { eEast: archOf(MUSEUM.arches.eEast), eWest: archOf(MUSEUM.arches.eWest), d: archOf(MUSEUM.arches.d) };
 
 // src/museum/config/satellites.ts
-init_define_import_meta_env();
 var SAT_WALL = {
   innerC: 23.35,
   outerC: 33.25,
@@ -1150,11 +1122,9 @@ var ARTWORKS = [
 ];
 
 // src/museum/config/exhibits.ts
-init_define_import_meta_env();
 var EXHIBITS = [];
 
 // src/museum/config/infographics.ts
-init_define_import_meta_env();
 var PANEL = { width: 1.2, height: 1.8 };
 var onDrum = (surface2, aDeg, centerHeight2 = 1.55) => ({ surface: surface2, at: atAngle(surface2, aDeg), centerHeight: centerHeight2 });
 var D_FROM = MUSEUM.arches.d.fromDeg;
@@ -1420,11 +1390,7 @@ var RECEPTION_WELCOME = {
   }
 };
 
-// src/museum/config/objects.ts
-init_define_import_meta_env();
-
 // src/museum/config/amenities.ts
-init_define_import_meta_env();
 var RH = MUSEUM.pavilion.ceilingHeight;
 var AMENITY_OBJECTS = [
   // ══ Partners by the entrance (CONTRACT §8): the same band as the Clay Atlas's, both logos as they
@@ -1534,11 +1500,7 @@ var TRAIL = [
   medallion("m8", "f-inner-main", 0.25, 0.8, "teardrop", INK.ochre, "inner", "Oculus Court")
 ];
 
-// src/museum/config/spectacleObjects/rooms.ts
-init_define_import_meta_env();
-
 // src/museum/config/spectacleObjects/place.ts
-init_define_import_meta_env();
 var facingOut = (aDeg) => Math.atan2(Math.cos(aDeg * DEG), Math.sin(aDeg * DEG)) / DEG;
 var facingIn = (aDeg) => facingOut(aDeg) + 180;
 var facingAlong = (aDeg, sense) => facingOut(aDeg) - 90 * sense;
@@ -1846,11 +1808,7 @@ var ROOM_OBJECTS = [
   }
 ];
 
-// src/museum/config/spectacleObjects/court.ts
-init_define_import_meta_env();
-
 // src/museum/config/diyas.ts
-init_define_import_meta_env();
 var WAVE = {
   pool: [0, 0.05],
   curb: [0.04, 0.16],
@@ -2041,7 +1999,6 @@ var POTTER_LOOP = {
 var APERTURE_Y = (MUSEUM.dome.lightWell.y0 + MUSEUM.dome.lightWell.y1) / 2;
 
 // src/museum/config/spectacleObjects/atmosphere.ts
-init_define_import_meta_env();
 var COURT_R = (MUSEUM.oculus.rings[0] + MUSEUM.innerMainWall.r) / 2;
 var ATMOS_OBJECTS = [
   {
@@ -2084,7 +2041,6 @@ var ATMOS_OBJECTS = [
 ];
 
 // src/museum/config/spectacleObjects/craft.ts
-init_define_import_meta_env();
 var PIT_R = KEY.lobeOuterR + 5.15;
 var PIT_SIZE = 3.2;
 var AISLE_R = MUSEUM.fins.r0 + 0.2;
@@ -2159,7 +2115,6 @@ var CRAFT_OBJECTS = [
 ];
 
 // src/museum/config/spectacleObjects/experience.ts
-init_define_import_meta_env();
 var POST = [0.32, 0.32];
 var POST_H = 1.08;
 function post(stamp, motif, title2, zone, position, rotationDeg, requires = "") {
@@ -2260,11 +2215,7 @@ var EXPERIENCE_OBJECTS = [
   ...PHOTO_SPOTS
 ];
 
-// src/museum/config/grandObjects/crafts.ts
-init_define_import_meta_env();
-
 // src/museum/content/crafts.ts
-init_define_import_meta_env();
 var REGIONS = {
   north: { en: "North", hi: "उत्तर", bn: "উত্তর" },
   west: { en: "West", hi: "पश्चिम", bn: "পশ্চিম" },
@@ -2741,11 +2692,7 @@ var CRAFTS = [
   })
 ];
 
-// src/museum/content/review.ts
-init_define_import_meta_env();
-
 // src/site.ts
-init_define_import_meta_env();
 var SITE = {
   /** Database discriminator. Rows written before sites existed belong to 'hand-block'. */
   id: "clay",
@@ -2766,9 +2713,9 @@ var SITE = {
 // src/museum/content/review.ts
 var CRAFTS_CONFIRMED = false;
 function reviewMode() {
-  if (SITE.id !== "clay" || typeof window === "undefined") return false;
+  if (SITE.id !== "clay" || true) return false;
   try {
-    return new URLSearchParams(window.location.search).has("review");
+    return new URLSearchParams((void 0).location.search).has("review");
   } catch {
     return false;
   }
@@ -2778,7 +2725,6 @@ function traditionsVisible() {
 }
 
 // src/museum/config/sourcedRegistry.generated.ts
-init_define_import_meta_env();
 var SOURCED_REGISTRY = {
   "wc-kaen-doki-jomon-flame-pot": {
     "url": "/models/sourced/wc-kaen-doki-jomon-flame-pot/wc-kaen-doki-jomon-flame-pot.glb",
@@ -5336,7 +5282,6 @@ var SOURCED_REGISTRY = {
 };
 
 // src/museum/config/grandObjects/installations.ts
-init_define_import_meta_env();
 var about = (cx, cz, r, aDeg, y = 0) => {
   const [x, z] = polar(r, aDeg, cx, cz);
   return [x, y, z];
@@ -7316,14 +7261,7 @@ var GRAND_CRAFTS_OBJECTS = [
   ...earthRoom2()
 ];
 
-// src/museum/config/grandObjects/experience.ts
-init_define_import_meta_env();
-
-// src/museum/navigation/perch.ts
-init_define_import_meta_env();
-
 // .sutradhar/zustand.mjs
-init_define_import_meta_env();
 var create = (make) => {
   let s2;
   const set = (v) => {
@@ -7990,11 +7928,9 @@ var SCENE_OBJECTS = [
 ];
 
 // src/museum/config/videos.ts
-init_define_import_meta_env();
 var VIDEOS = [];
 
 // src/museum/content/artisans.ts
-init_define_import_meta_env();
 var placeholder = (id, n2) => ({
   id,
   name: `Maker profile ${n2}`,
@@ -8052,14 +7988,7 @@ function hasLayoutEpoch(objects) {
   return typeof e === "number" ? e >= LAYOUT_EPOCH : typeof e === "string" && Number(e) >= LAYOUT_EPOCH;
 }
 
-// .sutradhar/gate-gallery.mjs
-init_define_import_meta_env();
-
-// src/admin/fields.ts
-init_define_import_meta_env();
-
 // src/museum/config/frames.ts
-init_define_import_meta_env();
 var FRAME_STYLES = {
   frameless: {
     frameWidth: 0,
@@ -8163,7 +8092,6 @@ var FRAME_STYLES = {
 };
 
 // src/museum/models/propSchemas.ts
-init_define_import_meta_env();
 var n = (key, def, extra = {}) => ({ key, type: "number", default: def, ...extra });
 var b = (key, def) => ({ key, type: "bool", default: def });
 var t = (key, def, multiline = false) => ({ key, type: "text", default: def, multiline });
@@ -8555,11 +8483,7 @@ function getPath(obj, path) {
   return cur;
 }
 
-// src/admin/pages/content/completeness.ts
-init_define_import_meta_env();
-
 // src/admin/pages/content/model.ts
-init_define_import_meta_env();
 var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 var isBlank = (v) => v === void 0 || v === null || typeof v === "string" && v.trim() === "" || Array.isArray(v) && v.length === 0;
 
@@ -8607,7 +8531,6 @@ function itemIssues(c2, item2, refs) {
 }
 
 // src/admin/pages/content/ItemEditor.tsx
-init_define_import_meta_env();
 function validate(fields, draft) {
   const errs = {};
   for (const f of fields) {
@@ -8642,7 +8565,6 @@ function refWarnings(fields, draft, refs) {
 }
 
 // src/admin/pages/tour/validate.ts
-init_define_import_meta_env();
 var TOUR_MAX_STOPS = 80;
 var ITEM_KINDS = ["artwork", "exhibit", "infographic", "object", "video"];
 var num3 = (v) => typeof v === "number" && Number.isFinite(v);
@@ -8679,14 +8601,7 @@ function validateStops(stops) {
   return errs;
 }
 
-// .sutradhar/gate.mjs
-init_define_import_meta_env();
-
-// src/server/handlers/artisans.ts
-init_define_import_meta_env();
-
 // .sutradhar/server.mjs
-init_define_import_meta_env();
 // @__NO_SIDE_EFFECTS__
 function route(handler) {
   return handler;
@@ -8717,7 +8632,6 @@ var toArtisan = () => void 0;
 var nothing = () => void 0;
 
 // src/server/util.ts
-init_define_import_meta_env();
 var HttpError = class extends Error {
   status;
   body;
@@ -8843,7 +8757,6 @@ var adminArtisanUsage = route((c2) => {
 });
 
 // src/server/handlers/content.ts
-init_define_import_meta_env();
 var EXHIBITION_KEYS = ["kicker", "title", "subtitle", "intro"];
 var SINGULAR = { artworks: "artwork", exhibits: "exhibit", infographics: "infographic", videos: "video", objects: "object" };
 var titleOf = (item2, id) => typeof item2?.title === "string" && item2.title.trim() ? item2.title.trim() : id;
@@ -9086,7 +8999,6 @@ var contentTrash = route((c2) => {
 var apiNotFound = route((c2) => fail(404, `Not found: ${c2.req.method} ${c2.url.pathname}`), { crossOrigin: true });
 
 // src/server/handlers/exhibitions.ts
-init_define_import_meta_env();
 var SLUG_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 var HEX_RE = /^#[0-9a-f]{6}$/i;
 var withPath = (e) => ({ ...e, path: e.isDefault ? "/gallery" : `/gallery/${e.slug}` });

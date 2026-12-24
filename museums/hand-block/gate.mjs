@@ -1,31 +1,7 @@
 // Made by scripts/museums/make.mjs from hand-block's own code at 9edb513a4086b628bec7aa580f3a482f477ae487. Do not edit: change the museum, then make it again.
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
-  try {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  } catch (e) {
-    throw err = [e], e;
-  }
-};
-
-// <define:import.meta.env>
-var init_define_import_meta_env = __esm({
-  "<define:import.meta.env>"() {
-  }
-});
-
-// .sutradhar/gate-hand-block.mjs
-init_define_import_meta_env();
-
-// .sutradhar/gate-gallery.mjs
-init_define_import_meta_env();
-
-// src/admin/fields.ts
-init_define_import_meta_env();
+const NO_ENV = {}
 
 // src/museum/config/frames.ts
-init_define_import_meta_env();
 var FRAME_STYLES = {
   frameless: {
     frameWidth: 0,
@@ -128,11 +104,7 @@ var FRAME_STYLES = {
   }
 };
 
-// src/museum/config/layout.ts
-init_define_import_meta_env();
-
 // src/museum/config/museum.ts
-init_define_import_meta_env();
 var MUSEUM = {
   gallery: {
     /**
@@ -532,11 +504,7 @@ var BAY = {
   partitionThickness: PT
 };
 
-// src/museum/config/objects.ts
-init_define_import_meta_env();
-
 // src/museum/config/amenities.ts
-init_define_import_meta_env();
 var RH2 = MUSEUM.reception.ceilingHeight;
 var DIV2 = MUSEUM.walls.dividerThickness;
 var T2 = MUSEUM.walls.exteriorThickness;
@@ -1347,7 +1315,6 @@ var SCENE_OBJECTS = [
 ];
 
 // src/museum/models/propSchemas.ts
-init_define_import_meta_env();
 var n = (key, label, def, extra = {}) => ({ key, type: "number", label, default: def, ...extra });
 var b = (key, label, def) => ({ key, type: "bool", label, default: def });
 var t = (key, label, def, help, multiline = false) => ({ key, type: "text", label, default: def, multiline, help });
@@ -1671,11 +1638,7 @@ function getPath(obj, path) {
   return cur;
 }
 
-// src/admin/pages/content/completeness.ts
-init_define_import_meta_env();
-
 // src/admin/pages/content/model.ts
-init_define_import_meta_env();
 var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 var isBlank = (v) => v === void 0 || v === null || typeof v === "string" && v.trim() === "" || Array.isArray(v) && v.length === 0;
 
@@ -1723,7 +1686,6 @@ function itemIssues(c2, item2, refs) {
 }
 
 // src/admin/pages/content/ItemEditor.tsx
-init_define_import_meta_env();
 function validate(fields, draft) {
   const errs = {};
   for (const f of fields) {
@@ -1758,7 +1720,6 @@ function refWarnings(fields, draft, refs) {
 }
 
 // src/admin/pages/tour/validate.ts
-init_define_import_meta_env();
 var TOUR_MAX_STOPS = 80;
 var ITEM_KINDS = ["artwork", "exhibit", "infographic", "object", "video"];
 var num2 = (v) => typeof v === "number" && Number.isFinite(v);
@@ -1795,14 +1756,7 @@ function validateStops(stops) {
   return errs;
 }
 
-// src/museum/content/content.ts
-init_define_import_meta_env();
-
-// src/museum/config/artworks.ts
-init_define_import_meta_env();
-
 // src/museum/config/workshopTextiles.ts
-init_define_import_meta_env();
 var KHATRI = "Khatri Ibrahim Isha";
 var GIRIRAJ = "Giriraj Prasad Chhipa";
 var RAMJAN = "Ramjan";
@@ -2154,7 +2108,6 @@ var WORKSHOP_TEXTILES = ROWS.map(
 );
 
 // src/museum/config/sourcedTextiles.ts
-init_define_import_meta_env();
 var MUSEUMS = {
   aic: { name: "Art Institute of Chicago", licence: "CC0 1.0 (public domain)" },
   cma: { name: "The Cleveland Museum of Art", licence: "CC0 1.0 (public domain)" },
@@ -2650,7 +2603,6 @@ var ARTWORKS = STAND_INS.map((a) => {
 });
 
 // src/museum/config/exhibits.ts
-init_define_import_meta_env();
 var NOTE = "A carved printing block, modelled for this exhibition.";
 var CZ2 = COURT_CENTER.z;
 var S3 = BAY.southZ;
@@ -2680,7 +2632,6 @@ var EXHIBITS = [
 ];
 
 // src/museum/config/infographics.ts
-init_define_import_meta_env();
 var PENDING = "";
 var INFOGRAPHICS = [
   { id: "info-history", kicker: "01", title: "Regional History", body: PENDING, icon: "map", placement: { surface: "product-wall", at: -3.6 }, width: 1.45, height: 1.95, placeholder: true },
@@ -2759,7 +2710,6 @@ var RECEPTION_WELCOME = {
 };
 
 // src/museum/config/videos.ts
-init_define_import_meta_env();
 var PORTRAIT_NOTE = "A short portrait film of the craft.";
 var FILM_NOTE = "A short film made for this exhibition.";
 var TH2 = MUSEUM.wings.theatre;
@@ -2890,7 +2840,6 @@ var VIDEOS = [
 ];
 
 // src/museum/content/artisans.ts
-init_define_import_meta_env();
 var placeholder2 = (id, n2) => ({
   id,
   name: `Maker profile ${n2}`,
@@ -2933,14 +2882,7 @@ function placeable(item2) {
   return typeof p.surface === "string" && p.surface in SURFACES && (p.at === void 0 || typeof p.at === "number" && Number.isFinite(p.at));
 }
 
-// .sutradhar/gate.mjs
-init_define_import_meta_env();
-
-// src/server/handlers/artisans.ts
-init_define_import_meta_env();
-
 // .sutradhar/server.mjs
-init_define_import_meta_env();
 // @__NO_SIDE_EFFECTS__
 function route(handler) {
   return handler;
@@ -2971,7 +2913,6 @@ var toArtisan = () => void 0;
 var nothing = () => void 0;
 
 // src/server/util.ts
-init_define_import_meta_env();
 var HttpError = class extends Error {
   status;
   body;
@@ -3090,7 +3031,6 @@ var adminArtisanUsage = route((c2) => {
 });
 
 // src/server/handlers/content.ts
-init_define_import_meta_env();
 var EXHIBITION_KEYS = ["kicker", "title", "subtitle", "intro"];
 var SINGULAR = { artworks: "artwork", exhibits: "exhibit", infographics: "infographic", videos: "video", objects: "object" };
 var titleOf = (item2, id) => typeof item2?.title === "string" && item2.title.trim() ? item2.title.trim() : id;
@@ -3333,7 +3273,6 @@ var contentTrash = route((c2) => {
 var apiNotFound = route((c2) => fail(404, `Not found: ${c2.req.method} ${c2.url.pathname}`), { crossOrigin: true });
 
 // src/server/handlers/exhibitions.ts
-init_define_import_meta_env();
 var SLUG_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 var HEX_RE = /^#[0-9a-f]{6}$/i;
 var withPath = (e) => ({ ...e, path: e.isDefault ? "/gallery" : `/gallery/${e.slug}` });

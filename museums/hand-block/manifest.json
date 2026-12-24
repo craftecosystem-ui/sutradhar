@@ -826,7 +826,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":"#8a3b2b"},
      "when": {"path":"kind","in":["centrepiece"]},
-     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":266,"text":"mats.ink.dispose()"}]
+     "readBy": [{"file":"src/museum/models/centrepiece.tsx","line":454,"text":"const ink = str(config, 'ink', '#8a3b2b')"}]
     },
     {
      "path": "props.wood",
@@ -882,7 +882,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":8},
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":96,"text":"if (ctx.measureText(t).width > maxW && cur) {"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":341,"text":"const W = num(config, 'width', 8)"}]
     },
     {
      "path": "props.height",
@@ -895,7 +895,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":4.6},
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":112,"text":"cv.height = ch"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":342,"text":"const H = num(config, 'height', 4.6)"}]
     },
     {
      "path": "props.bottom",
@@ -982,7 +982,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":6.2},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":32,"text":"cv.width = w"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":309,"text":"const width = num(config, 'width', 6.2)"}]
     },
     {
      "path": "props.bottom",

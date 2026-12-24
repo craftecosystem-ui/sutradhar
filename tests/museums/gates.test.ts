@@ -27,15 +27,21 @@ for (const id of MUSEUMS) {
     assert.deepEqual((await gateOf(id)).check(contentOf(id), { quick: true }).filter((p) => p.level === 'block'), [])
   })
 
-  test(`${id}: the gate needs nothing round it, and gives the same twice`, async () => {
+  test(`${id}: the gate needs nothing round it, and answers the same in a page as in a bare machine`, async () => {
     const text = readFileSync(urlOf(`${id}/gate.mjs`), 'utf8')
-    assert.doesNotMatch(text, /^\s*import\b|\bimport\s*\(|\brequire\s*\(/m)
+    assert.doesNotMatch(text, /^\s*import\b|\bimport\s*\(|\brequire\s*\(|\b(window|document|localStorage|navigator|process|globalThis)(\.\w|\[)|Math\.random|Date\.now/m)
     const tail = /export \{\s*([\w$]+) as default\s*\};?\s*$/.exec(text)
     assert.ok(tail)
-    // a bare JavaScript machine: no process, no fetch, no document, no URL (`structuredClone` is in every one we use)
-    const run = (type: string, item: Item) => vm.runInNewContext(`${text.slice(0, tail.index)}\nJSON.stringify([${tail[1]}.normalise(__type, JSON.parse(__item)), ${tail[1]}.check({}, { quick: true })])`, { __type: type, __item: JSON.stringify(item), structuredClone }) as string
-    const makers = contentOf(id).makers[0]
-    assert.equal(run('makers', makers), run('makers', makers))
+    const content = JSON.stringify(contentOf(id)), g = tail[1]
+    const code = `${text.slice(0, tail.index)}\n;{ const all = JSON.parse(__content); JSON.stringify([Object.entries(all).map(([t, l]) => l.map((x) => ${g}.normalise(t, x, t === 'exhibitions' ? x : null))), ${g}.check(all, { quick: true })]) }`
+    // `structuredClone` is in every browser and server; there is no process, no fetch, no document, no URL
+    const run = (round: object) => vm.runInNewContext(code, { __content: content, structuredClone, ...round }) as string
+    const location = { search: '?review&debug', hash: '#review', href: 'https://example.org/?review' }
+    const page = { location, URLSearchParams, localStorage: { getItem: () => '1' }, document: {}, navigator: { language: 'hi' } }
+    const bare = run({})
+    assert.ok(bare.length > 10_000)
+    assert.ok(bare === run({}))
+    assert.ok(bare === run({ ...page, window: page }))
   })
 
   test(`${id}: the manifest and the gate know the same types`, async () => {

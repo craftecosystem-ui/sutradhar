@@ -10,7 +10,7 @@
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
   "commit": "3ee7fee84c887993413a1977b3ed510bcc99bf3a",
-  "digest": "9c88c86fca80719a8475adb54d353bf8ec8ae43d5e72c97ca7a01bd4ec3bc9db"
+  "digest": "86a304e7394c205fac0f5d3585d952f7822de64e17e1d01a007b461d549254f6"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -784,7 +784,7 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":105,"text":"if (ctx.measureText(t).width > maxW && cur) {"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":350,"text":"const W = num(config, 'width', 8)"}]
     },
     {
      "path": "props.height",
@@ -793,7 +793,7 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":121,"text":"cv.height = ch"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":351,"text":"const H = num(config, 'height', 4.6)"}]
     },
     {
      "path": "props.bottom",
@@ -923,7 +923,13 @@
      "group": "Model",
      "inherited": {"from":"kind","value":false},
      "when": {"path":"kind","in":["reading-table"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":157,"text":"'round-table': RoundTable,"}]
+     "readBy": [
+      {
+       "file": "src/museum/models/library.tsx",
+       "line": 291,
+       "text": "return config.props?.round === true ? <RoundReadingTable config={config} /> : <LongReadingTable config={config} />"
+      }
+     ]
     },
     {
      "path": "props.r",
@@ -1376,7 +1382,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.8},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/media/soundscape/craft.ts","line":441,"text":"const [hx, hz] = polar((PARIKRAMA.plinth.r0 + PARIKRAMA.plinth.r1) / 2, a)"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":215,"text":"const r0 = num(config, 'r0', POOL.r0)"}]
     },
     {
      "path": "props.r1",
@@ -1387,7 +1393,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":5.55},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/media/soundscape/craft.ts","line":441,"text":"const [hx, hz] = polar((PARIKRAMA.plinth.r0 + PARIKRAMA.plinth.r1) / 2, a)"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":216,"text":"const r1 = num(config, 'r1', POOL.r1)"}]
     },
     {
      "path": "props.level",
@@ -1520,7 +1526,7 @@
      "options": [{"value":"terracotta","label":"Terracotta"},{"value":"red","label":"Red"},{"value":"black","label":"Black"}],
      "inherited": {"from":"kind","value":"terracotta"},
      "when": {"path":"kind","in":["kulhad-helix"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":112,"text":"'clay-vessel': ClayVessel,"}]
+     "readBy": [{"file":"src/museum/models/kulhadHelix.tsx","line":274,"text":"const clay = CLAY[str(config, 'clay', 'terracotta')] ?? CLAY.terracotta"}]
     },
     {
      "path": "props.diyaEvery",
@@ -1727,7 +1733,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.1},
      "when": {"path":"kind","in":["clay-bed"]},
-     "readBy": [{"file":"src/museum/models/clayBed.tsx","line":87,"text":"_ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)"}]
+     "readBy": [{"file":"src/museum/models/clayBed.tsx","line":281,"text":"const W = num(config, 'width', config.footprint?.[0] ?? 1.1)"}]
     },
     {
      "path": "props.depth",
@@ -1747,7 +1753,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.86},
      "when": {"path":"kind","in":["clay-bed"]},
-     "readBy": [{"file":"src/museum/models/clayBed.tsx","line":87,"text":"_ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)"}]
+     "readBy": [{"file":"src/museum/models/clayBed.tsx","line":283,"text":"const H = num(config, 'height', config.height ?? 0.86)"}]
     },
     {
      "path": "props.healSec",
@@ -1839,14 +1845,7 @@
      "group": "Model",
      "unit": "°",
      "inherited": {"from":"kind","value":-128},
-     "when": {"path":"kind","in":["horse-procession"]},
-     "readBy": [
-      {
-       "file": "src/museum/media/soundscape/craft.ts",
-       "line": 60,
-       "text": "const angles = [PARIKRAMA.fromDeg + 3, PARIKRAMA.toDeg - 4, ...JALI_SLOTS.map(([a, b]) => (a + b) / 2)]"
-      }
-     ]
+     "when": {"path":"kind","in":["horse-procession"]}
     },
     {
      "path": "props.toDeg",
@@ -1855,14 +1854,7 @@
      "group": "Model",
      "unit": "°",
      "inherited": {"from":"kind","value":26},
-     "when": {"path":"kind","in":["horse-procession"]},
-     "readBy": [
-      {
-       "file": "src/museum/media/soundscape/craft.ts",
-       "line": 60,
-       "text": "const angles = [PARIKRAMA.fromDeg + 3, PARIKRAMA.toDeg - 4, ...JALI_SLOTS.map(([a, b]) => (a + b) / 2)]"
-      }
-     ]
+     "when": {"path":"kind","in":["horse-procession"]}
     },
     {
      "path": "props.count",
@@ -1906,8 +1898,7 @@
      "control": "switch",
      "group": "Model",
      "inherited": {"from":"kind","value":true},
-     "when": {"path":"kind","in":["horse-procession"]},
-     "readBy": [{"file":"src/museum/media/soundscape/craft.ts","line":38,"text":"bells: 'caption.bells' as DictKey,"}]
+     "when": {"path":"kind","in":["horse-procession"]}
     },
     {
      "path": "props.pots",
@@ -1942,7 +1933,7 @@
      "control": "text",
      "group": "Model",
      "when": {"path":"kind","in":["stamp-post"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":141,"text":"'stamp-post': StampPost,"}]
+     "readBy": [{"file":"src/museum/models/stampPost.tsx","line":83,"text":"const stamp = str(config, 'stamp', '')"}]
     },
     {
      "path": "props.motif",
@@ -2001,13 +1992,7 @@
      "control": "text",
      "group": "Model",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [
-      {
-       "file": "src/museum/ui/PhotoMode.tsx",
-       "line": 103,
-       "text": "before ??= { time: m.timeOfDay, weather: typeof st.weather === 'string' ? st.weather : undefined }"
-      }
-     ]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":108,"text":"const weather = strProp(o, 'weather')"}]
     },
     {
      "path": "props.caption",
@@ -2015,7 +2000,7 @@
      "control": "text",
      "group": "Words",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/spectacle/overlays/experience.tsx","line":134,"text":"caption('caption.stamp' as DictKey, 2500)"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":149,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}]
     },
     {
      "path": "props.dof",
@@ -2038,7 +2023,7 @@
      ],
      "inherited": {"from":"kind","value":""},
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":143,"text":"'perch-door': PerchDoor,"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":118,"text":"const perch = strProp(o, 'perch')"}]
     },
     {
      "path": "props.perchT",
@@ -2060,7 +2045,7 @@
      "options": [{"value":"sky-rim","label":"The roof"},{"value":"duplex","label":"The balcony"},{"value":"sphere-well","label":"The Sphere Well"}],
      "inherited": {"from":"kind","value":"sky-rim"},
      "when": {"path":"kind","in":["perch-door"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":143,"text":"'perch-door': PerchDoor,"}]
+     "readBy": [{"file":"src/museum/models/perchDoor.tsx","line":68,"text":"const perchProp = str(config, 'perch', 'sky-rim')"}]
     },
     {
      "path": "props.label",
@@ -2078,7 +2063,7 @@
      "options": [{"value":"full","label":"The whole of it"},{"value":"short","label":"A short one"},{"value":"off","label":"Never"}],
      "inherited": {"from":"kind","value":"full"},
      "when": {"path":"kind","in":["spectacle"]},
-     "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":39,"text":"const SESSION_KEY = 'museum.arrival'"}]
+     "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":81,"text":"const arrivalSetting = () => String(kindProps('spectacle').arrival ?? 'full')"}]
     },
     {
      "path": "props.turnReveal",
@@ -2099,7 +2084,13 @@
      "step": 0.05,
      "inherited": {"from":"kind","value":0.6},
      "when": {"path":"kind","in":["spectacle"]},
-     "readBy": [{"file":"src/museum/spectacle/music.ts","line":254,"text":"const MUSIC_CAPTION = captionKey('caption.music', null)"}]
+     "readBy": [
+      {
+       "file": "src/museum/spectacle/music.ts",
+       "line": 317,
+       "text": "const level = BASE_LEVEL * (typeof props.music === 'number' ? Math.max(0, Math.min(1, props.music)) : 0.6)"
+      }
+     ]
     },
     {
      "path": "props.ambience",
@@ -2217,8 +2208,7 @@
      "group": "Model",
      "options": [{"value":"auto","label":"By itself"},{"value":"on","label":"Always"},{"value":"off","label":"Never"}],
      "inherited": {"from":"kind","value":"auto"},
-     "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [{"file":"src/museum/lighting/diyas/diyaState.ts","line":23,"text":"const choice = useMuseum.getState().festival"}]
+     "when": {"path":"kind","in":["atmosphere"]}
     },
     {
      "path": "props.festivalFrom",
@@ -2226,14 +2216,7 @@
      "control": "text",
      "group": "Model",
      "inherited": {"from":"kind","value":"11-01"},
-     "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [
-      {
-       "file": "src/museum/lighting/diyas/diyaState.ts",
-       "line": 29,
-       "text": "return inWindow(istMonthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
-      }
-     ]
+     "when": {"path":"kind","in":["atmosphere"]}
     },
     {
      "path": "props.festivalTo",
@@ -2241,14 +2224,7 @@
      "control": "text",
      "group": "Model",
      "inherited": {"from":"kind","value":"11-15"},
-     "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [
-      {
-       "file": "src/museum/lighting/diyas/diyaState.ts",
-       "line": 29,
-       "text": "return inWindow(istMonthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
-      }
-     ]
+     "when": {"path":"kind","in":["atmosphere"]}
     },
     {
      "path": "props.shaft",
@@ -2485,7 +2461,7 @@
      "options": [{"value":"lattice","label":"Lattice"},{"value":"peacock","label":"Peacock"},{"value":"flower","label":"Flower"}],
      "inherited": {"from":"kind","value":"lattice"},
      "when": {"path":"kind","in":["lippan-wall"]},
-     "readBy": [{"file":"src/museum/models/index.ts","line":107,"text":"'pattern-lectern': PatternLectern,"}]
+     "readBy": [{"file":"src/museum/models/lippanWall.tsx","line":285,"text":"const patternS = str(config, 'pattern', 'lattice')"}]
     },
     {
      "path": "props.mirrors",
@@ -2611,7 +2587,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":1},
      "when": {"path":"kind","in":["eroded-formation"]},
-     "readBy": [{"file":"src/museum/models/erodedFormation.tsx","line":214,"text":"const r = rng(`formation|${s.seed}`)"}]
+     "readBy": [{"file":"src/museum/models/erodedFormation.tsx","line":609,"text":"const seed = Math.round(num(config, 'seed', 1))"}]
     },
     {
      "path": "props.strata",
@@ -2622,7 +2598,7 @@
      "max": 20,
      "inherited": {"from":"kind","value":7},
      "when": {"path":"kind","in":["eroded-formation"]},
-     "readBy": [{"file":"src/museum/models/erodedFormation.tsx","line":229,"text":"const hard = Array.from({ length: s.strata + 3 }, () => r())"}]
+     "readBy": [{"file":"src/museum/models/erodedFormation.tsx","line":610,"text":"const strata = Math.max(1, Math.min(20, Math.round(num(config, 'strata', 7))))"}]
     },
     {
      "path": "props.source",
@@ -2714,7 +2690,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.6},
      "when": {"path":"kind","in":["lotus"]},
-     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":176,"text":"const F_FACE = FW.r - FW.thickness / 2 - 0.25"}]
+     "readBy": [{"file":"src/museum/models/lotus.tsx","line":279,"text":"const R = Math.max(0.3, num(config, 'r', 1.6))"}]
     },
     {
      "path": "props.petals",
@@ -2751,7 +2727,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":"#b3261e"},
      "when": {"path":"kind","in":["lotus"]},
-     "readBy": [{"file":"src/museum/models/lotus.tsx","line":106,"text":"g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))"}]
+     "readBy": [{"file":"src/museum/models/lotus.tsx","line":282,"text":"const color = str(config, 'color', '#b3261e')"}]
     },
     {
      "path": "props.bloom",
@@ -2772,7 +2748,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":4.6},
      "when": {"path":"kind","in":["spiral-stair"]},
-     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":79,"text":"const rb = s.r0 + BAL.t"}]
+     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":242,"text":"const r0 = Math.max(0.5, num(config, 'r0', 4.6))"}]
     },
     {
      "path": "props.r1",
@@ -2783,7 +2759,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":6.1},
      "when": {"path":"kind","in":["spiral-stair"]},
-     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":82,"text":"ths.map((th) => [P(s.r0, th, soff(th)), P(s.r1, th, soff(th))]),"}]
+     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":243,"text":"const r1 = Math.max(r0 + 0.5, num(config, 'r1', 6.1))"}]
     },
     {
      "path": "props.turns",
@@ -2795,7 +2771,7 @@
      "step": 0.05,
      "inherited": {"from":"kind","value":1.25},
      "when": {"path":"kind","in":["spiral-stair"]},
-     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":71,"text":"const Th = s.turns * Math.PI * 2"}]
+     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":244,"text":"const turns = Math.max(0.25, Math.min(4, num(config, 'turns', 1.25)))"}]
     },
     {
      "path": "props.rise",
@@ -2806,7 +2782,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":5.4},
      "when": {"path":"kind","in":["spiral-stair"]},
-     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":73,"text":"const y = (th: number) => (s.rise * th) / Th"}]
+     "readBy": [{"file":"src/museum/models/spiralStair.tsx","line":245,"text":"const rise = Math.max(0.5, num(config, 'rise', 5.4))"}]
     },
     {
      "path": "props.finish",
@@ -2870,7 +2846,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":2.4},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":128,"text":"width: P.width,"}]
+     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":383,"text":"const W = Math.max(0.3, numProp(p, 'width', 2.4))"}]
     },
     {
      "path": "props.depth",
@@ -2881,13 +2857,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.9},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [
-      {
-       "file": "src/museum/exhibits/WallGraphics.tsx",
-       "line": 334,
-       "text": "() => carvedMaps({ width, height: R.depth, pad: 0.012, valign: 'top', pxPerM: 4000, lines }, { ground: '#efe6d6', floor: '#2e2a26', grain: 0, depth: 0.0004, wall: 0.0004 }),"
-      }
-     ]
+     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":384,"text":"const D = Math.max(0.3, numProp(p, 'depth', 0.9))"}]
     },
     {
      "path": "props.height",
@@ -2898,7 +2868,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.1},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":129,"text":"height: P.height,"}]
+     "readBy": [{"file":"src/museum/models/winePlinth.tsx","line":52,"text":"const H = Math.max(0.2, num(config, 'height', 1.1))"}]
     },
     {
      "path": "props.vitrine",
@@ -2941,7 +2911,7 @@
      "max": 8,
      "inherited": {"from":"kind","value":4},
      "when": {"path":"kind","in":["curved-shelf"]},
-     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":228,"text":"const top = KICK + s.tiers * s.gap"}]
+     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":294,"text":"const tiers = Math.round(Math.max(1, Math.min(8, num(config, 'tiers', 4))))"}]
     },
     {
      "path": "props.tierGap",
@@ -2965,7 +2935,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.32},
      "when": {"path":"kind","in":["curved-shelf"]},
-     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":223,"text":"const rf = s.R - s.depth / 2"}]
+     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":296,"text":"const depth = Math.max(0.1, num(config, 'depth', 0.32))"}]
     },
     {
      "path": "props.finish",
@@ -2975,7 +2945,7 @@
      "options": [{"value":"lacquer-red","label":"Lacquer red"},{"value":"timber","label":"Timber"},{"value":"clay","label":"Clay"}],
      "inherited": {"from":"kind","value":"lacquer-red"},
      "when": {"path":"kind","in":["curved-shelf"]},
-     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":226,"text":"const blades = s.finish === 'clay'"}]
+     "readBy": [{"file":"src/museum/models/curvedShelf.tsx","line":297,"text":"const finish = str(config, 'finish', 'lacquer-red')"}]
     },
     {
      "path": "props.items",

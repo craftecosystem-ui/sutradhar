@@ -1,31 +1,7 @@
-// Made by scripts/museums/make.mjs from stone's own code at bb369f1efd985ab4dfaca3d6d346cca4e0d84fb0. Do not edit: change the museum, then make it again.
-var __getOwnPropNames = Object.getOwnPropertyNames;
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
-  try {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  } catch (e) {
-    throw err = [e], e;
-  }
-};
-
-// <define:import.meta.env>
-var init_define_import_meta_env = __esm({
-  "<define:import.meta.env>"() {
-  }
-});
-
-// .sutradhar/gate-stone.mjs
-init_define_import_meta_env();
-
-// src/stone/content/check.ts
-init_define_import_meta_env();
-
-// src/stone/world/collection.ts
-init_define_import_meta_env();
+// Made by scripts/museums/make.mjs from stone's own code at 62d6236345a909a741e263509560f5fd90ad6cc8. Do not edit: change the museum, then make it again.
+const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
-init_define_import_meta_env();
 var O = (id, page, title, place, date, material, slot2, height, credit, license, text, o = {}) => ({ id, title, place, date, material, text, slot: slot2, height, model: `/pieces/${id}`, credit, license, source: `https://sketchfab.com/3d-models/${page}`, confirmed: true, ...o });
 var PIECES_2 = [
   // ------------------------------------------------------------ the hall: gods and guardians of the Indian temple
@@ -66,7 +42,6 @@ var PIECES_2 = [
 ];
 
 // src/stone/world/collection-3.ts
-init_define_import_meta_env();
 var O2 = (id, page, title, place, date, material, slot2, height, credit, license, text, o = {}) => ({ id, title, place, date, material, text, slot: slot2, height, model: `/pieces/${id}`, credit, license, source: `https://sketchfab.com/3d-models/${page}`, confirmed: true, ...o });
 var PIECES_3 = [
   // ------------------------------------------------------------ the gallery of reliefs: carved on every side, to be walked round
@@ -86,7 +61,6 @@ var PIECES_3 = [
 ];
 
 // src/stone/world/collection-4.ts
-init_define_import_meta_env();
 var O3 = (id, page, title, place, date, material, slot2, height, credit, license, text, o = {}) => ({ id, title, place, date, material, text, slot: slot2, height, model: `/pieces/${id}`, credit, license, source: `https://sketchfab.com/3d-models/${page}`, confirmed: true, ...o });
 var DA = "Phnom Da, southern Cambodia";
 var NMC = "Cleveland Museum of Art; National Museum of Cambodia, Phnom Penh, ";
@@ -262,11 +236,7 @@ var PIECES = [
 var PIECE_BY_ID = Object.fromEntries(PIECES.map((p) => [p.id, p]));
 var NEAR = new Set("nandi dancing-ganesha column-base one-faced-linga pala-vishnu mysore-nandi sati-stone aihole-door kali-palangarai buddha-footprints temple-wall temple-pillar ardhanarishvara mughal-irises temple-column yogini shiva-shrine cambay-gravestone shiva-tribhanga mother-goddess harihara-slab uma-maheshvara rahu hoysala-ganesha ravana-kailasa empty-throne buddha-mihrab gandhara-buddha great-departure gandhara-head cosmic-buddha khmer-buddha-head cham-king java-ganesha baphuon-relief harihara bayon-relief pala-buddha bharhut-rail amaravati sarnath-buddha birth-of-buddha tang-stele wei-stele temple-model maithuna-shiva portable-shrine winged-atlas malachite-vessel shang-jade fiery-pillar two-buddhas-stele krishna-govardhan krishna-phnom-da balarama rama vishnu-eight-arms harihara-phnom-da harihara-guimet phnom-da-deity deva-head mathura-jina vajravarahi kapisa-buddha khasarpana monster-patera gandhara-buddha-head bhairava xiangtangshan-buddha kerala-nandi hampi-elephant guardian-lion phrygian-dancers procession-non-buddhists bacchanalian-scene coimbatore-memorial birth-drum-slab amaravati-drum-frieze halebidu-ganesha bodhisattva-marble maitreya-563 maitreya-stele".split(" "));
 
-// src/stone/world/layout.ts
-init_define_import_meta_env();
-
 // src/stone/world/outline.ts
-init_define_import_meta_env();
 var rad = (a) => a * Math.PI / 180;
 var polar = (c, r, az) => [c[0] + r * Math.sin(rad(az)), c[1] - r * Math.cos(rad(az))];
 var azimuth = (from, to) => (Math.atan2(to[0] - from[0], from[1] - to[1]) * 180 / Math.PI + 360) % 360;
@@ -730,11 +700,7 @@ function flood(g, from, step = 0.5, obstacles2 = []) {
   return { near, places: all };
 }
 
-// src/stone/world/plan.ts
-init_define_import_meta_env();
-
 // src/stone/world/base.ts
-init_define_import_meta_env();
 var C1 = [0, -4];
 var on1 = (r, az) => polar(C1, r, az);
 var COURT = {
@@ -777,7 +743,6 @@ var ofWing = (w, x, z) => {
 };
 
 // src/stone/world/north.ts
-init_define_import_meta_env();
 var CH = [0, -83];
 var C2 = [0, -154];
 var onH = (r, az) => polar(CH, r, az);
@@ -1950,16 +1915,11 @@ var AIRS = [
 ].map((a) => ({ ...a, out: outline(a.shape) }));
 var terrace = outline(LAYOUT.lands[0].shape);
 
-// src/stone/content/fit.ts
-init_define_import_meta_env();
-
 // src/stone/world/beds.ts
-init_define_import_meta_env();
 var OF = new Map(SHARED.flatMap((b) => b.ids.map((id) => [id, b])));
 var bedOf = (slot2) => OF.get(slot2) ?? null;
 
 // src/stone/world/stand.ts
-init_define_import_meta_env();
 var RIM2 = 0.1;
 function standOf(s, radius, foot) {
   const side = Math.max(s.r, Math.min(radius * 1.12, s.r * 1.9)) / 1.09, long = foot ? Math.abs(foot[0]) + foot[2] + RIM2 : 0;
@@ -2258,7 +2218,6 @@ var walkFrom = (obs) => {
 };
 
 // src/stone/content/types.ts
-init_define_import_meta_env();
 var LICENSES = ["CC0", "CC BY 4.0", "Workshop"];
 
 // src/stone/content/check.ts
@@ -2424,7 +2383,6 @@ function normalizeFilm(v) {
 }
 
 // src/stone/content/film.ts
-init_define_import_meta_env();
 var FILM_STOPS = [
   { t: 0, p: [150, 118, 190], l: [0, 6, -20], hour: "day", say: "This palace is imagined. The stone carving inside it is real." },
   { t: 7, p: [84, 92, 128], l: [0, 6, -24], say: "Picture one mountain, and rooms made only by taking stone away." },
@@ -2509,17 +2467,9 @@ var FILM_STOPS = [
 ];
 
 // src/stone/content/seed.ts
-init_define_import_meta_env();
 var bundledPieces = () => PIECES.map((p) => ({ ...p, kind: "stone-piece", visible: true })).filter((p) => dimsOf(p));
 
-// src/stone/market/rules.ts
-init_define_import_meta_env();
-
-// src/stone/market/form.ts
-init_define_import_meta_env();
-
 // src/stone/i18n/languages.ts
-init_define_import_meta_env();
 var LANGUAGES = [
   { id: "en", name: "English", native: "English", tag: "en-IN", script: "Latn", digits: "latn", dir: "ltr", draft: false, shown: true },
   { id: "as", name: "Assamese", native: "অসমীয়া", tag: "as-IN", script: "Beng", digits: "beng", dir: "ltr", draft: true, shown: true },
@@ -2549,7 +2499,6 @@ var isLanguage = (v) => LANGUAGES.some((l) => l.id === v);
 var OTHERS = LANGUAGES.filter((l) => l.id !== "en");
 
 // src/stone/i18n/more/market.ts
-init_define_import_meta_env();
 var market = {
   // what things are called
   "market.category.sculpture": "Sculpture",
@@ -2751,7 +2700,6 @@ var market = {
 };
 
 // src/stone/market/types.ts
-init_define_import_meta_env();
 var named = (group, ids) => ids.map((id) => {
   const key = `market.${group}.${id}`;
   return { id, key, label: market[key] };
@@ -2855,14 +2803,7 @@ function problems(l) {
   return out;
 }
 
-// .sutradhar/gate.mjs
-init_define_import_meta_env();
-
-// src/server/handlers/artisans.ts
-init_define_import_meta_env();
-
 // .sutradhar/server.mjs
-init_define_import_meta_env();
 // @__NO_SIDE_EFFECTS__
 function route(handler) {
   return handler;
@@ -2894,7 +2835,6 @@ var toArtisan = () => void 0;
 var nothing = () => void 0;
 
 // src/server/util.ts
-init_define_import_meta_env();
 var HttpError = class extends Error {
   status;
   body;
@@ -3020,7 +2960,6 @@ var adminArtisanUsage = route((c) => {
 });
 
 // src/server/handlers/content.ts
-init_define_import_meta_env();
 var EXHIBITION_KEYS = ["kicker", "title", "subtitle", "intro"];
 var SINGULAR = { artworks: "artwork", exhibits: "exhibit", infographics: "infographic", videos: "video", objects: "object" };
 var titleOf = (item, id) => typeof item?.title === "string" && item.title.trim() ? item.title.trim() : id;
@@ -3040,7 +2979,7 @@ function adminExhibition(c) {
   const ex = findExhibition(c.db, c.url.searchParams.get("exhibition"));
   return ex ?? fail(404, "Exhibition not found");
 }
-var health = route(({ db }) => ({ ok: true, version: API_VERSION, contentVersion: nothing(db), db: db.dialect, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null }));
+var health = route(({ db }) => ({ ok: true, version: API_VERSION, contentVersion: nothing(db), db: db.dialect, commit: NO_ENV.VERCEL_GIT_COMMIT_SHA ?? null }));
 var publicContent = route((c) => {
   const slug = c.url.searchParams.get("exhibition");
   const forReader = (doc) => {
@@ -3268,7 +3207,6 @@ var contentTrash = route((c) => {
 var apiNotFound = route((c) => fail(404, `Not found: ${c.req.method} ${c.url.pathname}`), { crossOrigin: true });
 
 // src/server/handlers/exhibitions.ts
-init_define_import_meta_env();
 var SLUG_RE = /^[a-z0-9][a-z0-9-]{1,59}$/;
 var HEX_RE = /^#[0-9a-f]{6}$/i;
 var withPath = (e) => ({ ...e, path: e.isDefault ? "/gallery" : `/gallery/${e.slug}` });
@@ -3534,7 +3472,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "bb369f1efd985ab4dfaca3d6d346cca4e0d84fb0" }),
+    about: Object.freeze({ museum: "stone", commit: "62d6236345a909a741e263509560f5fd90ad6cc8" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

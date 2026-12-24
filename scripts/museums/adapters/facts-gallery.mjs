@@ -120,7 +120,8 @@ export function galleryFacts({ at, find }, { levelOf = () => ({ level: 'ground',
     if (c === 'objects') for (const kind of KIND_IDS) for (const p of propSchemasOf(kind)) {
       const common = !KIND_SCHEMAS[kind]?.props.some((x) => x.key === p.key)
       if (common && kind !== KIND_IDS[0]) continue // the ones every object may have, once
-      const word = `(\\.|')${p.key}\\b`, seen = p.key === 'layoutEpoch' ? at('src/museum/content/content.ts', 'layoutEpoch') : find(word, { having: [`'${kind}'`] }) ?? null
+      const word = `(\\.|')${p.key}\\b`, seen = p.key === 'layoutEpoch' ? at('src/museum/content/content.ts', 'layoutEpoch') : find(`\\w+\\((config|obj|o|c|item|props|p)(\\.props)?, '${p.key}'|[pP]rops(\\([^)]*\\))?\\??\\.${p.key}\\b`, { having: [`'${kind}'`] })
+      // nearly all are read as num(config, 'width') or props.width. One that is read in some other way is offered without a line
       if (!seen && !find(word)) { leftOver.push({ what: `objects: props.${p.key}`, why: `The museum's form offers it for “${KIND_LABELS[kind] ?? kind}”, but nothing in the museum reads it.` }); continue }
       fields.push({ ...propField(kind, p), ...(common ? {} : { when: { path: 'kind', in: [kind] } }), ...(seen ? { readBy: [seen] } : {}) })
     }

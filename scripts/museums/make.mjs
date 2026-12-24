@@ -33,6 +33,8 @@ const MUSEUMS = {
   stone: { ref: 'join/next', take: ['src', 'app'], gate: true },
   metal: { ref: 'outbox/9', take: ['outbox/9/design', 'outbox/9/museum/src/site.ts'], gate: false },
 }
+/** A gate must answer the same in a browser and on a server, so its code finds neither page nor address. */
+const NOWHERE = ['window', 'document', 'location', 'navigator', 'localStorage', 'sessionStorage', 'fetch']
 /** Where the file that says which museum it is may be. */
 const SITES = ['src/site.ts', 'outbox/9/museum/src/site.ts']
 
@@ -114,7 +116,7 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     const bundle = async (entry, extra) => {
       const r = await esbuild.build({
         absWorkingDir: root, entryPoints: [`.sutradhar/${entry}`], bundle: true, write: false, metafile: true, format: 'esm', platform: 'neutral', target: 'es2023',
-        charset: 'utf8', legalComments: 'none', logLevel: 'silent', loader: { '.css': 'empty' }, define: { __MUSEUM__: JSON.stringify(id), __COMMIT__: JSON.stringify(commit), 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, plugins: [museumPlugin(root, inputs)], ...extra,
+        charset: 'utf8', legalComments: 'none', banner: { js: 'const NO_ENV = {}' }, logLevel: 'silent', loader: { '.css': 'empty' }, define: { __MUSEUM__: JSON.stringify(id), __COMMIT__: JSON.stringify(commit), 'process.env': 'NO_ENV', 'import.meta.env': 'NO_ENV', ...Object.fromEntries(NOWHERE.map((n) => [n, 'undefined'])) }, plugins: [museumPlugin(root, inputs)], ...extra,
       })
       // what really went in: a module of which nothing was used does not count
       for (const [f, x] of Object.entries(Object.values(r.metafile.outputs)[0].inputs)) if (x.bytesInOutput > 0 && !f.includes('.sutradhar') && !f.includes(':')) inputs.add(f)
@@ -152,6 +154,7 @@ export async function check(path, options = {}) {
   if (!existsSync(join(dir, 'manifest.json'))) return { ok: false, id: now.id, says: [`museums/${now.id} has not been made yet.`] }
   const had = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).source, says = []
   const moved = had.commit !== now.commit
+  if (!moved && had.digest !== now.manifest.source.digest) return { ok: false, id: now.id, says: ['The scripts now read other files of the same commit. Make them again.'] }
   if (moved) {
     const n = tryGit(path, 'rev-list', '--count', `${had.commit}..${now.commit}`)
     const changed = (tryGit(path, 'diff', '--name-only', had.commit, now.commit) ?? '').split('\n').filter((f) => now.inputs.includes(f))
