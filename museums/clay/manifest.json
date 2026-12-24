@@ -10,7 +10,7 @@
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
   "commit": "3ee7fee84c887993413a1977b3ed510bcc99bf3a",
-  "digest": "86a304e7394c205fac0f5d3585d952f7822de64e17e1d01a007b461d549254f6"
+  "digest": "aa61ddbefcffb3b2d158b90a42acb5113b0db3249d89c09351fcead59a5e868d"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -5668,6 +5668,7 @@
   }
  ],
  "plan": {"picture":"plan.svg","box":[-36,-36,36,70]},
+ "smallPictures": {"under":"/artworks/","endings":[".jpg"],"small":".1024.webp"},
  "settings": [
   {
    "path": "kicker",

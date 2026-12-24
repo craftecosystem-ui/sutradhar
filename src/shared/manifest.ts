@@ -323,6 +323,11 @@ export const Manifest = z.strictObject({
   walks: z.array(Walk).default([]),
   /** A drawing of the rooms, made from `rooms`, beside this file. `box` is what it shows, in metres: x0, z0, x1, z1. */
   plan: z.strictObject({ picture: Text, box: z.tuple([z.number(), z.number(), z.number(), z.number()]) }).optional(),
+  /**
+   * The museum's own pictures that have a small copy beside them: `<under><name><ending>` has `<under><name><small>`.
+   * Uploaded files have none. Read it with `smallPictureOf`.
+   */
+  smallPictures: z.strictObject({ under: z.string().regex(/^\/([\w-]+\/)+$/), endings: z.array(z.string().regex(/^\.[a-z]+$/)).min(1), small: z.string().regex(/^(\.\w+)+$/) }).optional(),
   settings: z.array(Setting).default([]),
   links: z.array(Link).default([]),
   /** What the design or the museum's content has and this manifest cannot offer, with the reason. For the screen and for people. */
@@ -333,6 +338,14 @@ export type Manifest = z.infer<typeof Manifest>
 export type ManifestInput = z.input<typeof Manifest>
 
 export const typeOf = (m: Manifest, id: string): ContentType | undefined => m.types.find((t) => t.id === id)
+
+/** The path of the small copy of a picture, or the picture itself when the museum has none of it. */
+export function smallPictureOf(m: Pick<Manifest, 'smallPictures'>, path: string): string {
+  const s = m.smallPictures, end = s?.endings.find((e) => path.endsWith(e))
+  if (!s || !end || !path.startsWith(s.under)) return path
+  const name = path.slice(s.under.length, -end.length)
+  return /^[\w-]+$/.test(name) ? s.under + name + s.small : path
+}
 
 /* ------------------------------------------------------------------ the gate */
 

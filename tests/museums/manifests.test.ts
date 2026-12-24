@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { smallPictureOf } from '../../src/shared/manifest'
 import { contentOf, manifestOf, MUSEUMS } from './read'
 
 /** Every value in a record as the path a field would have: lists of groups as "stops[].t", everything else as it is. */
@@ -50,4 +51,13 @@ for (const id of [...MUSEUMS, 'metal']) test(`${id}: what the manifest points to
       if (s.shows) assert.ok(content[s.shows.type].some((x) => x.id === s.shows!.id), `${w.id} ${s.id} shows ${s.shows.id}`)
     }
   }
+})
+
+test('a work of the build has a small picture, anything else keeps its own', () => {
+  for (const id of ['hand-block', 'clay'] as const) {
+    const m = manifestOf(id)
+    for (const a of contentOf(id).artworks) assert.match(smallPictureOf(m, a.image as string), /^\/artworks\/[\w-]+\.1024\.webp$/)
+    for (const p of ['/uploads/a.jpg', 'https://example.org/artworks/a.jpg', '/artworks/a.png', '/artworks/x/../a.jpg', '/artworks/a.1024.webp', '/artworks/.jpg', '']) assert.equal(smallPictureOf(m, p), p)
+  }
+  assert.equal(smallPictureOf(manifestOf('stone'), '/artworks/a.jpg'), '/artworks/a.jpg')
 })

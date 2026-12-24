@@ -10,7 +10,7 @@
   "repository": "craftecosystem-ui/virtual-walkthrough",
   "ref": "main",
   "commit": "9edb513a4086b628bec7aa580f3a482f477ae487",
-  "digest": "545425459495fb0f91905a0c6607ca984618f435776eefec3e498d9d4aab23b1"
+  "digest": "4c02b3a833edd0879e07009850db0e80c75dd605362ec027ad283f1faca5dc10"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -2457,6 +2457,7 @@
   }
  ],
  "plan": {"picture":"plan.svg","box":[-33,-35,33,23]},
+ "smallPictures": {"under":"/artworks/","endings":[".jpg"],"small":".1024.webp"},
  "settings": [
   {
    "path": "kicker",

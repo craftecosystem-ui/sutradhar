@@ -178,8 +178,11 @@ export function galleryFacts({ at, find }, { levelOf = () => ({ level: 'ground',
     return { id: s.id, name: s.label, room: s.zone, at: [x, 0, z], yaw: compass(...s.normal), kind: 'wall', wall: { axis: s.runAxis, min: mm(min), max: mm(max), from: p(min), to: p(max), height: mm(s.height) }, fits: ['artworks', 'infographics', 'videos', 'exhibits'], reserved: s.reserved || undefined }
   })
   const link = [at('src/museum/share/DeepLinkHandler.tsx', 'parseDeepLink(window.location.hash)')]
+  // scripts/optimize-assets.mjs of the museum writes them; these two lines stop everything when the museum names them otherwise
+  at('src/museum/exhibits/artworkTexture.ts', "/^(\\/artworks\\/[\\w-]+)\\.(jpe?g|png)$/i"); at('src/museum/exhibits/artworkTexture.ts', '? 1024 : 2048}.webp`')
+  const smallPictures = { under: '/artworks/', endings: ['.jpg'], small: '.1024.webp' }
   return {
-    site: SITE, own, leftOver, types, settings, rooms, stands,
+    site: SITE, own, leftOver, types, settings, rooms, stands, smallPictures,
     doors: doorsBetween({ zones: ZONES.filter((z) => (z.level ?? 1) < 2), zoneAt, walls: WALLS }),
     standKinds: [{ id: 'wall', name: 'Wall' }],
     walks: [{ id: 'tour', name: 'Guided tour', kind: 'walk', type: 'tour', stops: BUNDLED_TOUR_STOPS.map((s) => ({ id: s.id, title: s.title, text: s.text, room: zoneAt(s.view.x, s.view.z)?.id, stays: s.dwellSec, stand: { x: mm(s.view.x), z: mm(s.view.z), yaw: Math.round(s.view.yawDeg * 10) / 10, pitch: s.view.pitchDeg }, ...(s.item ? { shows: { type: COLLECTIONS.find((c) => c.kind === s.item.kind).id, id: s.item.id } } : {}) })), readBy: [at('src/museum/tour/engine.ts', 'TOUR.dwellSec')] }],
