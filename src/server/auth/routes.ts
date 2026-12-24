@@ -1,5 +1,6 @@
 import 'server-only'
 import { BASE } from '@/shared/base'
+import { canMail } from '../mail'
 import type { Me, Prefs, SignInOptions } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { config } from '../config'
@@ -53,7 +54,7 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
 }
 
 export const authRoutes: Route[] = [
-  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, run: async (c): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: devSignIn(c), doors: doors(), address: config.address && config.address + BASE }) },
+  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, run: async (c): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: devSignIn(c), doors: doors(), mail: canMail(), address: config.address && config.address + BASE }) },
   { method: 'POST', path: '/auth/google', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
     return enter(c, await accountOf(c.db, await checkGoogle((await c.json(16_384)).credential)))

@@ -123,6 +123,8 @@ export interface SignInOptions {
   dev: boolean
   /** The museums' own addresses that also open Sutradhar, from the configuration. When the page is at one of them it opens that museum. Rights never depend on it. */
   doors: { museum: string; origin: string }[]
+  /** E-mails go out from this server. */
+  mail: boolean
   /** Sutradhar's own address with /sutradhar; '' when it is not set here. */
   address: string
 }

@@ -56,7 +56,7 @@ const toHook = (r: HookRow): Hook => ({ id: r.id, url: r.url, events: r.events, 
 /** The name is looked up once, and the call goes to the address that was judged. */
 const onlyOpen: LookupFunction = (host, o, done) => lookup(host, { ...o, all: true }, (e, list) => {
   const all = (list as { address: string; family: number }[] | undefined) ?? []
-  if (e || !all.length || all.some((x) => isInside(x.address))) return done(e ?? Object.assign(new Error('not an open address'), { code: 'ENOTOPEN' }), '', 4)
+  if (e || !all.length || all.some((x) => isInside(x.address))) return done(e ?? Object.assign(new Error('not an open address'), { code: 'EINSIDE' }), '', 4)
   if ((o as { all?: boolean }).all) (done as unknown as (e: null, l: typeof all) => void)(null, all)
   else done(null, all[0].address, all[0].family)
 })

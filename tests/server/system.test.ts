@@ -65,11 +65,13 @@ test('a safety copy: made by hand and by the clock, and going back to it makes d
   const n = async () => Number((await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_copies WHERE why = 'clock'"))!.n), first = await n()
   assert.ok(first >= 2); await cron(); assert.equal(await n(), first)
   assert.equal((await ask('PUT', `${M}/copies`, me, { every: 'hour', keep: 7, before: true })).status, 200)
+  await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'Moved on')))
+  assert.notEqual((await ask('GET', `${M}/copies`, me)).body.items[0].why, 'publishing', 'the clock’s copy already holds the same')
   await publish(me, 'clay', ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'Copied before')))
   const l = (await ask('GET', `${M}/copies`, me)).body
   assert.deepEqual([l.plan, l.items[0].why], [{ every: 'hour', keep: 7, before: true }, 'publishing'])
   const text = (await ask('GET', `${M}/copies/${l.items[0].id}`, me)).body
-  assert.equal(text.content.find((k: { type: string }) => k.type === 'artwork').items.find((i: { id: string }) => i.id === 'a1').title, was, 'as it was before')
+  assert.equal(text.content.find((k: { type: string }) => k.type === 'artwork').items.find((i: { id: string }) => i.id === 'a1').title, 'Moved on', 'as it was before')
 })
 
 test('one visitor’s data: given out, and erased in this museum only', async () => {
