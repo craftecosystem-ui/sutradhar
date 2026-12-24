@@ -31,6 +31,8 @@ export const config = {
   get previewSecret() { return text('SUTRADHAR_PREVIEW_SECRET') },
   get cronSecret() { return text('CRON_SECRET') },
   get address() { return text('SUTRADHAR_ADDRESS').replace(/\/$/, '') },
+  /** Museums whose own rows and files are not written from here. `named`: until its next release, since what we know of it is not what is live; `all`: until this site is opened for it. */
+  lookOnly(museum: string): 'named' | 'all' | null { const all = text('SUTRADHAR_LOOK_ONLY').split(',').map((x) => x.trim().toLowerCase()); return all.includes(museum) ? 'named' : all.includes('*') ? 'all' : null },
   /** A museum's part of the file store; null: not set up. Opened only where the server database is. */
   files(museum: string): { bucket: string; prefix: string; publicBase: string; region: string; endpoint: string } | null {
     const id = museum.toUpperCase().replace(/-/g, '_'), bucket = text(`S3_BUCKET_${id}`), publicBase = text(`S3_PUBLIC_BASE_URL_${id}`).replace(/\/$/, '')

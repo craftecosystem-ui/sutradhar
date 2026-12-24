@@ -109,3 +109,9 @@ export function gateOf(m: MuseumInfo): Promise<Gate> | null {
   }
   return g
 }
+
+/** Said before anybody tries, and to whoever tries; null: open. */
+export function lookOnly(m: Pick<MuseumInfo, 'id' | 'name'>): string | null {
+  const why = config.lookOnly(m.id)
+  return why && `${m.name} can be looked at and drafted in. Nothing goes to its visitors from here ${why === 'named' ? 'until the museum’s next release' : 'yet: publishing has not been opened for it'}.`
+}

@@ -9,6 +9,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { BinItem, BinKind, Right } from '@/shared/types'
 import type { Call, Route } from '../api/call'
+import { config } from '../config'
 import { json, nowIso, type Db, type Param, type Q, type Tx } from '../db'
 import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors'
 import { lockMuseum } from './drafts'
@@ -137,7 +138,7 @@ async function empty(db: Db, r: BinRow): Promise<boolean> {
 /** For the scheduler: what an owner removed and whose files did not all go. */
 export async function emptyBin(db: Db): Promise<number> {
   let n = 0
-  for (const r of await db.query<BinRow>("SELECT * FROM sd_bin WHERE going_at < now() - interval '1 minute' ORDER BY going_at LIMIT 20")) if (await empty(db, r)) n++
+  for (const r of await db.query<BinRow>("SELECT * FROM sd_bin WHERE going_at < now() - interval '1 minute' ORDER BY going_at LIMIT 20")) if (!config.lookOnly(r.museum) && await empty(db, r)) n++
   return n
 }
 

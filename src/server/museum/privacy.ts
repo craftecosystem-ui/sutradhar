@@ -3,6 +3,7 @@ import 'server-only'
 import type { VisitorData, VisitorsKeep } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { isAddress } from '../auth/session'
+import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, notReady } from '../errors'
 import { actorOf, log, studioLog } from './log'
@@ -24,6 +25,7 @@ async function put(c: Call): Promise<VisitorsKeep> {
 export async function forget(db: Db): Promise<number> {
   let n = 0
   for (const m of await museums(db)) {
+    if (config.lookOnly(m.id)) continue
     const k = await keepOf(db, m.id)
     if (k.figures) n += await db.run('DELETE FROM analytics_events WHERE site = $1 AND received_at < $2', [m.id, Date.now() - k.figures * DAY])
     if (k.comments) n += await db.run('DELETE FROM comments WHERE site = $1 AND created_at < $2', [m.id, new Date(Date.now() - k.comments * DAY).toISOString()])

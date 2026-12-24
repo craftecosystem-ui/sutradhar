@@ -11,7 +11,7 @@ import { config } from '../config'
 import { getDb } from '../db'
 import { isOurs } from '../doors'
 import { bad, HttpError, notAllowed, notFound, personOnly } from '../errors'
-import { findMuseum, type MuseumInfo } from '../museum/registry'
+import { findMuseum, lookOnly, type MuseumInfo } from '../museum/registry'
 import type { Call, Route, Who } from './call'
 import { ROUTES } from './routes'
 
@@ -61,6 +61,8 @@ async function readJson(req: Request, max: number, any = false): Promise<Record<
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : bad('Send an object.')
 }
 
+/** What these write are the museums' own tables and files. Drafts, points, tasks and the like are ours and go on. */
+const THEIRS = new Set<Route['writes']>(['content', 'files', 'visitors', 'bin'])
 const covers = (have: AgentScope[], need: 'read' | 'propose' | 'draft') => (need === 'read' ? have.length > 0 : need === 'propose' ? have.includes('propose') || have.includes('draft') : have.includes('draft'))
 const NO_ACCESS: Access = { role: null, rights: [], from: [] }
 
@@ -102,6 +104,9 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     const need: Call['need'] = (r) => { if (!access.rights.includes(r)) notAllowed() }
     if (typeof route.for === 'object') { if (!who!.rights.everywhere.includes(route.for.everywhere)) notAllowed() }
     else if (route.for !== 'open' && route.for !== 'signed-in') need(route.for)
+
+    const shut = museum && (THEIRS.has(route.writes) || route.files) && lookOnly(museum)
+    if (shut) throw new HttpError(409, 'look_only', shut)
 
     const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024, any) => readJson(req, max, any) }
     const out = await route.run(call)

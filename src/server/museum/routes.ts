@@ -11,7 +11,7 @@ import { binRoutes } from './bin'
 import { doWhatIsDue } from './clock'
 import { batches, cancel, check, publish, putBack } from './publish'
 import { history, listRecords, oneRecord, trash } from './records'
-import { museums, type MuseumInfo } from './registry'
+import { lookOnly, museums, type MuseumInfo } from './registry'
 import * as every from './everywhere'
 import * as files from './files'
 import * as values from './values'
@@ -47,7 +47,7 @@ async function waiting(q: Q): Promise<Map<string, MuseumCard['counts']>> {
   return out
 }
 export const cardOf = (m: MuseumInfo, access: Access, counts?: MuseumCard['counts']): MuseumCard => ({
-  id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, picture: m.picture, sort: m.sort, access, ready: !!m.manifest, why: m.why,
+  id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, picture: m.picture, sort: m.sort, access, ready: !!m.manifest, why: m.why, lookOnly: lookOnly(m),
   counts: counts ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0 },
 })
 async function one(c: Call) {
@@ -97,12 +97,12 @@ export const museumRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/files/options', for: 'read', agents: 'read', writes: null, run: files.options },
   { method: 'GET', path: '/museums/:m/files/:id', for: 'read', agents: 'read', writes: null, run: files.get },
   // a place in the store and no row: nothing of a museum changes until /done
-  { method: 'POST', path: '/museums/:m/files', for: 'works', agents: 'draft', writes: null, run: files.start },
+  { method: 'POST', path: '/museums/:m/files', for: 'works', agents: 'draft', writes: null, files: true, run: files.start },
   { method: 'POST', path: '/museums/:m/files/done', for: 'works', agents: 'draft', writes: 'files', run: files.done },
   { method: 'PATCH', path: '/museums/:m/files/:id', for: 'works', agents: 'draft', writes: 'values', run: files.note },
   { method: 'DELETE', path: '/museums/:m/files/:id', for: 'works', agents: 'never', writes: 'files', run: files.remove },
   { method: 'GET', path: '/museums/:m/files/bytes/:folder/:name', for: 'read', agents: 'read', writes: null, run: files.bytes },
-  { method: 'PUT', path: '/museums/:m/files/bytes/:folder/:name', for: 'works', agents: 'draft', writes: null, run: files.putBytes },
+  { method: 'PUT', path: '/museums/:m/files/bytes/:folder/:name', for: 'works', agents: 'draft', writes: null, files: true, run: files.putBytes },
 
   { method: 'GET', path: '/museums/:m/figures', for: 'figures', agents: 'read', writes: null, run: visitors.figures },
   { method: 'GET', path: '/museums/:m/comments', for: 'figures', agents: 'read', writes: null, run: visitors.comments },

@@ -11,6 +11,7 @@ import type { Call, Who } from '../api/call'
 import { rightsOf } from '../auth/access'
 import { toSignedIn, type UserRow } from '../auth/session'
 import { json, nowIso, type Db, type Q, type Tx } from '../db'
+import { config } from '../config'
 import { bad, clash, HttpError, notAllowed, notFound } from '../errors'
 import { changesBy, readIds } from './changes'
 import { copyBefore } from './copies'
@@ -201,7 +202,8 @@ type Outcome = { museum: string; number: number; state: 'published' | 'failed'; 
 /** Publishes what is due, each in its own transaction, as the person who planned it: if they may no longer publish, it fails. */
 export async function publishDue(db: Db, now = nowIso()): Promise<Outcome[]> {
   const due = await db.query<{ museum: string; number: number }>("SELECT museum, number FROM sd_batches WHERE state = 'planned' AND planned_for <= $1 ORDER BY planned_for, museum, number", [now]), out: Outcome[] = []
-  for (const d of due) { const done = await goOn(db, d.museum, d.number); if (done) out.push(done) }
+  // one that was planned before its museum was closed to us waits
+  for (const d of due) if (!config.lookOnly(d.museum)) { const done = await goOn(db, d.museum, d.number); if (done) out.push(done) }
   return out
 }
 /** Carries one through that is written down: the whole check first, without a lock, then all in one go. null: somebody else did, or it was called off. */

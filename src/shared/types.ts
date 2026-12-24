@@ -169,6 +169,8 @@ export interface MuseumCard {
   ready: boolean
   /** Why not, when it is not. */
   why: string | null
+  /** The sentence to show when drafts can be written and nothing goes to visitors from here; every such request answers 409 `look_only`. null: open. */
+  lookOnly: string | null
   counts: { records: number; drafts: number; proposals: number; points: number; tasks: number; /** From makers, waiting for somebody here. */ stories: number }
 }
 /** POST /museums (right `types` in every museum; never an agent). `start`: a museum whose kinds of record, rooms and places it takes. Works stay behind, and so do settings: they belong to that museum's program. */
