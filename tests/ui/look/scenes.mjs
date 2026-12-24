@@ -39,6 +39,7 @@ const walks = async (k, from) => {
   await k.go(from); await k.click('Walk in the museum'); await k.wait(1500); await k.has('The museum is connected')
   await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-open-1440.png' })
   const f = k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame()); must(f && new URL(f.url()).searchParams.has('review'), 'the museum is not in the page')
+  must((await f.evaluate(() => document.body.innerText)).includes('with drafts'), 'the drafts are not asked for')
   for (const [words, press] of [['From the page', () => k.click('Point at this', '#page button')], ['From inside', () => f.evaluate(() => document.getElementById('point').click())]]) {
     await press(); await k.wait(700); await k.fill('In your words', words); await k.click('Hand over'); await k.wait(700)
     const p = (await k.api('GET', A + '/points')).body.items.find((q) => q.words === words)
@@ -90,6 +91,11 @@ export const scenes = [
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
   { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('Place', '[role=tab]') },
+  { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('In the museum'), test: async (k) => {
+    await k.click('In the museum'); await k.wait(800); const f = () => k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame())
+    must(f() && f().url().includes('#artwork=' + ONE.id) && (await f().evaluate(() => document.body.innerText)).includes('with drafts'), 'the work is not shown in its museum with the drafts')
+    await k.click('Show what visitors see now', 'label'); await k.wait(800); must(!f().url().includes('preview='), 'the drafts are shown as what visitors see')
+  } },
   { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check', '#page button') },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
@@ -182,6 +188,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'publishing', 'publishing-empty', 'history', 'people']
+const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-empty', 'history', 'people']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

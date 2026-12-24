@@ -45,18 +45,21 @@ export function heard(data: unknown, m: M, asked: string | null): Said | null {
 }
 
 /**
- * The room in the museum, asked to speak. Through the museum's own site its own origin is kept; through another museum's site it
- * cannot be shown at all ('elsewhere'): a museum lets only itself and Sutradhar's own address frame it.
+ * A place in the museum, for a frame here: past its door. Through the museum's own site its own origin is kept; through another
+ * museum's site it cannot be shown at all ('elsewhere'): a museum lets only itself and Sutradhar's own address frame it.
  */
-export function walkUrl(m: Pick<Manifest, 'id' | 'address' | 'links'>, room: string, door: string | null, origin: string): string | 'elsewhere' | undefined {
+export function museumUrl(m: Pick<Manifest, 'id' | 'address' | 'links' | 'exhibitions'>, at: { opens: string; id: string; exhibition?: string | null }, door: string | null, origin: string, say: { review?: boolean; preview?: string | null }): string | 'elsewhere' | undefined {
   if (!m.address) return undefined
   if (door && door !== m.id) return 'elsewhere'
-  const link = m.links.find((l) => l.opens === 'room') ?? m.links.find((l) => l.opens === 'gallery')
-  const s = safeUrl((door ? origin : m.address).replace(/\/$/, '') + (link?.pattern ?? '/gallery').replaceAll('{exhibition}', '').replaceAll('{id}', encodeURIComponent(room)), 'link')
+  const link = m.links.find((l) => l.opens === at.opens) ?? m.links.find((l) => l.opens === 'gallery')
+  const ex = at.exhibition ? m.exhibitions?.find((e) => e.id === at.exhibition) : undefined
+  const s = safeUrl((door ? origin : m.address).replace(/\/$/, '') + (link?.pattern ?? '/gallery').replaceAll('{exhibition}', ex && !ex.isDefault ? '/' + encodeURIComponent(ex.slug) : '').replaceAll('{id}', encodeURIComponent(at.id)), 'link')
   if (!s) return undefined
   const u = new URL(s)
-  u.searchParams.set('review', '')
-  // past the door of the museum, straight into the room
+  if (say.review) u.searchParams.set('review', '')
+  if (say.preview) u.searchParams.set('preview', say.preview)
   u.searchParams.set('autostart', '')
   return u.href
 }
+/** The room, asked to speak. */
+export const walkUrl = (m: Parameters<typeof museumUrl>[0], room: string, door: string | null, origin: string, preview?: string | null) => museumUrl(m, { opens: 'room', id: room }, door, origin, { review: true, preview })

@@ -19,6 +19,9 @@ import { may, mayTakeBack, useKeep, useMe, useOutbox } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
+import { useDoor, useOrigin } from '../lib/door'
+import { usePreview } from '../lib/preview'
+import { museumUrl } from '../lib/walk'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { useGet, useLate } from '../lib/useGet'
 import { count } from '../lib/when'
@@ -127,7 +130,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
       ) : null}
       <div className="editor">
         <Works museum={museum} m={m} t={t} id={rec.id} exhibition={exhibition} />
-        <Picture m={m} t={t} item={shownItem} old={old} setOld={setOld} hasSeen={!!rec.seen} />
+        <Picture museum={museum} m={m} t={t} item={shownItem} old={old} setOld={setOld} hasSeen={!!rec.seen} exhibition={exhibition} />
         <main id="page" className="details" tabIndex={-1} aria-label="Everything about this record">
           {groups.length > 1 ? <Tabs label="Part" panelId={PANEL} tabs={groups.map((g) => ({ value: g, label: g }))} value={group} onPick={setGroup} /> : null}
           <div id={PANEL} role={groups.length > 1 ? 'tabpanel' : undefined} aria-labelledby={groups.length > 1 ? tabId(PANEL, group) : undefined} className="stack inner">
@@ -267,19 +270,31 @@ function Works({ museum, m, t, id, exhibition }: { museum: string; m: Manifest; 
     </nav>
   )
 }
-function Picture({ m, t, item, old, setOld, hasSeen }: { m: Manifest; t: ContentType; item: Record<string, unknown>; old: boolean; setOld: (v: boolean) => void; hasSeen: boolean }) {
+function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { museum: string; exhibition: string | null; m: Manifest; t: ContentType; item: Record<string, unknown>; old: boolean; setOld: (v: boolean) => void; hasSeen: boolean }) {
   const pic = t.picturePath ? cssUrl(at(item, t.picturePath), m.address) : undefined
   const stand = t.standPath ? m.stands.find((s) => s.id === at(item, t.standPath as string)) : undefined
   const room = m.rooms.find((r) => r.id === (stand?.room ?? (t.roomPath ? at(item, t.roomPath) : undefined)))
-  const [want, setWant] = useState<'picture' | 'plan'>('picture')
-  const show = want === 'plan' && room ? 'plan' : pic ? 'picture' : room ? 'plan' : 'picture'
+  const [want, setWant] = useState<'picture' | 'plan' | 'museum' | null>(null)
+  const door = useDoor()
+  const [turn, setTurn] = useState(0)
+  const token = usePreview(museum, exhibition, turn)
   const link = m.links.find((l) => l.opens === t.id) ?? (room ? m.links.find((l) => l.opens === 'room') : undefined)
+  const place = link ? { opens: link.opens, id: link.opens === 'room' ? (room?.id ?? '') : String(item.id ?? ''), exhibition } : null
+  const origin = useOrigin()
+  const inside = place && origin && (token || want === 'museum') ? museumUrl(m, place, door.museum, origin, { preview: old ? null : token }) : undefined
+  const views = [...(pic ? [{ value: 'picture' as const, label: 'Picture' }] : []), ...(room ? [{ value: 'plan' as const, label: 'In its room' }] : []), ...(inside && inside !== 'elsewhere' ? [{ value: 'museum' as const, label: 'In the museum' }] : [])]
+  const show = views.find((v) => v.value === want)?.value ?? views[0]?.value ?? 'picture'
   const to = link && m.address ? safeUrl(m.address + link.pattern.replaceAll('{exhibition}', '').replaceAll('{id}', encodeURIComponent(link.opens === 'room' ? (room?.id ?? '') : String(item.id ?? ''))), 'link') : undefined
   if (!pic && !room && !hasSeen) return null
   return (
     <section aria-label="Where it is and how it looks" className="stage">
       <div className="line inner">
-        {pic && room ? <Segments label="Show" value={show} options={[{ value: 'picture', label: 'Picture' }, { value: 'plan', label: 'In its room' }]} onPick={setWant} /> : null}
+        {views.length > 1 ? <Segments label="Show" value={show} options={views} onPick={setWant} /> : null}
+        {show === 'museum' ? (
+          <button type="button" className="btn" onClick={() => setTurn(turn + 1)}>
+            Show my newest changes
+          </button>
+        ) : null}
         {to ? (
           <a className="btn" href={to} target="_blank" rel="noreferrer">
             Open in the museum
@@ -289,7 +304,7 @@ function Picture({ m, t, item, old, setOld, hasSeen }: { m: Manifest; t: Content
           <Tick label="Show what visitors see now" checked={old} disabled={!hasSeen} onFlip={setOld} />
         </span>
       </div>
-      <div className="view">{show === 'plan' && room ? <RoomPlan manifest={m} room={room} stand={stand} dark /> : pic ? <div role="img" aria-label="The picture of this record" className="fill" style={{ backgroundImage: pic }} /> : <p>No picture yet.</p>}</div>
+      <div className="view">{show === 'museum' ? token === undefined ? <Wait what="Opening the museum" /> : <iframe key={String(turn) + old} src={inside} title={`${m.name}, with the drafts in it`} className="walk" allow="fullscreen" /> : show === 'plan' && room ? <RoomPlan manifest={m} room={room} stand={stand} dark /> : pic ? <div role="img" aria-label="The picture of this record" className="fill" style={{ backgroundImage: pic }} /> : <p>No picture yet.</p>}</div>
       <p className="inner small">
         {room ? `${room.name}${stand ? ', stand ' + (stand.name ?? stand.id) : ''}. ` : ''}
       </p>

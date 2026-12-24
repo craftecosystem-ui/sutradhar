@@ -8,8 +8,8 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Manifest, Room } from '../../shared/manifest'
 import type { Point, PointState, Walk } from '../../shared/types'
-import { LongField, SelectField, TextField } from '../controls/Field'
-import { Empty, Loaded, Refused } from '../controls/State'
+import { LongField, SelectField, TextField, Tick } from '../controls/Field'
+import { Empty, Loaded, Refused, Wait } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { pageOf } from '../lib/base'
@@ -20,6 +20,7 @@ import { useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { photo } from '../lib/photo'
 import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
+import { usePreview } from '../lib/preview'
 import { walkUrl, type Seen } from '../lib/walk'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
@@ -72,9 +73,12 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const last = (id: string) => walks.data?.items.filter((w) => w.room === id).sort((a, b) => b.at.localeCompare(a.at))[0]
   const walked = m.rooms.filter((r) => last(r.id)).length
   const door = useDoor()
-  const to = walkUrl(m, room.id, door.museum, window.location.origin)
   const walk = useRef<WalkHandle>(null)
   const [walks3d, setWalks] = useState(false)
+  const [drafts, setDrafts] = useState(true)
+  // a new one for each walk; without one the museum is not ready to be walked from here
+  const token = usePreview(museum, null, walks3d)
+  const to = walkUrl(m, room.id, door.museum, window.location.origin, drafts ? token : null)
 
   const hold = (next: Pin[]) => {
     setPins(next)
@@ -161,7 +165,9 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       {walks.error ? <Refused error={walks.error} again={walks.again} /> : null}
       <div className="cols">
         <div className="main stack">
-          {walks3d && to && to !== 'elsewhere' ? (
+          {walks3d && token === undefined ? (
+            <Wait what="Opening the museum" />
+          ) : walks3d && to && to !== 'elsewhere' ? (
             <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
           ) : (
             <Spot m={m} room={room} pins={mine} given={given} sel={pin?.key} onAdd={add} onPick={setSel} />
@@ -175,13 +181,14 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                 <button type="button" className="btn" onClick={() => setWalks(false)}>
                   Back to the plan
                 </button>
+                {token ? <Tick label="With the drafts in it" checked={drafts} onFlip={setDrafts} /> : null}
               </>
             ) : (
               <>
                 <button type="button" className="btn" onClick={() => add(middleOf(room))}>
                   Point at the middle
                 </button>
-                {to && to !== 'elsewhere' ? (
+                {token && to && to !== 'elsewhere' ? (
                   <button type="button" className="btn" onClick={() => setWalks(true)}>
                     Walk in the museum
                   </button>
@@ -192,7 +199,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {walks3d ? null : (
             <p className="mute small">
               Click the plan where you mean, and add a photograph yourself.{' '}
-              {to === 'elsewhere' ? (
+              {!token || !to ? null : to === 'elsewhere' ? (
                 <>
                   This museum cannot be walked from another museum’s site.
                   {door.address ? (
@@ -202,7 +209,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                     </>
                   ) : null}
                 </>
-              ) : to ? 'Or walk in the museum: then the place and the picture come from there.' : 'This museum has no address yet, so it cannot be walked from here.'}
+              ) : 'Or walk in the museum: then the place and the picture come from there.'}
             </p>
           )}
         </div>

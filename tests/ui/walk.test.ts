@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Manifest } from '../../src/shared/manifest'
 import { bodyOf, type Pin } from '../../src/ui/lib/points'
-import { heard, walkUrl, type Seen } from '../../src/ui/lib/walk'
+import { heard, museumUrl, walkUrl, type Seen } from '../../src/ui/lib/walk'
 
 const m = { id: 'clay', address: 'https://clay.example', rooms: [{ id: 'hall' }], types: [{ id: 'works' }], links: [{ opens: 'gallery', pattern: '/gallery{exhibition}' }, { opens: 'room', pattern: '/gallery{exhibition}#zone={id}' }] } as unknown as Manifest
 const at: Seen = { room: 'hall', place: [1, 0, 3], look: { yawDeg: 90, pitchDeg: -5 }, hour: '18:00', quality: 'high', record: { type: 'works', id: 'a' }, picture: 'data:image/jpeg;base64,AAAA' }
@@ -29,6 +29,13 @@ test('the museum is walked at its own site or from Sutradhar’s own address, ne
   assert.equal(walkUrl(m, 'hall', 'stone', 'https://stone.example'), 'elsewhere')
   assert.equal(walkUrl({ ...m, address: undefined } as Manifest, 'hall', null, ''), undefined)
   assert.equal(walkUrl({ ...m, address: 'javascript:alert(1)//' } as Manifest, 'hall', null, ''), undefined)
+})
+test('one work is opened in its exhibition, with the drafts when there is a word for them', () => {
+  const n = { ...m, exhibitions: [{ id: 'e1', slug: 'first', isDefault: true }, { id: 'e2', slug: 'two', isDefault: false }], links: [{ opens: 'works', pattern: '/gallery{exhibition}#work={id}' }] } as unknown as Manifest
+  const url = (exhibition: string | null, preview: string | null) => museumUrl(n, { opens: 'works', id: 'a b', exhibition }, null, 'https://sutradhar.example', { preview })
+  assert.equal(url(null, 'v1.x.y'), 'https://clay.example/gallery?preview=v1.x.y&autostart=#work=a%20b')
+  assert.equal(url('e1', null), 'https://clay.example/gallery?autostart=#work=a%20b')
+  assert.equal(url('e2', null), 'https://clay.example/gallery/two?autostart=#work=a%20b')
 })
 test('a point seen in the museum is handed over with its true place, look and record', () => {
   const pin: Pin = { key: 'k', room: 'hall', at: [1, 3], verdict: 'Wrong', kind: 'Light', words: ' dark ', mends: 'agent', picture: null, seen: at }
