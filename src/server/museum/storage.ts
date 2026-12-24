@@ -66,5 +66,5 @@ export const setFiles = (f: typeof made) => { made = f }
 export function filesOf(museum: string): Files | null {
   if (made) return made(museum)
   const o = config.files(museum)
-  return o ? s3(o) : config.production || config.databaseUrl ? null : local(museum)
+  return o ? s3(o) : (config.production && !config.local) || config.databaseUrl ? null : local(museum)
 }

@@ -5,7 +5,7 @@ import type { Db } from '../../src/server/db'
 import { migrate, strayStatement } from '../../src/server/db/migrate'
 import { config } from '../../src/server/config'
 import { makeSharedTables } from '../../src/server/dev/prepare'
-import { openLocal } from '../../src/server/db/local'
+import { openTest } from './base'
 import { setKeys } from '../../src/server/auth/google'
 import { ask, emptyWorld, OWNER, signIn } from './world'
 
@@ -23,7 +23,7 @@ const SHAPE = `
   ORDER BY 1`
 
 test('our tables are made beside the shared ones, and nothing of the shared ones is altered', async () => {
-  const fresh = await openLocal()
+  const fresh = await openTest()
   await makeSharedTables(fresh)
   const shape = await fresh.query(SHAPE), ledger = await fresh.query('SELECT * FROM _museum_migrations ORDER BY name')
   assert.ok(shape.length > 200)
@@ -46,6 +46,28 @@ test('a step that names a table of the museums is refused before it runs', () =>
 test('DATABASE_URL alone never opens a server database on this computer', () => {
   process.env.DATABASE_URL = 'postgres://u:p@db.example.org/x'
   try { assert.equal(config.databaseUrl, '') } finally { delete process.env.DATABASE_URL }
+})
+
+test('SUTRADHAR_LOCAL: a built server on somebody’s own computer keeps to its own database, and only there has a clock', async () => {
+  const env = process.env as Record<string, string | undefined>, { startClock, stopClock } = await import('../../src/server/museum/clock')
+  Object.assign(env, { DATABASE_URL: 'postgres://u:p@db.example.org/x', NODE_ENV: 'production' })
+  try {
+    assert.ok(config.databaseUrl); assert.equal(startClock(), false, 'a server is called at /cron')
+    env.SUTRADHAR_LOCAL = '1'
+    assert.equal(config.databaseUrl, ''); assert.equal(config.devSignIn, false)
+    env.SUTRADHAR_USE_DATABASE = '1'; assert.equal(startClock(), false, 'never in the live database'); delete env.SUTRADHAR_USE_DATABASE
+    env.VERCEL = '1'; assert.equal(startClock(), false); assert.ok(config.databaseUrl); delete env.VERCEL
+    await db.run("DELETE FROM sd_copies")
+    assert.equal(startClock(20), true)
+    for (let i = 0; !(await db.one("SELECT 1 FROM sd_copies WHERE why = 'clock'")); i++) { assert.ok(i < 200, 'the clock made the copies that were due'); await new Promise((ok) => setTimeout(ok, 50)) }
+  } finally { await stopClock(); for (const k of ['DATABASE_URL', 'SUTRADHAR_LOCAL', 'SUTRADHAR_USE_DATABASE', 'VERCEL']) delete env[k]; env.NODE_ENV = 'test' }
+})
+
+test('a time keeps its microseconds, so that nothing lies after its own time', async () => {
+  for (const [sql, want] of [["'2026-12-25 10:11:12.123456+00'", '2026-12-25T10:11:12.123456Z'], ["'2026-12-25 10:11:12.5+05:30'", '2026-12-25T04:41:12.500Z'], ["'2026-12-25 10:11:12+00'", '2026-12-25T10:11:12.000Z']]) {
+    const { t } = (await db.one<{ t: string }>(`SELECT ${sql}::timestamptz AS t`))!
+    assert.equal(t, want); assert.ok(await db.one(`SELECT 1 WHERE $1::timestamptz = ${sql}::timestamptz`, [t]))
+  }
 })
 
 test('the sign-in for this computer exists only with the flag, on localhost, outside production', async () => {

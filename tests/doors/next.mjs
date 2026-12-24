@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import fs from 'node:fs'
 import http from 'node:http'
 
 const PORT = 3410, OWN = `http://localhost:${PORT}`
@@ -44,3 +45,14 @@ try {
   assert.equal((await get(`${OWN}/api/auth/options`)).status, 404, 'the old place is empty')
   console.log('The doors hold: pages, scripts and API under /sutradhar on both addresses; agents only at our own.')
 } finally { next.kill(); museum.closeAllConnections(); museum.close() }
+
+/** And on somebody's own computer (SUTRADHAR_LOCAL): the clock goes by itself, in a database of its own, whatever DATABASE_URL says. */
+const data = fs.mkdtempSync('.data-clock-')
+const own = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(PORT + 1)], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, SUTRADHAR_LOCAL: '1', SUTRADHAR_DATA: data, DATABASE_URL: 'postgres://nobody@localhost:1/nothing' } })
+try {
+  let said = ''
+  await new Promise((ok, no) => {
+    const late = setTimeout(() => no(new Error(`the clock did not go:\n${said}`)), 90_000)
+    own.stdout.on('data', (d) => { said += d; process.stdout.write(d); if (said.includes('the clock goes')) { clearTimeout(late); ok() } })
+  })
+} finally { own.kill(); await new Promise((ok) => (own.exitCode !== null || own.signalCode ? ok() : own.once('exit', ok))); fs.rmSync(data, { recursive: true, force: true }) }

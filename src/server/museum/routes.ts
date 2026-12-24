@@ -7,7 +7,8 @@ import { HttpError, notReady } from '../errors'
 import { config } from '../config'
 import { timingSafeEqual } from 'node:crypto'
 import { decide, edit, listChanges, withdraw } from './changes'
-import { batches, cancel, check, publish, publishDue, putBack } from './publish'
+import { doWhatIsDue } from './clock'
+import { batches, cancel, check, publish, putBack } from './publish'
 import { history, listRecords, oneRecord, trash } from './records'
 import { museums, type MuseumInfo } from './registry'
 import * as every from './everywhere'
@@ -16,14 +17,12 @@ import * as values from './values'
 import * as visitors from './visitors'
 import * as work from './work'
 import { make, open } from './made'
-import { copiesDue, copyRoutes } from './copies'
-import { outsideRoutes, tellOthers } from './outside'
-import { forget, privacyRoutes } from './privacy'
+import { copyRoutes } from './copies'
+import { outsideRoutes } from './outside'
+import { privacyRoutes } from './privacy'
 import { previewRoutes } from './preview'
 import { ruleRoutes } from './rules'
-import { goOnWithRuns, ownRoutes } from '../agent/own'
-import { sendMail } from '../mail'
-import { alone } from './alone'
+import { ownRoutes } from '../agent/own'
 import { storyRoutes } from './stories'
 import { patchMuseum } from './settings'
 
@@ -138,9 +137,6 @@ export const museumRoutes: Route[] = [
   { method: 'GET', path: '/cron', for: 'open', agents: 'never', writes: 'content', run: async (c) => {
     const a = Buffer.from(c.req.headers.get('authorization') ?? ''), b = Buffer.from(`Bearer ${config.cronSecret}`)
     if (!config.cronSecret || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(401, 'sign_in', 'This address is for the scheduler.')
-    const items = await publishDue(c.db)
-    // each for itself: one that fails holds up none of the others
-    const also = async (what: string, f: (db: Call['db']) => Promise<number>) => { try { return what === 'agents' ? await f(c.db) : await alone(c.db, what, () => f(c.db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
-    return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), agents: await also('agents', goOnWithRuns) }
+    return doWhatIsDue(c.db)
   } },
 ]

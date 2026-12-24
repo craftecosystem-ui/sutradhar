@@ -6,11 +6,15 @@ const text = (n: string) => (process.env[n] ?? '').trim()
 
 export const config = {
   get production() { return process.env.NODE_ENV === 'production' },
+  /** `npm run start` on somebody's own computer: its own database in .data/, its own clock, nothing of the live museums. */
+  get local() { return on(process.env.SUTRADHAR_LOCAL) && !process.env.VERCEL },
+  /** The server database, the museums' files and the post are for a real server, or when they are asked for by name. */
+  get live() { return (config.production && !config.local) || on(process.env.SUTRADHAR_USE_DATABASE) },
   /**
    * A server database is opened only in production or when it is asked for by name: Next reads .env.local by itself, and
    * an address left there must not turn work on this computer into work on the live museums.
    */
-  get databaseUrl() { return config.production || on(process.env.SUTRADHAR_USE_DATABASE) ? text('DATABASE_URL') : '' },
+  get databaseUrl() { return config.live ? text('DATABASE_URL') : '' },
   get databaseSsl() { return text('DATABASE_SSL') },
   get databaseCaCert() { return process.env.DATABASE_CA_CERT },
   get databasePoolMax() { return Number(text('DATABASE_POOL_MAX')) || (process.env.VERCEL ? 2 : 5) },
@@ -28,7 +32,7 @@ export const config = {
   /** A museum's part of the file store; null: not set up. Opened only where the server database is. */
   files(museum: string): { bucket: string; prefix: string; publicBase: string; region: string; endpoint: string } | null {
     const id = museum.toUpperCase().replace(/-/g, '_'), bucket = text(`S3_BUCKET_${id}`), publicBase = text(`S3_PUBLIC_BASE_URL_${id}`).replace(/\/$/, '')
-    if (!(config.production || on(process.env.SUTRADHAR_USE_DATABASE)) || !bucket || !publicBase) return null
+    if (!config.live || !bucket || !publicBase) return null
     return { bucket, publicBase, prefix: text(`S3_PREFIX_${id}`).replace(/^\/+/, '').replace(/([^/])$/, '$1/'), region: text('AWS_REGION') || 'ap-south-1', endpoint: text('S3_ENDPOINT') }
   },
   /** The museums' own addresses that pass /sutradhar on to us (src/server/doors.ts). */
@@ -37,7 +41,7 @@ export const config = {
   get sealSecret() { return text('SUTRADHAR_SEAL') },
   /** Costs come in dollars and are shown in rupees. Rather too much than too little: a limit must hold. */
   get rupeesPerDollar() { const n = Number(text('SUTRADHAR_RUPEES_PER_DOLLAR')); return n > 0 ? n : 100 },
-  get mailFrom() { return config.production || on(process.env.SUTRADHAR_USE_DATABASE) ? text('SUTRADHAR_MAIL_FROM') : '' },
+  get mailFrom() { return config.live ? text('SUTRADHAR_MAIL_FROM') : '' },
   get mailRegion() { return text('SUTRADHAR_MAIL_REGION') || text('AWS_REGION') || 'ap-south-1' },
   sessionDays: 30,
   /** People, roles, connections and keys: only after a sign-in not older than this. */

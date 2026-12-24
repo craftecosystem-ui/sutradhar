@@ -17,7 +17,7 @@ async function open(): Promise<Db> {
     // Its tables are made by `npm run db:migrate`, on purpose, never by a visitor's request.
     return openServer({ url: config.databaseUrl, ssl: config.databaseSsl, caCert: config.databaseCaCert, max: config.databasePoolMax })
   }
-  if (config.production) throw new Error('DATABASE_URL is not set')
+  if (config.production && !config.local) throw new Error('DATABASE_URL is not set')
   const { openLocal } = await import('./local')
   const dir = path.join(/* turbopackIgnore: true */ process.cwd(), config.dataDir, 'pg')
   fs.mkdirSync(dir, { recursive: true })

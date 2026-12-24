@@ -1,0 +1,45 @@
+/** What is due by the clock: on a server a scheduler asks for it at /cron; on somebody's own computer it goes by itself. */
+import 'server-only'
+import { goOnWithRuns } from '../agent/own'
+import { config } from '../config'
+import { getDb, type Db } from '../db'
+import { sendMail } from '../mail'
+import { alone } from './alone'
+import { copiesDue } from './copies'
+import { tellOthers } from './outside'
+import { forget } from './privacy'
+import { publishDue } from './publish'
+
+export async function doWhatIsDue(db: Db) {
+  const items = await publishDue(db)
+  // each for itself: one that fails holds up none of the others
+  const also = async (what: string, f: (db: Db) => Promise<number>) => { try { return what === 'agents' ? await f(db) : await alone(db, what, () => f(db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
+  return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), agents: await also('agents', goOnWithRuns) }
+}
+
+const EVERY = 60_000, g = globalThis as { __sutradharClock?: { on: boolean; timer?: ReturnType<typeof setTimeout>; round?: Promise<void> } }
+/**
+ * With SUTRADHAR_LOCAL, once a minute, one round after the other, in the database of this computer only: started from
+ * instrumentation.ts. Says whether it goes. `every` is for tests.
+ */
+export function startClock(every = EVERY): boolean {
+  if (!config.local || config.databaseUrl) return false
+  void stopClock()
+  const clock: NonNullable<typeof g.__sutradharClock> = { on: true }
+  let first = true
+  const next = (ms: number) => { if (clock.on) clock.timer = setTimeout(() => { clock.round = round() }, ms).unref() }
+  const round = async () => {
+    try { await doWhatIsDue(await getDb()); if (first) console.log('[sutradhar] the clock goes: what is planned happens by itself on this computer'); first = false }
+    catch (e) { console.error('[sutradhar] the clock could not do its round:', (e as { code?: string }).code ?? (e as Error).stack) }
+    next(every)
+  }
+  g.__sutradharClock = clock
+  next(Math.min(every, 3000))
+  return true
+}
+/** Ready when a round that was under way has ended. */
+export async function stopClock(): Promise<void> {
+  const clock = g.__sutradharClock
+  g.__sutradharClock = undefined
+  if (clock) { clock.on = false; clearTimeout(clock.timer); await clock.round }
+}
