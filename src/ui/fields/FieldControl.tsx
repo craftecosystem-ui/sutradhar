@@ -14,6 +14,7 @@ import { NumberField } from '../controls/NumberField'
 import { api, path } from '../lib/api'
 import { isHex } from '../lib/colour'
 import { roomName, useManifest } from '../lib/museum'
+import { safeUrl } from '../lib/safeUrl'
 import { isStandIn } from '../lib/said'
 import { onStands } from '../lib/stands'
 import { useGet } from '../lib/useGet'
@@ -101,8 +102,16 @@ export function FieldControl(p: FieldProps) {
       return <ListField {...p} readOnly={readOnly} note={text.note} />
     case 'json':
       return <JsonField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />
-    default:
-      return <TextField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+    default: {
+      // nobody looks for us whether a link still leads somewhere: a person opens it and sees
+      const link = /^https?:\/\/\S+$/.test(asText(value).trim()) ? safeUrl(value, 'link') : undefined
+      return (
+        <div>
+          <TextField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+          {link ? <a className="openlink" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open in a new tab: ${f.label}`}>Open in a new tab</a> : null}
+        </div>
+      )
+    }
   }
 }
 

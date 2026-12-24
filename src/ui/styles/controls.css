@@ -184,3 +184,4 @@ iframe.walk { width: 100%; aspect-ratio: 16 / 10; min-height: 300px; border: 0; 
 .langs .unread { color: var(--amber); font-weight: 600; }
 @media (max-width: 900px) { .langs.many { max-height: 224px; overflow-y: auto; } }
 .roompic { width: 100%; height: auto; border-radius: 6px; display: block; background: var(--empty); }
+.openlink { display: inline-flex; align-items: center; min-height: 44px; }
