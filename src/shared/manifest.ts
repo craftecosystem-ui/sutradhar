@@ -180,6 +180,8 @@ export const Room = z.strictObject({
   outdoors: z.boolean().optional(),
   /** Where "open this room" puts the visitor. */
   arrive: z.strictObject({ x: z.number(), z: z.number(), yaw: z.number() }).optional(),
+  /** A small picture of it: a path under /sutradhar/ at Sutradhar's own address, or an https address. */
+  picture: z.string().regex(/^(\/sutradhar\/|https:\/\/)/).optional(),
 })
 export type Room = z.infer<typeof Room>
 export const Door = z.strictObject({

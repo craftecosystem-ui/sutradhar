@@ -137,6 +137,8 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     const digest = createHash('sha256')
     for (const f of [...inputs].sort()) digest.update(f).update('\0').update(readFileSync(join(root, f))).update('\0')
     const repository = (tryGit(repo, 'remote', 'get-url', 'origin') ?? basename(repo)).replace(/^.*[/:]([^/]+\/[^/]+?)(\.git)?$/, '$1')
+    // the small pictures of the rooms are ours (rooms.py)
+    known.rooms = known.rooms?.map((r) => (existsSync(join(HERE, `../../public/sutradhar/museums/rooms/${id}/${r.id}.jpg`)) ? { ...r, picture: `/sutradhar/museums/rooms/${id}/${r.id}.jpg` } : r))
     const plan = known.rooms?.length ? drawPlan(known) : null
     if (plan) files['plan.svg'] = plan.svg
     const manifest = Manifest.parse(tidy({ schema: 1, id, ...known, source: { repository, ref, commit, digest: digest.digest('hex') }, ...(plan ? { plan: { picture: 'plan.svg', box: plan.box } } : {}) }))

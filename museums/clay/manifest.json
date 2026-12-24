@@ -3728,7 +3728,8 @@
     ]
    ],
    "outdoors": true,
-   "arrive": {"x":0,"z":64,"yaw":0}
+   "arrive": {"x":0,"z":64,"yaw":0},
+   "picture": "/sutradhar/museums/rooms/clay/entrance-court.jpg"
   },
   {
    "id": "annex",
@@ -3770,7 +3771,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":0,"z":32.9,"yaw":0}
+   "arrive": {"x":0,"z":32.9,"yaw":0},
+   "picture": "/sutradhar/museums/rooms/clay/annex.jpg"
   },
   {
    "id": "entry-e",
@@ -3926,7 +3928,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":5.766,"z":12.95,"yaw":336}
+   "arrive": {"x":5.766,"z":12.95,"yaw":336},
+   "picture": "/sutradhar/museums/rooms/clay/entry-e.jpg"
   },
   {
    "id": "ring-a",
@@ -3966,7 +3969,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":10.069,"z":3.765,"yaw":110.5}
+   "arrive": {"x":10.069,"z":3.765,"yaw":110.5},
+   "picture": "/sutradhar/museums/rooms/clay/ring-a.jpg"
   },
   {
    "id": "ring-b",
@@ -4020,7 +4024,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":5.496,"z":-9.239,"yaw":30.8}
+   "arrive": {"x":5.496,"z":-9.239,"yaw":30.8},
+   "picture": "/sutradhar/museums/rooms/clay/ring-b.jpg"
   },
   {
    "id": "ring-c",
@@ -4090,7 +4095,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":-4.922,"z":-9.557,"yaw":332.8}
+   "arrive": {"x":-4.922,"z":-9.557,"yaw":332.8},
+   "picture": "/sutradhar/museums/rooms/clay/ring-c.jpg"
   },
   {
    "id": "hallway-d",
@@ -4160,7 +4166,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":-15.898,"z":-10.723,"yaw":214}
+   "arrive": {"x":-15.898,"z":-10.723,"yaw":214},
+   "picture": "/sutradhar/museums/rooms/clay/hallway-d.jpg"
   },
   {
    "id": "inner",
@@ -4328,7 +4335,8 @@
     ]
    ],
    "height": 9,
-   "arrive": {"x":4.563,"z":7.902,"yaw":330}
+   "arrive": {"x":4.563,"z":7.902,"yaw":330},
+   "picture": "/sutradhar/museums/rooms/clay/inner.jpg"
   },
   {
    "id": "parikrama-west",
@@ -4382,7 +4390,8 @@
     ]
    ],
    "outdoors": true,
-   "arrive": {"x":-12.611,"z":-16.141,"yaw":52}
+   "arrive": {"x":-12.611,"z":-16.141,"yaw":52},
+   "picture": "/sutradhar/museums/rooms/clay/parikrama-west.jpg"
   },
   {
    "id": "atlas",
@@ -4414,7 +4423,8 @@
     ]
    ],
    "height": 6,
-   "arrive": {"x":-8.637,"z":-22.499,"yaw":339}
+   "arrive": {"x":-8.637,"z":-22.499,"yaw":339},
+   "picture": "/sutradhar/museums/rooms/clay/atlas.jpg"
   },
   {
    "id": "theatre",
@@ -4454,7 +4464,8 @@
     ]
    ],
    "height": 6.5,
-   "arrive": {"x":17.336,"z":-16.741,"yaw":46}
+   "arrive": {"x":17.336,"z":-16.741,"yaw":46},
+   "picture": "/sutradhar/museums/rooms/clay/theatre.jpg"
   },
   {
    "id": "library",
@@ -4486,7 +4497,8 @@
     ]
    ],
    "height": 6,
-   "arrive": {"x":22.92,"z":-7.447,"yaw":72}
+   "arrive": {"x":22.92,"z":-7.447,"yaw":72},
+   "picture": "/sutradhar/museums/rooms/clay/library.jpg"
   },
   {
    "id": "shop",
@@ -4514,7 +4526,8 @@
     ]
    ],
    "height": 6,
-   "arrive": {"x":23.332,"z":6.034,"yaw":104.5}
+   "arrive": {"x":23.332,"z":6.034,"yaw":104.5},
+   "picture": "/sutradhar/museums/rooms/clay/shop.jpg"
   },
   {
    "id": "parikrama-east",
@@ -4776,7 +4789,8 @@
      [-10.358,-10.003]
     ]
    ],
-   "height": 4.4
+   "height": 4.4,
+   "picture": "/sutradhar/museums/rooms/clay/duplex.jpg"
   },
   {
    "id": "sphere-well",
@@ -4877,7 +4891,8 @@
      [-19.827,-10.03]
     ]
    ],
-   "height": 2.6
+   "height": 2.6,
+   "picture": "/sutradhar/museums/rooms/clay/sphere-well.jpg"
   }
  ],
  "doors": [
