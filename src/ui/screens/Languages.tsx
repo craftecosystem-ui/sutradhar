@@ -109,8 +109,8 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
       >
         Languages
       </Title>
-      <div className="cols">
-        <div role="group" aria-label="Language" className="langs" style={{ flex: '1 1 300px', maxWidth: 460 }}>
+      <div className={langs.length > 6 ? 'cols' : 'stack'}>
+        <div role="group" aria-label="Language" className="langs" style={langs.length > 6 ? { flex: '1 1 300px', maxWidth: 460 } : undefined}>
           {langs.map((l) => (
             <button key={l.id} type="button" aria-pressed={l === lang} onClick={() => go({ lang: l.id })}>
               <span className="t" lang={l.id} dir={l.dir}>
@@ -148,8 +148,9 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
   const keep = useKeep(museum)
   const item = laidOver(r.draft ?? r.published, edits)
   const pic = type.picturePath ? cssUrl(at(item, type.picturePath), m.address) : undefined
-  const stand = type.standPath ? String(at(item, type.standPath) ?? '') : ''
-  const room = roomName(m, m.stands.find((s) => s.id === stand)?.room)
+  const held = type.standPath ? String(at(item, type.standPath) ?? '') : ''
+  const its = m.stands.find((s) => s.id === held), stand = its?.name ?? held
+  const room = roomName(m, its?.room)
   const fields = worded(type).filter((f) => f.translations?.languages.includes(lang.id))
   const text = (p: string) => String(at(item, p) ?? '')
   const all = fields.map((f) => text(inLanguage(f.translations!.path, lang.id))).filter(Boolean).join('. ')

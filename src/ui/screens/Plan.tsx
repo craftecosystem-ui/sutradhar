@@ -1,4 +1,5 @@
 'use client'
+import { placed } from '../lib/label'
 import { troubles, type Trouble } from '../lib/troubles'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -189,10 +190,14 @@ function Drawing({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: { m:
       })}
       {show === 'all'
         ? rooms.map((r) => {
-            const [a, b, c, d] = boxOf([r], 0)
-            return (
-              <text key={r.id} x={(a + c) / 2} y={(b + d) / 2} fontSize={s * 1.9} textAnchor="middle" fill="#15171c" stroke="#fff" strokeWidth={s * 0.5} paintOrder="stroke" pointerEvents="none">
-                {r.name}
+            const [a, b, c, d] = boxOf([r], 0), x = (a + c) / 2, y = (b + d) / 2, l = placed(r.name, c - a, d - b, s * 1.9)
+            return !l ? null : (
+              <text key={r.id} transform={l.upright ? `rotate(-90 ${x} ${y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill="#15171c" stroke="#fff" strokeWidth={s * 0.5} paintOrder="stroke" pointerEvents="none">
+                {l.lines.map((w, i) => (
+                  <tspan key={i} x={x} y={y + (i - (l.lines.length - 1) / 2) * l.size * 1.2}>
+                    {w}
+                  </tspan>
+                ))}
               </text>
             )
           })
