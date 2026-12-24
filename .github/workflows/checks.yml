@@ -27,6 +27,11 @@ jobs:
       - name: lint
         if: ${{ !cancelled() }}
         run: npm run lint
+      # Seen once: Node itself fell over in tests/server/new.test.ts after 20 s (run 51649998671, 25 December 2026, Node v24.24.0 on
+      # linux x64: "Fatal error in , line 0 / # Check failed: jit_page.has_value()."), a fault of V8's code memory and not a failed
+      # test. The same commit passed on the second run. If it comes again, do not only run it again: find the cause. What to look at
+      # first: PGlite's WebAssembly being compiled, and whether it also comes in the job `postgres`, which does not use PGlite.
+      - run: node -p "process.version + ' V8 ' + process.versions.v8"
       - name: tests
         if: ${{ !cancelled() }}
         run: npm test

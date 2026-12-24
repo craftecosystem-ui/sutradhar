@@ -7,6 +7,7 @@ import type { Call } from '../api/call'
 import { nowIso, stampAfter, type Param } from '../db'
 import { bad, clash, notFound, notReady } from '../errors'
 import { exhibitionOf, readAll } from './stores'
+import { toBin } from './bin'
 import { actorOf, log, studioLog } from './log'
 import { titleOf } from './paths'
 import { filesOf } from './storage'
@@ -30,10 +31,11 @@ async function onComment(c: Call, act: 'hide' | 'unhide' | 'delete'): Promise<Co
   const a = actorOf(c.who, c.museum.id)
   return c.db.tx(async (q) => {
     const r = (await q.one<CommentRow>(`SELECT ${CS} FROM comments t ${U} WHERE t.id = $1 AND t.site = $2`, [c.params.id, c.museum.id])) ?? notFound('There is no such comment.')
-    if (act === 'delete') await q.run('DELETE FROM comments WHERE id = $1 AND site = $2', [r.id, c.museum.id])
-    else await q.run('UPDATE comments SET hidden = $3 WHERE id = $1 AND site = $2', [r.id, c.museum.id, act === 'hide' ? 1 : 0])
+    if (act !== 'delete') await q.run('UPDATE comments SET hidden = $3 WHERE id = $1 AND site = $2', [r.id, c.museum.id, act === 'hide' ? 1 : 0])
     // never the words: they must be able to go
-    const line = `${{ hide: 'Hid', unhide: 'Showed', delete: 'Deleted' }[act]} a comment ${r.item_kind ? `on ${r.item_kind} “${r.item_id}”` : 'in the guestbook'}`
+    const what = `a comment ${r.item_kind ? `on ${r.item_kind} “${r.item_id}”` : 'in the guestbook'}`
+    const line = `${{ hide: 'Hid', unhide: 'Showed', delete: 'Deleted' }[act]} ${what}`
+    if (act === 'delete') await toBin(q, c.museum.id, a, { kind: 'comment', item: r.id, title: what }, [['id = $1 AND site = $2', [r.id, c.museum.id]]])
     await studioLog(q, c.museum.id, a, { action: `comments.${act}`, kind: 'comment', id: r.id, line, detail: { length: r.body.length } })
     await log(q, c.museum.id, a, 'visitors', line, { kind: 'comment', id: r.id })
     return { ...r, hidden: act === 'hide' ? 1 : 0 }
@@ -75,15 +77,19 @@ export async function patchPrint(c: Call): Promise<VisitorPrint> {
   if (moves) await drop(c, r.storage_key)
   return toPrint(c)(now)
 }
+/** Into the bin; one from the wall first goes where nobody can open it, and waits for review if it is put back. */
 export async function deletePrint(c: Call) {
-  const r = await printOf(c), a = actorOf(c.who, c.museum.id)
-  store(c)
-  await c.db.tx(async (q) => {
-    await q.run('DELETE FROM visitor_prints WHERE id = $1 AND site = $2', [r.id, c.museum.id])
-    await studioLog(q, c.museum.id, a, { action: 'prints.delete', kind: 'print', id: r.id, line: `Deleted ${nameOf(r)}` })
-    await log(q, c.museum.id, a, 'visitors', `Deleted ${nameOf(r)}`, { kind: 'print', id: r.id })
-  })
-  await drop(c, r.storage_key)
+  const r = await printOf(c), a = actorOf(c.who, c.museum.id), f = store(c), bytes = r.storage_key.startsWith(PRIVATE) ? null : await f.read(r.storage_key), key = bytes ? `${PRIVATE}${randomUUID()}.png` : r.storage_key
+  if (bytes) await f.write(key, bytes, 'image/png')
+  try {
+    await c.db.tx(async (q) => {
+      if (bytes && !(await q.run("UPDATE visitor_prints SET status = 'pending', reviewed_at = NULL, reviewed_by = NULL, storage_key = $1, url = '' WHERE id = $2 AND site = $3 AND storage_key = $4", [key, r.id, c.museum.id, r.storage_key]))) return clash('This print changed meanwhile. Please look again.')
+      await toBin(q, c.museum.id, a, { kind: 'print', item: r.id, title: nameOf(r) }, [['id = $1 AND site = $2', [r.id, c.museum.id]]])
+      await studioLog(q, c.museum.id, a, { action: 'prints.delete', kind: 'print', id: r.id, line: `Deleted ${nameOf(r)}` })
+      await log(q, c.museum.id, a, 'visitors', `Put ${nameOf(r)} in the bin`, { kind: 'print', id: r.id })
+    })
+  } catch (e) { if (bytes) await drop(c, key); throw e }
+  if (bytes) await drop(c, r.storage_key)
   return { ok: true }
 }
 export async function printImage(c: Call): Promise<Response> {
@@ -118,9 +124,10 @@ export async function patchEnquiry(c: Call): Promise<Enquiry> {
 export async function deleteEnquiry(c: Call) {
   const a = actorOf(c.who, c.museum.id)
   await c.db.tx(async (q) => {
-    const r = (await q.one<{ ref: string }>('DELETE FROM market_enquiries WHERE site = $1 AND id = $2 RETURNING ref', [c.museum.id, c.params.id])) ?? notFound('There is no such enquiry. It may have been deleted already.')
-    await studioLog(q, c.museum.id, a, { action: 'market.enquiryDelete', kind: 'enquiry', id: c.params.id, line: `Deleted enquiry ${r.ref} and the visitor’s details` })
-    await log(q, c.museum.id, a, 'visitors', `Deleted enquiry ${r.ref} and the visitor’s details`, { kind: 'enquiry', id: c.params.id })
+    const r = (await q.one<{ ref: string }>('SELECT ref FROM market_enquiries WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such enquiry. It may have been deleted already.')
+    await toBin(q, c.museum.id, a, { kind: 'enquiry', item: c.params.id, title: `enquiry ${r.ref}` }, [['site = $1 AND id = $2', [c.museum.id, c.params.id]]])
+    await studioLog(q, c.museum.id, a, { action: 'market.enquiryDelete', kind: 'enquiry', id: c.params.id, line: `Deleted enquiry ${r.ref}` })
+    await log(q, c.museum.id, a, 'visitors', `Put enquiry ${r.ref} in the bin`, { kind: 'enquiry', id: c.params.id })
   })
   return { ok: true }
 }

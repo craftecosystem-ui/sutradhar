@@ -99,13 +99,15 @@ test('the cookie: for this address alone and only under /sutradhar; the museumâ€
   try { const { startSession } = await import('../../src/server/auth/session'), h = new Headers(); await startSession(db, h, (await db.one<{ id: string }>('SELECT id FROM users LIMIT 1'))!.id); assert.match(h.getSetCookie()[0], /; Secure$/) } finally { env.NODE_ENV = was }
 })
 
-test('people, roles, connections and keys need a sign-in of the last twelve hours; the rest does not', async () => {
+test('people, keys, publishing, money and what cannot be undone need a sign-in of the last twelve hours; the rest does not', async () => {
   const old = await signIn(db, OWNER), hash = (await import('../../src/server/auth/session')).hashOf(old.split('=')[1])
   await db.run("UPDATE sessions SET created_at = now() - interval '13 hours' WHERE token_hash = $1", [hash])
-  for (const [method, path] of [['POST', '/people'], ['PATCH', '/people'], ['DELETE', '/people'], ['PATCH', '/roles'], ['POST', '/connect/x'], ['DELETE', '/connections/x'], ['PUT', '/museums/clay/key'], ['POST', '/museums/clay/read-keys'], ['POST', '/museums/clay/hooks']]) {
+  for (const [method, path] of [['POST', '/people'], ['PATCH', '/people'], ['DELETE', '/people'], ['PATCH', '/roles'], ['POST', '/connect/x'], ['DELETE', '/connections/x'], ['PUT', '/museums/clay/key'], ['POST', '/museums/clay/read-keys'], ['POST', '/museums/clay/hooks'],
+    ['POST', '/museums/clay/publish'], ['POST', '/museums/clay/batches/1/back'], ['POST', '/museums/clay/bin/x/gone'], ['POST', '/museums'], ['PATCH', '/museums/clay'], ['PUT', '/museums/clay/rules'], ['PUT', '/museums/clay/copies'], ['PUT', '/museums/clay/visitors/keep'], ['POST', '/museums/clay/visitors/person']]) {
     const r = await ask(method, path, old, {})
     assert.deepEqual([r.status, r.body.error], [401, 'sign_in_again'], `${method} ${path}`)
   }
+  assert.equal((await ask('POST', '/museums/clay/jobs', old, { request: 'x', own: true })).body.error, 'sign_in_again', 'it costs money'); assert.equal((await ask('POST', '/museums/clay/jobs', old, { request: 'x' })).status, 201)
   assert.equal((await ask('GET', '/people', old)).status, 200); assert.equal((await ask('PATCH', '/me', old, { prefs: { still: false } })).status, 200)
   await db.run("UPDATE sessions SET created_at = now() - interval '11 hours' WHERE token_hash = $1", [hash])
   assert.equal((await ask('DELETE', '/connections/x', old)).status, 404)

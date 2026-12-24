@@ -5,6 +5,7 @@ import { config } from '../config'
 import { getDb, type Db } from '../db'
 import { sendMail } from '../mail'
 import { alone } from './alone'
+import { emptyBin } from './bin'
 import { copiesDue } from './copies'
 import { tellOthers } from './outside'
 import { forget } from './privacy'
@@ -14,7 +15,7 @@ export async function doWhatIsDue(db: Db) {
   const items = await publishDue(db)
   // each for itself: one that fails holds up none of the others
   const also = async (what: string, f: (db: Db) => Promise<number>) => { try { return what === 'agents' ? await f(db) : await alone(db, what, () => f(db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
-  return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), agents: await also('agents', goOnWithRuns) }
+  return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), bin: await also('bin', emptyBin), agents: await also('agents', goOnWithRuns) }
 }
 
 const EVERY = 60_000, g = globalThis as { __sutradharClock?: { on: boolean; timer?: ReturnType<typeof setTimeout>; round?: Promise<void> } }

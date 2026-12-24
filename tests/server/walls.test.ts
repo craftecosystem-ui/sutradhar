@@ -41,6 +41,13 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   assert.deepEqual([seen.body.note.licence, seen.body.uses, seen.body.shown], ['CC0', [], false])
   assert.equal((await ask('GET', `/museums/${m}/files?q=fine&kind=image`, me)).body.total, 1)
   await go('DELETE', '/museums/:m/files/:id', { id: f.body.id })
+  const inBin = async (item: string) => (await ask('GET', `/museums/${m}/bin`, me)).body.items.find((x: { item: string }) => x.item === item)
+  await go('POST', '/museums/:m/bin/:id/restore', { id: (await inBin(f.body.id)).id })
+  await go('DELETE', '/museums/:m/files/:id', { id: f.body.id })
+  assert.equal(files.all.has(`${m}/${t.body.key}`), true, 'in the bin it is still whole')
+  const b = await inBin(f.body.id)
+  await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: 'another' }, { status: 400 })
+  await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: b.title })
   assert.equal(files.all.has(`${m}/${t.body.key}`), false)
   // walk and review
   const room = (await ask('GET', `/museums/${m}/manifest`, me)).body.rooms[0].id
@@ -66,7 +73,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const pr = await go('PATCH', '/museums/:m/prints/:id', { id: `print-${m}-1` }, { status: 'approved' })
   assert.match(pr.body.url, new RegExp(`^https://files.example.org/${m}/prints/`)); assert.ok(!files.all.has(`${m}/prints-pending/1.png`))
   await go('DELETE', '/museums/:m/prints/:id', { id: `print-${m}-2` })
-  assert.ok(!files.all.has(`${m}/prints-pending/2.png`))
+  assert.ok(files.all.has(`${m}/prints-pending/2.png`), 'whole, until an owner removes it for good')
   await go('PATCH', '/museums/:m/enquiries/:id', { id: `enquiry-${m}-1` }, { state: 'answered', note: 'Wrote back' })
   await go('DELETE', '/museums/:m/enquiries/:id', { id: `enquiry-${m}-2` })
   const fig = (await ask('GET', `/museums/${m}/figures?days=7`, me)).body
@@ -80,6 +87,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const st2 = await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=22222222-aaaa&seconds=4' })
   await go('DELETE', '/museums/:m/stories/:id', { id: st2.body.id })
   await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id })
+  await go('POST', '/v1/museums/:id/pace', { id: m }, { room, tier: 'high', ms: 16.7 }, { status: 204 })
+  assert.equal((await ask('GET', `/museums/${m}/pace`, me)).body.rooms[0].now, 17)
   // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
   await go('DELETE', '/museums/:m/key')

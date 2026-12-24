@@ -21,6 +21,7 @@ import { gateFor, tryClean, type Held } from './records'
 import { findMuseum, type MuseumInfo } from './registry'
 import { asContent, compose, hasReleases, lockReleases, onShow, partOf, storeRelease, unpublishedInStudio } from './release'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
+import { askPlace } from './place'
 import { askRules } from './rules'
 import { bumpVersion, exhibitionOf, lockRecord, readAll, readOne, typeIn, write, type Op, type Stored, type Write } from './stores'
 
@@ -55,6 +56,7 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
       const r = tryClean(gate, t.type, raw, s.item, { restoring, admin })
       if (r.problem) { p.problems.push({ ...r.problem, on: t.id }); p.adminOnly ||= r.adminOnly }
       next = r.item ?? raw
+      if (!restoring) p.problems.push(...askPlace(m.manifest!, t.type.id, t.id, title, s.item, next))
       if (partOf(m, t.type) === 'pieces' && unpublishedInStudio(live, s, tryClean(gate, t.type, s.item ?? raw, s.item).item)) p.problems.push({ level: 'warn', on: t.id, type: t.type.id, message: `“${title}” also has changes from the museum’s own studio that were never published. They go out with this.` })
     }
     const op: Op = !next ? 'delete' : restoring ? 'restore' : s.item ? 'update' : 'create'

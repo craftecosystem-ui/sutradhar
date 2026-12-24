@@ -27,6 +27,8 @@ export interface Call {
   json(maxBytes?: number): Promise<Record<string, unknown>>
   /** 403 unless they may, in this museum. */
   need(right: Right): void
+  /** 401 `sign_in_again` unless they signed in lately: for a route where only some of what is asked needs it. */
+  fresh(): void
 }
 
 /**
@@ -41,7 +43,7 @@ export interface Route {
   /** `open`: no sign-in. `signed-in`: anybody with an account. A right: in the museum of the address. `everywhere`: that right in every museum. */
   for: 'open' | 'signed-in' | Right | { everywhere: Right }
   agents: ForAgents
-  /** Only after a sign-in not older than `config.freshHours`: people, roles, connections, keys. */
+  /** Only after a sign-in not older than `config.freshHours`: what gives others power, reaches visitors, costs money or cannot be undone (docs/PLAN.md). */
   fresh?: true
   /** Answers from the configuration alone, without the database, in place of `run`. */
   bare?(req: Request): unknown

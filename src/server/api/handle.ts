@@ -89,7 +89,8 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     }
 
     // a script on a museum's own page shares its address with us: what gives others power needs a sign-in of today
-    if (route.fresh && who && !(Date.now() - Date.parse(who.person.since ?? '') < config.freshHours * 3600_000)) throw new HttpError(401, 'sign_in_again', 'For this, please sign in once more.')
+    const fresh = () => { if (who && !(Date.now() - Date.parse(who.person.since ?? '') < config.freshHours * 3600_000)) throw new HttpError(401, 'sign_in_again', 'For this, please sign in once more.') }
+    if (route.fresh) fresh()
 
     let museum: MuseumInfo | undefined, access = NO_ACCESS
     if (path[0] === 'museums' && params.m !== undefined && who) {
@@ -102,7 +103,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     if (typeof route.for === 'object') { if (!who!.rights.everywhere.includes(route.for.everywhere)) notAllowed() }
     else if (route.for !== 'open' && route.for !== 'signed-in') need(route.for)
 
-    const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, json: (max = 1024 * 1024) => readJson(req, max) }
+    const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024) => readJson(req, max) }
     const out = await route.run(call)
     return out instanceof Response ? out : answer(out, call.status, headers)
   } catch (e) {

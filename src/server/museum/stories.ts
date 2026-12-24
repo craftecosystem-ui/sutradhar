@@ -12,6 +12,7 @@ import { limiter } from '../auth/limit'
 import { hashOf } from '../auth/session'
 import { json, nowIso, type Param } from '../db'
 import { bad, clash, HttpError, notFound } from '../errors'
+import { toBin } from './bin'
 import { actorOf, log } from './log'
 import { findMuseum } from './registry'
 import { typeIn } from './stores'
@@ -51,7 +52,7 @@ async function patch(c: Call): Promise<Story> {
 }
 async function remove(c: Call) {
   const r = await one(c)
-  await c.db.tx(async (q) => { await q.run('DELETE FROM sd_stories WHERE museum = $1 AND id = $2', [c.museum.id, r.id]); await log(q, c.museum.id, actorOf(c.who, c.museum.id), 'story', `Deleted the story “${r.title}” for good`, { kind: 'story', id: r.id }) })
+  await c.db.tx(async (q) => { await toBin(q, c.museum.id, actorOf(c.who, c.museum.id), { kind: 'story', item: r.id, title: r.title }, [['museum = $1 AND id = $2', [c.museum.id, r.id]]]); await log(q, c.museum.id, actorOf(c.who, c.museum.id), 'story', `Put the story “${r.title}” in the bin`, { kind: 'story', id: r.id }) })
   return { ok: true }
 }
 async function invites(c: Call): Promise<{ items: Invite[] }> {
@@ -142,7 +143,9 @@ async function answer(c: Call): Promise<{ ok: true }> {
 }
 async function takeBack(c: Call): Promise<{ ok: true }> {
   const i = await linkOf(c)
-  if (!(await c.db.run('DELETE FROM sd_stories WHERE id = $1 AND invite = $2', [c.params.id, i.id]))) return notFound('There is no such story.')
+  // theirs to take back, also out of the museum's bin
+  const n = (await c.db.run('DELETE FROM sd_stories WHERE id = $1 AND invite = $2', [c.params.id, i.id])) + (await c.db.run("DELETE FROM sd_bin WHERE museum = $1 AND kind = 'story' AND item = $2 AND holds->0->'rows'->0->>'invite' = $3", [i.museum, c.params.id, i.id]))
+  if (!n) return notFound('There is no such story.')
   await log(c.db, i.museum, { id: null, email: '', agent: null }, 'story', `The maker took back the story “${i.title}”`)
   return { ok: true }
 }

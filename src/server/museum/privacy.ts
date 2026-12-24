@@ -6,6 +6,7 @@ import { isAddress } from '../auth/session'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, notReady } from '../errors'
 import { actorOf, log, studioLog } from './log'
+import { forgetPace } from './pace'
 import { museums } from './registry'
 import { filesOf } from './storage'
 
@@ -26,17 +27,28 @@ export async function forget(db: Db): Promise<number> {
     const k = await keepOf(db, m.id)
     if (k.figures) n += await db.run('DELETE FROM analytics_events WHERE site = $1 AND received_at < $2', [m.id, Date.now() - k.figures * DAY])
     if (k.comments) n += await db.run('DELETE FROM comments WHERE site = $1 AND created_at < $2', [m.id, new Date(Date.now() - k.comments * DAY).toISOString()])
+    if (k.comments) n += await db.run(`DELETE FROM sd_bin WHERE museum = $1 AND kind = 'comment' AND (${ROW}->>'created_at')::timestamptz < $2`, [m.id, new Date(Date.now() - k.comments * DAY).toISOString()])
   }
-  return n
+  // whoever has given up their account took their comments with them: also those in the bin
+  n += await db.run(`DELETE FROM sd_bin WHERE kind = 'comment' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = ${ROW}->>'user_id')`)
+  return n + (await forgetPace(db))
 }
 
+/** The one row of something of a visitor's in the bin. */
+const ROW = "holds->0->'rows'->0"
 interface Print { id: string; storage_key: string; session_id: string; display_name: string; motif: string; created_at: string }
+type Enquiry = Record<string, unknown> & { id: string }
+interface Comment { id: string; item_kind: string; item_id: string; body: string; created_at: string }
 async function of(q: Q, m: string, email: string) {
   const u = await q.one<{ id: string; display_name: string }>('SELECT id, display_name FROM users WHERE email = $1', [email])
+  // what somebody here has deleted is theirs as long as it lies in the bin
+  const bin = await q.query<{ id: string; kind: string; r: never }>(`SELECT id, kind, ${ROW} AS r FROM sd_bin WHERE museum = $1 AND ((kind IN ('comment', 'print') AND ${ROW}->>'user_id' = $2) OR (kind = 'enquiry' AND lower(${ROW}->>'email') = $3)) ORDER BY at`, [m, u?.id ?? '', email])
+  const binned = <T>(kind: string): T[] => bin.filter((b) => b.kind === kind).map((b) => b.r as T)
   return {
-    user: u, enquiries: await q.query<Record<string, unknown> & { id: string }>('SELECT id, ref, purpose, name, email, phone, message, items, wish, created_at FROM market_enquiries WHERE site = $1 AND lower(email) = $2 ORDER BY created_at', [m, email]),
-    comments: u ? await q.query<{ id: string; item_kind: string; item_id: string; body: string; created_at: string }>('SELECT id, item_kind, item_id, body, created_at FROM comments WHERE site = $1 AND user_id = $2 ORDER BY created_at', [m, u.id]) : [],
-    prints: u ? await q.query<Print>('SELECT id, storage_key, session_id, display_name, motif, created_at FROM visitor_prints WHERE site = $1 AND user_id = $2 ORDER BY created_at', [m, u.id]) : [],
+    binned: bin.map((b) => b.id),
+    user: u, enquiries: [...(await q.query<Enquiry>('SELECT id, ref, purpose, name, email, phone, message, items, wish, created_at FROM market_enquiries WHERE site = $1 AND lower(email) = $2 ORDER BY created_at', [m, email])), ...binned<Enquiry>('enquiry').map(({ id, ref, purpose, name, email, phone, message, items, wish, created_at }) => ({ id, ref, purpose, name, email, phone, message, items, wish, created_at }))],
+    comments: [...(u ? await q.query<Comment>('SELECT id, item_kind, item_id, body, created_at FROM comments WHERE site = $1 AND user_id = $2 ORDER BY created_at', [m, u.id]) : []), ...binned<Comment>('comment')],
+    prints: [...(u ? await q.query<Print>('SELECT id, storage_key, session_id, display_name, motif, created_at FROM visitor_prints WHERE site = $1 AND user_id = $2 ORDER BY created_at', [m, u.id]) : []), ...binned<Print>('print')],
   }
 }
 const LEFT = ['Figures hold no name or address, so what belongs to one person cannot be found in them.', 'The account itself is shared by all museums and stays.']
@@ -55,6 +67,7 @@ async function person(c: Call): Promise<VisitorData> {
     if (x.prints.length && !files) return notReady('The place for this museum’s files is not set up here, so the pictures cannot be erased.')
     if (x.user) { await q.run('DELETE FROM comments WHERE site = $1 AND user_id = $2', [m, x.user.id]); await q.run('DELETE FROM visitor_prints WHERE site = $1 AND user_id = $2', [m, x.user.id]) }
     await q.run('DELETE FROM market_enquiries WHERE site = $1 AND lower(email) = $2', [m, email])
+    for (const id of x.binned) await q.run('DELETE FROM sd_bin WHERE museum = $1 AND id = $2', [m, id])
     const line = `Erased the data of one visitor: ${x.comments.length} comments, ${x.prints.length} prints, ${x.enquiries.length} enquiries`
     await studioLog(q, m, a, { action: 'visitors.erase', kind: 'visitor', id: '', line })
     await log(q, m, a, 'visitors', line)
@@ -66,6 +79,6 @@ async function person(c: Call): Promise<VisitorData> {
 }
 export const privacyRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/visitors/keep', for: 'read', agents: 'never', writes: null, run: (c) => keepOf(c.db, c.museum.id) },
-  { method: 'PUT', path: '/museums/:m/visitors/keep', for: 'people', agents: 'never', writes: 'values', run: put },
-  { method: 'POST', path: '/museums/:m/visitors/person', for: 'people', agents: 'never', writes: 'visitors', run: person },
+  { method: 'PUT', path: '/museums/:m/visitors/keep', for: 'people', agents: 'never', fresh: true, writes: 'values', run: put },
+  { method: 'POST', path: '/museums/:m/visitors/person', for: 'people', agents: 'never', fresh: true, writes: 'visitors', run: person },
 ]

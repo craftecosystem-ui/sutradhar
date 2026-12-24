@@ -1,0 +1,197 @@
+/**
+ * The companies whose models a museum's own agent can work with. Each keeps the conversation in its own form, only adds to it,
+ * and says of every answer what it was, what it asks for and what it cost. The loop, the limits and the tools are in own.ts.
+ *
+ * OpenAI is asked through its Responses API (developers.openai.com/api/docs, read on 25 December 2026) without its package: one address.
+ */
+import 'server-only'
+import Anthropic from '@anthropic-ai/sdk'
+import type { AgentCompany } from '@/shared/types'
+import { config } from '../config'
+
+export interface Tool { name: string; description: string; schema: Record<string, unknown> }
+export interface Asked { id: string; name: string; input: unknown }
+export type Part = { text: string } | { image: string; mime: string }
+export interface Done { id: string; bad: boolean; parts: Part[] }
+export interface Answer {
+  model: string
+  said: string
+  stop: 'tools' | 'end' | 'refused' | 'cut'
+  /** What is added to the conversation, as it came: also what the model thought. */
+  entries: unknown[]
+  tokens: { in: number; again: number; out: number }
+  rupees: number
+}
+export interface Ask { model: string; system: string; tools: Tool[]; history: unknown[] }
+/** key: it is not accepted. credit: nothing left to pay with. no: this will never be answered. later: worth another try. */
+export type Trouble = 'key' | 'model' | 'credit' | 'refused' | 'no' | 'later'
+export interface Company {
+  name: string
+  models: string[]
+  key: RegExp
+  keyLooks: string
+  /** Throws when the key or the model is not accepted. */
+  probe(key: string, model: string): Promise<void>
+  turn(key: string, a: Ask): Promise<Answer>
+  begin(text: string): unknown[]
+  /** What the last answer asked for and nobody has done yet. */
+  waiting(history: unknown[]): Asked[]
+  results(done: Done[]): unknown[]
+  /** null: it is not this company's error. */
+  trouble(e: unknown): { kind: Trouble; log: string } | null
+}
+
+export const TURN_MS = 200_000
+/** Dollars for a million tokens: read, read again from the cache, written. */
+interface Price { in: number; again: number; out: number }
+const rupees = (dollars: number) => (dollars / 1e6) * config.rupeesPerDollar
+/** Kept in the cache costs a quarter more than read, at both. */
+const KEEPING = 1.25
+
+/* ------------------------------------------------------------------ Anthropic */
+export type ClaudeParams = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming
+export type ClaudeMessage = Anthropic.Beta.Messages.BetaMessage
+type Param = Anthropic.Beta.Messages.BetaMessageParam
+const CLAUDE: Record<string, Price> = {
+  'claude-opus-5-6': { in: 4, again: 0.2, out: 20 },
+  'claude-sonnet-5-6': { in: 2, again: 0.1, out: 10 },
+  // the price of long requests, so that the limit is never passed unseen
+  'claude-haiku-5-5': { in: 0.5, again: 0.05, out: 2.5 },
+}
+/** Another model stepped in: counted as the dearest it can be. */
+const CLAUDE_DEAREST: Price = { in: 5, again: 0.5, out: 25 }
+const realClaude = {
+  probe: async (key: string, model: string): Promise<void> => { await new Anthropic({ apiKey: key, authToken: null, timeout: 15_000, maxRetries: 1 }).models.retrieve(model) },
+  turn: (key: string, p: ClaudeParams): Promise<ClaudeMessage> => new Anthropic({ apiKey: key, authToken: null, timeout: TURN_MS, maxRetries: 1 }).beta.messages.stream(p, { signal: AbortSignal.timeout(TURN_MS) }).finalMessage(),
+}
+let claude = realClaude
+/** Tests speak in its place. */
+export const setClaude = (f?: typeof realClaude) => { claude = f ?? realClaude }
+
+const anthropic: Company = {
+  name: 'Anthropic', models: Object.keys(CLAUDE), key: /^sk-ant-[\w-]{20,300}$/, keyLooks: 'it begins with “sk-ant-”',
+  probe: (key, model) => claude.probe(key, model),
+  async turn(key, a) {
+    const m = await claude.turn(key, {
+      model: a.model, max_tokens: 16_000, system: a.system, messages: a.history as Param[], cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' },
+      tools: a.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema as Anthropic.Beta.Messages.BetaTool['input_schema'] })),
+      // a mistaken refusal is answered by another model; Haiku has none that steps in
+      ...(a.model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
+    })
+    const p = CLAUDE[m.model] ?? CLAUDE_DEAREST, u = m.usage, kept = u.cache_creation_input_tokens ?? 0, again = u.cache_read_input_tokens ?? 0
+    return {
+      model: m.model, said: m.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim(),
+      stop: m.stop_reason === 'refusal' ? 'refused' : m.stop_reason === 'max_tokens' ? 'cut' : m.stop_reason === 'tool_use' ? 'tools' : 'end',
+      entries: [{ role: 'assistant', content: m.content }], tokens: { in: u.input_tokens + kept, again, out: u.output_tokens },
+      rupees: rupees(u.input_tokens * p.in + kept * p.in * KEEPING + again * p.again + u.output_tokens * p.out),
+    }
+  },
+  begin: (text) => [{ role: 'user', content: text }],
+  waiting(history) {
+    const last = history.at(-1) as Param | undefined
+    return last?.role === 'assistant' && Array.isArray(last.content) ? last.content.flatMap((b) => (b.type === 'tool_use' ? [{ id: b.id, name: b.name, input: b.input }] : [])) : []
+  },
+  results: (done) => [{ role: 'user', content: done.map((d) => ({
+    type: 'tool_result', tool_use_id: d.id, ...(d.bad ? { is_error: true } : {}),
+    content: d.parts.map((p) => ('text' in p ? { type: 'text', text: p.text } : { type: 'image', source: { type: 'base64', media_type: p.mime, data: p.image } })),
+  })) }],
+  trouble(e) {
+    if (!(e instanceof Anthropic.APIError)) return null
+    const log = `${e.status} ${e.requestID ?? ''}`
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return { kind: 'key', log }
+    if (e instanceof Anthropic.NotFoundError) return { kind: 'model', log }
+    if (/credit balance/i.test(e.message)) return { kind: 'credit', log }
+    return { kind: e.status !== undefined && e.status < 500 && e.status !== 429 && e.status !== 408 ? 'no' : 'later', log }
+  },
+}
+
+/* ------------------------------------------------------------------ OpenAI */
+/** The standard price up to 272,000 tokens read; above that a request costs twice as much to read and half as much again to write. */
+const GPT: Record<string, Price> = {
+  'gpt-6.2-sol': { in: 2, again: 0.1, out: 10 },
+  'gpt-6.3-astra': { in: 8, again: 0.4, out: 40 },
+  'gpt-6.1-terra': { in: 1, again: 0.05, out: 5 },
+  'gpt-6-luna': { in: 0.1, again: 0.01, out: 0.5 },
+}
+const LONG = 272_000, GPT_DEAREST = GPT['gpt-6.3-astra']
+/** A project kept in one region pays a tenth more, and the answer does not say so: always counted, rather too much than too little. */
+const REGION = 1.1
+export interface GptParams { model: string; instructions: string; input: unknown[]; tools: unknown[]; store: false; reasoning: { effort: 'medium' }; max_output_tokens: number; service_tier: 'default' }
+interface GptItem { type: string; call_id?: string; name?: string; arguments?: string; content?: { type: string; text?: string; refusal?: string }[] }
+export interface GptResponse {
+  model: string
+  status: string
+  incomplete_details?: { reason?: string } | null
+  error?: { code?: string; message?: string } | null
+  output: GptItem[]
+  usage?: { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } } | null
+}
+export class GptError extends Error { constructor(readonly status: number, readonly code: string, readonly id = '') { super(`OpenAI: ${status} ${code}`) } }
+async function gptFetch<T>(key: string, path: string, ms: number, body?: unknown): Promise<T> {
+  const r = await fetch(`https://api.openai.com/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
+  if (r.ok) return (await r.json()) as T
+  // its words may repeat what was asked: only the code is kept
+  const e = ((await r.json().catch(() => null)) as { error?: { code?: string; type?: string } } | null)?.error
+  throw new GptError(r.status, String(e?.code ?? e?.type ?? '').slice(0, 80), r.headers.get('x-request-id') ?? '')
+}
+const realGpt = {
+  probe: async (key: string, model: string): Promise<void> => { await gptFetch(key, `models/${encodeURIComponent(model)}`, 15_000) },
+  turn: (key: string, p: GptParams): Promise<GptResponse> => gptFetch(key, 'responses', TURN_MS, p),
+}
+let gpt = realGpt
+/** Tests speak in its place. */
+export const setGpt = (f?: typeof realGpt) => { gpt = f ?? realGpt }
+const NO_MONEY = /^(credit_balance_exhausted|insufficient_quota|billing_\w+|\w+_(spend|usage)_limit_exceeded)$/
+
+const openai: Company = {
+  name: 'OpenAI', models: Object.keys(GPT), key: /^sk-(?!ant-)[\w-]{20,300}$/, keyLooks: 'it begins with “sk-”',
+  probe: (key, model) => gpt.probe(key, model),
+  async turn(key, a) {
+    const r = await gpt.turn(key, {
+      model: a.model, instructions: a.system, input: a.history,
+      // our schemas have fields that may be left out, which the strict kind does not know; what comes is checked by the API behind the tools
+      tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema, strict: false })),
+      // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
+      store: false, reasoning: { effort: 'medium' }, max_output_tokens: 32_000, service_tier: 'default',
+    })
+    if (r.status === 'failed') throw new GptError(r.error?.code === 'invalid_prompt' ? 400 : 500, r.error?.code ?? 'failed')
+    const u = r.usage, all = u?.input_tokens ?? 0, again = u?.input_tokens_details?.cached_tokens ?? 0, kept = u?.input_tokens_details?.cache_write_tokens ?? 0, out = u?.output_tokens ?? 0
+    // a name with a date behind it is the same model
+    const p = GPT[Object.keys(GPT).find((k) => r.model === k || r.model.startsWith(`${k}-2`)) ?? ''] ?? GPT_DEAREST, long = all > LONG
+    const texts = r.output.flatMap((i) => (i.type === 'message' ? (i.content ?? []) : []))
+    const why = r.incomplete_details?.reason
+    return {
+      model: r.model, said: texts.flatMap((t) => (t.type === 'output_text' && t.text ? [t.text] : [])).join('\n').trim(),
+      stop: texts.some((t) => t.type === 'refusal') || why === 'content_filter' ? 'refused' : r.status !== 'completed' ? 'cut' : r.output.some((i) => i.type === 'function_call') ? 'tools' : 'end',
+      entries: r.output, tokens: { in: all - again, again, out },
+      rupees: rupees(REGION * ((long ? 2 : 1) * ((all - again - kept) * p.in + kept * p.in * KEEPING + again * p.again) + (long ? 1.5 : 1) * out * p.out)),
+    }
+  },
+  begin: (text) => [{ role: 'user', content: text }],
+  waiting(history) {
+    const items = history as GptItem[], done = new Set(items.flatMap((i) => (i.type === 'function_call_output' ? [i.call_id] : [])))
+    return items.flatMap((i) => {
+      if (i.type !== 'function_call' || done.has(i.call_id)) return []
+      let input: unknown = null
+      try { input = JSON.parse(i.arguments || '{}') } catch { /* the tool says that it cannot be read */ }
+      return [{ id: i.call_id!, name: i.name!, input }]
+    })
+  },
+  results: (done) => done.map((d) => ({
+    type: 'function_call_output', call_id: d.id,
+    output: [...(d.bad ? [{ type: 'input_text', text: 'This did not work:' }] : []), ...d.parts.map((p) => ('text' in p ? { type: 'input_text', text: p.text } : { type: 'input_image', image_url: `data:${p.mime};base64,${p.image}` }))],
+  })),
+  trouble(e) {
+    if (!(e instanceof GptError)) return null
+    const log = `${e.status} ${e.code} ${e.id}`
+    if (e.status === 401) return { kind: 'key', log }
+    if (NO_MONEY.test(e.code)) return { kind: 'credit', log }
+    if (e.status === 403 || e.status === 404) return { kind: 'model', log }
+    // "Don't resubmit the same input": their rules or a fault in what was asked
+    if (e.code === 'invalid_prompt') return { kind: 'refused', log }
+    return { kind: e.status < 500 && e.status !== 429 && e.status !== 408 ? 'no' : 'later', log }
+  },
+}
+
+export const COMPANIES: Record<AgentCompany, Company> = { anthropic, openai }
+export const isCompany = (v: unknown): v is AgentCompany => typeof v === 'string' && Object.hasOwn(COMPANIES, v)

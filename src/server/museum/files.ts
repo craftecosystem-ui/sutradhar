@@ -7,7 +7,9 @@ import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, Fil
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, HttpError, notFound, notReady } from '../errors'
+import { toBin } from './bin'
 import { actorOf, log, studioLog } from './log'
+import type { MuseumInfo } from './registry'
 import { titleOf } from './paths'
 import { onShow, hasReleases } from './release'
 import { filesOf } from './storage'
@@ -64,23 +66,23 @@ function find(v: unknown, needle: string, at = '', out: string[] = []): string[]
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) find(x, needle, at ? `${at}.${k}` : k, out)
   return out
 }
-const needleOf = (r: Row) => (r.folder === 'deepzoom' ? `deepzoom/${r.stored_name.split('/')[0]}/` : `${r.folder}/${r.stored_name}`)
-async function usesOf(c: Call, r: Row): Promise<{ uses: FileUse[]; shown: boolean; waiting: boolean }> {
-  const needle = needleOf(r), uses: FileUse[] = [], m = c.museum
+export const needleOf = (r: Row) => (r.folder === 'deepzoom' ? `deepzoom/${r.stored_name.split('/')[0]}/` : `${r.folder}/${r.stored_name}`)
+export async function usesOf(q: Q, m: MuseumInfo, r: Row): Promise<{ uses: FileUse[]; shown: boolean; waiting: boolean }> {
+  const needle = needleOf(r), uses: FileUse[] = []
   let shown = false
-  const all = await c.db.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort', [m.id])
-  for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all.map((x) => x.id) : [null]) for (const s of await readAll(c.db, m, t, ex)) {
+  const all = await q.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort', [m.id])
+  for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all.map((x) => x.id) : [null]) for (const s of await readAll(q, m, t, ex)) {
     for (const field of new Set([...find(s.item, needle), ...find(s.live, needle)])) uses.push({ type: t.id, id: s.id, title: titleOf(t, s.item, s.id), exhibition: ex, field })
     if (t.shows === 'own' ? find(s.live, needle).length : t.shows !== 'release' && find(s.item, needle).length) shown = true
   }
-  if (hasReleases(m)) for (const x of all) if (find((await onShow(c.db, m, x.id)).content, needle).length) shown = true
-  const waiting = !!(await c.db.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND state IN ('draft', 'proposed') AND strpos(after::text, $2) > 0 LIMIT 1", [m.id, needle]))
+  if (hasReleases(m)) for (const x of all) if (find((await onShow(q, m, x.id)).content, needle).length) shown = true
+  const waiting = !!(await q.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND state IN ('draft', 'proposed') AND strpos(after::text, $2) > 0 LIMIT 1", [m.id, needle]))
   return { uses, shown, waiting }
 }
 const one = async (c: Call) => (await c.db.one<Row>('SELECT * FROM media WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such file.')
 
 export async function get(c: Call): Promise<FileAnswer> {
-  const r = await one(c), { uses, shown } = await usesOf(c, r)
+  const r = await one(c), { uses, shown } = await usesOf(c.db, c.museum, r)
   return { ...toRow(c.museum.id, r, (await notes(c.db, c.museum.id, [r.id])).get(r.id)), uses, shown }
 }
 
@@ -122,18 +124,15 @@ export async function note(c: Call): Promise<FileRow> {
   return toRow(c.museum.id, r, now)
 }
 
+/** Into the bin. Its bytes stay where they are until an owner removes it for good. */
 export async function remove(c: Call): Promise<{ ok: true }> {
-  const r = await one(c), { shown, waiting } = await usesOf(c, r), a = actorOf(c.who, c.museum.id)
+  const r = await one(c), { shown, waiting } = await usesOf(c.db, c.museum, r), a = actorOf(c.who, c.museum.id), m = c.museum.id
   if (shown) return clash('Visitors are looking at this now. Publish the museum without it first.')
   if (waiting) return clash('A change that waits uses this file. Publish it or take it back first.')
-  if (r.folder === 'deepzoom') return notReady('A picture cut into tiles is deleted in the museum’s own studio.')
-  const f = store(c.museum.id)
   await c.db.tx(async (q) => {
-    await q.run('DELETE FROM media WHERE id = $1 AND site = $2', [r.id, c.museum.id])
-    await q.run('DELETE FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', [c.museum.id, NOTES, r.id])
-    await studioLog(q, c.museum.id, a, { action: 'media.delete', kind: 'media', id: r.id, line: `Deleted “${r.filename}” from the media library` })
-    await log(q, c.museum.id, a, 'file-delete', `Deleted the file “${r.filename}”`, { kind: 'file', id: r.id })
-    await f.remove(`${r.folder}/${r.stored_name}`) // last: if it fails, the row stays
+    await toBin(q, m, a, { kind: 'file', item: r.id, title: r.filename, says: r.folder === 'deepzoom' ? 'With all its tiles.' : '' }, [['id = $1 AND site = $2', [r.id, m]], ['museum = $1 AND scope = $2 AND key = $3', [m, NOTES, r.id]]])
+    await studioLog(q, m, a, { action: 'media.delete', kind: 'media', id: r.id, line: `Deleted “${r.filename}” from the media library` })
+    await log(q, m, a, 'file-delete', `Put the file “${r.filename}” in the bin`, { kind: 'file', id: r.id })
   })
   return { ok: true }
 }

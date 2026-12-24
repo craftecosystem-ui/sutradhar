@@ -140,6 +140,7 @@ export async function trash(c: Call): Promise<{ items: TrashItem[] }> {
   const m = c.museum, out: TrashItem[] = []
   for (const t of typesOf(m).types.filter((x) => x.many)) {
     const s = t.store
+    if (s.table === 'exhibitions') continue // they lie in the bin, with all that was in them
     if (s.table === 'content_items') {
       const ex = await placeIn(c.db, m, t, c.url.searchParams.get('exhibition'))
       const rows = await c.db.query<{ id: number; item_id: string; json: Item | null; by: string | null; at: string }>(

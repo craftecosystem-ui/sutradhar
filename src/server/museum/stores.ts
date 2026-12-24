@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import type { ContentType, Item, Manifest } from '@/shared/manifest'
 import { json, nowIso, stampAfter, type Param, type Q, type Tx } from '../db'
 import { bad, clash, notFound } from '../errors'
+import { inBin, outOfBin, toBin } from './bin'
 import { studioLog, type Actor } from './log'
 import { same, stable, titleOf } from './paths'
 import type { MuseumInfo } from './registry'
@@ -170,8 +171,9 @@ async function writeText(q: Tx, museum: MuseumInfo, w: Write, s: { column: strin
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,59}$/
 async function writeExhibition(q: Tx, museum: MuseumInfo, w: Write, columns: Record<string, string>, actor: Actor) {
-  if (!w.next) return bad('An exhibition cannot be deleted here yet: that also deletes its history and figures for good. Its museum’s studio can.')
-  const next = w.next, prev = w.stored.item, id = w.type.many ? w.id : w.exhibition!
+  const prev = w.stored.item, id = w.type.many ? w.id : w.exhibition!
+  if (!w.next) return binExhibition(q, museum, id, actor)
+  const next = w.next
   const by = Object.fromEntries(Object.entries(columns).map(([k, c]) => [column(c), next[k]])), title = String(by.title ?? '').trim()
   if (!title) return bad('Give it a title.', 'title')
   const slug = String(by.slug ?? id).toLowerCase()
@@ -191,6 +193,13 @@ async function writeExhibition(q: Tx, museum: MuseumInfo, w: Write, columns: Rec
   } else {
     if (!SLUG.test(id)) return bad('The id of an exhibition has small letters, digits and “-”.', 'id')
     if (await q.one('SELECT 1 FROM exhibitions WHERE id = $1 OR slug = $1', [id])) return clash(`“${id}” is already used, here or in another museum.`)
+    const old = await inBin(q, museum.id, 'exhibition', id)
+    if (old) {
+      if (w.op !== 'restore') return clash(`An exhibition “${old.title}” with this id lies in the bin. Put it back, or choose another id.`)
+      await outOfBin(q, old)
+      return writeExhibition(q, museum, { ...w, stored: await readOne(q, museum, w.type, w.exhibition, w.id) }, columns, actor)
+    }
+    if (w.op === 'restore') return clash('This exhibition was removed for good. Make a new one.')
     const at = nowIso(), subtitle = String(by.subtitle ?? '')
     await q.run(
       `INSERT INTO exhibitions (id, slug, title, subtitle, status, is_default, theme, exhibition_text, welcome, tour, sort, created_at, updated_at, site)
@@ -202,6 +211,18 @@ async function writeExhibition(q: Tx, museum: MuseumInfo, w: Write, columns: Rec
   return (await readOne(q, museum, w.type, w.exhibition, w.id)).stamp
 }
 
+/** Its works, texts and releases go with it; its history and its visitors' figures stay where they are until it is removed for good. */
+async function binExhibition(q: Tx, museum: MuseumInfo, id: string, actor: Actor) {
+  const x = await exhibitionOf(q, museum.id, id)
+  if (Number(x.is_default) === 1) return clash('Visitors come to this exhibition first. Make another one the first before.')
+  // the museum's own studio does not delete it either: its program expects it
+  if (typesOf(museum).exhibitions.some((e) => e.id === id && e.isDefault)) return clash('This exhibition holds what the museum was built with. It can be hidden, not deleted.')
+  if (await q.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND exhibition = $2 AND state IN ('draft', 'proposed') LIMIT 1", [museum.id, id])) return clash('Changes still wait in this exhibition. Publish them or take them back first.')
+  const n = Number((await q.one<{ n: number }>('SELECT count(*) AS n FROM content_items WHERE exhibition_id = $1', [id]))!.n)
+  await toBin(q, museum.id, actor, { kind: 'exhibition', item: id, title: x.title, says: `With ${n} ${n === 1 ? 'record' : 'records'}, their history and the figures of its visits.` }, [['id = $1 AND site = $2', [id, museum.id]], ['exhibition_id = $1', [id]]])
+  await studioLog(q, museum.id, actor, { action: 'exhibition.delete', kind: 'exhibition', id, exhibition: id, line: `Put exhibition “${x.title}” and its ${n} items in Sutradhar’s bin`, detail: { items: n } })
+  return NEW
+}
 async function makeFirst(q: Tx, museum: MuseumInfo, id: string, title: string, actor: Actor) {
   await q.run('UPDATE exhibitions SET is_default = 0 WHERE site = $1 AND is_default = 1 AND id <> $2', [museum.id, id])
   await q.run('UPDATE exhibitions SET is_default = 1 WHERE site = $1 AND id = $2', [museum.id, id])

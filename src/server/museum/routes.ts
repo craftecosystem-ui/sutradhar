@@ -7,6 +7,7 @@ import { HttpError, notReady } from '../errors'
 import { config } from '../config'
 import { timingSafeEqual } from 'node:crypto'
 import { decide, edit, listChanges, withdraw } from './changes'
+import { binRoutes } from './bin'
 import { doWhatIsDue } from './clock'
 import { batches, cancel, check, publish, putBack } from './publish'
 import { history, listRecords, oneRecord, trash } from './records'
@@ -20,6 +21,7 @@ import { make, open } from './made'
 import { copyRoutes } from './copies'
 import { outsideRoutes } from './outside'
 import { privacyRoutes } from './privacy'
+import { paceRoutes } from './pace'
 import { previewRoutes } from './preview'
 import { ruleRoutes } from './rules'
 import { ownRoutes } from '../agent/own'
@@ -77,12 +79,12 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/changes/decide', for: 'read', agents: 'draft', writes: 'changes', run: decide },
   { method: 'DELETE', path: '/museums/:m/changes/:id', for: 'read', agents: 'propose', writes: 'changes', run: withdraw },
   { method: 'POST', path: '/museums/:m/check', for: 'read', agents: 'read', writes: null, run: check },
-  { method: 'POST', path: '/museums/:m/publish', for: 'publish', agents: 'never', writes: 'content', run: publish },
+  { method: 'POST', path: '/museums/:m/publish', for: 'publish', agents: 'never', fresh: true, writes: 'content', run: publish },
   { method: 'GET', path: '/museums/:m/batches', for: 'read', agents: 'read', writes: null, run: batches },
-  { method: 'POST', path: '/museums/:m/batches/:n/back', for: 'publish', agents: 'never', writes: 'content', run: putBack },
+  { method: 'POST', path: '/museums/:m/batches/:n/back', for: 'publish', agents: 'never', fresh: true, writes: 'content', run: putBack },
   { method: 'DELETE', path: '/museums/:m/batches/:n', for: 'publish', agents: 'never', writes: 'batches', run: cancel },
-  { method: 'POST', path: '/museums', for: { everywhere: 'types' }, agents: 'never', writes: 'museum', run: async (c) => { c.museum = await make(c); c.access = c.who.rights.in(c.museum.id); return one(c) } },
-  { method: 'PATCH', path: '/museums/:m', for: 'settings', agents: 'never', writes: 'museum', run: async (c) => { c.museum = await patchMuseum(c); return one(c) } },
+  { method: 'POST', path: '/museums', for: { everywhere: 'types' }, agents: 'never', fresh: true, writes: 'museum', run: async (c) => { c.museum = await make(c); c.access = c.who.rights.in(c.museum.id); return one(c) } },
+  { method: 'PATCH', path: '/museums/:m', for: 'settings', agents: 'never', fresh: true, writes: 'museum', run: async (c) => { c.museum = await patchMuseum(c); return one(c) } },
 
   { method: 'GET', path: '/museums/:m/values', for: 'read', agents: 'read', writes: null, run: values.list },
   { method: 'GET', path: '/museums/:m/values/:scope/:key', for: 'read', agents: 'read', writes: null, run: values.one },
@@ -129,7 +131,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
   { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },
 
-  ...previewRoutes, ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...ownRoutes,
+  ...binRoutes, ...paceRoutes, ...previewRoutes, ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...ownRoutes,
   { method: 'GET', path: '/v1/museums/:id', for: 'open', agents: 'read', writes: null, run: open },
   { method: 'GET', path: '/log', for: 'signed-in', agents: 'read', writes: null, run: every.logs },
   { method: 'GET', path: '/search', for: 'signed-in', agents: 'read', writes: null, run: every.search },

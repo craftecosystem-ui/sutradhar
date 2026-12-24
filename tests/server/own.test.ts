@@ -1,9 +1,9 @@
-/** The museum's own agent, with a stand-in for Anthropic: what it may do, what it costs, when it stops. Nothing here calls anybody. */
+/** The museum's own agent, with a stand-in for Anthropic and one for OpenAI: what it may do, what it costs, when it stops. Nothing here calls anybody. */
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import Anthropic from '@anthropic-ai/sdk'
 import type { Db } from '../../src/server/db'
-import { setClaude } from '../../src/server/agent/own'
+import { COMPANIES, GptError, setClaude, setGpt, type GptParams } from '../../src/server/agent/companies'
 import { ask, OWNER, signIn } from './world'
 import { base, fullWorld, grant } from './museums'
 
@@ -22,7 +22,7 @@ before(async () => {
     turn: async (key, p) => { keys.push(key); asked.push(structuredClone(p)); const t = turns.shift(); if (!t) throw new Error('nothing more was expected'); return t(p) as never },
   })
 })
-after(async () => { setClaude(); await db.close() })
+after(async () => { setClaude(); setGpt(); await db.close() })
 beforeEach(() => { turns = []; asked = []; keys = [] })
 
 const start = (request: string, more: object = {}) => ask('POST', `${M}/jobs`, me, { request, own: true, ...more })
@@ -42,7 +42,7 @@ test('the key: only an owner sets it, it is tried first, and it is never shown o
   assert.equal((await ask('PUT', `${M}/key`, editor, { key: KEY, limit: 500 })).status, 403)
   assert.equal((await start('Something')).status, 409, 'no key yet')
   assert.equal((await db.one<{ n: number }>('SELECT count(*) AS n FROM sd_jobs'))!.n, 0)
-  for (const [b, field] of [[{ key: 'hello', limit: 500 }, 'key'], [{ key: `sk-ant-refused-${'k'.repeat(30)}`, limit: 500 }, 'key'], [{ key: KEY }, 'limit'], [{ key: KEY, limit: 500, model: 'x' }, 'model'], [{ company: 'openai', key: KEY, limit: 5 }, 'company']] as const) assert.equal((await ask('PUT', `${M}/key`, me, b)).body.field, field)
+  for (const [b, field] of [[{ key: 'hello', limit: 500 }, 'key'], [{ key: `sk-ant-refused-${'k'.repeat(30)}`, limit: 500 }, 'key'], [{ key: KEY }, 'limit'], [{ key: KEY, limit: 500, model: 'x' }, 'model'], [{ company: 'openai', key: KEY, limit: 5 }, 'key'], [{ company: 'other', key: KEY, limit: 5 }, 'company']] as const) assert.equal((await ask('PUT', `${M}/key`, me, b)).body.field, field)
   const r = await ask('PUT', `${M}/key`, me, { key: KEY, limit: 500 })
   assert.deepEqual([r.status, r.body.last4, r.body.model, r.body.limit, r.body.spent], [200, 'wxyz', 'claude-opus-5-6', 500, 0], JSON.stringify(r.body))
   const row = await db.one<{ row: string; sealed: string }>('SELECT k::text AS row, sealed FROM sd_keys k')
@@ -122,4 +122,87 @@ test('an agent from outside neither starts it nor takes its work', async () => {
   const { id } = (await start('Look')).body
   assert.equal((await ask('PATCH', `${M}/jobs/${id}`, outside, { state: 'failed' })).status, 409)
   for (let i = 0; i < 100 && !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id])); i++) await new Promise((ok) => setTimeout(ok, 50))
+})
+
+/* ------------------------------------------------------------------ OpenAI */
+const GPT_KEY = `sk-proj-${'g'.repeat(40)}4321`
+type Item = Record<string, unknown>
+const reply = (output: Item[], more: object = {}) => ({ model: 'gpt-6.2-sol', status: 'completed', output: [{ type: 'reasoning', id: 'r', summary: [], encrypted_content: 'locked' }, ...output], usage: { input_tokens: 10_000, output_tokens: 1000, input_tokens_details: { cached_tokens: 4000, cache_write_tokens: 2000 } }, ...more })
+const text = (t: string) => ({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: t }] }), fn = (n: number, name: string, input: unknown) => ({ type: 'function_call', id: `f${n}`, call_id: `c${n}`, name, arguments: typeof input === 'string' ? input : JSON.stringify(input) })
+const outputs = (p: GptParams) => { const l = p.input as { type?: string; call_id: string; output: { text: string }[] }[]; return l.slice(l.findLastIndex((x) => x.type !== 'function_call_output') + 1).map((x) => ({ id: x.call_id, text: x.output.map((o) => o.text).join('\n') })) }
+let gptTurns: ((p: GptParams) => unknown)[] = [], sent: GptParams[] = []
+const useGpt = () => setGpt({
+  probe: async (key, model) => { if (key.includes('refused')) throw new GptError(401, 'invalid_api_key'); if (model === 'gpt-6.3-astra') throw new GptError(404, 'model_not_found') },
+  turn: async (key, p) => { assert.equal(key, GPT_KEY); sent.push(structuredClone(p)); const t = gptTurns.shift(); if (!t) throw new Error('nothing more was expected'); return t(p) as never },
+})
+
+test('OpenAI: its key is tried, another company needs another key, and a waiting conversation does not change company', async () => {
+  useGpt()
+  for (const [b, field] of [[{ company: 'openai' }, 'key'], [{ company: 'openai', key: `sk-refused-${'g'.repeat(30)}` }, 'key'], [{ company: 'openai', key: GPT_KEY, model: 'claude-opus-5-6' }, 'model'], [{ company: 'openai', key: GPT_KEY, model: 'gpt-6.3-astra' }, 'model'], [{ key: GPT_KEY }, 'key']] as const) assert.equal((await ask('PUT', `${M}/key`, me, b)).body.field, field, JSON.stringify(b))
+  assert.equal((await ask('GET', `${M}/key`, me)).body.company, 'anthropic', 'nothing changed by that')
+  turns = [() => { throw new Anthropic.APIConnectionError({ message: 'gone' }) }]
+  const { id } = (await start('Look')).body
+  for (let i = 0; i < 100 && (turns.length || !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id]))); i++) await new Promise((ok) => setTimeout(ok, 50))
+  const r = await ask('PUT', `${M}/key`, me, { company: 'openai', key: GPT_KEY })
+  assert.deepEqual([r.status, r.body.company, r.body.last4, r.body.model, r.body.limit], [200, 'openai', '4321', 'gpt-6.2-sol', 500], JSON.stringify(r.body))
+  assert.ok(r.body.models.anthropic.length && r.body.models.openai.includes('gpt-6.2-sol'))
+  assert.ok(!JSON.stringify([await db.query('SELECT * FROM sd_keys'), (await ask('GET', '/log?museum=clay', me)).body, r.body]).includes(GPT_KEY.slice(0, 20)))
+  await ask('GET', '/cron', 'Bearer the-word')
+  const j = await ended(id); assert.equal(j.state, 'failed'); assert.match(j.steps.at(-1).text, /now from OpenAI/)
+})
+
+test('OpenAI: the same tools and the same walls; everything it said goes back unchanged; nothing is stored there', async () => {
+  const b = await base(me, 'clay', 'artwork', 'a2'), edit = (museum: string) => ({ museum, why: 'Clearer', edits: [{ type: 'artwork', id: 'a2', path: 'title', value: 'Named by the other', base: b }] }); sent = []
+  gptTurns = [
+    () => reply([fn(0, 'read_record', { museum: 'clay', type: 'artwork', id: 'a2' }), fn(1, 'visitor_comments', '{"museum": "cl')]),
+    (p) => { assert.deepEqual(outputs(p).map((o) => o.id), ['c0', 'c1']); assert.match(outputs(p)[1].text, /did not work/); return reply([text('Now I propose.'), fn(2, 'propose_changes', edit('stone')), fn(3, 'publish', { museum: 'clay' }), fn(4, 'propose_changes', edit('clay'))]) },
+    (p) => { assert.deepEqual(outputs(p).map((o) => /did not work/.test(o.text)), [true, true, false], JSON.stringify(outputs(p))); return reply([text('I proposed a name.')], { model: 'gpt-6.2-sol-2026-11-01' }) },
+  ]
+  const was = Number((await db.one<{ n: number }>('SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend'))!.n), j = await ended((await start('Name it')).body.id)
+  assert.deepEqual([j.state, j.steps.at(-1).text], ['proposed', 'I proposed a name.'], JSON.stringify(j))
+  assert.deepEqual((await ask('GET', `${M}/changes?job=${j.id}`, me)).body.items.map((x: { state: string; after: string }) => [x.state, x.after]), [['proposed', 'Named by the other']])
+  for (const [i, p] of sent.entries()) {
+    assert.deepEqual([p.store, p.model, p.service_tier], [false, 'gpt-6.2-sol', 'default'])
+    if (i) assert.deepEqual(p.input.slice(0, sent[i - 1].input.length), sent[i - 1].input, 'it only grows')
+  }
+  assert.ok(sent[1].input.some((x) => (x as Item).encrypted_content === 'locked'))
+  const names = (sent[0].tools as { type: string; name: string; strict: boolean; parameters: { type: string } }[]); assert.ok(names.every((t) => t.type === 'function' && t.strict === false && t.parameters.type === 'object')); assert.ok(!names.some((t) => /publish$|delete|update_job/.test(t.name)))
+  // each: 4000 read, 2000 read and kept, 4000 again, 1000 written, a tenth more, a hundred rupees to the dollar
+  const one = ((4000 * 2 + 2000 * 2.5 + 4000 * 0.1 + 1000 * 10) / 1e6) * 100 * 1.1
+  assert.ok(Math.abs(j.cost - 3 * one) < 1e-9, `${j.cost} ${3 * one}`)
+  assert.ok(Math.abs(Number((await db.one<{ n: number }>('SELECT sum(rupees) AS n FROM sd_spend'))!.n) - was - 3 * one) < 1e-9)
+  gptTurns = [() => reply([text('x')], { usage: { input_tokens: 300_000, output_tokens: 1000 } })]
+  const dear = await COMPANIES.openai.turn(GPT_KEY, { model: 'gpt-6.2-sol', system: '', tools: [], history: [] })
+  assert.ok(Math.abs(dear.rupees - ((300_000 * 4 + 1000 * 15) / 1e6) * 110) < 1e-9, 'a long request costs more')
+})
+
+test('OpenAI: a pause is taken up where it was; no credit, a refused key, a refusal and a cut answer end it in plain words', async () => {
+  gptTurns = [() => reply([fn(0, 'list_museums', {})]), () => { throw new GptError(429, 'slow_down') }]
+  const { id } = (await start('Look')).body
+  for (let i = 0; i < 100 && (gptTurns.length || !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id]))); i++) await new Promise((ok) => setTimeout(ok, 50))
+  assert.equal((await job(id)).state, 'running')
+  gptTurns = [(p) => { assert.equal(p.input.length, 4); return reply([text('Nothing to do.')]) }]
+  await ask('GET', '/cron', 'Bearer the-word'); assert.equal((await ended(id)).state, 'done')
+  const cases: [() => unknown, RegExp][] = [
+    [() => { throw new GptError(429, 'credit_balance_exhausted') }, /no credit left/], [() => { throw new GptError(429, 'project_spend_limit_exceeded') }, /its own limit/], [() => { throw new GptError(401, 'invalid_api_key') }, /OpenAI no longer accepts/],
+    [() => { throw new GptError(400, 'context_length_exceeded') }, /OpenAI refused/], [() => reply([{ type: 'message', content: [{ type: 'refusal', refusal: 'no' }] }]), /declined/],
+    [() => reply([fn(0, 'propose_changes', {})], { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } }), /too long/], [() => reply([], { status: 'incomplete', incomplete_details: { reason: 'content_filter' } }), /declined/],
+  ]
+  for (const [turn, words] of cases) { gptTurns = [turn]; const j = await ended((await start('Look')).body.id); assert.equal(j.state, 'failed'); assert.match(j.steps.at(-1).text, words) }
+})
+
+test('OpenAI: what really goes over the line: one address, the key in its header, and of an error only the code', async () => {
+  setGpt(); const real = globalThis.fetch, calls: { url: string; init: RequestInit }[] = []
+  let answer = () => Response.json({ id: 'gpt-6.2-sol' })
+  globalThis.fetch = async (url, init) => { calls.push({ url: String(url), init: init! }); return answer() }
+  try {
+    await COMPANIES.openai.probe(GPT_KEY, 'gpt-6.2-sol')
+    answer = () => Response.json(reply([text('Hello')])); const a = await COMPANIES.openai.turn(GPT_KEY, { model: 'gpt-6.2-sol', system: 'S', tools: [], history: COMPANIES.openai.begin('Hi') })
+    assert.deepEqual([a.said, a.stop], ['Hello', 'end'])
+    assert.deepEqual(calls.map((c) => [c.url, c.init.method, (c.init.headers as Record<string, string>).authorization, c.init.redirect]), [['https://api.openai.com/v1/models/gpt-6.2-sol', 'GET', `Bearer ${GPT_KEY}`, 'error'], ['https://api.openai.com/v1/responses', 'POST', `Bearer ${GPT_KEY}`, 'error']])
+    assert.deepEqual(JSON.parse(String(calls[1].init.body)).input, [{ role: 'user', content: 'Hi' }])
+    answer = () => Response.json({ error: { code: 'insufficient_quota', message: 'You said: secret words' } }, { status: 429 })
+    const e = await COMPANIES.openai.turn(GPT_KEY, { model: 'gpt-6.2-sol', system: '', tools: [], history: [] }).catch((x: Error) => x) as Error
+    assert.ok(!e.message.includes('secret')); assert.equal(COMPANIES.openai.trouble(e)?.kind, 'credit')
+  } finally { globalThis.fetch = real }
 })

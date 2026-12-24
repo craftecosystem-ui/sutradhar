@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { setMail, type Letter } from '../../src/server/mail'
+import { findMuseum } from '../../src/server/museum/registry'
 import { setSender } from '../../src/server/museum/outside'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn } from './world'
@@ -40,6 +41,27 @@ test('rules before publishing: chosen by an owner, applied to everybody, for pla
   assert.equal((await publish(me, 'clay', h)).status, 200)
   await ask('PUT', `${M}/rules`, me, { on: [] })
   await ask('DELETE', `${M}/changes/${d[0]}`, me)
+})
+
+test('the pace of a room: only counts are kept, nonsense is dropped, and a slower room warns and does not stop', async () => {
+  const send = (m: string, b: unknown, extra = {}) => ask('POST', `/v1/museums/${m}/pace`, null, b, extra), n = async () => Number((await db.one<{ n: number }>('SELECT coalesce(sum(n), 0) AS n FROM sd_pace'))!.n)
+  const { manifest } = await findMuseum(db, 'clay'), own = manifest!.rooms
+  manifest!.rooms = [{ id: 'hall', name: 'The hall' } as never]
+  try {
+    for (const b of [{ room: 'attic', tier: 'high', ms: 16 }, { room: 'hall', tier: 'best', ms: 16 }, { room: 'hall', tier: 'high', ms: '16' }, { room: 'hall', tier: 'high', ms: -1 }, { room: 'hall', tier: 'high', ms: 1e9 }, { x: 'y'.repeat(5000) }]) assert.equal((await send('clay', b)).status, 204)
+    assert.equal((await send('nowhere', { room: 'hall', tier: 'high', ms: 16 })).status, 204); assert.equal(await n(), 0)
+    assert.equal((await send('clay', { room: 'hall', tier: 'high', ms: 16 }, { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' })).status, 403)
+    for (let i = 0; i < 25; i++) assert.equal((await send('clay', { room: 'hall', tier: 'ultra', ms: 24.2, session: 'who', email: 'a@b.c' })).status, 204)
+    assert.deepEqual(await db.query('SELECT museum, room, tier, ms, n FROM sd_pace'), [{ museum: 'clay', room: 'hall', tier: 'ultra', ms: 24, n: 25 }])
+    const see = async () => (await ask('GET', `${M}/pace`, me)).body.rooms[0]
+    assert.deepEqual(await see(), { room: 'hall', name: 'The hall', tier: 'ultra', now: 24, before: null, measured: 25, measuredBefore: 0, slower: false })
+    await db.run("INSERT INTO sd_pace (museum, day, room, tier, ms, n) VALUES ('clay', current_date - 15, 'hall', 'ultra', 17, 30), ('clay', current_date - 15, 'hall', 'ultra', 50, 5)")
+    assert.deepEqual([(await see()).before, (await see()).slower], [17, true])
+    assert.deepEqual((await ask('PUT', `${M}/rules`, me, { on: ['speed'] })).body.items.at(-1), { id: 'speed', name: 'No room became slower', help: 'Compares the last week with the four before it, as visitors’ browsers measured them. It warns and does not stop you.', on: true, can: true })
+    const c = ids(await change(me, 'clay', 'artwork', 'a3', 'title', 'Slowly')), check = await ask('POST', `${M}/check`, me, { ids: c })
+    assert.deepEqual([check.body.ok, check.body.problems.map((p: { level: string }) => p.level)], [true, ['warn']]); assert.match(check.body.problems[0].message, /The hall.*slower.*24 ms.*17 ms/)
+    assert.equal((await publish(me, 'clay', c)).status, 200)
+  } finally { manifest!.rooms = own; await ask('PUT', `${M}/rules`, me, { on: [] }); await db.run('DELETE FROM sd_pace') }
 })
 
 test('a safety copy: made by hand and by the clock, and going back to it makes drafts, nothing more', async () => {

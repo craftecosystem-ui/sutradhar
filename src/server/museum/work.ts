@@ -6,6 +6,7 @@ import type { Call } from '../api/call'
 import { readyRun, startRun } from '../agent/own'
 import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, notAllowed, notFound, personOnly } from '../errors'
+import { toBin } from './bin'
 import { actorOf, log, type Actor } from './log'
 
 /** Everybody but a viewer. */
@@ -138,8 +139,9 @@ export async function patchTask(c: Call): Promise<Task> {
 export async function deleteTask(c: Call) {
   working(c)
   await c.db.tx(async (q) => {
-    const r = (await q.one<{ title: string }>('DELETE FROM sd_tasks WHERE museum = $1 AND id = $2 RETURNING title', [c.museum.id, c.params.id])) ?? notFound('There is no such task.')
-    await log(q, c.museum.id, by(c), 'task', `Deleted the task “${r.title}”`, { kind: 'task', id: c.params.id })
+    const r = (await q.one<{ title: string }>('SELECT title FROM sd_tasks WHERE museum = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such task.')
+    await toBin(q, c.museum.id, by(c), { kind: 'task', item: c.params.id, title: r.title }, [['museum = $1 AND id = $2', [c.museum.id, c.params.id]]])
+    await log(q, c.museum.id, by(c), 'task', `Put the task “${r.title}” in the bin`, { kind: 'task', id: c.params.id })
   })
   return { ok: true }
 }
@@ -163,6 +165,7 @@ export async function addJob(c: Call): Promise<Job> {
   const own = b.own === true
   // it costs the museum money
   if (own && a.agent) return personOnly()
+  if (own) c.fresh()
   const r = await c.db.tx(async (q) => {
     const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso(), own]))!
     if (own) await readyRun(q, c.museum.id, row.id, c.who.person.id)

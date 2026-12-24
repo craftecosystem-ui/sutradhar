@@ -1,6 +1,6 @@
 /** Where a museum's files lie: its own part of the bucket, with the same keys its own server uses; on this computer a folder. */
 import 'server-only'
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -14,6 +14,8 @@ export interface Files {
   range(key: string, from: number, to: number): Promise<Buffer | null>
   write(key: string, bytes: Buffer, mime: string): Promise<void>
   remove(key: string): Promise<void>
+  /** In this order. Throws when one stayed. */
+  removeAll(keys: string[]): Promise<void>
   size(key: string): Promise<number | null>
   urlOf(key: string): string
   ticket(key: string, mime: string): Promise<UploadTicket>
@@ -31,6 +33,7 @@ function local(museum: string): Files {
     range: async (k, a, b) => { const f = await fs.open(at(k)).catch(() => null); if (!f) return null; try { const r = await f.read(Buffer.alloc(b - a + 1), 0, b - a + 1, a); return r.buffer.subarray(0, r.bytesRead) } finally { await f.close() } },
     async write(k, b) { await fs.mkdir(path.dirname(at(k)), { recursive: true }); await fs.writeFile(at(k), b, { flag: 'wx' }) },
     remove: (k) => fs.rm(at(k), { force: true }),
+    async removeAll(keys) { for (const k of keys) await fs.rm(at(k), { force: true }) },
     size: (k) => fs.stat(at(k)).then((s) => s.size, () => null),
     urlOf,
     ticket: async (key, mime) => ({ url: urlOf(key), method: 'PUT', headers: { 'Content-Type': mime }, key, expiresIn: FIFTEEN }),
@@ -49,6 +52,12 @@ function s3(o: NonNullable<ReturnType<typeof config.files>>): Files {
     range: (k, a, b) => s.send(new GetObjectCommand({ ...at(k), Range: `bytes=${a}-${b}` })).then(async (r) => (r.Body ? Buffer.from(await r.Body.transformToByteArray()) : null), gone),
     write: async (k, b, mime) => { await s.send(new PutObjectCommand({ ...at(k), Body: b, ContentType: mime, CacheControl: CACHE })) },
     remove: async (k) => { await s.send(new DeleteObjectCommand(at(k))) },
+    async removeAll(keys) {
+      for (let i = 0; i < keys.length; i += 1000) {
+        const r = await s.send(new DeleteObjectsCommand({ Bucket: o.bucket, Delete: { Objects: keys.slice(i, i + 1000).map((k) => ({ Key: at(k).Key })), Quiet: true } }))
+        if (r.Errors?.length) throw Object.assign(new Error('some files stayed'), { code: r.Errors[0].Code })
+      }
+    },
     size: (k) => s.send(new HeadObjectCommand(at(k))).then((r) => Number(r.ContentLength ?? 0), gone),
     urlOf: (k) => `${o.publicBase}/${encode(o.prefix + k)}`,
     // the browser sends the bytes straight to the store: they never pass through here

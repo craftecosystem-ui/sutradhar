@@ -12,6 +12,7 @@ import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, notFound } from '../errors'
 import { keep, mayEdit, type Edit } from './changes'
 import { baseOf, lockMuseum, openChanges } from './drafts'
+import { toBin } from './bin'
 import { actorOf, log } from './log'
 import { same, stable } from './paths'
 import { museums, type MuseumInfo } from './registry'
@@ -95,15 +96,19 @@ async function back(c: Call): Promise<ChangesAnswer> {
   return c.db.tx(async (q) => { await lockMuseum(q, m.id); return keep(q, c, edits, { proposed: false, why: `Back to ${at.slice(0, 16).replace('T', ' ')}`, job: null }) })
 }
 async function remove(c: Call) {
-  if (!(await c.db.run('DELETE FROM sd_copies WHERE museum = $1 AND id = $2', [c.museum.id, c.params.id]))) return notFound('There is no such copy.')
-  await log(c.db, c.museum.id, actorOf(c.who, c.museum.id), 'copy', 'Deleted a safety copy')
+  const m = c.museum.id, a = actorOf(c.who, m)
+  await c.db.tx(async (q) => {
+    const r = (await q.one<Row>(`SELECT ${FIELDS} FROM sd_copies WHERE museum = $1 AND id = $2`, [m, c.params.id])) ?? notFound('There is no such copy.')
+    await toBin(q, m, a, { kind: 'copy', item: r.id, title: r.at.slice(0, 16).replace('T', ' '), says: `${r.records} records.` }, [['museum = $1 AND id = $2', [m, r.id]]])
+    await log(q, m, a, 'copy', 'Put a safety copy in the bin')
+  })
   return { ok: true }
 }
 const M = '/museums/:m/copies'
 export const copyRoutes: Route[] = [
   { method: 'GET', path: M, for: 'settings', agents: 'never', writes: null, run: list },
   { method: 'POST', path: M, for: 'settings', agents: 'never', writes: 'copies', run: make },
-  { method: 'PUT', path: M, for: 'people', agents: 'never', writes: 'values', run: putPlan },
+  { method: 'PUT', path: M, for: 'people', agents: 'never', fresh: true, writes: 'values', run: putPlan },
   { method: 'GET', path: `${M}/:id`, for: 'settings', agents: 'never', writes: null, run: file },
   { method: 'POST', path: `${M}/:id/back`, for: 'publish', agents: 'never', writes: 'changes', run: back },
   { method: 'DELETE', path: `${M}/:id`, for: 'people', agents: 'never', writes: 'copies', run: remove },

@@ -143,4 +143,17 @@ alter table sd_hooks enable row level security;
 create table if not exists sd_mailed (person text primary key, upto timestamptz not null, tried_at timestamptz);
 alter table sd_mailed enable row level security`,
   },
+  {
+    // the bin; own keys of another company; how fast the rooms are, without who was in them
+    name: '005_bin_companies_pace',
+    sql: `create table if not exists sd_bin (
+  id text primary key, museum text not null, kind text not null, item text not null, title text not null, says text not null default '', by_email text not null, at timestamptz not null default now(),
+  going_at timestamptz, holds jsonb not null);
+alter table sd_bin enable row level security;
+create index if not exists sd_bin_museum on sd_bin(museum, at);
+alter table sd_keys add column if not exists company text not null default 'anthropic';
+alter table sd_runs add column if not exists company text not null default 'anthropic';
+create table if not exists sd_pace (museum text not null, day date not null, room text not null, tier text not null, ms integer not null, n integer not null, primary key (museum, day, room, tier, ms));
+alter table sd_pace enable row level security`,
+  },
 ]

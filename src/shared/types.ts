@@ -377,7 +377,31 @@ export interface Version {
   changed: { path: string; label: string; before: Json; after: Json }[]
 }
 /** GET /museums/:m/trash */
+/** Deleted records. An exhibition, a file and the rest lie in the bin (GET /museums/:m/bin). */
 export interface TrashItem { type: string; id: string; exhibition: string | null; title: string; at: string; by: string | null; rev: number }
+
+export type BinKind = 'file' | 'exhibition' | 'story' | 'task' | 'copy' | 'comment' | 'print' | 'enquiry'
+/**
+ * GET /museums/:m/bin: what was deleted and can be put back. Only what the person may delete themselves, and for an owner all of it.
+ * POST …/bin/:id/restore puts it back: an exhibition as a hidden one, a print to be looked at again.
+ * POST …/bin/:id/gone { title } removes it for good: owners only, after a sign-in of today (401 sign_in_again), with its title
+ * given back. Ask clearly first, with `title` and `says`: nothing brings it back. 409 when a file is still used somewhere.
+ */
+export interface BinItem {
+  id: string
+  kind: BinKind
+  /** Its id where it was. */
+  item: string
+  title: string
+  /** What goes with it: "With 12 records, their history and the figures of its visits." Or "". */
+  says: string
+  by: string
+  at: string
+  /** Being removed for good: its files did not all go yet, and it is tried again. */
+  going: boolean
+  canRestore: boolean
+  canRemove: boolean
+}
 
 /* ------------------------------------------------------------------ settings and other values */
 
@@ -438,6 +462,25 @@ export interface FileOptions { ready: boolean; why: string | null; maxBytes: num
 /* ------------------------------------------------------------------ visitors */
 
 /** GET /museums/:m/figures?days=7|30|365&exhibition */
+export const TIERS = ['low', 'medium', 'high', 'ultra'] as const
+export type Tier = (typeof TIERS)[number]
+/**
+ * GET /museums/:m/pace: how fast the rooms are, as visitors' browsers measured them; empty while the museum sends nothing.
+ * The museum's page sends POST /v1/museums/:id/pace { room, tier, ms } and always gets 204.
+ */
+export interface Pace { rooms: PaceRoom[] }
+export interface PaceRoom {
+  room: string
+  name: string
+  tier: Tier
+  /** The middle time for one picture, in milliseconds: in the last 7 days, and in the 28 before. null: not measured. 17 is smooth, 33 is half of that. */
+  now: number | null
+  before: number | null
+  measured: number
+  measuredBefore: number
+  /** At least a quarter and 3 ms slower, with twenty measurements on both sides. */
+  slower: boolean
+}
 export interface Figures {
   from: string
   to: string
@@ -494,12 +537,14 @@ export interface Connections { address: string; items: Connection[] }
 
 /* ------------------------------------------------------------------ the museum's own agent */
 /** GET /museums/:m/key. PUT (owner) OwnKeyBody: the key is tried first and never shown again; DELETE. `ready`: this server can keep one. */
+export type AgentCompany = 'anthropic' | 'openai'
 export interface OwnKey {
   ready: boolean
-  company: 'anthropic' | null
+  company: AgentCompany | null
   last4: string | null
   model: string | null
-  models: string[]
+  /** The first of each is the one we suggest. */
+  models: Record<AgentCompany, string[]>
   /** Rupees a month. It stops after the answer that reaches it. */
   limit: number | null
   spent: number
@@ -508,7 +553,8 @@ export interface OwnKey {
   by: string | null
   at: string | null
 }
-export interface OwnKeyBody { company?: 'anthropic'; key?: string; model?: string; limit?: number }
+/** Another company needs its own key; what is left out stays. */
+export interface OwnKeyBody { company?: AgentCompany; key?: string; model?: string; limit?: number }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
 /** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
@@ -703,6 +749,9 @@ export interface Api {
   'DELETE /museums/:m/batches/:n': Batch
   'GET /museums/:m/history': { items: Version[] }
   'GET /museums/:m/trash': { items: TrashItem[] }
+  'GET /museums/:m/bin': { items: BinItem[] }
+  'POST /museums/:m/bin/:id/restore': { ok: true }
+  'POST /museums/:m/bin/:id/gone': { ok: true }
   'GET /museums/:m/values': { items: Value[] }
   'GET /museums/:m/values/:scope/:key': Value
   'PUT /museums/:m/values/:scope/:key': Value
@@ -717,6 +766,7 @@ export interface Api {
   'PATCH /museums/:m/files/:id': FileRow
   'DELETE /museums/:m/files/:id': { ok: true }
   'GET /museums/:m/figures': Figures
+  'GET /museums/:m/pace': Pace
   'GET /museums/:m/comments': Page<VisitorComment>
   'PATCH /museums/:m/comments/:id': VisitorComment
   'DELETE /museums/:m/comments/:id': { ok: true }

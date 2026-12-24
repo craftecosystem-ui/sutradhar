@@ -7,6 +7,7 @@ import { json, nowIso, type Q } from '../db'
 import { bad } from '../errors'
 import { actorOf, log } from './log'
 import { getAt } from './paths'
+import { hasPace, slowerRooms } from './pace'
 import type { MuseumInfo } from './registry'
 import { readLanguages } from './values'
 
@@ -22,21 +23,21 @@ const RULES: Rule[] = [
   { id: 'described', name: 'It has a description', help: 'For records that can have one.', applies: (t) => t.many && !!has(t, TEXTS), look: ({ t, next }) => (filled(getAt(next, has(t, TEXTS)!)) ? null : 'It has no description.') },
   { id: 'licence', name: 'The licence is named', help: 'Whether it allows the use is for a person to judge.', applies: (t) => !!has(t, LICENCES), look: ({ t, next }) => (filled(getAt(next, has(t, LICENCES)!)) ? null : 'It has no licence.') },
 ]
-/** Cannot be known here: said, not offered. */
-const NOT_YET: PublishRule = { id: 'speed', name: 'No room became slower', help: 'The museums do not send their measurements here yet.', on: false, can: false }
+/** Not a rule of a record. It only warns: the numbers come from outside (pace.ts). */
+const SPEED = { id: 'speed', name: 'No room became slower' }
 
 const chosen = async (q: Q, m: string): Promise<string[]> => { const v = (await q.one<{ json: unknown }>("SELECT json FROM sd_values WHERE museum = $1 AND scope = 'rules' AND key = 'publish'", [m]))?.json; return Array.isArray(v) ? (v as string[]) : [] }
 const can = (m: MuseumInfo, r: Rule) => !!m.manifest?.types.some((t) => r.applies(t))
 async function show(q: Q, m: MuseumInfo): Promise<PublishRules> {
-  const on = await chosen(q, m.id)
-  return { items: [...RULES.map((r) => ({ id: r.id, name: r.name, help: r.help, on: on.includes(r.id), can: can(m, r) })), NOT_YET] }
+  const on = await chosen(q, m.id), sent = await hasPace(q, m.id)
+  return { items: [...RULES.map((r) => ({ id: r.id, name: r.name, help: r.help, on: on.includes(r.id), can: can(m, r) })), { ...SPEED, on: on.includes('speed'), can: sent, help: sent ? 'Compares the last week with the four before it, as visitors’ browsers measured them. It warns and does not stop you.' : 'This museum does not send its measurements here yet.' }] }
 }
 async function put(c: Call): Promise<PublishRules> {
   const b = await c.json(), m = c.museum, on = Array.isArray(b.on) ? [...new Set(b.on as unknown[])] : bad('Send { on: […] }.', 'on')
-  for (const x of on) { const r = RULES.find((y) => y.id === x); if (!r || !can(m, r)) return bad(`“${String(x)}” cannot be asked for in this museum.`, 'on') }
+  for (const x of on) { if (x === 'speed' && (await hasPace(c.db, m.id))) continue; const r = RULES.find((y) => y.id === x); if (!r || !can(m, r)) return bad(`“${String(x)}” cannot be asked for in this museum.`, 'on') }
   await c.db.tx(async (q) => {
     await q.run("INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, 'rules', 'publish', $2, $3, $4) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at", [m.id, json(on), c.who.person.email, nowIso()])
-    await log(q, m.id, actorOf(c.who, m.id), 'rules', on.length ? `Before publishing: ${on.map((x) => RULES.find((r) => r.id === x)!.name.toLowerCase()).join('; ')}` : 'Took away the rules before publishing')
+    await log(q, m.id, actorOf(c.who, m.id), 'rules', on.length ? `Before publishing: ${on.map((x) => [...RULES, SPEED].find((r) => r.id === x)!.name.toLowerCase()).join('; ')}` : 'Took away the rules before publishing')
   })
   return show(c.db, m)
 }
@@ -47,9 +48,10 @@ export async function askRules(q: Q, m: MuseumInfo, by: string, writes: { type: 
     const said = await r.look({ q, m, t: w.type, ex: w.exhibition, id: w.id, next: w.next, makers: w.makers, by })
     if (said) out.push({ level: 'block', on: w.id, type: w.type.id, message: said })
   }
+  if (on.includes('speed')) out.push(...(await slowerRooms(q, m)))
   return out
 }
 export const ruleRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/rules', for: 'read', agents: 'read', writes: null, run: (c) => show(c.db, c.museum) },
-  { method: 'PUT', path: '/museums/:m/rules', for: 'people', agents: 'never', writes: 'values', run: put },
+  { method: 'PUT', path: '/museums/:m/rules', for: 'people', agents: 'never', fresh: true, writes: 'values', run: put },
 ]

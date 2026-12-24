@@ -1,6 +1,7 @@
 /** The database for work on this computer, filled with what the museums' own builds bring. */
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
+import type { Manifest } from '../../src/shared/manifest'
 import type { Db } from '../../src/server/db'
 import { openTest } from './base'
 import { migrate } from '../../src/server/db/migrate'
@@ -61,4 +62,42 @@ test('metal has nothing yet, each museum has its picture, and a second start cha
   for (const m of ['clay', 'hand-block', 'stone', 'metal']) assert.equal(l.find((x) => x.id === m)!.picture, `/sutradhar/museums/${m}.jpg`)
   assert.deepEqual((await ask('GET', '/museums/metal/manifest', me)).body.types, [])
   const was = await photograph(db); await prepareLocal(db); assert.deepEqual(await photograph(db), was)
+})
+
+/** Edits in one request, and what the museum's whole check says of them together. The drafts go away again unless they are published. */
+async function tryOut(m: string, edits: { type: string; id: string; path: string; value: unknown }[]) {
+  const e = []
+  for (const x of edits) e.push({ ...x, base: await base(me, m, x.type, x.id) })
+  const c = await ask('POST', `/museums/${m}/changes`, me, { edits: e })
+  if (c.status !== 200) return { ok: false, said: c.body.message as string, ids: [] as number[] }
+  const list = c.body.changes.map((x: { id: number }) => x.id) as number[]
+  let k = await ask('POST', `/museums/${m}/check`, me, { ids: list })
+  for (let i = 0; !k.body.whole && i < 600; i++) { await new Promise((ok) => setTimeout(ok, 500)); k = await ask('POST', `/museums/${m}/check`, me, { ids: list }) }
+  return { ok: k.body.ok as boolean, said: k.body.problems.filter((p: { level: string }) => p.level === 'block').map((p: { message: string }) => p.message).join(' | '), ids: list }
+}
+const drop = async (m: string, ids: number[]) => { for (const id of ids) await ask('DELETE', `/museums/${m}/changes/${id}`, me) }
+
+test('stone: two works change places in one request, a work is turned; two on one stand are refused', async () => {
+  const at = async (id: string) => (await ask('GET', `/museums/stone/records/sculptures/${id}`, me)).body.published, a = await at('radha-krishna'), b = await at('krishna'), put = (id: string, slot: string) => ({ type: 'sculptures', id, path: 'slot', value: slot })
+  const both = await tryOut('stone', [put('krishna', a.slot)]); assert.equal(both.ok, false); assert.ok(both.said, 'and it says why'); await drop('stone', both.ids)
+  const nowhere = await tryOut('stone', [put('krishna', 'no-such-stand')]); assert.equal(nowhere.ok, false); await drop('stone', nowhere.ids)
+  const swap = await tryOut('stone', [put('krishna', a.slot), put('radha-krishna', b.slot), { type: 'sculptures', id: 'krishna', path: 'turn', value: 15 }])
+  assert.equal(swap.ok, true, swap.said)
+  const out = await publish(me, 'stone', swap.ids); assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.deepEqual([(await at('krishna')).slot, (await at('radha-krishna')).slot, (await at('krishna')).turn], [a.slot, b.slot, 15])
+})
+
+for (const [m, id] of [['clay', 'forecourt-planter-1'], ['hand-block', '']] as const) test(`${m}: an object is moved and turned; not out of its room, into a wall or into a door`, async () => {
+  type O = { id: string; position: [number, number, number]; zone: string; footprint?: [number, number]; height?: number }
+  const man = (await ask('GET', `/museums/${m}/manifest`, me)).body as Manifest, list = ownContent(m).objects as unknown as O[]
+  // one on the floor in the middle of a room with a door
+  const o = list.find((x) => (id ? x.id === id : x.position[1] === 0 && (x.height ?? 1) > 0.1 && (x.footprint?.[0] ?? 0) > 0.3 && man.doors.some((d) => d.between.includes(x.zone))))!, room = man.rooms.find((r) => r.id === o.zone)!, door = man.doors.find((d) => d.between.includes(o.zone))!
+  const at = (path: string, value: unknown) => ({ type: 'objects', id: o.id, path, value }), [x, y, z] = o.position
+  const wall = room.outline[0][0], refused = async (to: number[], words: RegExp) => { const r = await tryOut(m, [at('position', to)]); assert.equal(r.ok, false, `${o.id} to ${to}`); assert.match(r.said, words); assert.equal((await publish(me, m, r.ids)).status, 422); await drop(m, r.ids) }
+  await refused([x + 500, y, z], /outside its room/)
+  await refused([wall[0], y, wall[1]], /in a wall|outside its room/)
+  await refused([door.at[0], y, door.at[1]], /in the way between|in a wall|outside its room/)
+  const small = await tryOut(m, [at('position', [x + 0.05, y, z]), at('rotationDeg', 35)])
+  assert.equal(small.ok, true, small.said); assert.equal((await publish(me, m, small.ids)).status, 200)
+  assert.deepEqual((await ask('GET', `/museums/${m}/records/objects/${o.id}`, me)).body.published.position, [x + 0.05, y, z])
 })

@@ -14,7 +14,7 @@ This file is the contract between the parts. Change it first, then the code.
 5. **No dead knobs.** A setting no museum reads, and a control whose work is not built, is not shown at all, and no screen makes excuses for it. What is hidden so stands under "Hidden until built" below.
 6. **Agents can do what people can, except four things:** publish, delete for good, money, access. The server refuses these for agent tokens, whatever the screen shows.
    Text from visitors and makers is marked as untrusted when an agent reads it.
-7. **Secrets are never stored in the database, shown, or logged.** Model keys live in the environment or the parameter store; the CMS stores only that one is set.
+7. **Secrets are never shown or logged, and never stored where the database alone opens them.** What Sutradhar needs for itself lives in the environment. Two things an owner enters on a screen have to be read again and are kept in the database sealed (AES-256-GCM, bound to their museum) with `SUTRADHAR_SEAL`, which is not in the database: a museum's own key for agents, and the word a call to another system is signed with. Without `SUTRADHAR_SEAL` neither can be entered. Everything that is only compared (sessions, agents' tokens, read keys, makers' links) is kept as a hash.
 8. A screen counts as done when its control changes what it says it changes and a test proves it. Until then it says so.
 
 ## Stack
@@ -60,6 +60,8 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`), what it cost, the conversation of a job |
 | `sd_copies` | safety copies |
 | `sd_read_keys`, `sd_hooks` | other systems: what may read, who is told |
+| `sd_bin` | what was deleted, whole, until it is put back or an owner removes it for good |
+| `sd_pace` | how fast the rooms are: a count for each museum, day, room, quality and class of milliseconds; nobody's visit |
 | `sd_mailed` | until when somebody has had e-mails |
 | `sd_log` | who did what (person, agent for person), museum, record, one line |
 
@@ -86,7 +88,8 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 `POST /agent` is the connector (MCP over streamable HTTP, versions 2026-07-28 and the older ones with `initialize`; OAuth 2.1 with PKCE, a program named by its
 metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /sutradhar/api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).
 `GET /cron` with `Authorization: Bearer <CRON_SECRET>` does what is due, each part for itself and by one caller at a time: publishing, safety copies, deleting visitors' data past its days, telling other systems, e-mails, jobs of a museum's own agent that were cut off. A scheduler has to call it every few minutes. On somebody's own computer, with `SUTRADHAR_LOCAL=1`, the server does it by itself once a minute (`instrumentation.ts`), in its own database in `.data/` only; `npm run start` then never opens a server database. Signing in there is by Google: the dev sign-in stays outside production.
-Stage 4: `GET|PUT|DELETE /museums/:m/key` (the museum's own key for agents: Anthropic only) · `POST …/preview` (the signed word of docs/MUSEUM-SIDE.md) · `GET|PUT …/rules` · `GET|POST|PUT …/copies`, `GET|DELETE …/copies/:id`, `POST …/copies/:id/back` · `GET|PUT …/visitors/keep`, `POST …/visitors/person` · `GET|POST|DELETE …/read-keys` · `GET|POST|DELETE …/hooks` · `GET /v1/museums/:id/records` with a read key · `GET|POST …/stories`, `/tell/:token` for makers.
+Stage 4: `GET|PUT|DELETE /museums/:m/key` (the museum's own key for agents, from Anthropic or OpenAI) · `GET …/pace` and, for a museum's page, `POST /v1/museums/:id/pace { room, tier, ms }` (always 204; counts by day, room, quality and class of ms, nothing about the visit; at most a warning before publishing, since anybody can send numbers) · `POST …/preview` (the signed word of docs/MUSEUM-SIDE.md) · `GET|PUT …/rules` · `GET|POST|PUT …/copies`, `GET|DELETE …/copies/:id`, `POST …/copies/:id/back` · `GET|PUT …/visitors/keep`, `POST …/visitors/person` · `GET|POST|DELETE …/read-keys` · `GET|POST|DELETE …/hooks` · `GET /v1/museums/:id/records` with a read key · `GET|POST …/stories`, `/tell/:token` for makers.
+`GET …/bin`, `POST …/bin/:id/restore`, `POST …/bin/:id/gone` (see “The bin”).
 Publishing answers 202 with `checking` when the museum's checks take long; the publication is then followed in `GET …/batches`.
 
 Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries|readings`, `GET|DELETE /connections`.
@@ -108,7 +111,35 @@ One Sutradhar, one deployment, one database, two kinds of door: its own address,
 - Sign-in: the same Google client. Its allowed origins must hold every door and Sutradhar's own address. The cookie `sutradhar_session` is host only, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/sutradhar`: one sign-in for each address. The museum's own cookies come along with a request and are never read, logged or answered.
 - Every answer of the API is `private, no-store`.
 
-**What a shared origin means.** A script running on a museum's page has the same origin as Sutradhar there. It can call the API with the cookie of somebody signed in at that address, although it cannot read the cookie; `Path` is no wall. So a hole in a museum's page is a hole into Sutradhar with that person's rights. Against this: people, roles, connections, a museum's key for agents, read keys and hooks need a Google sign-in of the last 12 hours (401 `sign_in_again`); what is published is in the log and can be put back; museums should load no scripts of others and have a tight Content-Security-Policy. Publishing itself is not behind the fresh sign-in. Who wants none of this uses Sutradhar's own address, where no museum's script runs.
+**What a shared origin means.** A script running on a museum's page has the same origin as Sutradhar there. It can call the API with the cookie of somebody signed in at that address, although it cannot read the cookie; `Path` is no wall. So a hole in a museum's page is a hole into Sutradhar with that person's rights. Against this: the list of fresh sign-ins below; what is published is in the log and can be put back; museums should load no scripts of others and have a tight Content-Security-Policy. Who wants none of this uses Sutradhar's own address, where no museum's script runs.
+
+**Fresh sign-ins.** These need a Google sign-in of the last 12 hours, at every door and at our own address; an older one gets 401 `sign_in_again`, the screen asks, and goes on where it was:
+
+| What | Why |
+|---|---|
+| People and roles; answering an agent's question to be connected, ending a connection | gives others power, or takes it |
+| The museum's own key for agents, read keys, hooks | keys, and where news goes |
+| Publishing, planning it, putting an older state back | reaches visitors |
+| A job for the museum's own agent | costs money |
+| Making a museum, its address, state and description | decides which address drafts are shown at |
+| Rules before publishing, the plan of the safety copies, how long visitors' data is kept | would take the safeguards away |
+| Taking out or erasing one visitor's data; removing something from the bin for good | personal, or cannot be undone |
+
+Not behind it, and why: drafts, proposals, tasks, points, files and notes reach no visitor before somebody publishes; deleting only puts into the bin; hiding or deleting a comment, a print or an enquiry acts at once but can be undone; calling a planned publication off only keeps things as they are; signing browsers out must always be easy. What this cannot do: within those 12 hours a script on a museum's page can do all that the person can, and it can read what the person can read at any time.
+
+### Moving things
+
+| Museum | What can be moved | Who checks |
+|---|---|---|
+| Stone | A work goes to another stand (`slot`), is turned (`turn`), and has its `mount` and `height`. Two works change places in one request, since the museum is checked with all of it together | Its own checks: a stand holds one work, and the stand must exist |
+| Clay, hand block | An object has a `position`, `rotationDeg`, `zone` and `footprint` of its own; a work has a placement on a wall | The museum's own checks, and Sutradhar's (`src/server/museum/place.ts`): what is moved stays in its room, out of the walls, and leaves 1.2 m free in a door. Judged against where it stood, because many things hang in a wall on purpose |
+
+**Not possible from here:** moving, turning or adding a *stand* of the stone museum. Its stands are built into the rooms and their baked light, so that is a release of the museum. **Not checked:** whether a thing stands in another thing; a preview shows that.
+
+### The bin
+
+What is deleted goes into the bin (`sd_bin`: the rows whole, as Postgres writes them) and can be put back by whoever may delete it: files and pictures in tiles, exhibitions with their works, stories, tasks, safety copies, comments, prints, enquiries. A deleted record of an exhibition stays in its museum's own history and is put back from "Taken away". For good it goes only by the owner role, after a fresh sign-in, and with its title given back (`POST …/bin/:id/gone { title }`); a file that is still used, or used by an exhibition in the bin, is refused. Tiles are counted out of their description, since we may not list a bucket. An exhibition's history and figures stay in their tables until then. The exhibition a museum was built with can be hidden, not deleted, as in its studio.
+Without the bin: what a visitor or a maker takes back or asks to be erased, comments past the days an owner has set, and old automatic safety copies. Keys, hooks, connections, links and people's access are not kept things: they end, and are made anew.
 
 **Size and time.** A rewrite has the host's limits for both. Files go straight to the bucket by a signed address, never through the door (the bucket's CORS must allow every door), and long checks and agents are jobs that are followed.
 
