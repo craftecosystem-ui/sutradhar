@@ -1,0 +1,164 @@
+/**
+ * node prove.mjs <museum> <out> <modules>: the museum's real site and the real Sutradhar, over one database, in Chrome. What is
+ * pressed is what a person presses; the API is asked only to look afterwards, to make the draft and to make a maker's link.
+ * Exit 1 when one thing is not as it should be; all are tried.
+ */
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { MUSEUMS, OFFICE, OWNER, site } from './museums.mjs'
+
+const [museum, out, modules] = process.argv.slice(2)
+const need = createRequire(path.resolve(modules) + '/'), puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
+const M = MUSEUMS[museum], SITE = site(museum), manifest = JSON.parse(fs.readFileSync(`museums/${museum}/manifest.json`, 'utf8'))
+const ROOMS = new Set(manifest.rooms.map((r) => r.id)), ROOM = manifest.rooms.find((r) => r.level === manifest.levels[0].id)?.id ?? manifest.rooms[0].id
+assert.equal(manifest.address, SITE, 'the museum of this run is not the one Sutradhar shows')
+fs.mkdirSync(out, { recursive: true })
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = Date.now() + Number(process.env.MINUTES ?? 13) * 60_000, results = []
+const left = (most) => Math.max(1000, Math.min(most, until - Date.now()))
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 600_000, defaultViewport: { width: 1200, height: 760 },
+  // no name but ours leads anywhere: this run cannot reach a live museum
+  args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
+const said = []
+async function open() {
+  const page = await browser.newPage()
+  page.on('pageerror', (e) => said.push(`${page.url()}: ${e.message}`))
+  page.on('console', (m) => m.type() === 'error' && said.push(`${page.url()}: ${m.text()}`))
+  // the lightest drawing: this machine has no graphics chip
+  await page.evaluateOnNewDocument(() => { try { localStorage.setItem('museum.quality', 'low') } catch { /* a page without storage */ } })
+  return page
+}
+const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log('no picture of', name, e.message))
+const text = (at) => at.evaluate(() => document.body?.textContent ?? '')
+async function untilTrue(what, most, f) {
+  const end = Date.now() + left(most)
+  for (;;) {
+    const v = await f()
+    if (v) return v
+    if (Date.now() > end) throw new Error(`not in time: ${what}`)
+    await wait(700)
+  }
+}
+const says = (at, words, most = 30_000) => untilTrue(`“${words}”`, most, async () => (await text(at).catch(() => '')).includes(words))
+/** A button or link by its words, once it can be pressed. */
+async function click(page, words, most = 30_000) {
+  const el = await untilTrue(`a button “${words}”`, most, async () => (await page.evaluateHandle((t) => [...document.querySelectorAll('button, a, [role=tab]')].find((e) => e.getClientRects().length && !e.disabled && (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, words).catch(() => null))?.asElement())
+  await el.click()
+}
+const api = (page, method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
+const good = async (page, method, p, body) => { const r = await api(page, method, p, body); assert.ok(r.status < 300, `${method} ${p}: ${r.status} ${JSON.stringify(r.body)}`); return r.body }
+const A = `/museums/${museum}`
+const go = (page, u) => page.goto(u, { waitUntil: 'load', timeout: left(120_000) })
+async function prove(name, f) {
+  const began = Date.now()
+  try { const more = await f(); results.push({ name, ok: true, seconds: Math.round((Date.now() - began) / 1000), ...(more ? { more } : {}) }) } catch (e) { results.push({ name, ok: false, seconds: Math.round((Date.now() - began) / 1000), why: e.message.slice(0, 1500) }) }
+  console.log(JSON.stringify(results.at(-1)))
+}
+async function signIn(page, origin) {
+  await go(page, `${origin}/sutradhar/signin`)
+  await click(page, 'Continue with Google', 60_000)
+  await untilTrue('to be let in', 60_000, async () => !page.url().includes('/signin') && (await api(page, 'GET', '/me').catch(() => null))?.body?.person?.email === OWNER)
+}
+const inner = (page) => page.frames().find((f) => f.parentFrame() === page.mainFrame() && f.url().startsWith(SITE + '/gallery'))
+/** Walks from Sutradhar at `origin`, points once from its page and once from inside the museum, and hands both over. */
+async function walks(page, origin, name) {
+  await go(page, `${origin}/sutradhar/m/${museum}/review?room=${encodeURIComponent(ROOM)}`)
+  await click(page, 'Walk in the museum', 60_000)
+  await says(page, 'The museum is connected', 240_000)
+  const frame = await untilTrue('the museum in its frame', 30_000, () => inner(page))
+  const many = () => page.evaluate(() => [...document.querySelectorAll('label')].filter((l) => l.textContent.trim().startsWith('In your words')).length)
+  const seen = []
+  for (const from of ['page', 'museum']) {
+    // until the visitor stands in the room the museum answers that it is still loading
+    await untilTrue(`a point from the ${from}`, 420_000, async () => {
+      if (from === 'page') await click(page, 'Point at this')
+      else await frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Point at this').click())
+      for (let i = 0; i < 12; i++) { if (await many()) return true; await wait(1000) }
+      return false
+    })
+    if (from === 'page') await shot(page, name)
+    const words = `A fault, seen from the ${from}, ${name}`
+    const field = await page.evaluateHandle(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('In your words')); return document.getElementById(l.htmlFor) ?? l.querySelector('textarea') })
+    await field.asElement().type(words)
+    await click(page, 'Hand over')
+    const p = await untilTrue('the point in the list', 60_000, async () => (await good(page, 'GET', `${A}/points`)).items.find((x) => x.words === words))
+    const whole = await good(page, 'GET', `${A}/points/${p.id}`)
+    assert.ok(ROOMS.has(p.room), `room ${p.room}`)
+    const size = /^data:image\/jpeg;base64,/.test(whole.picture ?? '') ? whole.picture.length : 0
+    assert.ok(size > 8000, 'the point came without a picture of what was seen')
+    fs.writeFileSync(`${out}/${name}-from-${from}.jpg`, Buffer.from(whole.picture.split(',')[1], 'base64'))
+    seen.push({ room: p.room, place: p.place, look: p.look, hour: p.hour, quality: p.quality, picture: size })
+    await says(page, words)
+    // one point can be answered twice by a slow machine: what is left over is put away
+    await untilTrue('the page to be ready for the next', 30_000, async () => { if (!(await many())) return true; await click(page, 'Remove point').catch(() => {}); return false }).catch(() => {})
+  }
+  const jobs = await good(page, 'GET', `${A}/jobs`)
+  assert.ok(jobs.items.some((j) => j.request.includes(name)), 'no agent was asked: ' + JSON.stringify(jobs).slice(0, 300))
+  await shot(page, name + '-after')
+  return seen
+}
+
+const page = await open()
+await prove('sign-in through the museum’s own site', async () => {
+  await signIn(page, SITE)
+  const c = (await page.cookies()).find((x) => x.name === 'sutradhar_session')
+  assert.deepEqual([c?.domain, c?.path, c?.secure, c?.httpOnly], [new URL(SITE).hostname, '/sutradhar', true, true])
+  await shot(page, 'signed-in')
+})
+await prove('the headers under /sutradhar are Sutradhar’s own', async () => {
+  const r = await page.goto(`${SITE}/sutradhar`, { waitUntil: 'load' }), h = r.headers(), g = (await (await open()).goto(`${SITE}/robots.txt`)).headers()
+  assert.match(h['permissions-policy'], /microphone=\(self\)/); assert.match(h['cache-control'], /no-store/); assert.match(h['content-security-policy'], /frame-ancestors 'none'/)
+  assert.match(g['permissions-policy'], /microphone=\(\)/, 'the museum’s own pages keep the microphone off')
+  return { sutradhar: h['permissions-policy'], museum: g['permissions-policy'] }
+})
+await prove('a record made at /tell through the museum’s site', async () => {
+  const { secret } = await good(page, 'POST', `${A}/invites`, { title: 'this work', maker: 'A maker', lang: 'en', days: 30 })
+  // a maker has no account
+  const maker = await (await browser.createBrowserContext()).newPage()
+  await go(maker, `${SITE}/sutradhar/tell#${secret}`)
+  await click(maker, 'Speak', 60_000); await wait(3000); await click(maker, 'Stop')
+  await says(maker, 'Is this right?'); await click(maker, 'Send to the museum'); await says(maker, 'Thank you'); await shot(maker, 'told'); await maker.close()
+  const story = (await good(page, 'GET', `${A}/stories`)).items[0]
+  assert.equal(story?.state, 'sent'); assert.ok(story.seconds >= 2, `${story.seconds} seconds`)
+  const sound = await page.evaluate(async (u) => { const r = await fetch(u); return { status: r.status, type: r.headers.get('content-type'), bytes: (await r.arrayBuffer()).byteLength } }, `/sutradhar/api${A}/stories/${story.id}/sound`)
+  assert.equal(sound.status, 200); assert.ok(sound.bytes > 2000, JSON.stringify(sound))
+  await go(page, `${SITE}/sutradhar/m/${museum}/stories`); await says(page, 'this work'); await shot(page, 'stories')
+  return sound
+})
+await prove('a stranger’s page cannot frame the museum, and ?review alone opens nothing new', async () => {
+  const p = await open()
+  await go(p, 'https://other.museum.test/'); await wait(2000)
+  assert.ok(!p.frames().some((f) => f.url().startsWith(SITE)), 'a stranger framed it: ' + p.frames().map((f) => f.url()))
+  await go(p, `${SITE}/gallery?review=`); await wait(8000)
+  assert.ok(!(await text(p)).includes('Point at this'), 'the review button is there for a visitor'); await p.close()
+})
+await prove('a draft in the museum’s room, by a signed link; visitors see the old one', async () => {
+  const work = (await good(page, 'GET', `${A}/records?type=${M.type}`)).items[0], r = await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(work.id)}`), TITLE = 'A title nobody has seen yet'
+  const visitor = async () => (await (await fetch(SITE + M.content)).text())
+  const before = await visitor(); assert.ok(before.includes(work.id), 'the museum does not have this work')
+  await good(page, 'POST', `${A}/changes`, { edits: [{ type: M.type, id: work.id, path: 'title', value: TITLE, base: r.base }] })
+  await go(page, `${SITE}/sutradhar/m/${museum}/edit/${M.type}/${encodeURIComponent(work.id)}`)
+  await click(page, 'In the museum', 60_000)
+  const frame = await untilTrue('the museum in its frame', 60_000, () => inner(page))
+  await says(frame, 'Drafts. Visitors do not see this yet.', 120_000)
+  await says(frame, TITLE, 420_000); await shot(page, 'draft')
+  const no = await frame.evaluate(async () => { const r = await fetch('/api/comments', { method: 'POST', body: '{}' }); return [r.status, await r.text()] })
+  assert.equal(no[0], 403); assert.match(no[1], /Nothing is saved from here/)
+  assert.ok(!(await visitor()).includes(TITLE), 'visitors see the draft')
+  return { work: work.id }
+})
+await prove('the walk window and a fault, through the museum’s own site', () => walks(page, SITE, 'walk-through-the-museum'))
+await page.close()
+const own = await open()
+await prove('sign-in at Sutradhar’s own address', () => signIn(own, OFFICE))
+await prove('the walk window and a fault, from Sutradhar’s own address', () => walks(own, OFFICE, 'walk-from-its-own-address'))
+await shot(own, 'last')
+fs.writeFileSync(`${out}/results.json`, JSON.stringify({ museum, results, said: [...new Set(said)].slice(0, 200) }, null, 1))
+await browser.close()
+const bad = results.filter((r) => !r.ok)
+console.log(bad.length ? `NOT PROVED: ${bad.map((b) => b.name).join('; ')}` : `proved: ${results.length} of ${results.length}`)
+process.exit(bad.length ? 1 : 0)

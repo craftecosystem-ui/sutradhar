@@ -1,0 +1,50 @@
+# A museum's real site and Sutradhar together, in Chrome: sign-in through the museum's door, the walk window, a fault, a draft in
+# the room, a maker's story. The museum is its public code with the branch in tests/together/bundles; the database, the names, the
+# certificate and Google's button are made in the job and end with it. No secret and no live museum. By hand only.
+name: together
+on:
+  workflow_dispatch:
+    inputs:
+      museums: { description: 'As a JSON list', required: false, default: '["stone","clay","hand-block"]' }
+permissions:
+  contents: read
+concurrency:
+  group: together-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+jobs:
+  together:
+    strategy:
+      fail-fast: false
+      matrix:
+        museum: ${{ fromJSON(inputs.museums) }}
+    name: ${{ matrix.museum }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: museums }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # beside the repository, so that it is no part of it
+      - run: mkdir -p ../look && npm install --no-audit --no-fund --ignore-scripts --prefix ../look puppeteer-core@26
+      - name: stand
+        env: { MUSEUM: '${{ matrix.museum }}' }
+        run: bash tests/together/stand.sh "$MUSEUM"
+      - name: prove
+        env: { MUSEUM: '${{ matrix.museum }}', NODE_EXTRA_CA_CERTS: '${{ runner.temp }}/together/ca.pem' }
+        run: node tests/together/prove.mjs "$MUSEUM" out ../look/node_modules
+      - if: always()
+        run: mkdir -p out && cp "$RUNNER_TEMP"/together/*.log out/ || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'together-${{ matrix.museum }}', path: out, if-no-files-found: ignore, retention-days: 7 }
