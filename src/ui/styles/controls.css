@@ -145,7 +145,7 @@ summary { min-height: 44px; align-content: center; cursor: pointer; }
 .langs button[aria-pressed='true'] { border-color: var(--accent); background: var(--tint); }
 .langs .t { display: block; font-weight: 600; line-height: 1.4; }
 .langs .s { display: block; font-size: 0.875rem; color: var(--mute); }
-.words-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.words-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 20px; align-items: start; }
 .board > section { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; min-width: 0; }
 .board h2 { font-size: 1.125rem; }

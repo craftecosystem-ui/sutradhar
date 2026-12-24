@@ -41,7 +41,7 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
             <div className="rows">
               {list.map((x) => (
                 <div key={x.id} className="line" style={{ padding: '10px 0' }}>
-                  <span className="grow wrap">
+                  <span className="grow wrap" style={{ flexBasis: 200 }}>
                     <span className="bold">{x.title}</span>
                     <br />
                     <span className="mute small">
