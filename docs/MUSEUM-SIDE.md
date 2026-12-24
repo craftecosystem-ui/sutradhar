@@ -12,9 +12,11 @@ What a museum's own program does for Sutradhar, and what Sutradhar has to send. 
 Both addresses are `https://<host>` with nothing behind them, not even a slash. A wrong `SUTRADHAR_URL` stops the build; a wrong origin counts as none.
 Sutradhar under a museum's own `/sutradhar` may use `?review` and `?preview` of that museum without the second setting. It cannot frame another museum from there: only the own address can.
 
+With `SUTRADHAR_URL` set, the museum's own header rule leaves out `/sutradhar` and all below it, because it switches the microphone off (`Permissions-Policy`), and makers record there. Only Sutradhar's own headers stand on those paths, so Sutradhar sends all it needs itself. Look at a real answer after a museum's first release with it: `curl -sI https://<museum>/sutradhar`.
+
 ## `?review`
 
-Open `/gallery?review` in a frame. Every message is `{ sutradhar: 1, … }`; the museum answers its parent only, and only at the address above.
+Open `/gallery?review=&autostart=#zone=<room>` in a frame; `autostart` skips the door. Another `#zone=` takes the visitor to that room, once they are inside. Every message is `{ sutradhar: 1, … }`; the museum answers its parent only, and only at the address above.
 
 - to the museum: `{ type: 'hello' }`, `{ type: 'look', id? }`
 - from the museum: `{ type: 'ready', museum }`; `{ type: 'look', id, museum, at }` as the answer; `{ type: 'point', museum, at }` when "Point at this" is pressed
@@ -30,7 +32,7 @@ The museum lays the changes in state `draft` over what visitors see (not `propos
 
 ## `sd_values`
 
-One record is read by clay and hand block: scope `museum`, key `walking`, `{ speed: 0.6–2.5, run: 1–5, eye: 1.1–1.9 }` (metres a second; metres). A value out of range changes nothing. Stone declares none. To offer it, the museum's manifest needs a type `walking`, `many: false`, of the museum, stored in `{ table: 'sd_values', key: 'walking' }`: add it only when the museum's release with this is out.
+One record is read by clay and hand block: scope `museum`, key `walking`, `{ speed: 0.6–2.5, run: 1–5 }` (metres a second). A value out of range changes nothing. Stone declares none. To offer it, the museum's manifest needs a type `walking`, `many: false`, of the museum, stored in `{ table: 'sd_values', key: 'walking' }`: add it only when the museum's release with this is out.
 
 ## When the museums' releases are out
 
