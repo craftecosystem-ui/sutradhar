@@ -144,7 +144,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const rooms = !!type.roomPath || !!type.standPath
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <span className="line" style={{ flexWrap: 'nowrap', gap: 14 }}>{type.picturePath ? <Thumb src={r.picture} base={m.address} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
+      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <span className="line" style={{ flexWrap: 'nowrap', gap: 14 }}>{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
       ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand || 'None'}</span> }] : []),
       ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),
