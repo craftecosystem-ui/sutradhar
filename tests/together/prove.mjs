@@ -19,7 +19,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = Date.now() +
 const left = (most) => Math.max(1000, Math.min(most, until - Date.now()))
 
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000, defaultViewport: { width: 1000, height: 700 },
+  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000, defaultViewport: { width: 1440, height: 860 },
   // no name but ours leads anywhere: this run cannot reach a live museum
   args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio', '--disable-accelerated-2d-canvas'],
 })
@@ -87,14 +87,14 @@ async function signIn(page, origin) {
 }
 const inner = (page) => page.frames().find((f) => f.parentFrame() === page.mainFrame() && f.url().startsWith(SITE + '/gallery'))
 /** The window made large and, by Escape inside the museum, small again: the same page of the museum all the time, its picture as large as its window. */
-async function large(page, frame, name) {
+async function large(page, frame, name, seen) {
   const size = () => frame.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]; return { window: [innerWidth, innerHeight], shown: [c.clientWidth, c.clientHeight], drawn: [c.width, c.height] } })
   const fits = (v) => Math.abs(v.shown[0] - v.window[0]) < 2 && Math.abs(v.shown[1] - v.window[1]) < 2 && Math.abs(v.drawn[0] / v.drawn[1] - v.shown[0] / v.shown[1]) < 0.02
-  await page.setViewport({ width: 1440, height: 860 }); await wait(3000) // a laptop's: on a narrow page large is not wider
   const small = await size(); await frame.evaluate(() => { window.__same = true })
   await click(page, 'Large')
   const big = await untilTrue('the museum fits its large window', 60_000, async () => { const v = await size(); return v.window[0] * v.window[1] > small.window[0] * small.window[1] * 1.2 && fits(v) && v }).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify([small, await size()])}`) })
-  await frame.evaluate(() => { window.__paint = true; window.__frames = 0 }); await untilTrue('painted frames', 90_000, () => frame.evaluate(() => window.__frames > 2)).catch(() => {})
+  if (seen) await frame.evaluate(() => { window.__paint = true; window.__frames = 0 })
+  if (seen) await untilTrue('painted frames', 90_000, () => frame.evaluate(() => window.__frames > 2)).catch(() => {})
   await Promise.race([shot(page, name + '-large'), wait(60_000)]); await frame.evaluate(() => { window.__paint = false })
   let presses = 0
   await untilTrue('the window to be small again', 60_000, async () => {
@@ -103,11 +103,11 @@ async function large(page, frame, name) {
     return false
   })
   const again = await untilTrue('the museum fits its small window', 60_000, async () => { const v = await size(); return fits(v) && v })
-  assert.ok(await frame.evaluate(() => window.__same), 'the museum was loaded anew'); await page.setViewport({ width: 1000, height: 700 }); step(`large and small again, Escape ${presses}x`)
+  assert.ok(await frame.evaluate(() => window.__same), 'the museum was loaded anew'); step(`large and small again, Escape ${presses}x`)
   return { small: small.window, big: big.window, drawn: big.drawn, again: again.window, presses }
 }
-/** Walks from Sutradhar at `origin`, points once from its page and once from inside the museum, and hands both over. */
-async function walks(page, origin, name) {
+/** Walks from Sutradhar at `origin`, points once, from its page or from inside the museum, and hands it over. */
+async function walks(page, origin, name, from) {
   await go(page, `${origin}/sutradhar/m/${museum}/review?room=${encodeURIComponent(ROOM)}`)
   await click(page, 'Walk in the museum', 60_000)
   await says(page, 'The museum is connected', 240_000)
@@ -115,7 +115,7 @@ async function walks(page, origin, name) {
   const frame = await untilTrue('the museum in its frame', 30_000, () => inner(page))
   const many = () => page.evaluate(() => [...document.querySelectorAll('label')].filter((l) => l.textContent.trim().startsWith('In your words')).length)
   const seen = []
-  for (const from of ['page', 'museum']) {
+  {
     // until the visitor stands in the room the museum answers that it is still loading
     // the first painted frames take longest here: point once some have been painted, as a person would
     await frame.evaluate(() => { window.__paint = true; window.__frames = 0; const count = () => { window.__frames++; requestAnimationFrame(count) }; requestAnimationFrame(count) })
@@ -127,7 +127,7 @@ async function walks(page, origin, name) {
       return false
     })
     if (from === 'museum') { // the museum as it stands in the window, while it still paints
-      await page.evaluate(() => document.querySelector('iframe').scrollIntoView({ block: 'center' }))
+      await page.evaluate(() => document.querySelector('iframe').scrollIntoView({ block: 'nearest' }))
       await Promise.race([shot(page, name + '-window'), wait(90_000)])
     }
     await frame.evaluate(() => { window.__paint = false }); step(`pointed from the ${from}`)
@@ -146,7 +146,7 @@ async function walks(page, origin, name) {
     // one point can be answered twice by a slow machine: what is left over is put away
     await untilTrue('the page to be ready for the next', 30_000, async () => { if (!(await many())) return true; await click(page, 'Remove point').catch(() => {}); return false }).catch(() => {})
   }
-  seen.push({ large: await large(page, frame, name) })
+  seen.push({ large: await large(page, frame, name, from === 'museum') })
   const jobs = await good(page, 'GET', `${A}/jobs`)
   assert.ok(jobs.items.some((j) => j.request.includes(name)), 'no agent was asked: ' + JSON.stringify(jobs).slice(0, 300))
   await shot(page, name + '-after')
@@ -225,11 +225,11 @@ await prove('how fast a room runs, from a visitor; nothing from one who asks not
   await quiet.v.browserContext().close()
   return { sent: loud.sent.map((x) => x.body), kept: rooms }
 })
-await prove('the walk window and a fault, through the museum’s own site', () => walks(page, SITE, 'walk-through-the-museum'))
+await prove('the walk window and a fault, through the museum’s own site', () => walks(page, SITE, 'walk-through-the-museum', 'museum'))
 await page.close()
 const own = await open()
 await prove('sign-in at Sutradhar’s own address', () => signIn(own, OFFICE))
-await prove('the walk window and a fault, from Sutradhar’s own address', () => walks(own, OFFICE, 'walk-from-its-own-address'))
+await prove('the walk window and a fault, from Sutradhar’s own address', () => walks(own, OFFICE, 'walk-from-its-own-address', 'page'))
 await prove('a page of the museum cannot change anything at Sutradhar’s own address', async () => {
   const p = await open(), asked = []
   await go(p, `${SITE}/robots.txt`)
