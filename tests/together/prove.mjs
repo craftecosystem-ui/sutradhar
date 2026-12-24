@@ -19,17 +19,26 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = Date.now() +
 const left = (most) => Math.max(1000, Math.min(most, until - Date.now()))
 
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 600_000, defaultViewport: { width: 1200, height: 760 },
+  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000, defaultViewport: { width: 1000, height: 700 },
   // no name but ours leads anywhere: this run cannot reach a live museum
-  args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio'],
 })
 const said = []
 async function open() {
   const page = await browser.newPage()
   page.on('pageerror', (e) => said.push(`${page.url()}: ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && said.push(`${page.url()}: ${m.text()}`))
-  // the lightest drawing: this machine has no graphics chip
-  await page.evaluateOnNewDocument(() => { try { localStorage.setItem('museum.quality', 'low') } catch { /* a page without storage */ } })
+  // This machine has no graphics chip, so the browser paints by hand. The museum is untouched, but here it paints only while
+  // `__paint` is on (when a picture is wanted), and has at most four frames in a second. Everything else goes its way.
+  await page.evaluateOnNewDocument(() => {
+    try { localStorage.setItem('museum.quality', 'low') } catch { /* a page without storage */ }
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (f) => (/^\/gallery/.test(location.pathname) ? window.setTimeout(() => raf(f), 250) : raf(f))
+    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+      const real = WebGL2RenderingContext.prototype[k]
+      WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__paint) real.apply(this, a) }
+    }
+  })
   return page
 }
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log('no picture of', name, e.message))
@@ -47,12 +56,15 @@ const says = (at, words, most = 30_000) => untilTrue(`“${words}”`, most, asy
 /** A button or link by its words, once it can be pressed. */
 async function click(page, words, most = 30_000) {
   const el = await untilTrue(`a button “${words}”`, most, async () => (await page.evaluateHandle((t) => [...document.querySelectorAll('button, a, [role=tab]')].find((e) => e.getClientRects().length && !e.disabled && (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, words).catch(() => null))?.asElement())
-  await el.click()
+  await page.bringToFront(); await el.click(); step(`pressed “${words}”`)
 }
 const api = (page, method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const good = async (page, method, p, body) => { const r = await api(page, method, p, body); assert.ok(r.status < 300, `${method} ${p}: ${r.status} ${JSON.stringify(r.body)}`); return r.body }
 const A = `/museums/${museum}`
 const go = (page, u) => page.goto(u, { waitUntil: 'load', timeout: left(120_000) })
+const step = (what) => console.log('   ', new Date().toISOString().slice(11, 19), what)
+const save = () => fs.writeFileSync(`${out}/results.json`, JSON.stringify({ museum, results, said: [...new Set(said)].slice(0, 200) }, null, 1))
+setTimeout(() => { save(); console.log(`NOT PROVED: stopped by the clock after ${results.length} parts`); process.exit(1) }, until - Date.now() + 90_000).unref()
 async function prove(name, f) {
   const began = Date.now()
   try { const more = await f(); results.push({ name, ok: true, seconds: Math.round((Date.now() - began) / 1000), ...(more ? { more } : {}) }) } catch (e) { results.push({ name, ok: false, seconds: Math.round((Date.now() - began) / 1000), why: e.message.slice(0, 1500) }) }
@@ -69,18 +81,20 @@ async function walks(page, origin, name) {
   await go(page, `${origin}/sutradhar/m/${museum}/review?room=${encodeURIComponent(ROOM)}`)
   await click(page, 'Walk in the museum', 60_000)
   await says(page, 'The museum is connected', 240_000)
+  step('connected')
   const frame = await untilTrue('the museum in its frame', 30_000, () => inner(page))
   const many = () => page.evaluate(() => [...document.querySelectorAll('label')].filter((l) => l.textContent.trim().startsWith('In your words')).length)
   const seen = []
   for (const from of ['page', 'museum']) {
     // until the visitor stands in the room the museum answers that it is still loading
+    await frame.evaluate(() => { window.__paint = true })
     await untilTrue(`a point from the ${from}`, 420_000, async () => {
       if (from === 'page') await click(page, 'Point at this')
       else await frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Point at this').click())
       for (let i = 0; i < 12; i++) { if (await many()) return true; await wait(1000) }
       return false
     })
-    if (from === 'page') await shot(page, name)
+    await frame.evaluate(() => { window.__paint = false }); step(`pointed from the ${from}`)
     const words = `A fault, seen from the ${from}, ${name}`
     const field = await page.evaluateHandle(() => { const l = [...document.querySelectorAll('label')].find((x) => x.textContent.trim().startsWith('In your words')); return document.getElementById(l.htmlFor) ?? l.querySelector('textarea') })
     await field.asElement().type(words)
@@ -110,7 +124,7 @@ await prove('sign-in through the museum’s own site', async () => {
   await shot(page, 'signed-in')
 })
 await prove('the headers under /sutradhar are Sutradhar’s own', async () => {
-  const r = await page.goto(`${SITE}/sutradhar`, { waitUntil: 'load' }), h = r.headers(), g = (await (await open()).goto(`${SITE}/robots.txt`)).headers()
+  const r = await page.goto(`${SITE}/sutradhar`, { waitUntil: 'load' }), h = r.headers(), g = Object.fromEntries((await fetch(`${SITE}/robots.txt`)).headers)
   assert.match(h['permissions-policy'], /microphone=\(self\)/); assert.match(h['cache-control'], /no-store/); assert.match(h['content-security-policy'], /frame-ancestors 'none'/)
   assert.match(g['permissions-policy'], /microphone=\(\)/, 'the museum’s own pages keep the microphone off')
   return { sutradhar: h['permissions-policy'], museum: g['permissions-policy'] }
@@ -119,7 +133,7 @@ await prove('a record made at /tell through the museum’s site', async () => {
   const { secret } = await good(page, 'POST', `${A}/invites`, { title: 'this work', maker: 'A maker', lang: 'en', days: 30 })
   // a maker has no account
   const maker = await (await browser.createBrowserContext()).newPage()
-  await go(maker, `${SITE}/sutradhar/tell#${secret}`)
+  await go(maker, `${SITE}/sutradhar/tell#${secret}`); step('the maker’s page is open')
   await click(maker, 'Speak', 60_000); await wait(3000); await click(maker, 'Stop')
   await says(maker, 'Is this right?'); await click(maker, 'Send to the museum'); await says(maker, 'Thank you'); await shot(maker, 'told'); await maker.close()
   const story = (await good(page, 'GET', `${A}/stories`)).items[0]
@@ -145,7 +159,8 @@ await prove('a draft in the museum’s room, by a signed link; visitors see the 
   await click(page, 'In the museum', 60_000)
   const frame = await untilTrue('the museum in its frame', 60_000, () => inner(page))
   await says(frame, 'Drafts. Visitors do not see this yet.', 120_000)
-  await says(frame, TITLE, 420_000); await shot(page, 'draft')
+  step('the museum says that it shows drafts')
+  await says(frame, TITLE, 420_000); step('the new title stands in the room'); await shot(page, 'draft')
   const no = await frame.evaluate(async () => { const r = await fetch('/api/comments', { method: 'POST', body: '{}' }); return [r.status, await r.text()] })
   assert.equal(no[0], 403); assert.match(no[1], /Nothing is saved from here/)
   assert.ok(!(await visitor()).includes(TITLE), 'visitors see the draft')
@@ -156,8 +171,17 @@ await page.close()
 const own = await open()
 await prove('sign-in at Sutradhar’s own address', () => signIn(own, OFFICE))
 await prove('the walk window and a fault, from Sutradhar’s own address', () => walks(own, OFFICE, 'walk-from-its-own-address'))
+await prove('a page of the museum cannot change anything at Sutradhar’s own address', async () => {
+  const p = await open(), asked = []
+  await go(p, `${SITE}/robots.txt`)
+  p.on('response', (r) => { if (r.url().startsWith(OFFICE)) asked.push([r.request().method(), r.status()]) })
+  // the two names share a domain, so the browser sends the session along; signing out is the change that is tried
+  await p.evaluate((u) => fetch(u, { method: 'POST', mode: 'no-cors', credentials: 'include' }).then(() => 0, () => 0), `${OFFICE}/sutradhar/api/auth/signout`)
+  await wait(500); await p.close()
+  assert.deepEqual(asked, [['POST', 403]]); assert.equal((await good(own, 'GET', '/me')).person.email, OWNER)
+})
 await shot(own, 'last')
-fs.writeFileSync(`${out}/results.json`, JSON.stringify({ museum, results, said: [...new Set(said)].slice(0, 200) }, null, 1))
+save()
 await browser.close()
 const bad = results.filter((r) => !r.ok)
 console.log(bad.length ? `NOT PROVED: ${bad.map((b) => b.name).join('; ')}` : `proved: ${results.length} of ${results.length}`)
