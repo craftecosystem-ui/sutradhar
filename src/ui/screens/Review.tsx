@@ -3,6 +3,7 @@
  * Walk and review. Until a museum can send its picture and the visitor's place, one points on the plan of the room and adds
  * a photograph oneself; what is handed over is the same.
  */
+import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Manifest, Room } from '../../shared/manifest'
@@ -14,6 +15,7 @@ import { api, path, words } from '../lib/api'
 import { canListen, listen } from '../lib/listen'
 import { useMe } from '../lib/me'
 import { useManifest, useMuseumId } from '../lib/museum'
+import { href } from '../lib/pages'
 import { photo } from '../lib/photo'
 import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
 import { safeUrl } from '../lib/safeUrl'
@@ -101,11 +103,17 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   })
   const hand = () => pin && run(async () => {
     if (!pin.words.trim()) throw new Error('Say in your words what it is about.')
-    await api(path(['museums', museum, 'points']), { method: 'POST', body: bodyOf(pin, room.floor) })
+    const p = await api<Point>(path(['museums', museum, 'points']), { method: 'POST', body: bodyOf(pin, room.floor) })
     hold(pins.filter((p) => p.key !== pin.key))
     setSel(null)
     setTurn((n) => n + 1)
-    toast('Handed over.')
+    if (pin.mends !== 'agent') return toast('Handed over.')
+    // the point is safe by now; the agent's job is a second step that may fail by itself
+    await api(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: `${pin.kind} in ${room.name}: ${pin.words.trim()}`, where: { room: room.id }, points: [p.id] } }).catch((e: unknown) => {
+      throw new Error('The point is kept, but no agent was asked: ' + words(e))
+    })
+    setTurn((n) => n + 1)
+    toast('Handed over. An agent takes it as soon as one is connected.')
   })
   const faults = mine.some((p) => p.verdict === 'Wrong') || given.some((p) => p.verdict === 'wrong' && p.state !== 'done' && p.state !== 'left')
   return (
@@ -355,6 +363,11 @@ function Given({ museum, p, open, onChanged }: { museum: string; p: Point; open:
             <button type="button" className="btn" onClick={() => void set('open')}>
               Open it again
             </button>
+          ) : null}
+          {p.job ? (
+            <Link className="btn" href={`${href(museum, 'agents')}?job=${encodeURIComponent(p.job)}`}>
+              The agent’s work
+            </Link>
           ) : null}
         </div>
       </div>

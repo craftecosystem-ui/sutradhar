@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Problem } from '../../shared/manifest'
-import type { CheckAnswer, Records } from '../../shared/types'
+import type { CheckAnswer, Readings, Records } from '../../shared/types'
 import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { once } from '../lib/fields'
@@ -16,6 +16,8 @@ export interface Gap {
   type: string
   path: string
   name: string
+  /** The title in this language. */
+  lang?: string
 }
 /** What a visitor misses when it is empty: a picture, words for those who cannot see, a licence, the title in a language. */
 export function gaps(m: Manifest): Gap[] {
@@ -23,13 +25,14 @@ export function gaps(m: Manifest): Gap[] {
     const f = once(t.fields)
     const own = f.filter((x) => !x.required && !x.when && (x.path === t.picturePath || /(^|\.)(alt|licen[cs]e|description)$/i.test(x.path))).map((x) => ({ type: t.id, path: x.path, name: `${t.plural} without: ${x.label.toLowerCase()}` }))
     const title = f.find((x) => x.path === t.titlePath)?.translations
-    return [...own, ...(title?.languages ?? []).map((l) => ({ type: t.id, path: inLanguage(title!.path, l), name: `${t.plural} without a title in ${m.languages.find((x) => x.id === l)?.name ?? l}` }))]
+    return [...own, ...(title?.languages ?? []).map((l) => ({ type: t.id, path: inLanguage(title!.path, l), lang: l, name: `${t.plural} without a title in ${m.languages.find((x) => x.id === l)?.name ?? l}` }))]
   })
 }
 interface Found {
   at: string
   problems: Problem[]
-  gaps: (Gap & { n: number })[]
+  gaps: (Gap & { n: number; of?: number })[]
+  unread: { lang: string; name: string; n: number }[]
 }
 export function Checks() {
   const museum = useMuseumId()
@@ -48,8 +51,18 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       const out: Found['gaps'] = []
       const all = gaps(m)
       // a few at a time, so that a museum in many languages does not ask the server a hundred things at once
-      for (let i = 0; i < all.length; i += 4) out.push(...(await Promise.all(all.slice(i, i + 4).map(async (g) => { const r = await api<Records>(path(['museums', museum, 'records'], { type: g.type, empty: g.path, limit: 1 })); return { ...g, n: r.total ?? r.items.length } }))))
-      setFound({ at: new Date().toISOString(), problems: check.problems, gaps: out })
+      const totals = new Map<string, number>()
+      for (const t of new Set(all.filter((g) => g.lang).map((g) => g.type))) totals.set(t, (await api<Records>(path(['museums', museum, 'records'], { type: t, limit: 1 }))).total ?? 0)
+      for (let i = 0; i < all.length; i += 4) out.push(...(await Promise.all(all.slice(i, i + 4).map(async (g) => { const r = await api<Records>(path(['museums', museum, 'records'], { type: g.type, empty: g.path, limit: 1 })); return { ...g, n: r.total ?? r.items.length, of: totals.get(g.type) } }))))
+      const marks = await api<Readings>(path(['museums', museum, 'readings']))
+      const unread: Found['unread'] = []
+      for (const l of m.languages.filter((x) => x.id !== 'en')) {
+        let has = 0
+        for (const g of out.filter((x) => x.lang === l.id)) has += (g.of ?? 0) - g.n
+        const n = has - (marks.counts[l.id] ?? 0)
+        if (n > 0) unread.push({ lang: l.id, name: l.name, n })
+      }
+      setFound({ unread, at: new Date().toISOString(), problems: check.problems, gaps: out })
     } catch (e) {
       setWrong(words(e))
     }
@@ -77,7 +90,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {found ? (
             <>
               <p role="status" className="mute">
-                Checked {when(found.at)}. {count(found.problems.length + missing.length, 'thing')} to look at.
+                Checked {when(found.at)}. {count(found.problems.length + missing.length + found.unread.length, 'thing')} to look at.
               </p>
               <div className="rows">
                 {found.problems.map((p, i) => (
@@ -106,6 +119,18 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                     </span>
                     <Link className="btn small" aria-label={'Mend: ' + g.name} href={`${href(museum, 'content')}?type=${encodeURIComponent(g.type)}&empty=${encodeURIComponent(g.path)}`}>
                       Mend
+                    </Link>
+                  </div>
+                ))}
+                {found.unread.map((u) => (
+                  <div key={u.lang} className="line" style={{ padding: '12px 0' }}>
+                    <span className="grow">
+                      <span className="bold">Words no person has marked as read, in {u.name}</span>
+                      <br />
+                      <span className="bad">{u.n}</span>
+                    </span>
+                    <Link className="btn small" aria-label={'Read the words in ' + u.name} href={`${href(museum, 'languages')}?lang=${encodeURIComponent(u.lang)}`}>
+                      Read
                     </Link>
                   </div>
                 ))}

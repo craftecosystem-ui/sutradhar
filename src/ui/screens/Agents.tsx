@@ -32,7 +32,6 @@ export function Agents() {
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
   const [ask, setAsk] = useState('')
   const [where, setWhere] = useState(about ? 'record' : '')
-  const [by, setBy] = useState('')
   const [busy, setBusy] = useState(false)
   const chosen = l.data?.find((j) => j.id === url.get('job')) ?? l.data?.[0]
   const working = !!l.data?.some((j) => j.state === 'waiting' || j.state === 'running')
@@ -51,7 +50,7 @@ export function Agents() {
     if (!ask.trim()) return
     setBusy(true)
     try {
-      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, agent: by || null } })
+      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null} })
       setAsk('')
       setTurn((n) => n + 1)
       pick(j.id)
@@ -78,12 +77,14 @@ export function Agents() {
         <div style={{ flex: '1 1 160px' }}>
           <SelectField label="Where" value={where} empty="This museum" options={[...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
         </div>
-        <div style={{ flex: '1 1 140px' }}>
-          <SelectField label="Agent" value={by} empty="Whoever is free" options={live.map((c) => ({ value: c.client, label: c.client }))} onPick={setBy} />
-        </div>
         <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
           {busy ? 'One moment' : 'Start'}
         </button>
+        {live.length ? (
+          <p className="mute" style={{ flexBasis: '100%' }}>
+            The first of your connected agents that asks for work takes it: {live.map((c) => c.client).join(', ')}.
+          </p>
+        ) : null}
         {agents.data && !live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             No agent is connected to you yet. What you write here waits until one is: see <Link href={href(museum, 'connections')}>Connections</Link>.
@@ -148,8 +149,11 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
     onChanged()
     setBusy(false)
   }
+  const set = (state: JobState) => api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state } })
   const decide = (take: boolean) => run(async () => {
     await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: on.map((c) => c.id), take } })
+    // everything decided: the job ends, or goes back to the agent
+    if (job.state === 'proposed' && on.length === open.length) await set(take ? 'done' : 'waiting')
     return take ? 'In your draft. Visitors see it when you publish.' : 'Sent back. Say in the field above what to do instead.'
   })
   return (
@@ -211,8 +215,18 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
           </Link>
         ) : null}
         {job.state === 'waiting' || job.state === 'running' ? (
-          <button type="button" className="btn danger" disabled={busy} onClick={() => void run(async () => { await api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state: 'stopped' } }); return 'Stopped.' })}>
+          <button type="button" className="btn danger" disabled={busy} onClick={() => void run(async () => { await set('stopped'); return 'Stopped.' })}>
             Stop
+          </button>
+        ) : null}
+        {job.state === 'failed' || job.state === 'stopped' ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await set('waiting'); return 'It waits for an agent again.' })}>
+            Let it try again
+          </button>
+        ) : null}
+        {job.state === 'proposed' && !open.length ? (
+          <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await set('done'); return 'Done.' })}>
+            It is done
           </button>
         ) : null}
         <div role="status" className="mute">

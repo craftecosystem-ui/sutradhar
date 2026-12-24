@@ -2,11 +2,11 @@
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
 import type { Language, Manifest } from '../../shared/manifest'
-import type { RecordAnswer, RecordRow, Records } from '../../shared/types'
+import type { Readings, RecordAnswer, RecordRow, Records } from '../../shared/types'
 import { Combobox, type Entry } from '../controls/Combobox'
 import { Dialog } from '../controls/Dialog'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
-import { Empty, Loaded, NotYet } from '../controls/State'
+import { Empty, Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { download, fromCsv, toCsv } from '../lib/csv'
@@ -17,10 +17,10 @@ import { editOf, laidOver, ofRecord } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
 import { speak } from '../lib/speech'
 import { hasWords, HEAD, worded, wordsIn, wordsOut, type Word } from '../lib/translate'
-import { useGet } from '../lib/useGet'
+import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, inLanguage } from '../lib/value'
-import { count } from '../lib/when'
+import { count, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { told } from './content/Bulk'
 
@@ -137,6 +137,20 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
   const text = (p: string) => String(at(item, p) ?? '')
   const all = fields.map((f) => text(inLanguage(f.translations!.path, lang.id))).filter(Boolean).join('. ')
   const writes = may(me, museum, 'words')
+  const marked = useGet<Readings>(path(['museums', museum, 'readings'], { type: type.id, id: r.id, exhibition }))
+  const old = marked.data?.items.find((x) => x.lang === lang.id)
+  const read = old?.holds ? old : undefined
+  const [marks, setMarks] = useState(false)
+  const mark = async () => {
+    setMarks(true)
+    try {
+      await api(path(['museums', museum, 'readings', type.id, r.id, lang.id], { exhibition }), { method: read ? 'DELETE' : 'PUT', ...(read ? {} : { body: {} }) })
+      refresh(path(['museums', museum, 'readings']))
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    setMarks(false)
+  }
   return (
     <>
       <div className="line" style={{ flexWrap: 'nowrap' }}>
@@ -164,13 +178,19 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
       })}
       {!fields.length ? <p>The museum has no place for {lang.name} here.</p> : null}
       <div className="line">
-        <NotYet why="The museum cannot keep yet who has read a text. That comes with the next part of the server.">Mark as read and right</NotYet>
+        <button type="button" className="btn" aria-pressed={!!read} disabled={!writes || !all || marks || edits.length > 0 || !marked.data} onClick={() => void mark()}>
+          {read ? 'Read and right' : 'Mark as read and right'}
+        </button>
         <button type="button" className="btn" disabled={!all} onClick={() => void speak(all, lang.id).then((ok) => ok || toast(`This computer has no voice for ${lang.name}.`))}>
           Listen
         </button>
         <button type="button" className="btn" onClick={onNext}>
           Next language: {next.name}
         </button>
+        <div role="status" className="mute">
+          {read ? `${read.by}, ${when(read.at)}. ` : old ? `${old.by} had read it, but words have changed since. ` : ''}
+          {marked.error?.message}
+        </div>
         {lang.draft ? <div className="mute">The museum tells visitors that no fluent reader has been through its {lang.name} yet.</div> : null}
         {!lang.shown ? <div className="mute">Visitors cannot choose {lang.name} yet.</div> : null}
       </div>

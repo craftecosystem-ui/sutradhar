@@ -2,14 +2,14 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import type { FileAnswer, FileRow } from '../../shared/types'
+import type { FileAnswer, FileNote, FileRow } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
-import { Segments, SelectField, TextField } from '../controls/Field'
+import { LongField, Segments, SelectField, TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { FileGrid, kindOf } from '../fields/FileGrid'
 import { Uploads, useFileOptions } from '../fields/Uploads'
-import { api, path } from '../lib/api'
+import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { recordHref, useMuseumId } from '../lib/museum'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
@@ -75,6 +75,56 @@ function Folder({ has, onMake, onClose }: { has: string[]; onMake: (f: string) =
     </Dialog>
   )
 }
+const NONE: FileNote = { licence: '', credit: '', description: '', focus: null }
+/** What the people who work here know of the file. The words visitors see are fields of the work. */
+function Note({ file, at, pic, mayWrite, onKept }: { file: FileAnswer; at: string; pic: string | undefined; mayWrite: boolean; onKept: () => void }) {
+  const toast = useToast()
+  const was = file.note ?? NONE
+  const [n, setN] = useState<FileNote>(was)
+  const [busy, setBusy] = useState(false)
+  const put = (o: Partial<FileNote>) => setN({ ...n, ...o })
+  const changed = JSON.stringify(n) !== JSON.stringify(was)
+  const save = async () => {
+    setBusy(true)
+    try {
+      await api(at, { method: 'PATCH', body: n })
+      toast('Kept.')
+      onKept()
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    setBusy(false)
+  }
+  return (
+    <section className="stack" aria-label="About the file">
+      <h3>About the file</h3>
+      <p className="mute small">For the people who work here. The licence and credit that visitors read belong to the work.</p>
+      <TextField label="Licence" value={n.licence} maxLength={200} readOnly={!mayWrite} placeholder="For example: CC BY 4.0" onText={(licence) => put({ licence })} />
+      <TextField label="Credit" value={n.credit} maxLength={300} readOnly={!mayWrite} onText={(credit) => put({ credit })} />
+      <LongField label="Description" value={n.description} maxLength={2000} readOnly={!mayWrite} onText={(description) => put({ description })} />
+      {pic ? (
+        <fieldset>
+          <legend className="name">Most important place</legend>
+          <div className="pic" aria-hidden="true" style={{ position: 'relative', aspectRatio: '4 / 3', backgroundImage: pic, backgroundPosition: n.focus ? `${n.focus[0] * 100}% ${n.focus[1] * 100}%` : 'center' }} />
+          {(['From the left', 'From the top'] as const).map((l, i) => (
+            <label key={l} className="line">
+              <span style={{ minWidth: 96 }}>{l}</span>
+              <input type="range" className="grow" style={{ height: 44 }} min={0} max={100} disabled={!mayWrite} value={Math.round((n.focus?.[i] ?? 0.5) * 100)} onChange={(e) => { const f: [number, number] = [n.focus?.[0] ?? 0.5, n.focus?.[1] ?? 0.5]; f[i] = Number(e.target.value) / 100; put({ focus: f }) }} />
+            </label>
+          ))}
+          <div className="mute small">Cut like this, the picture keeps that place in sight. Not read by the museums yet.</div>
+        </fieldset>
+      ) : null}
+      {mayWrite ? (
+        <div>
+          <button type="button" className="btn main" disabled={busy || !changed} onClick={() => void save()}>
+            {busy ? 'One moment' : 'Save'}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  )
+}
 function One({ museum, id, mayDelete, onGone }: { museum: string; id: string; mayDelete: boolean; onGone: () => void }) {
   const toast = useToast()
   const key = path(['museums', museum, 'files', id])
@@ -130,7 +180,7 @@ function One({ museum, id, mayDelete, onGone }: { museum: string; id: string; ma
               ) : null}
             </div>
             {f.shown ? <p className="mute small">Visitors are looking at it, so it cannot be deleted.</p> : null}
-            <p className="mute small">Licence, description, size and turn of a model are kept with the work that uses the file, not with the file.</p>
+            <Note key={f.id} file={f} at={key} pic={pic} mayWrite={mayDelete} onKept={got.again} />
             {sure ? (
               <Sure title={`Delete “${f.name}” for good?`} yes="Delete for good" danger onClose={() => setSure(false)} onYes={async () => { await api(key, { method: 'DELETE' }); refresh(path(['museums', museum, 'files'])); toast('Deleted.'); onGone() }}>
                 <p>{f.uses.length ? `It is still named in ${f.uses.length} places, which will have no file then. ` : ''}This cannot be undone.</p>

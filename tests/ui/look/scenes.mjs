@@ -60,4 +60,20 @@ export const scenes = [
     await k.click('Hand over'); must((await k.api('GET', A + '/points')).body.items.some((p) => p.words === 'Too dark here'), 'the point was not handed over')
   } },
   { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything') },
+  { name: 'plan', museum: 'hand-block', at: M + '/plan', act: async ({ page, choose }) => { await choose('Room', 'Grand Atrium').catch(() => {}); await page.waitForSelector('svg[role=img]') } },
+  { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan' },
+  { name: 'films', museum: 'hand-block', at: M + '/films' },
+  { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
+  { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
+  { name: 'look', museum: 'hand-block', at: M + '/look' },
+  { name: 'settings', museum: 'clay', at: '/m/clay/settings', test: async (k) => { await k.fill('Find a setting', 'flicker'); await k.has('found') } },
+  { name: 'types', museum: 'hand-block', at: M + '/types' },
+  { name: 'visitors', museum: 'hand-block', route: A + '/figures', at: M + '/visitors' },
+  { name: 'comments', museum: 'hand-block', route: A + '/comments', at: M + '/visitors', act: async ({ click }) => click('Comments', '[role=tab]') },
+  { name: 'system', route: '/log', at: M + '/system', test: async (k) => {
+    const was = (await k.api('GET', A)).body.name
+    await k.fill('Name', 'Hand Block, tried'); await k.click('Save'); must((await k.api('GET', A)).body.name === 'Hand Block, tried', 'the name was not kept')
+    await k.api('PATCH', A, { name: was })
+  } },
+  { name: 'new', at: '/new' },
 ]
