@@ -24,8 +24,8 @@ test('a value that is not right is left out, not shown', () => {
   for (const picture of ['https://evil.example/a.jpg', 'data:image/svg+xml;base64,AAAA', 'data:image/jpeg;base64,AA") , url("https://evil.example', 'data:image/jpeg;base64,' + 'A'.repeat(2_100_000)]) assert.equal((heard({ ...point, at: { ...at, picture } }, m, null) as { at: Seen }).at.picture, null)
 })
 test('the museum is walked at its own site or from Sutradhar’s own address, never from another museum’s', () => {
-  assert.equal(walkUrl(m, 'hall', null, 'https://sutradhar.example'), 'https://clay.example/gallery?review=#zone=hall')
-  assert.equal(walkUrl(m, 'hall', 'clay', 'https://www.clay.example'), 'https://www.clay.example/gallery?review=#zone=hall')
+  assert.equal(walkUrl(m, 'hall', null, 'https://sutradhar.example'), 'https://clay.example/gallery?review=&autostart=#zone=hall')
+  assert.equal(walkUrl(m, 'hall', 'clay', 'https://www.clay.example'), 'https://www.clay.example/gallery?review=&autostart=#zone=hall')
   assert.equal(walkUrl(m, 'hall', 'stone', 'https://stone.example'), 'elsewhere')
   assert.equal(walkUrl({ ...m, address: undefined } as Manifest, 'hall', null, ''), undefined)
   assert.equal(walkUrl({ ...m, address: 'javascript:alert(1)//' } as Manifest, 'hall', null, ''), undefined)

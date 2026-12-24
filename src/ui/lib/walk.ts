@@ -56,5 +56,7 @@ export function walkUrl(m: Pick<Manifest, 'id' | 'address' | 'links'>, room: str
   if (!s) return undefined
   const u = new URL(s)
   u.searchParams.set('review', '')
+  // past the door of the museum, straight into the room
+  u.searchParams.set('autostart', '')
   return u.href
 }
