@@ -79,7 +79,7 @@ const signed = await api('POST', '/auth/dev', { email: 'owner@example.org' })
 if (signed.status >= 400) { console.log('the sign-in failed', signed); process.exit(1) }
 
 for (const s of scenes) {
-  if ((only && !s.name.includes(only)) || !inPart(s.name, part)) continue
+  if ((only && !only.split(',').some((o) => s.name.includes(o))) || !inPart(s.name, part)) continue
   now = s.name
   if (end.late()) { bad.push(`${s.name}: no time was left`); console.log('NO TIME', s.name); continue }
   const began = Date.now()

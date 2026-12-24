@@ -160,7 +160,7 @@ export const scenes = [
     await k.fill('Title', 'Typed beside the list'); await k.wait(2500); await k.quiet(); await k.has('Saved'); await k.has('1 change')
     await k.click('See them', '.tray-face'); await k.page.screenshot({ path: k.out + '/content-open-see-1440.png' })
     await k.click('Undo the last change'); await k.wait(1500); await k.quiet(); must((await k.api('GET', A + '/changes?state=draft')).body.items.length === 0, 'the change was not taken back')
-    await k.page.focus('.side-panel h2 ~ *, .side-panel .ib'); await k.page.keyboard.press('ArrowDown'); await k.wait(600); must(!decodeURIComponent(k.page.url()).endsWith('/' + ONE.id), 'the arrow does not go to the next')
+    await k.page.focus('.side-panel'); await k.page.keyboard.press('ArrowDown'); await k.wait(600); must(!decodeURIComponent(k.page.url()).endsWith('/' + ONE.id), 'the arrow does not go to the next')
     await k.page.keyboard.press('Escape'); await k.wait(300); must(!(await k.page.$('.side-panel')), 'Escape does not close it')
   } },
   { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: dark },
