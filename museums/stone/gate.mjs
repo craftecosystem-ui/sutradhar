@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 2d32d078872a41df7d0712bd96fa88a5e03c6a03. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at bb369f1efd985ab4dfaca3d6d346cca4e0d84fb0. Do not edit: change the museum, then make it again.
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res, err) => function __init() {
   if (err) throw err[0];
@@ -3534,7 +3534,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "2d32d078872a41df7d0712bd96fa88a5e03c6a03" }),
+    about: Object.freeze({ museum: "stone", commit: "bb369f1efd985ab4dfaca3d6d346cca4e0d84fb0" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

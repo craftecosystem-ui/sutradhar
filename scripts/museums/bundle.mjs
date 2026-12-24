@@ -29,6 +29,8 @@ export function museumPlugin(root, inputs) {
     setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.kind === 'entry-point') return undefined
+        // fetched by the museum only when a visitor asks for it (the words of another language)
+        if (a.kind === 'dynamic-import') return { path: a.path, namespace: 'package', sideEffects: false }
         const own = join(root, '.sutradhar')
         if (!a.path.startsWith('.')) return a.path === 'zustand' ? { path: join(own, 'zustand.mjs'), sideEffects: false } : { path: a.path, namespace: 'package', sideEffects: false }
         const path = file(a.resolveDir, a.path)
