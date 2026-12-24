@@ -83,7 +83,10 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
   await go('DELETE', '/museums/:m/key')
-  await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }); await go('PUT', '/museums/:m/rules', {}, { on: [] })
+  // metal has no kinds of record yet, so nothing can be asked of them
+  if (m === 'metal') await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }, { status: 400 })
+  else await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
+  await go('PUT', '/museums/:m/rules', {}, { on: [] })
   const copy = await go('POST', '/museums/:m/copies'), cid = copy.body.id
   await go('PUT', '/museums/:m/copies', {}, { every: 'off', keep: 7, before: false })
   await go('POST', '/museums/:m/copies/:id/back', { id: cid }, undefined, { status: 409 })
@@ -141,6 +144,8 @@ for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: its own records thr
   const soon = { at: new Date(Date.now() + 3600_000).toISOString() }, plan = await out(ids(taken), soon)
   await go('DELETE', '/museums/:m/batches/:n', { n: String(plan.body.number) })
   await out(ids(taken), soon)
+  // its own work for every museum (tonight's safety copies) is done first: then only the publication is left
+  await ask('GET', '/cron', 'Bearer the-word')
   await db.run("UPDATE sd_batches SET planned_for = '2026-01-01T00:00:00Z' WHERE museum = $1 AND state = 'planned'", [m])
   const v = await versionOf(db), before = await photograph(db)
   const twice = await Promise.all([ask('GET', '/cron', 'Bearer the-word'), ask('GET', '/cron', 'Bearer the-word')])

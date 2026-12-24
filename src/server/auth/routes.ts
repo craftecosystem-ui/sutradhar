@@ -4,7 +4,7 @@ import { canMail } from '../mail'
 import type { Me, Prefs, SignInOptions } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { config } from '../config'
-import { json, nowIso, type Db } from '../db'
+import { getDb, json, nowIso, type Db } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { museums } from '../museum/registry'
 import { doors } from '../doors'
@@ -24,6 +24,9 @@ export function devSignIn(c: Pick<Call, 'req' | 'db'>): boolean {
 }
 const tries = limiter(20, 60_000)
 const ip = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'here'
+
+/** The sign-in page stands even when the database does not: only the dev sign-in asks which one it is. */
+const options = async (req: Request): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: config.devSignIn && devSignIn({ req, db: await getDb() }), doors: doors(), mail: canMail(), address: config.address && config.address + BASE })
 
 async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['agent']): Promise<Me> {
   const [rights, all, prefs] = await Promise.all([rightsOf(db, person), museums(db), prefsOf(db, person.id)])
@@ -54,7 +57,7 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
 }
 
 export const authRoutes: Route[] = [
-  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, run: async (c): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: devSignIn(c), doors: doors(), mail: canMail(), address: config.address && config.address + BASE }) },
+  { method: 'GET', path: '/auth/options', for: 'open', agents: 'never', writes: null, bare: options, run: (c) => options(c.req) },
   { method: 'POST', path: '/auth/google', for: 'open', agents: 'never', writes: 'session', run: async (c) => {
     if (!tries(ip(c.req))) throw new HttpError(429, 'too_many', 'Too many tries. Please wait a minute.')
     return enter(c, await accountOf(c.db, await checkGoogle((await c.json(16_384)).credential)))

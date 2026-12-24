@@ -43,6 +43,8 @@ export interface Route {
   agents: ForAgents
   /** Only after a sign-in not older than `config.freshHours`: people, roles, connections, keys. */
   fresh?: true
+  /** Answers from the configuration alone, without the database, in place of `run`. */
+  bare?(req: Request): unknown
   /** Which rows it writes; null for one that only reads. The isolation test walks over every route that names something. */
   writes: string | null
   run(c: Call): Promise<unknown>

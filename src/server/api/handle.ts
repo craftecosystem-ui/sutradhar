@@ -66,8 +66,10 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     const found = match(req.method, path)
     if (!found) return notFound('There is nothing at this address.')
     if (found === 'method') throw new HttpError(405, 'bad_request', 'That cannot be done with this address.')
-    const { route, params } = found, db = await getDb(), bearer = req.headers.get('authorization')
+    const { route, params } = found, bearer = req.headers.get('authorization')
     if (!bearer) sameSite(req)
+    if (route.bare) return answer(await route.bare(req), 200, headers)
+    const db = await getDb()
 
     let who: Who | null = null
     if (route.for !== 'open') {

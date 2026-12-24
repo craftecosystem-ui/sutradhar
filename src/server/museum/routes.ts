@@ -22,6 +22,7 @@ import { forget, privacyRoutes } from './privacy'
 import { ruleRoutes } from './rules'
 import { goOnWithRuns, ownRoutes } from '../agent/own'
 import { sendMail } from '../mail'
+import { alone } from './alone'
 import { storyRoutes } from './stories'
 import { patchMuseum } from './settings'
 
@@ -138,7 +139,7 @@ export const museumRoutes: Route[] = [
     if (!config.cronSecret || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(401, 'sign_in', 'This address is for the scheduler.')
     const items = await publishDue(c.db)
     // each for itself: one that fails holds up none of the others
-    const also = async (what: string, f: (db: Call['db']) => Promise<number>) => { try { return await f(c.db) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
+    const also = async (what: string, f: (db: Call['db']) => Promise<number>) => { try { return what === 'agents' ? await f(c.db) : await alone(c.db, what, () => f(c.db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
     return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), agents: await also('agents', goOnWithRuns) }
   } },
 ]

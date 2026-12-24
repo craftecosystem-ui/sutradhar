@@ -61,7 +61,8 @@ test('a safety copy: made by hand and by the clock, and going back to it makes d
   assert.equal((await ask('POST', `${M}/copies/${c.body.id}/back`, me)).status, 409, 'nothing differs')
   assert.equal((await ask('GET', `/museums/stone/copies/${c.body.id}`, me)).status, 404)
   // the clock: once a night for each museum, not again at once, and not the same thing twice
-  await cron()
+  await Promise.all([cron(), cron()])
+  assert.deepEqual(await db.query("SELECT museum FROM sd_copies WHERE why = 'clock' GROUP BY museum HAVING count(*) > 1"), [], 'two calls at once make one')
   const n = async () => Number((await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_copies WHERE why = 'clock'"))!.n), first = await n()
   assert.ok(first >= 2); await cron(); assert.equal(await n(), first)
   assert.equal((await ask('PUT', `${M}/copies`, me, { every: 'hour', keep: 7, before: true })).status, 200)
@@ -159,7 +160,8 @@ test('e-mails: what each has chosen, of museums they may see, once an hour, with
   const past = new Date(Date.now() - 6000).toISOString()
   await db.run("INSERT INTO sd_log (at, museum, by_id, by_email, action, line) SELECT $1, m, u.id, u.email, 'publish', 'Published 1 record in ' || m FROM users u, (VALUES ('clay'), ('stone')) v(m) WHERE u.email = $2", [past, OWNER])
   await db.run("INSERT INTO comments (id, user_id, body, created_at, site) VALUES ('mail', 'v1', 'Secret words', $1, 'clay')", [past])
-  await cron()
+  await Promise.all([cron(), cron()])
+  assert.equal(sent.filter((l) => l.to === OWNER).length, 1, 'two calls at once send one')
   const s = sent.find((l) => l.to === 'second@example.org')!, o = sent.find((l) => l.to === OWNER)!
   assert.match(s.text, /Published 1 record in clay/); assert.ok(!/stone|comment/.test(s.text), s.text)
   assert.match(o.text, /1 new comment/); assert.ok(!/Published|Secret/.test(o.text), o.text)
