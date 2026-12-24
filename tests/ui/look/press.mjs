@@ -63,7 +63,7 @@ const list = () => page.evaluate(() => {
     const n = (seen[kind + name] = (seen[kind + name] ?? 0) + 1)
     const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
     e.setAttribute('data-press', key)
-    const row = e.closest('tbody tr, .rows > *, .entry, [role=option], .pick > *, article, li, .grid > *')
+    const row = e.closest('tbody tr, .rows > *, .works a, .checks > *, .entry, [role=option], .pick > *, article, li, .grid > *')
     const shell = e.closest('header.top, nav, .nav')
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',

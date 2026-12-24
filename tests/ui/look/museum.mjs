@@ -8,7 +8,7 @@ const [port, to] = [Number(process.argv[2]), new URL(process.argv[3])]
 const own = `http://localhost:${port}`
 // a fixed list, as in a museum: never taken from the query
 const allowed = [own, to.origin]
-const walk = `<!doctype html><html lang="en"><title>A museum, for tests</title><h1>A museum, for tests</h1><button id="point">Point at this</button><p id="room"></p><script>
+const walk = `<!doctype html><html lang="en"><title>A museum, for tests</title><link rel="icon" href="data:,"><h1>A museum, for tests</h1><button id="point">Point at this</button><p id="room"></p><script>
 const allowed = ${JSON.stringify(allowed)}, room = document.getElementById('room'), show = () => { room.textContent = new URLSearchParams(location.hash.slice(1)).get('zone'); if (new URLSearchParams(location.search).get('preview')) document.querySelector('h1').textContent = 'A museum, with drafts' }
 show(); addEventListener('hashchange', show)
 const at = () => ({ room: room.textContent, place: [1, 0, 2], look: { yawDeg: 90, pitchDeg: -5 }, hour: '18:00', quality: 'high', record: { type: 'artworks', id: 'hero-01' }, picture: null })
