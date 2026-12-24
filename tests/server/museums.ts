@@ -1,0 +1,59 @@
+/** Three museums with something in each, and a photograph of every row, by whose it is. */
+import path from 'node:path'
+import type { Db } from '../../src/server/db'
+import { setMuseums } from '../../src/server/museum/registry'
+import { ask, emptyWorld, OWNER } from './world'
+
+export const FIXTURES = path.join(process.cwd(), 'tests/fixtures/museums')
+export const SITES = ['clay', 'hand-block', 'stone'] as const
+export const HOME: Record<string, string> = { clay: 'clay-traditions', 'hand-block': 'hand-block-printing', stone: 'stone-mountain' }
+const AT = '2026-12-01T09:00:00.000Z'
+
+export async function fullWorld(): Promise<Db> {
+  const db = await emptyWorld()
+  setMuseums(FIXTURES)
+  for (const site of SITES) {
+    const ex = HOME[site], text = JSON.stringify({ kicker: '', title: ex, subtitle: 'Second', intro: 'Hello' })
+    await db.run(`INSERT INTO exhibitions (id, slug, title, subtitle, status, is_default, theme, exhibition_text, welcome, sort, created_at, updated_at, site)
+      VALUES ($1, $1, $1, 'Second', 'published', 1, '{}', $2, '{"title":"Welcome","body":""}', 0, $3, $3, $4) ON CONFLICT (id) DO UPDATE SET exhibition_text = excluded.exhibition_text, site = excluded.site`, [ex, text, AT, site])
+    // the same ids in every museum: only the exhibition tells them apart
+    const [collection, extra] = site === 'stone' ? ['objects', { kind: 'stone-piece', height: 1, visible: true, material: 'Marble', text: '' }] as const : ['artworks', { description: 'A story' }] as const
+    for (const i of [1, 2, 3]) await item(db, ex, collection, `a${i}`, { ...extra, title: `${site} ${i}`, ...(site === 'stone' ? { slot: `n${i}` } : {}) }, i)
+    await db.run(`INSERT INTO content_revisions (site, exhibition_id, collection, item_id, op, json, actor_email, created_at) VALUES ($1, $2, $3, 'a1', 'create', $4, 'before@example.org', $5)`, [site, ex, collection, JSON.stringify({ id: 'a1', ...extra, title: `${site} first` }), AT])
+    await db.run('INSERT INTO artisans (id, site, name, bio, website, verified, sort, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, 1, 0, $6, $6)', [`maker-${site}`, site, `Maker of ${site}`, 'A life', '', AT])
+    await db.run(`INSERT INTO market_listings (site, id, draft, live, sort, created_at, updated_at) VALUES ($1, 'pot', '{"title":"A pot","photos":[]}', NULL, 0, $2, $2)`, [site, AT])
+    await db.run("INSERT INTO audit_log (site, at, actor_email, action, summary) VALUES ($1, $2, 'before@example.org', 'content.create', 'Added')", [site, AT])
+    await db.run("INSERT INTO sd_values (museum, scope, key, json, updated_at) VALUES ($1, 'museum', 'note', '{\"x\":1}', $2)", [site, AT])
+    await db.run("INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, by_email, at) VALUES ($1, $2, 'introduction', 'introduction', 'Old', 'title', 'null', 'null', 'set', 'undone', 'new', 'before@example.org', $3)", [site, ex, AT])
+  }
+  return db
+}
+export const item = (db: Db, ex: string, collection: string, id: string, json: object, sort = 9, at = AT, by: string | null = null) =>
+  db.run('INSERT INTO content_items (exhibition_id, collection, id, json, sort, updated_at, updated_by) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (exhibition_id, collection, id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at, updated_by = excluded.updated_by', [ex, collection, id, JSON.stringify({ id, ...json }), sort, at, by])
+
+/** Every row of every table as text, under the museum it belongs to; what belongs to none is under "shared". */
+export async function photograph(db: Db): Promise<Record<string, string[]>> {
+  const tables = await db.query<{ t: string; cols: string }>("SELECT table_name AS t, string_agg(column_name, ',') AS cols FROM information_schema.columns WHERE table_schema = 'public' GROUP BY 1 ORDER BY 1"), out: Record<string, string[]> = {}
+  for (const { t, cols } of tables) {
+    const c = cols.split(','), site = c.includes('site') ? 't.site' : c.includes('museum') ? 't.museum' : c.includes('exhibition_id') ? '(SELECT site FROM exhibitions e WHERE e.id = t.exhibition_id)' : 'NULL'
+    for (const r of await db.query<{ site: string | null; row: string }>(`SELECT ${site} AS site, t::text AS row FROM "${t}" t ORDER BY 2`)) {
+      if (t === 'meta' && r.row.startsWith('(version,')) continue // the one number all museums share
+      if (t === 'sessions' || t === 'users') continue // signing in; checked in ground.test.ts
+      (out[r.site ?? 'shared'] ??= []).push(`${t} ${r.row}`)
+    }
+  }
+  return out
+}
+export const versionOf = async (db: Db) => Number((await db.one<{ value: string }>("SELECT value FROM meta WHERE key = 'version'"))?.value ?? 0)
+/** The rows of the tables the museums read, without ours. */
+export const theirs = (rows: string[] = []) => rows.filter((r) => !r.startsWith('sd_'))
+
+export const base = async (as: string, m: string, type: string, id: string) => (await ask('GET', `/museums/${m}/records/${type}/${id}`, as)).body.base ?? 'new~0'
+export async function change(as: string, m: string, type: string, id: string, path: string, value: unknown, more: object = {}) {
+  return ask('POST', `/museums/${m}/changes`, as, { edits: [{ type, id, path, value, base: await base(as, m, type, id), ...more }] })
+}
+export async function publish(as: string, m: string, ids: number[], more: object = {}) {
+  const c = await ask('POST', `/museums/${m}/check`, as, { ids })
+  return ask('POST', `/museums/${m}/publish`, as, { ids, digest: c.body.digest, ...more })
+}
+export const grant = (db: Db, pattern: string, museum: string, role: string) => db.run('INSERT INTO sd_grants (pattern, museum, role, added_by) VALUES ($1, $2, $3, $4) ON CONFLICT (pattern, museum) DO UPDATE SET role = excluded.role', [pattern, museum, role, OWNER])

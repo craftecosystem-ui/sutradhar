@@ -209,7 +209,11 @@ export interface RecordRow {
   updatedAt: string | null
   updatedBy: string | null
 }
-/** GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit */
+/**
+ * GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit&sort&down&empty
+ * `sort`: title, room, stand, state or the path of a field; `down=1` turns it round. `empty`: the path of a field that has no
+ * value of its own, also in a language ("i18n.ta.title").
+ */
 export type Records = Page<RecordRow>
 
 /** Where the value of a field comes from. */
@@ -270,7 +274,7 @@ export interface Edit {
   /** "title", "placement.at", "stops[2].text". '' with op create or restore: the whole record is `value`. */
   path?: string
   value?: Json
-  /** Default "set". "unset" takes the record's own value away, so the inherited one holds. */
+  /** With op restore, `value` is the `rev` of a version (history or trash). Default "set". "unset" takes the record's own value away, so the inherited one holds. */
   op?: ChangeOp
   /** `base` of the record as you loaded it; "new" to make one. */
   base: string

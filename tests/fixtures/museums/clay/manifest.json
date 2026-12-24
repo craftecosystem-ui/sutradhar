@@ -1,0 +1,242 @@
+{
+ "schema": 1,
+ "id": "clay",
+ "name": "Clay Traditions",
+ "craft": "clay",
+ "state": "live",
+ "publishing": {
+  "mode": "at-once"
+ },
+ "types": [
+  {
+   "id": "artwork",
+   "name": "Picture",
+   "plural": "Pictures",
+   "store": {
+    "table": "content_items",
+    "collection": "artworks"
+   },
+   "many": true,
+   "of": "exhibition",
+   "shows": "at-once",
+   "titlePath": "title",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": [
+       "hi",
+       "ta"
+      ]
+     }
+    },
+    {
+     "path": "description",
+     "label": "Story",
+     "control": "longtext",
+     "group": "Label"
+    },
+    {
+     "path": "placement.at",
+     "label": "Along the wall",
+     "control": "number",
+     "group": "Place",
+     "inherited": {
+      "from": "museum",
+      "value": 0,
+      "says": "the middle of the wall"
+     }
+    },
+    {
+     "path": "artisanId",
+     "label": "Maker",
+     "control": "item",
+     "group": "Label",
+     "to": "maker"
+    }
+   ],
+   "blank": {
+    "title": ""
+   }
+  },
+  {
+   "id": "introduction",
+   "name": "Introduction",
+   "plural": "Introductions",
+   "store": {
+    "table": "exhibitions",
+    "column": "exhibition_text"
+   },
+   "many": false,
+   "of": "exhibition",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "subtitle",
+     "label": "Second line",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "intro",
+     "label": "Introduction",
+     "control": "longtext",
+     "group": "Label"
+    }
+   ],
+   "shows": "at-once"
+  },
+  {
+   "id": "tour",
+   "name": "Guided walk",
+   "plural": "Guided walks",
+   "store": {
+    "table": "exhibitions",
+    "column": "tour",
+    "wrap": "stops"
+   },
+   "many": false,
+   "of": "exhibition",
+   "shows": "at-once",
+   "fields": [
+    {
+     "path": "stops",
+     "label": "Stops",
+     "control": "list",
+     "group": "Label"
+    },
+    {
+     "path": "stops[].title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "stops[].text",
+     "label": "Words",
+     "control": "longtext",
+     "group": "Label"
+    }
+   ]
+  },
+  {
+   "id": "maker",
+   "name": "Maker",
+   "plural": "Makers",
+   "store": {
+    "table": "artisans",
+    "columns": {
+     "name": "name",
+     "bio": "bio",
+     "website": "website",
+     "verified": "verified",
+     "sort": "sort"
+    }
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "titlePath": "name",
+   "fields": [
+    {
+     "path": "name",
+     "label": "Name",
+     "control": "text",
+     "group": "Label",
+     "required": true
+    },
+    {
+     "path": "bio",
+     "label": "Story",
+     "control": "longtext",
+     "group": "Label"
+    },
+    {
+     "path": "website",
+     "label": "Page",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "verified",
+     "label": "Confirmed",
+     "control": "switch",
+     "group": "Label"
+    },
+    {
+     "path": "sort",
+     "label": "Order",
+     "control": "number",
+     "group": "Label"
+    }
+   ]
+  },
+  {
+   "id": "exhibition",
+   "name": "Exhibition",
+   "plural": "Exhibitions",
+   "store": {
+    "table": "exhibitions",
+    "column": "*",
+    "columns": {
+     "title": "title",
+     "subtitle": "subtitle",
+     "slug": "slug",
+     "status": "status",
+     "theme": "theme"
+    }
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "titlePath": "title",
+   "settingsOnly": true,
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "subtitle",
+     "label": "Second line",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "slug",
+     "label": "Web address",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "status",
+     "label": "State",
+     "control": "choice",
+     "group": "Label",
+     "options": [
+      {
+       "value": "draft",
+       "label": "Draft"
+      },
+      {
+       "value": "published",
+       "label": "Published"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

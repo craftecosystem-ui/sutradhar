@@ -1,0 +1,202 @@
+/** Edits. Nothing here touches a table of the museums: a change waits in `sd_changes` until somebody publishes it. */
+import 'server-only'
+import type { ContentType } from '@/shared/manifest'
+import type { Change, ChangeOp, ChangesAnswer, Conflict, Json, Page, Right } from '@/shared/types'
+import type { Call } from '../api/call'
+import { json, nowIso, type Param, type Tx } from '../db'
+import { bad, HttpError, notAllowed, notFound } from '../errors'
+import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
+import { log } from './log'
+import { getAt, overlap, placeOf, same, setAt, titleOf } from './paths'
+import { atVersion, gateFor, placeIn, tryClean } from './records'
+import { readOne, typeIn, typesOf } from './stores'
+
+export const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/
+const OPS: readonly ChangeOp[] = ['set', 'unset', 'create', 'delete', 'restore']
+const MOST = 500
+
+/** The right a change needs. Words in another language need only `words`. */
+export function rightFor(c: Pick<Call, 'museum'>, t: ContentType, path: string, op: ChangeOp): Right[] {
+  if (t.store.table === 'market_listings') return ['shop']
+  if (t.settingsOnly || (t.store.table === 'exhibitions' && t.store.column === '*')) return ['settings']
+  if (path && typesOf(c.museum).settings.some((s) => s.type === t.id && s.path === path)) return ['settings']
+  return (op === 'set' || op === 'unset') && placeOf(t, path)?.translation ? ['words', 'works'] : ['works']
+}
+function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp) {
+  if (!rightFor(c, t, path, op).some((r) => c.access.rights.includes(r))) notAllowed('Your role does not include changing this.')
+  // a price is money, and taking a record away is for a person
+  if (c.who.agent && (op === 'delete' || t.store.table === 'market_listings')) throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.')
+}
+
+interface Edit { t: ContentType; id: string; ex: string | null; path: string; op: ChangeOp; value: Json; base: string; at: number }
+async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
+  const e = v as Record<string, unknown> | null, at = `edits[${i}]`
+  if (typeof e !== 'object' || e === null) return bad('An edit cannot be read.', at)
+  const t = typeIn(c.museum, String(e.type ?? '')), op = (e.op ?? 'set') as ChangeOp
+  if (!OPS.includes(op)) return bad(`“op” is one of ${OPS.join(', ')}.`, `${at}.op`)
+  if (typeof e.base !== 'string' || !e.base) return bad('Say which version you started from.', `${at}.base`)
+  const id = t.many ? e.id : t.id
+  if (typeof id !== 'string' || !ID.test(id)) return bad('The id may use letters, digits, “-”, “_” and “.”.', `${at}.id`)
+  const ex = await placeIn(c.db, c.museum, t, typeof e.exhibition === 'string' ? e.exhibition : null)
+  let path = typeof e.path === 'string' ? e.path : '', value = (e.value ?? null) as Json
+  if (op === 'create' || op === 'delete' || op === 'restore') {
+    path = ''
+    if (!t.many && op === 'create') return bad('There is only one of these.', `${at}.op`)
+    if (op === 'delete') value = null
+    else if (op === 'restore') value = (typeof value === 'number' ? await atVersion(c.db, c.museum, t, ex, id, value) : bad('Say which version, by its number.', `${at}.value`)) as Json
+    else {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) return bad('Send the new record.', `${at}.value`)
+      value = { ...(t.blank as object), ...value, id, ...(t.store.table === 'content_items' && t.store.kind ? { kind: t.store.kind } : {}) } as Json
+    }
+  } else {
+    const p = path && placeOf(t, path)
+    if (!p) return bad(`${t.name} has no field “${path}” that ${c.museum.name} reads.`, `${at}.path`)
+    if (p.field.readOnly) return bad(`“${p.field.label}” is set by the museum itself.`, path)
+    if (op === 'set' && value === null) return bad('To take a value away, send op "unset".', path)
+    if (op === 'unset') value = null
+  }
+  if (JSON.stringify(value).length > 512 * 1024) return bad('That is too long.', path || at)
+  mayEdit(c, t, path, op)
+  return { t, id, ex, path, op, value, base: e.base, at: i }
+}
+
+const insert = (q: Tx, c: Call, e: Edit, x: { title: string; before: Json; state: 'draft' | 'proposed'; stamp: string; why: string | null; job: string | null }) =>
+  q.one<ChangeRow>(
+    `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
+    [c.museum.id, e.ex, e.t.id, e.id, x.title, e.path, json(x.before), json(e.value), e.op, x.state, x.stamp, x.why, c.who.person.id, c.who.person.email, c.who.agent?.name ?? null, x.job, nowIso()])
+
+const undo = (q: Tx, c: Call, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
+/** Drafts that the new one makes meaningless: of the same place, or of something inside it. */
+const replaced = (open: ChangeRow[], path: string) => open.filter((x) => x.state === 'draft' && (path === '' || (x.path !== '' && x.path.length >= path.length && overlap(path, x.path)))).map((x) => x.id)
+
+/** Refuses what the museum's own studio would refuse, so nobody works on something that can never be published. */
+async function checkDraft(c: Call, t: ContentType, stored: ReturnType<typeof apply>, draft: ReturnType<typeof apply>, paths: string[], restoring: boolean) {
+  if (!draft) return
+  const gate = await gateFor(c.museum), r = tryClean(gate, t, draft, stored, { restoring, admin: c.access.rights.includes('publish') && !c.who.agent })
+  if (!r.problem) return
+  const field = r.problem.field ?? ''
+  // an old fault in another field does not stop this edit; publishing will name it
+  if (stored && paths.every((p) => p !== '' && (!field || !overlap(p, field))) && tryClean(gate, t, stored, stored).problem?.field === field) return
+  throw new HttpError(r.adminOnly ? 403 : 400, r.adminOnly ? 'not_allowed' : 'refused', r.problem.message, { field, problems: [r.problem] })
+}
+
+export async function edit(c: Call): Promise<ChangesAnswer> {
+  const b = await c.json(4 * 1024 * 1024)
+  if (!Array.isArray(b.edits) || !b.edits.length) return bad('Send { edits: […] }.', 'edits')
+  if (b.edits.length > MOST) return bad(`At most ${MOST} edits at once.`, 'edits')
+  const edits: Edit[] = []
+  for (const [i, e] of b.edits.entries()) edits.push(await readEdit(c, e, i))
+  // an agent proposes, unless its person has allowed it to make drafts
+  const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
+  const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
+  return c.db.tx(async (q) => {
+    await lockMuseum(q, c.museum.id)
+    const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
+    for (const group of groups.values()) {
+      const { t, ex, id } = group[0], s = await readOne(q, c.museum, t, ex, id)
+      let open = await openChanges(q, c.museum.id, { type: t.id, exhibition: ex, id })
+      const seenUpTo = open.at(-1)?.id ?? 0, made: ChangeRow[] = []
+      for (const e of group) {
+        const b = readBase(e.base), before = (s.item ? getAt(s.item, e.path) : undefined) ?? null, title = titleOf(t, apply(t, id, s.item, open.filter((x) => x.state === 'draft')) ?? (e.value as never), id)
+        const over = open.findLast((x) => x.state === 'draft' && x.id > b.seen && x.id <= seenUpTo && (x.by_id !== c.who.person.id || x.agent !== (c.who.agent?.name ?? null)) && overlap(x.path, e.path) && !same(x.after, e.value))
+        if (b.stamp !== s.stamp || over) { conflicts.push(conflictOf(t, s, { path: e.path, before, after: e.value, exhibition: ex, title }, open, over)); continue }
+        if (e.op !== 'create' && e.op !== 'restore' && !s.item && t.many && !open.some((x) => x.op === 'create' || x.op === 'restore')) return notFound('There is no such record. It may have been deleted.')
+        if (!proposed) {
+          const gone = replaced(open, e.path)
+          await undo(q, c, gone)
+          open = open.filter((x) => !gone.includes(x.id))
+          // back to what is published: then nothing waits
+          const now = apply(t, id, s.item, open.filter((x) => x.state === 'draft'))
+          if (e.op === 'delete' ? !s.item : same(now && (getAt(now, e.path) ?? null), e.value) && (now !== null || e.value === null)) continue
+        }
+        if (e.op === 'set') { const now = apply(t, id, s.item, open.filter((x) => x.state === 'draft')) ?? { id }; if (!setAt(now, e.path, e.value)) return bad('There is no such place in this record.', e.path) }
+        const row = (await insert(q, c, e, { title, before, state: proposed ? 'proposed' : 'draft', stamp: s.stamp, why, job }))!
+        open.push(row); made.push(row)
+      }
+      const counted = open.filter((x) => x.state === 'draft' || made.includes(x))
+      if (group.length && made.length) await checkDraft(c, t, s.item, apply(t, id, s.item, counted), group.map((e) => e.path), group.some((e) => e.op === 'restore'))
+      changes.push(...made)
+      bases[`${t.id}/${id}`] = baseOf(s, open)
+    }
+    if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
+    const what = [...new Set(changes.map((x) => x.title))]
+    if (changes.length) await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null }, proposed ? 'propose' : 'edit', `${proposed ? 'Proposed' : 'Made'} ${changes.length} ${changes.length === 1 ? 'change' : 'changes'} to ${what.length > 3 ? `${what.length} records` : what.map((x) => `“${x}”`).join(', ')}`, changes.length === 1 ? { kind: changes[0].type, id: changes[0].item } : undefined)
+    return { changes: changes.map((x) => toChange(c.museum, x)), bases }
+  })
+}
+
+export async function listChanges(c: Call): Promise<Page<Change>> {
+  const p = c.url.searchParams, states = (p.get('state') ?? 'draft,proposed').split(',').filter((s) => ['proposed', 'draft', 'published', 'refused', 'undone'].includes(s)), limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 200))
+  if (!states.length) return bad('“state” is one of proposed, draft, published, refused, undone.', 'state')
+  const params: Param[] = [c.museum.id, ...states], where = [`museum = $1 AND state IN (${states.map((_, i) => `$${i + 2}`).join(', ')})`]
+  const and = (sql: string, v: Param) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)) }
+  if (p.get('job')) and('job = ?', p.get('job'))
+  if (p.get('mine') === '1') and('by_id = ?', c.who.person.id)
+  const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_changes WHERE ${where.join(' AND ')}`, params))!.n
+  if (Number(p.get('cursor'))) and('id < ?', Number(p.get('cursor')))
+  const rows = await c.db.query<ChangeRow>(`SELECT * FROM sd_changes WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), stale = new Map<string, boolean>()
+  for (const x of page) if (x.state === 'draft' || x.state === 'proposed') {
+    const t = typesOf(c.museum).types.find((y) => y.id === x.type)
+    stale.set(String(x.id), !t || isStale(await readOne(c.db, c.museum, t, x.exhibition, x.item), x))
+  }
+  return { items: page.map((x) => toChange(c.museum, x, stale.get(String(x.id)) ?? false)), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
+}
+
+/** Takes proposals as drafts, or refuses them. */
+export async function decide(c: Call): Promise<ChangesAnswer> {
+  const b = await c.json(), ids = readIds(b.ids)
+  if (typeof b.take !== 'boolean') return bad('Send { ids, take: true or false }.', 'take')
+  return c.db.tx(async (q) => {
+    await lockMuseum(q, c.museum.id)
+    const rows = await changesBy(q, c, ids)
+    const out: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = []
+    for (const x of rows) {
+      if (x.state !== 'proposed') throw new HttpError(409, 'conflict', `“${x.title}” has been decided already.`)
+      const t = typeIn(c.museum, x.type)
+      mayEdit(c, t, x.path, x.op)
+      const s = await readOne(q, c.museum, t, x.exhibition, x.item), open = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
+      if (b.take) {
+        // the record was saved since, but not in this place: the proposal still says the same
+        const moved = isStale(s, x) && !same((s.item ? getAt(s.item, x.path) : null) ?? null, x.before)
+        if (moved || (x.op === 'create' && s.item)) { conflicts.push(conflictOf(t, s, x, open)); continue }
+        await undo(q, c, replaced(open, x.path))
+        // it comes last, after any draft made meanwhile
+        const row = (await q.one<ChangeRow>(
+          `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at, decided_by, decided_at)
+           SELECT museum, exhibition, type, item, title, path, before, after, op, 'draft', $2, why, by_id, by_email, agent, job, at, $3, $4 FROM sd_changes WHERE id = $1 RETURNING *`, [x.id, s.stamp, c.who.person.email, nowIso()]))!
+        await q.run("UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE id = $1", [x.id, c.who.person.email, nowIso()])
+        const now = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
+        await checkDraft(c, t, s.item, apply(t, x.item, s.item, now.filter((y) => y.state === 'draft')), [x.path], x.op === 'restore')
+        bases[`${x.type}/${x.item}`] = baseOf(s, now)
+        out.push(row)
+      } else out.push((await q.one<ChangeRow>("UPDATE sd_changes SET state = 'refused', decided_by = $2, decided_at = $3 WHERE id = $1 RETURNING *", [x.id, c.who.person.email, nowIso()]))!)
+    }
+    if (conflicts.length) throw new HttpError(409, 'conflict', `“${conflicts[0].title}” was changed after this was proposed.`, { conflicts })
+    await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null }, b.take ? 'take' : 'refuse', `${b.take ? 'Took' : 'Refused'} ${rows.length} ${rows.length === 1 ? 'proposal' : 'proposals'}`)
+    return { changes: out.map((x) => toChange(c.museum, x)), bases }
+  })
+}
+
+export function readIds(v: unknown, field = 'ids'): number[] {
+  return Array.isArray(v) && v.length && v.length <= MOST && v.every((x) => Number.isInteger(x) && x > 0) ? [...new Set(v as number[])].sort((a, b) => a - b) : bad(`Send between 1 and ${MOST} numbers.`, field)
+}
+export async function changesBy(q: Tx, c: Pick<Call, 'museum'>, ids: number[]): Promise<ChangeRow[]> {
+  const rows = await q.query<ChangeRow>(`SELECT * FROM sd_changes WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 2}`).join(', ')}) ORDER BY id`, [c.museum.id, ...ids])
+  return rows.length === ids.length ? rows : notFound('One of these changes does not exist here.')
+}
+
+/** Takes back a change that waits. One's own, or anybody's for who may publish. */
+export function withdraw(c: Call): Promise<{ ok: true }> {
+  const id = Number(c.params.id)
+  if (!Number.isInteger(id)) return Promise.resolve(notFound())
+  return c.db.tx(async (q) => {
+    await lockMuseum(q, c.museum.id)
+    const [x] = await changesBy(q, c, [id]), agent = c.who.agent?.name ?? null
+    if (x.state !== 'draft' && x.state !== 'proposed') throw new HttpError(409, 'conflict', 'This change does not wait any more.')
+    if (agent ? x.by_id !== c.who.person.id || x.agent !== agent : x.by_id !== c.who.person.id && !c.access.rights.includes('publish')) notAllowed('This change is somebody else’s.')
+    await undo(q, c, [id])
+    await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent }, 'withdraw', `Took back a change to “${x.title}”`, { kind: x.type, id: x.item })
+    return { ok: true as const }
+  })
+}

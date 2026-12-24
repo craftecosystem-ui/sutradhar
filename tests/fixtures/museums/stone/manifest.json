@@ -1,0 +1,469 @@
+{
+ "schema": 1,
+ "id": "stone",
+ "name": "The Carved Mountain",
+ "craft": "stone",
+ "state": "live",
+ "publishing": {
+  "mode": "release",
+  "releases": {
+   "collection": "stone-releases",
+   "live": {
+    "collection": "stone-state",
+    "id": "live"
+   },
+   "kept": 60
+  }
+ },
+ "levels": [
+  {
+   "id": "ground",
+   "name": "Ground",
+   "y": 0
+  }
+ ],
+ "rooms": [
+  {
+   "id": "gallery",
+   "name": "The White Gallery",
+   "level": "ground",
+   "floor": 0,
+   "outline": [
+    [
+     [
+      0,
+      0
+     ],
+     [
+      10,
+      0
+     ],
+     [
+      10,
+      10
+     ]
+    ]
+   ]
+  }
+ ],
+ "stands": [
+  {
+   "id": "n1",
+   "room": "gallery",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "kind": "plinth",
+   "fits": [
+    "sculpture"
+   ]
+  },
+  {
+   "id": "n2",
+   "room": "gallery",
+   "at": [
+    1,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "kind": "plinth",
+   "fits": [
+    "sculpture"
+   ]
+  },
+  {
+   "id": "n3",
+   "room": "gallery",
+   "at": [
+    2,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "kind": "plinth",
+   "fits": [
+    "sculpture"
+   ]
+  }
+ ],
+ "standKinds": [
+  {
+   "id": "plinth",
+   "name": "Block"
+  }
+ ],
+ "walks": [
+  {
+   "id": "film",
+   "name": "The way in",
+   "kind": "film",
+   "type": "film",
+   "stops": [
+    {
+     "id": "a",
+     "title": "",
+     "t": 0,
+     "eye": [
+      0,
+      2,
+      0
+     ],
+     "looksAt": [
+      0,
+      2,
+      5
+     ]
+    },
+    {
+     "id": "b",
+     "title": "",
+     "t": 4,
+     "eye": [
+      0,
+      2,
+      3
+     ],
+     "looksAt": [
+      0,
+      2,
+      9
+     ],
+     "text": "Come in"
+    }
+   ]
+  }
+ ],
+ "types": [
+  {
+   "id": "sculpture",
+   "name": "Sculpture",
+   "plural": "Sculptures",
+   "store": {
+    "table": "content_items",
+    "collection": "objects",
+    "kind": "stone-piece"
+   },
+   "many": true,
+   "of": "exhibition",
+   "shows": "release",
+   "titlePath": "title",
+   "standPath": "slot",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "text",
+     "label": "Story",
+     "control": "longtext",
+     "group": "Label"
+    },
+    {
+     "path": "material",
+     "label": "Material",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "slot",
+     "label": "Stand",
+     "control": "stand",
+     "group": "Label"
+    },
+    {
+     "path": "light",
+     "label": "Light",
+     "control": "number",
+     "group": "Label"
+    },
+    {
+     "path": "height",
+     "label": "Height",
+     "control": "number",
+     "group": "Label"
+    },
+    {
+     "path": "held",
+     "label": "On hold",
+     "control": "switch",
+     "group": "Label"
+    },
+    {
+     "path": "visible",
+     "label": "On show",
+     "control": "switch",
+     "group": "Label"
+    },
+    {
+     "path": "releaseNote",
+     "label": "Who confirmed it",
+     "control": "text",
+     "group": "Label"
+    }
+   ],
+   "blank": {
+    "title": "",
+    "height": 1,
+    "visible": true,
+    "slot": ""
+   }
+  },
+  {
+   "id": "film",
+   "name": "Film",
+   "plural": "Films",
+   "store": {
+    "table": "content_items",
+    "collection": "stone-settings",
+    "id": "film"
+   },
+   "many": false,
+   "of": "exhibition",
+   "shows": "release",
+   "fields": [
+    {
+     "path": "stops",
+     "label": "Stops",
+     "control": "list",
+     "group": "Label"
+    },
+    {
+     "path": "stops[].say",
+     "label": "Line",
+     "control": "text",
+     "group": "Label"
+    }
+   ]
+  },
+  {
+   "id": "opening",
+   "name": "Opening hour",
+   "plural": "Opening hours",
+   "store": {
+    "table": "content_items",
+    "collection": "stone-settings",
+    "id": "opening"
+   },
+   "many": false,
+   "of": "exhibition",
+   "shows": "release",
+   "settingsOnly": true,
+   "fields": [
+    {
+     "path": "hour",
+     "label": "Hour",
+     "control": "choice",
+     "group": "Label",
+     "options": [
+      {
+       "value": "day",
+       "label": "day"
+      },
+      {
+       "value": "gold",
+       "label": "gold"
+      },
+      {
+       "value": "night",
+       "label": "night"
+      },
+      {
+       "value": "local",
+       "label": "local"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "introduction",
+   "name": "Introduction",
+   "plural": "Introductions",
+   "store": {
+    "table": "exhibitions",
+    "column": "exhibition_text"
+   },
+   "many": false,
+   "of": "exhibition",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "subtitle",
+     "label": "Second line",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "intro",
+     "label": "Introduction",
+     "control": "longtext",
+     "group": "Label"
+    }
+   ],
+   "shows": "release"
+  },
+  {
+   "id": "maker",
+   "name": "Maker",
+   "plural": "Makers",
+   "store": {
+    "table": "artisans",
+    "columns": {
+     "name": "name",
+     "bio": "bio",
+     "website": "website",
+     "verified": "verified",
+     "sort": "sort"
+    }
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "titlePath": "name",
+   "fields": [
+    {
+     "path": "name",
+     "label": "Name",
+     "control": "text",
+     "group": "Label",
+     "required": true
+    },
+    {
+     "path": "bio",
+     "label": "Story",
+     "control": "longtext",
+     "group": "Label"
+    },
+    {
+     "path": "website",
+     "label": "Page",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "verified",
+     "label": "Confirmed",
+     "control": "switch",
+     "group": "Label"
+    },
+    {
+     "path": "sort",
+     "label": "Order",
+     "control": "number",
+     "group": "Label"
+    }
+   ]
+  },
+  {
+   "id": "exhibition",
+   "name": "Exhibition",
+   "plural": "Exhibitions",
+   "store": {
+    "table": "exhibitions",
+    "column": "*",
+    "columns": {
+     "title": "title",
+     "subtitle": "subtitle",
+     "slug": "slug",
+     "status": "status",
+     "theme": "theme"
+    }
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "at-once",
+   "titlePath": "title",
+   "settingsOnly": true,
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "subtitle",
+     "label": "Second line",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "slug",
+     "label": "Web address",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "status",
+     "label": "State",
+     "control": "choice",
+     "group": "Label",
+     "options": [
+      {
+       "value": "draft",
+       "label": "Draft"
+      },
+      {
+       "value": "published",
+       "label": "Published"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "listing",
+   "name": "Shop item",
+   "plural": "Shop items",
+   "store": {
+    "table": "market_listings"
+   },
+   "many": true,
+   "of": "museum",
+   "shows": "own",
+   "titlePath": "title",
+   "fields": [
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "text",
+     "label": "Words",
+     "control": "text",
+     "group": "Label"
+    },
+    {
+     "path": "price",
+     "label": "Price",
+     "control": "json",
+     "group": "Label"
+    },
+    {
+     "path": "photos",
+     "label": "Photographs",
+     "control": "list",
+     "group": "Label"
+    }
+   ],
+   "blank": {
+    "title": "",
+    "photos": []
+   }
+  }
+ ]
+}

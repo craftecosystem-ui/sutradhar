@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['node_modules', '.next', 'next-env.d.ts', 'design', 'museums/*/gate.mjs', '.data'] },
+  { ignores: ['node_modules', '.next', 'next-env.d.ts', 'design', 'museums/*/gate.mjs', 'tests/fixtures', '.data'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

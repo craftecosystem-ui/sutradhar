@@ -3,7 +3,12 @@ import type { MuseumCard } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import type { Access } from '@/shared/types'
 import type { Q } from '../db'
-import { notReady } from '../errors'
+import { HttpError, notReady } from '../errors'
+import { config } from '../config'
+import { timingSafeEqual } from 'node:crypto'
+import { decide, edit, listChanges, withdraw } from './changes'
+import { batches, cancel, check, publish, publishDue, putBack } from './publish'
+import { history, listRecords, oneRecord, trash } from './records'
 import { museums, type MuseumInfo } from './registry'
 
 /** What waits, by museum, in one question a table. */
@@ -45,4 +50,24 @@ export const museumRoutes: Route[] = [
   } },
   { method: 'GET', path: '/museums/:m', for: 'read', agents: 'read', writes: null, run: one },
   { method: 'GET', path: '/museums/:m/manifest', for: 'read', agents: 'read', writes: null, run: async (c) => c.museum.manifest ?? notReady(c.museum.why ?? 'Not made yet.') },
+  { method: 'GET', path: '/museums/:m/records', for: 'read', agents: 'read', writes: null, run: listRecords },
+  { method: 'GET', path: '/museums/:m/records/:type/:id', for: 'read', agents: 'read', writes: null, run: oneRecord },
+  { method: 'GET', path: '/museums/:m/history', for: 'read', agents: 'read', writes: null, run: history },
+  { method: 'GET', path: '/museums/:m/trash', for: 'read', agents: 'read', writes: null, run: trash },
+  { method: 'GET', path: '/museums/:m/changes', for: 'read', agents: 'read', writes: null, run: listChanges },
+  // which right an edit needs depends on what it changes (changes.ts, rightFor)
+  { method: 'POST', path: '/museums/:m/changes', for: 'read', agents: 'propose', writes: 'changes', run: edit },
+  { method: 'POST', path: '/museums/:m/changes/decide', for: 'read', agents: 'draft', writes: 'changes', run: decide },
+  { method: 'DELETE', path: '/museums/:m/changes/:id', for: 'read', agents: 'propose', writes: 'changes', run: withdraw },
+  { method: 'POST', path: '/museums/:m/check', for: 'read', agents: 'read', writes: null, run: check },
+  { method: 'POST', path: '/museums/:m/publish', for: 'publish', agents: 'never', writes: 'content', run: publish },
+  { method: 'GET', path: '/museums/:m/batches', for: 'read', agents: 'read', writes: null, run: batches },
+  { method: 'POST', path: '/museums/:m/batches/:n/back', for: 'publish', agents: 'never', writes: 'content', run: putBack },
+  { method: 'DELETE', path: '/museums/:m/batches/:n', for: 'publish', agents: 'never', writes: 'batches', run: cancel },
+  // the scheduler's address: it has a word of its own, not a person
+  { method: 'GET', path: '/cron', for: 'open', agents: 'never', writes: 'content', run: async (c) => {
+    const a = Buffer.from(c.req.headers.get('authorization') ?? ''), b = Buffer.from(`Bearer ${config.cronSecret}`)
+    if (!config.cronSecret || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(401, 'sign_in', 'This address is for the scheduler.')
+    return { items: await publishDue(c.db) }
+  } },
 ]

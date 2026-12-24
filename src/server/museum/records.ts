@@ -1,0 +1,146 @@
+/** What the screens read: records with the changes that wait in them, where a value comes from, history, trash. */
+import 'server-only'
+import { refusalOf, type ContentType, type Field, type Gate, type Item, type Manifest, type Problem } from '@/shared/manifest'
+import type { FieldValue, Json, RecordAnswer, RecordRow, RecordState, Records, TrashItem, Version } from '@/shared/types'
+import type { Call } from '../api/call'
+import { bad, notFound, notReady } from '../errors'
+import { apply, baseOf, byRecord, conflictOf, isStale, keyOf, openChanges, toChange, type ChangeRow } from './drafts'
+import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
+import { gateOf, type MuseumInfo } from './registry'
+import { fromRelease, hasReleases, onShow, partOf } from './release'
+import { exhibitionOf, readAll, readOne, typeIn, typesOf, type Stored } from './stores'
+import type { Q } from '../db'
+
+/** The exhibition a type's records belong to: its id, or null for a type of the whole museum. */
+export const placeIn = async (q: Q, m: MuseumInfo, t: ContentType, asked?: string | null) => (t.of === 'exhibition' ? (await exhibitionOf(q, m.id, asked)).id : null)
+export async function gateFor(m: MuseumInfo): Promise<Gate | null> {
+  const g = gateOf(m)
+  if (!g && m.from === 'file') return notReady('This museum’s own checks are not here, so nothing can be written.')
+  return g
+}
+
+type Seen = (t: ContentType, s: Stored) => Item | null | undefined
+/** What visitors get of a record; undefined: the same as what is stored. */
+async function seenBy(q: Q, m: MuseumInfo, ex: string | null): Promise<Seen> {
+  const live = hasReleases(m) && ex ? (await onShow(q, m, ex)).content : null
+  return (t, s) => { const p = partOf(m, t); return t.shows === 'own' ? (s.live ?? null) : p && live ? fromRelease(live, p, t, s.id) : undefined }
+}
+function stateOf(stored: Item | null, draft: Item | null, seen: Item | null | undefined, open: ChangeRow[]): RecordState {
+  if (open.some((c) => c.state === 'draft')) return !stored ? 'new' : !draft ? 'leaving' : 'changed'
+  return stored && (seen === null || stored.visible === false || stored.held === true || stored.status === 'draft') ? 'hidden' : 'live'
+}
+
+export async function listRecords(c: Call): Promise<Records> {
+  const m = c.museum, p = c.url.searchParams, manifest = typesOf(m), only = p.get('type'), q = (p.get('q') ?? '').trim().toLowerCase(), room = p.get('room'), state = p.get('state')
+  const types = only ? [typeIn(m, only)] : manifest.types.filter((t) => !t.settingsOnly)
+  const open = byRecord(await openChanges(c.db, m.id)), rows: RecordRow[] = []
+  const ex = types.some((t) => t.of === 'exhibition') ? (await exhibitionOf(c.db, m.id, p.get('exhibition'))).id : null, seen = await seenBy(c.db, m, ex)
+  for (const t of types) {
+    const place = t.of === 'exhibition' ? ex : null, stored = await readAll(c.db, m, t, place), have = new Set(stored.map((s) => s.id))
+    // made here and not published yet
+    for (const [k, l] of open) if (l[0].type === t.id && l[0].exhibition === place && !have.has(l[0].item) && k && l.some((x) => x.state === 'draft')) stored.push({ id: l[0].item, item: null, stamp: 'new', at: null, by: null, sort: 1e9 })
+    for (const s of stored) {
+      const l = open.get(keyOf(t.id, place, s.id)) ?? [], draft = apply(t, s.id, s.item, l.filter((x) => x.state === 'draft')), item = draft ?? s.item
+      if (!item) continue
+      const at = roomOf(manifest, t, item), row: RecordRow = {
+        type: t.id, id: s.id, exhibition: place, title: titleOf(t, item, s.id), picture: t.picturePath ? ((getAt(item, t.picturePath) as string | undefined) ?? null) : null, room: at.room, stand: at.stand,
+        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by,
+      }
+      if ((q && !`${row.title} ${row.id} ${JSON.stringify(item)}`.toLowerCase().includes(q)) || (room && row.room !== room) || (state && row.state !== state)) continue
+      rows.push(row)
+    }
+  }
+  const empty = p.get('empty'), sort = p.get('sort'), down = p.get('down') === '1' ? -1 : 1
+  const kept = empty ? rows.filter((r) => { const v = stepsOf(empty) ? getAt(r.item, empty) : bad('That is not a field.', 'empty'); return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) }) : rows
+  if (sort) {
+    const of = (r: RecordRow): unknown => (sort === 'title' || sort === 'room' || sort === 'stand' || sort === 'state' ? r[sort] : stepsOf(sort) ? getAt(r.item, sort) : bad('That is not a field.', 'sort'))
+    // records without a value come last, whichever way
+    kept.sort((a, b) => { const x = of(a) ?? '', y = of(b) ?? ''; return x === '' || y === '' ? Number(x === '') - Number(y === '') : down * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'en', { numeric: true })) })
+  }
+  const from = Math.max(0, Number(p.get('cursor')) || 0), limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 100))
+  return { items: kept.slice(from, from + limit), next: from + limit < kept.length ? String(from + limit) : null, total: kept.length }
+}
+
+function valuesOf(manifest: Manifest, t: ContentType, stored: Item | null, draft: Item | null, open: ChangeRow[]): FieldValue[] {
+  const own = (i: Item | null, path: string) => { const v = i ? getAt(i, path) : undefined; return v === undefined || v === null || v === '' ? undefined : v }
+  const inherited = (f: Field): Pick<FieldValue, 'value' | 'from' | 'says'> => {
+    const h = f.inherited
+    if (!h) return { value: null, from: 'none', says: null }
+    const v = h.from === 'field' && h.path ? own(draft ?? stored, h.path) : (h.value as Json | undefined)
+    return { value: v ?? null, from: 'inherited', says: h.says ?? (h.from === 'field' && h.path ? (t.fields.find((x) => x.path === h.path)?.label ?? null) : h.from === 'room' ? (manifest.rooms.find((r) => r.id === roomOf(manifest, t, draft ?? stored).room)?.name ?? null) : null) }
+  }
+  return t.fields.filter((f) => !/\[\]|\*|\{/.test(f.path)).map((f) => {
+    const now = own(draft, f.path), was = own(stored, f.path), drafted = open.some((x) => x.state === 'draft') && JSON.stringify(now) !== JSON.stringify(was), under = inherited(f)
+    return {
+      path: f.path, ...(now !== undefined ? { value: now, from: drafted ? 'draft' as const : 'record' as const, says: null } : drafted ? { ...under, from: 'draft' as const } : under),
+      otherwise: now === undefined || !f.inherited ? null : under,
+    }
+  })
+}
+
+/** What the museum's check says of one record by itself, as a problem and not as an error. */
+export function tryClean(gate: Gate | null, t: ContentType, item: Item, stored: Item | null, writer: { restoring?: boolean; admin?: boolean } = {}): { item: Item | null; problem: Problem | null; adminOnly: boolean } {
+  if (!gate) return { item, problem: null, adminOnly: false }
+  try { return { item: gate.normalise(t.id, item, stored, writer), problem: null, adminOnly: false } } catch (e) {
+    const r = refusalOf(e)
+    if (!r) throw e
+    return { item: null, problem: { level: 'block', on: item.id, type: t.id, field: r.field, message: r.message }, adminOnly: r.adminOnly === true }
+  }
+}
+
+export async function oneRecord(c: Call): Promise<RecordAnswer> {
+  const m = c.museum, t = typeIn(m, c.params.type), ex = await placeIn(c.db, m, t, c.url.searchParams.get('exhibition')), id = t.many ? c.params.id : t.id
+  const [s, open] = await Promise.all([readOne(c.db, m, t, ex, id), openChanges(c.db, m.id, { type: t.id, exhibition: ex, id })])
+  if (!s.item && t.many && !open.length) return notFound('There is no such record. It may have been deleted.')
+  const drafts = open.filter((x) => x.state === 'draft'), draft = apply(t, id, s.item, drafts), seen = (await seenBy(c.db, m, ex))(t, s)
+  const { problem } = draft && drafts.length ? tryClean(await gateFor(m), t, draft, s.item, { admin: c.access.rights.includes('publish') && !c.who.agent }) : { problem: null }
+  return {
+    type: t.id, id, exhibition: ex, title: titleOf(t, draft ?? s.item, id), state: stateOf(s.item, draft, seen, open), published: s.item, draft, seen: seen === undefined ? s.item : seen,
+    base: baseOf(s, open), updatedAt: s.at, updatedBy: s.by, values: valuesOf(typesOf(m), t, s.item, draft, open), changes: open.map((x) => toChange(m, x, isStale(s, x))),
+    conflicts: drafts.filter((x) => isStale(s, x)).map((x) => conflictOf(t, s, x, open)), problems: problem ? [problem] : [],
+  }
+}
+
+interface Rev { id: number; op: string; json: Item | null; by: string | null; at: string }
+async function revisions(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string): Promise<Rev[]> {
+  const s = t.store
+  if (s.table === 'content_items') return q.query<Rev>('SELECT id, op, json, actor_email AS by, created_at AS at FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3 AND item_id = $4 ORDER BY id DESC', [m.id, ex, s.collection, t.many ? id : (s.id ?? t.id)])
+  if (s.table === 'market_listings') return q.query<Rev>('SELECT id, op, json, actor_email AS by, created_at AS at FROM market_revisions WHERE site = $1 AND listing_id = $2 ORDER BY id DESC', [m.id, id])
+  // the museums keep no history of these: only what was published from here is known
+  const rows = await q.query<{ number: number; by_email: string; at: string; held: Held[] }>("SELECT number, by_email, at, held FROM sd_batches WHERE museum = $1 AND state = 'published' ORDER BY at DESC, number DESC", [m.id])
+  return rows.flatMap((r) => r.held.filter((h) => h.type === t.id && h.id === id && h.exhibition === ex).map((h) => ({ id: r.number, op: h.op, json: h.after ?? h.before, by: r.by_email, at: r.at })))
+}
+export interface Held { type: string; id: string; exhibition: string | null; title: string; op: 'create' | 'update' | 'delete' | 'restore'; before: Item | null; after: Item | null }
+
+export async function history(c: Call): Promise<{ items: Version[] }> {
+  const p = c.url.searchParams, t = typeIn(c.museum, p.get('type') ?? ''), id = t.many ? (p.get('id') ?? bad('Which record?', 'id')) : t.id, ex = await placeIn(c.db, c.museum, t, p.get('exhibition'))
+  const rows = await revisions(c.db, c.museum, t, ex, id)
+  return { items: rows.map((r, i) => { const item = r.json && { ...r.json, id }; return { rev: r.id, at: r.at, by: r.by, op: r.op, item, changed: r.op === 'delete' ? [] : differences(t, rows[i + 1]?.json ? { ...rows[i + 1].json!, id } : null, item) } }) }
+}
+/** The record as it was at a version. */
+export async function atVersion(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string, rev: number): Promise<Item> {
+  const r = (await revisions(q, m, t, ex, id)).find((x) => x.id === rev)
+  return r?.json ? { ...r.json, id } : notFound('That version is no longer kept.')
+}
+
+export async function trash(c: Call): Promise<{ items: TrashItem[] }> {
+  const m = c.museum, out: TrashItem[] = []
+  for (const t of typesOf(m).types.filter((x) => x.many)) {
+    const s = t.store
+    if (s.table === 'content_items') {
+      const ex = await placeIn(c.db, m, t, c.url.searchParams.get('exhibition'))
+      const rows = await c.db.query<{ id: number; item_id: string; json: Item | null; by: string | null; at: string }>(
+        `SELECT r.id, r.item_id, r.json, r.actor_email AS by, r.created_at AS at FROM content_revisions r
+         WHERE r.site = $1 AND r.exhibition_id = $2 AND r.collection = $3 AND r.op = 'delete'
+           AND r.id = (SELECT max(x.id) FROM content_revisions x WHERE x.site = r.site AND x.exhibition_id = r.exhibition_id AND x.collection = r.collection AND x.item_id = r.item_id)
+           AND NOT EXISTS (SELECT 1 FROM content_items ci WHERE ci.exhibition_id = r.exhibition_id AND ci.collection = r.collection AND ci.id = r.item_id)
+         ORDER BY r.id DESC LIMIT 500`, [m.id, ex, s.collection])
+      for (const r of rows) if (!s.kind || r.json?.kind === s.kind) out.push({ type: t.id, id: r.item_id, exhibition: ex, title: titleOf(t, r.json, r.item_id), at: r.at, by: r.by, rev: r.id })
+    } else {
+      const gone = new Map<string, { h: Held; at: string; by: string; rev: number }>()
+      for (const b of await c.db.query<{ number: number; at: string; by_email: string; held: Held[] }>("SELECT number, at, by_email, held FROM sd_batches WHERE museum = $1 AND state = 'published' ORDER BY at, number", [m.id])) for (const h of b.held) if (h.type === t.id) { if (h.after) gone.delete(h.id); else gone.set(h.id, { h, at: b.at, by: b.by_email, rev: b.number }) }
+      for (const { h, at, by, rev } of gone.values()) if (!(await readOne(c.db, m, t, h.exhibition, h.id)).item) out.push({ type: t.id, id: h.id, exhibition: h.exhibition, title: h.title, at, by, rev: s.table === 'market_listings' ? ((await revisions(c.db, m, t, h.exhibition, h.id))[0]?.id ?? rev) : rev })
+    }
+  }
+  return { items: out.sort((a, b) => b.at.localeCompare(a.at)) }
+}
