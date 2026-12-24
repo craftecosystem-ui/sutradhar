@@ -186,7 +186,10 @@ export const scenes = [
     const id = await atDoor(k)
     try { await walks(k, M + '/review') } finally { await k.page.removeScriptToEvaluateOnNewDocument(id.identifier) }
   } },
-  { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything') },
+  { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything'), before: async (k) => {
+    // what a museum's page sends; here the test does it
+    const room = (await k.api('GET', A + '/manifest')).body.rooms[0].id; for (let i = 0; i < 24; i++) await k.api('POST', '/v1/museums/hand-block/pace', { room, tier: 'high', ms: 16 + (i % 5) })
+  }, test: (k) => k.has('Time for one picture, by room') },
   { name: 'plan', museum: 'hand-block', at: M + '/plan', act: async ({ page, choose }) => { await choose('Room', 'Grand Atrium').catch(() => {}); await page.waitForSelector('svg[role=img]') } },
   { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan' },
   { name: 'films', museum: 'hand-block', at: M + '/films' },

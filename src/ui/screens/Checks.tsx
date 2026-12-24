@@ -3,13 +3,16 @@ import { gaps, type Gap } from '../lib/gaps'
 import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Problem } from '../../shared/manifest'
-import type { Readings, Records } from '../../shared/types'
+import type { Pace, PaceRoom, Readings, Records } from '../../shared/types'
 import { Loaded } from '../controls/State'
+import { Table } from '../controls/Table'
 import { api, path, words } from '../lib/api'
+import { may, useMe } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { byKind, standIns } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
+import { useGet } from '../lib/useGet'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
 
@@ -151,7 +154,29 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
             <p>Press “Check everything”: the museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</p>
           )}
         </section>
+        <Speed museum={museum} />
       </div>
     </>
+  )
+}
+const TIER: Record<PaceRoom['tier'], string> = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Highest' }
+/** Only where the museum sends its measurements; without any there is nothing to show. */
+function Speed({ museum }: { museum: string }) {
+  const sees = may(useMe(), museum, 'figures')
+  const rooms = useGet<Pace>(sees ? path(['museums', museum, 'pace']) : null).data?.rooms ?? []
+  if (!rooms.length) return null
+  const ms = (n: number | null) => (n === null ? 'Not measured' : n + ' ms')
+  return (
+    <section aria-labelledby="speed" className="stack" style={{ maxWidth: 900, marginTop: 32 }}>
+      <h2 id="speed">Time for one picture, by room</h2>
+      <p className="mute">As visitors’ browsers measured it: the middle time of the last 7 days, and of the 28 days before. 17 ms is smooth; at 33 ms half the pictures are missing.</p>
+      <Table label="Time for one picture, by room" rows={rooms} id={(r) => r.room + '/' + r.tier} title={(r) => `${r.name}, ${TIER[r.tier]}`} minWidth={560} columns={[
+        { key: 'r', head: 'Room', cell: (r) => <span className="bold">{r.name}</span> },
+        { key: 'q', head: 'Quality', cell: (r) => TIER[r.tier] },
+        { key: 'n', head: 'Last 7 days', number: true, cell: (r) => <span className={r.slower ? 'bad bold' : undefined}>{ms(r.now)}{r.slower ? ', slower' : ''}</span> },
+        { key: 'b', head: 'Before', number: true, cell: (r) => ms(r.before) },
+        { key: 'm', head: 'Measurements', number: true, cell: (r) => r.measured + r.measuredBefore },
+      ]} />
+    </section>
   )
 }
