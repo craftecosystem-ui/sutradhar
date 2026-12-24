@@ -30,16 +30,16 @@ let secret = ''
 const invited = async (k) => { const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30 }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
 const toTell = async (k) => { if (!k.page.url().includes('/tell')) await k.go('/tell'); await k.page.evaluate((s) => { location.hash = s }, secret); await k.page.reload({ waitUntil: 'load' }); await k.quiet() }
 const speaks = async (k) => { await toTell(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }
-/** Opens the museum's window from Review and presses on a work there: the point must arrive with its true place. */
+/** Opens the museum on Review, points once from the page and once from inside the museum: both must arrive with their true place. */
 const walks = async (k, from) => {
-  await k.go(from); const opened = new Promise((ok) => k.browser.once('targetcreated', ok))
-  await k.click('Walk in the museum'); const w = await (await opened).page(); await k.wait(1500)
-  must(new URL(w.url()).origin === DOOR && new URL(w.url()).searchParams.get('review'), 'the wrong window: ' + w.url())
-  must((await w.title()) === 'heard', 'the museum was not answered'); await k.has('The museum is connected')
-  await w.evaluate(() => document.getElementById('point').click()); await k.wait(600); await w.close(); await k.page.bringToFront()
-  await k.fill('In your words', 'From the walk'); await k.click('Hand over'); await k.wait(500)
-  const p = (await k.api('GET', A + '/points')).body.items.find((x) => x.words === 'From the walk')
-  must(p?.hour === '18:00' && p.place[1] === 1.5 && p.record?.id === 'sample-1', 'the point came without its place: ' + JSON.stringify(p))
+  await k.go(from); await k.click('Walk in the museum'); await k.wait(1500); await k.has('The museum is connected')
+  await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-open-1440.png' })
+  const f = k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame()); must(f && new URL(f.url()).searchParams.has('review'), 'the museum is not in the page')
+  for (const [words, press] of [['From the page', () => k.click('Point at this', '#page button')], ['From inside', () => f.evaluate(() => document.getElementById('point').click())]]) {
+    await press(); await k.wait(700); await k.fill('In your words', words); await k.click('Hand over'); await k.wait(700)
+    const p = (await k.api('GET', A + '/points')).body.items.find((q) => q.words === words)
+    must(p?.hour === '18:00' && p.look?.yawDeg === 90 && p.record?.id === 'sample-1', words + ': the point came without its place: ' + JSON.stringify(p))
+  }
 }
 
 export const scenes = [

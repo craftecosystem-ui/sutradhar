@@ -1,6 +1,6 @@
 'use client'
 /**
- * Walk and review. A museum that knows how sends its picture and the visitor's place from its own window (lib/walk.ts); with the
+ * Walk and review. A museum that knows how sends its picture and the visitor's place from its frame (lib/walk.ts); with the
  * others one points on the plan of the room and adds a photograph oneself. What is handed over is the same.
  */
 import Link from 'next/link'
@@ -12,6 +12,7 @@ import { LongField, SelectField, TextField } from '../controls/Field'
 import { Empty, Loaded, Refused } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
+import { pageOf } from '../lib/base'
 import { canListen, listen } from '../lib/listen'
 import { useDoor } from '../lib/door'
 import { useMe } from '../lib/me'
@@ -19,12 +20,13 @@ import { useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { photo } from '../lib/photo'
 import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
-import { walkIn, walkUrl, type Said, type WalkWindow } from '../lib/walk'
+import { walkUrl, type Seen } from '../lib/walk'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
+import { WalkFrame, type WalkHandle } from './WalkFrame'
 
 const COLOUR: Record<string, string> = { wrong: 'var(--red)', right: 'var(--green)', unsure: 'var(--amber)' }
 const STATE: Record<PointState, string> = { open: 'Open', working: 'Somebody works on it', proposed: 'A proposal waits', done: 'Done', left: 'Left as it is' }
@@ -70,10 +72,9 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const last = (id: string) => walks.data?.items.filter((w) => w.room === id).sort((a, b) => b.at.localeCompare(a.at))[0]
   const walked = m.rooms.filter((r) => last(r.id)).length
   const door = useDoor()
-  const [nonce] = useState(() => crypto.randomUUID())
-  const to = walkUrl(m, room.id, nonce, door.museum === museum ? window.location.origin : null)
-  const win = useRef<WalkWindow | null>(null)
-  const [walk, setWalk] = useState<'no' | 'opened' | 'here'>('no')
+  const to = walkUrl(m, room.id, door.museum, window.location.origin)
+  const walk = useRef<WalkHandle>(null)
+  const [walks3d, setWalks] = useState(false)
 
   const hold = (next: Pin[]) => {
     setPins(next)
@@ -85,32 +86,17 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     hold([...pins, p])
     setSel(p.key)
   }
-  const go = (r: Room, told = false) => {
+  const go = (r: Room) => {
     setSel(null)
-    if (!told && walk === 'here' && win.current?.open) win.current.go(r.id)
     router.replace('?room=' + encodeURIComponent(r.id), { scroll: false })
   }
-  // the museum speaks at any time: it is answered with what the page knows then
-  const say2 = useRef<(s: Said) => void>(() => undefined)
-  useEffect(() => {
-    say2.current = (s) => {
-      if (s.kind === 'ready') return setWalk('here')
-      const r = m.rooms.find((x) => x.id === s.room)
-      if (r && r !== room) go(r, true)
-      if (s.kind !== 'point') return
-      const p: Pin = { key: crypto.randomUUID(), room: (r ?? room).id, at: [s.place[0], s.place[2]], verdict: 'Wrong', kind: KINDS[0], words: '', mends: 'agent', picture: s.picture, seen: { place: s.place, look: s.look, hour: s.hour, quality: s.quality, record: s.record } }
-      hold([...pins, p])
-      setSel(p.key)
-      toast('A point from your walk.')
-    }
-  })
-  useEffect(() => () => win.current?.close(), [])
-  const walkOut = () => {
-    if (!to) return
-    win.current?.close()
-    win.current = walkIn(to, nonce, m, (s) => say2.current(s))
-    if (!win.current) return toast({ text: 'The browser did not open the window. Allow windows for this page, and press again.', bad: true })
-    setWalk('opened')
+  const seen = (s: Seen) => {
+    const r = m.rooms.find((x) => x.id === s.room) ?? room
+    const p: Pin = { key: crypto.randomUUID(), room: r.id, at: [s.place[0], s.place[2]], verdict: 'Wrong', kind: KINDS[0], words: '', mends: 'agent', picture: s.picture, seen: s }
+    if (r !== room) go(r)
+    hold([...pins, p])
+    setSel(p.key)
+    toast('A point from your walk.')
   }
   const run = async (f: () => Promise<void>) => {
     setBusy(true)
@@ -175,18 +161,50 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       {walks.error ? <Refused error={walks.error} again={walks.again} /> : null}
       <div className="cols">
         <div className="main stack">
-          <Spot m={m} room={room} pins={mine} given={given} sel={pin?.key} onAdd={add} onPick={setSel} />
+          {walks3d && to && to !== 'elsewhere' ? (
+            <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
+          ) : (
+            <Spot m={m} room={room} pins={mine} given={given} sel={pin?.key} onAdd={add} onPick={setSel} />
+          )}
           <div className="line">
-            <button type="button" className="btn" onClick={() => add(middleOf(room))}>
-              Point at the middle
-            </button>
-            {to ? (
-              <button type="button" className="btn" onClick={walkOut}>
-                Walk in the museum
-              </button>
-            ) : null}
+            {walks3d ? (
+              <>
+                <button type="button" className="btn" onClick={() => walk.current?.point()}>
+                  Point at this
+                </button>
+                <button type="button" className="btn" onClick={() => setWalks(false)}>
+                  Back to the plan
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn" onClick={() => add(middleOf(room))}>
+                  Point at the middle
+                </button>
+                {to && to !== 'elsewhere' ? (
+                  <button type="button" className="btn" onClick={() => setWalks(true)}>
+                    Walk in the museum
+                  </button>
+                ) : null}
+              </>
+            )}
           </div>
-          <p role="status" className="mute small">{walk === 'here' ? 'The museum is connected: what you press there comes here with its place, its hour and its picture. You can also click the plan.' : 'Click the plan where you mean, or walk in the museum. If the museum does not answer from its window, the place is the one you click here, and a photograph is yours to add.'}</p>
+          {walks3d ? null : (
+            <p className="mute small">
+              Click the plan where you mean, and add a photograph yourself.{' '}
+              {to === 'elsewhere' ? (
+                <>
+                  This museum cannot be walked from another museum’s site.
+                  {door.address ? (
+                    <>
+                      {' '}
+                      <a href={door.address + pageOf(href(museum, 'review')) + '?room=' + encodeURIComponent(room.id)}>Open this page at Sutradhar’s own address</a>.
+                    </>
+                  ) : null}
+                </>
+              ) : to ? 'Or walk in the museum: then the place and the picture come from there.' : 'This museum has no address yet, so it cannot be walked from here.'}
+            </p>
+          )}
         </div>
         <section aria-label="What you pointed at" className="side stack">
           {mine.length > 1 ? (
