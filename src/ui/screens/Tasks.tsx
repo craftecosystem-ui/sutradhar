@@ -6,7 +6,7 @@ import { useState } from 'react'
 import type { Task, TaskBody } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
 import { SelectField, TextField } from '../controls/Field'
-import { Loaded, NotYet } from '../controls/State'
+import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { recordHref, useMuseumId } from '../lib/museum'
@@ -14,8 +14,8 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf } from '../lib/when'
 import { Title } from '../shell/Title'
+import { RulesPart } from './RulesPart'
 
-const RULES = ['A second person has looked at it', 'Facts are confirmed', 'Every language has been read by a person', 'It has a description', 'The licence allows it', 'No room became slower']
 
 export function Tasks() {
   const museum = useMuseumId()
@@ -80,18 +80,7 @@ export function Tasks() {
           </div>
         )}
       </Loaded>
-      <section aria-labelledby="way" className="stack">
-        <h2 id="way">Before something may be published</h2>
-        <p>Today the museum’s own check decides: it runs on Publishing, every time. These further rules cannot be switched on yet.</p>
-        <ul className="mute">
-          {RULES.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-        <div>
-          <NotYet why="The server does not keep or apply these rules yet.">Choose the rules</NotYet>
-        </div>
-      </section>
+      <RulesPart museum={museum} />
       {open ? <Edit key={open === 'new' ? 'new' : open.id} task={open === 'new' ? null : open} onClose={() => setOpen(null)} onSave={(b) => send(open === 'new' ? null : open, b)} onDelete={async () => { if (open !== 'new') { await api(path(['museums', museum, 'tasks', open.id]), { method: 'DELETE' }); refresh(key); refresh('/museums') } }} /> : null}
     </>
   )

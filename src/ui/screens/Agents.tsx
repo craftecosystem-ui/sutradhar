@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Change, ChangesAnswer, Connection, Job, JobState } from '../../shared/types'
+import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
 import { Empty, Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
@@ -28,6 +28,10 @@ export function Agents() {
   const about = url.get('type') && url.get('id') ? { type: url.get('type') as string, id: url.get('id') as string } : null
   const agents = useGet<{ items: Connection[] }>('/connections')
   const live = (agents.data?.items ?? []).filter((c) => !c.revoked)
+  // the museum's own agent begins at once; the others come and ask
+  const key = useGet<OwnKey>(path(['museums', museum, 'key'])).data
+  const [who, setWho] = useState<'own' | 'mine' | ''>('')
+  const own = !!key?.last4 && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
   const [ask, setAsk] = useState('')
@@ -50,7 +54,7 @@ export function Agents() {
     if (!ask.trim()) return
     setBusy(true)
     try {
-      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null} })
+      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, ...(own ? { own: true } : {}) } })
       setAsk('')
       setTurn((n) => n + 1)
       pick(j.id)
@@ -77,15 +81,24 @@ export function Agents() {
         <div style={{ flex: '1 1 160px' }}>
           <SelectField label="Where" value={where} empty="This museum" options={[...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
         </div>
+        {key?.last4 ? (
+          <div style={{ flex: '1 1 160px' }}>
+            <SelectField label="Who does it" value={own ? 'own' : 'mine'} options={[{ value: 'own', label: 'The museum’s own agent' }, { value: 'mine', label: 'An agent connected to me' }]} onPick={setWho} />
+          </div>
+        ) : null}
         <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
           {busy ? 'One moment' : 'Start'}
         </button>
-        {live.length ? (
+        {own ? (
+          <p className="mute" style={{ flexBasis: '100%' }}>
+            It begins at once, and is paid by use: ₹{key?.spent ?? 0} this month{key?.limit === null ? '' : ` of ₹${key?.limit}`}.
+          </p>
+        ) : live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             The first of your connected agents that asks for work takes it: {live.map((c) => c.client).join(', ')}.
           </p>
         ) : null}
-        {agents.data && !live.length ? (
+        {!own && agents.data && !live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             No agent is connected to you yet. What you write here waits until one is: see <Link href={href(museum, 'connections')}>Connections</Link>.
           </p>
@@ -100,7 +113,7 @@ export function Agents() {
                   <span>
                     <span className="t">{j.request}</span>
                     <span className="s">
-                      {j.agent ?? 'No agent yet'}, {SAID[j.state]}
+                      {j.agent ?? (j.own ? 'The museum’s own agent' : 'No agent yet')}, {SAID[j.state]}
                     </span>
                   </span>
                 </button>

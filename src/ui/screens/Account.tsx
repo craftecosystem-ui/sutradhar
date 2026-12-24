@@ -14,12 +14,14 @@ import { count, dayOf } from '../lib/when'
 import { lastMuseum } from '../shell/last'
 import { Title } from '../shell/Title'
 import { to } from '../lib/base'
+import { useDoor } from '../lib/door'
 
 const MAIL: [keyof Prefs['emails'], string][] = [['waiting', 'Something waits for my yes'], ['agent', 'An agent has finished'], ['visitor', 'A visitor writes or orders'], ['trouble', 'A museum becomes slow or breaks'], ['published', 'Anything is published']]
 const COMFORT: ['largerText' | 'contrast' | 'still' | 'shortcuts', string][] = [['largerText', 'Larger text'], ['contrast', 'Stronger contrast'], ['still', 'No movement'], ['shortcuts', 'Shortcuts on the keyboard']]
 
 export function Account() {
   const me = useMe()
+  const door = useDoor()
   const toast = useToast()
   const museums = useMuseums()
   const roles = useGet<{ items: Role[] }>('/roles')
@@ -91,7 +93,7 @@ export function Account() {
           {MAIL.map(([k, t]) => (
             <Tick key={k} label={t} checked={me.prefs.emails[k]} onFlip={(v) => void save({ prefs: { emails: { [k]: v } } })} />
           ))}
-          <p className="mute small">Your choice is kept. No emails are sent yet.</p>
+          <p className="mute small">{door.mail === false ? 'Your choice is kept. This server is not set up to send emails yet.' : 'At most one an hour, with everything since the last one.'}</p>
         </section>
         <section>
           <h2 style={{ paddingBottom: 8 }}>Where you are signed in</h2>

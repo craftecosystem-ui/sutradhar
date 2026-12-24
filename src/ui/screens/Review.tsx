@@ -1,7 +1,7 @@
 'use client'
 /**
- * Walk and review. Until a museum can send its picture and the visitor's place, one points on the plan of the room and adds
- * a photograph oneself; what is handed over is the same.
+ * Walk and review. A museum that knows how sends its picture and the visitor's place from its own window (lib/walk.ts); with the
+ * others one points on the plan of the room and adds a photograph oneself. What is handed over is the same.
  */
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -13,12 +13,13 @@ import { Empty, Loaded, Refused } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { canListen, listen } from '../lib/listen'
+import { useDoor } from '../lib/door'
 import { useMe } from '../lib/me'
 import { useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { photo } from '../lib/photo'
 import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
-import { safeUrl } from '../lib/safeUrl'
+import { walkIn, walkUrl, type Said, type WalkWindow } from '../lib/walk'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
@@ -68,8 +69,11 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const pin = mine.find((p) => p.key === sel) ?? mine.at(-1)
   const last = (id: string) => walks.data?.items.filter((w) => w.room === id).sort((a, b) => b.at.localeCompare(a.at))[0]
   const walked = m.rooms.filter((r) => last(r.id)).length
-  const link = m.links.find((l) => l.opens === 'room')
-  const to = m.address ? safeUrl(m.address + (link ? link.pattern.replaceAll('{exhibition}', '').replaceAll('{id}', encodeURIComponent(room.id)) : ''), 'link') : undefined
+  const door = useDoor()
+  const [nonce] = useState(() => crypto.randomUUID())
+  const to = walkUrl(m, room.id, nonce, door.museum === museum ? window.location.origin : null)
+  const win = useRef<WalkWindow | null>(null)
+  const [walk, setWalk] = useState<'no' | 'opened' | 'here'>('no')
 
   const hold = (next: Pin[]) => {
     setPins(next)
@@ -81,9 +85,32 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     hold([...pins, p])
     setSel(p.key)
   }
-  const go = (r: Room) => {
+  const go = (r: Room, told = false) => {
     setSel(null)
+    if (!told && walk === 'here' && win.current?.open) win.current.go(r.id)
     router.replace('?room=' + encodeURIComponent(r.id), { scroll: false })
+  }
+  // the museum speaks at any time: it is answered with what the page knows then
+  const say2 = useRef<(s: Said) => void>(() => undefined)
+  useEffect(() => {
+    say2.current = (s) => {
+      if (s.kind === 'ready') return setWalk('here')
+      const r = m.rooms.find((x) => x.id === s.room)
+      if (r && r !== room) go(r, true)
+      if (s.kind !== 'point') return
+      const p: Pin = { key: crypto.randomUUID(), room: (r ?? room).id, at: [s.place[0], s.place[2]], verdict: 'Wrong', kind: KINDS[0], words: '', mends: 'agent', picture: s.picture, seen: { place: s.place, look: s.look, hour: s.hour, quality: s.quality, record: s.record } }
+      hold([...pins, p])
+      setSel(p.key)
+      toast('A point from your walk.')
+    }
+  })
+  useEffect(() => () => win.current?.close(), [])
+  const walkOut = () => {
+    if (!to) return
+    win.current?.close()
+    win.current = walkIn(to, nonce, m, (s) => say2.current(s))
+    if (!win.current) return toast({ text: 'The browser did not open the window. Allow windows for this page, and press again.', bad: true })
+    setWalk('opened')
   }
   const run = async (f: () => Promise<void>) => {
     setBusy(true)
@@ -154,12 +181,12 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               Point at the middle
             </button>
             {to ? (
-              <a className="btn" href={to} target="_blank" rel="noreferrer">
+              <button type="button" className="btn" onClick={walkOut}>
                 Walk in the museum
-              </a>
+              </button>
             ) : null}
           </div>
-          <p className="mute small">Click the plan where you mean. The museum cannot yet send its own picture and the place where you stand, so the place is the one you click here, and a photograph is yours to add.</p>
+          <p role="status" className="mute small">{walk === 'here' ? 'The museum is connected: what you press there comes here with its place, its hour and its picture. You can also click the plan.' : 'Click the plan where you mean, or walk in the museum. If the museum does not answer from its window, the place is the one you click here, and a photograph is yours to add.'}</p>
         </div>
         <section aria-label="What you pointed at" className="side stack">
           {mine.length > 1 ? (

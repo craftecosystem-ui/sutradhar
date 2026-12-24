@@ -16,14 +16,14 @@ const report = [], bad = [], missed = []
 const note = (scene, width, rule, what) => { bad.push(`${scene} ${width}: ${rule}: ${what}`); console.log('BAD ', scene, width, rule, what) }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
-const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--force-color-profile=srgb'] })
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--force-color-profile=srgb'] })
 const page = await browser.newPage()
 const said = []
 page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
 page.on('pageerror', (e) => said.push('page error: ' + e.message))
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
-const go = async (to) => { await page.goto(ROOT + (to === '/' ? '' : to), { waitUntil: 'load', timeout: 120000 }); await quiet() }
+const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + (to === '/' ? '' : to), { waitUntil: 'load', timeout: 120000 }); await quiet() }
 const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const click = async (text, sel = 'button, a, [role=tab]') => {
   const h = await page.evaluateHandle((t, s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).find((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, text, sel)
@@ -82,7 +82,7 @@ for (const s of scenes) {
       report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
       for (const t of await small()) note(s.name, w, 'small target', t)
-      for (const t of said.filter((t) => !/status of 40[0-9]/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
+      for (const t of said.filter((t) => !/status of 40[0-9]|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }
     // 200 % of 1440, and the narrowest phone
     for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over) }

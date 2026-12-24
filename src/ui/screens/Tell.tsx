@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ApiError } from '../lib/api'
 import { cssUrl } from '../lib/safeUrl'
-import { bars, clock, dropTake, keepTake, readTake, secretIn, step, tell, type Event, type Step, type Take, type Told } from '../lib/story'
+import { bars, clock, dropTake, keepTake, readTake, secretIn, step, tell, type Event, type Step, type Take } from '../lib/story'
+import type { Told } from '../../shared/types'
 import { wordsFor, type Words } from '../lib/tell-words'
 
 const watchHash = (f: () => void) => {

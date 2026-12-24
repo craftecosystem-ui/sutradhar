@@ -24,34 +24,44 @@ const asks = async ({ page, quiet }) => {
   must(page.url().includes('/connect/'), 'the question did not open: ' + page.url())
 }
 
-/**
- * A maker's telephone with a PRETEND server (the real one has nothing at /tell yet): proves the page, not the server.
- * To be taken out as soon as the server answers.
- */
-const SECRET = 'pretend-secret-of-forty-letters-0123456789', told = { museum: 'Hand Block', title: 'this cloth', picture: null, lang: 'en', ends: '2027-01-24T00:00:00Z', most: { seconds: 300, bytes: 4000000 }, stories: [] }
-let sent = null, line = true
-const pretend = async (r) => {
-  const u = new URL(r.url())
-  if (!u.pathname.startsWith('/sutradhar/api/tell')) return r.continue()
-  const say = (status, b) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(b) })
-  if (r.headers()['x-tell'] !== SECRET) return say(404, { error: 'not_found', message: 'no' })
-  if (r.method() === 'POST' && u.pathname === '/sutradhar/api/tell/stories') { if (!line) return r.abort('internetdisconnected'); sent = { key: u.searchParams.get('key'), type: r.headers()['content-type'], seconds: Number(u.searchParams.get('seconds')) }; return say(200, { id: '1' }) }
-  if (u.pathname === '/sutradhar/api/tell') return say(200, told)
-  return say(404, { error: 'not_found', message: 'no' })
+const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
+/** A maker's link, made as the museum makes it. */
+let secret = ''
+const invited = async (k) => { const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30 }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
+const toTell = async (k) => { await k.go('/tell#' + secret); await k.page.reload({ waitUntil: 'load' }); await k.quiet() }
+const speaks = async (k) => { await toTell(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }
+/** Opens the museum's window from Review and presses on a work there: the point must arrive with its true place. */
+const walks = async (k, from) => {
+  await k.go(from); const opened = new Promise((ok) => k.browser.once('targetcreated', ok))
+  await k.click('Walk in the museum'); const w = await (await opened).page(); await k.wait(1500)
+  must(new URL(w.url()).origin === DOOR && new URL(w.url()).searchParams.get('review'), 'the wrong window: ' + w.url())
+  must((await w.title()) === 'heard', 'the museum was not answered'); await k.has('The museum is connected')
+  await w.evaluate(() => document.getElementById('point').click()); await k.wait(600); await w.close(); await k.page.bringToFront()
+  await k.fill('In your words', 'From the walk'); await k.click('Hand over'); await k.wait(500)
+  const p = (await k.api('GET', A + '/points')).body.items.find((x) => x.words === 'From the walk')
+  must(p?.hour === '18:00' && p.place[1] === 1.5 && p.record?.id === 'sample-1', 'the point came without its place: ' + JSON.stringify(p))
 }
-const phone = { before: async ({ page }) => { sent = null; line = true; await page.setRequestInterception(true); page.on('request', pretend) }, after: async ({ page }) => { page.off('request', pretend); await page.setRequestInterception(false) } }
-const loud = async ({ page, quiet }) => { await page.reload({ waitUntil: 'load' }); await quiet() }
 
 export const scenes = [
-  { name: 'tell-pretend', at: '/tell#' + SECRET, ...phone, act: loud },
-  { name: 'tell-check-pretend', at: '/tell#' + SECRET, ...phone, act: async (k) => { await loud(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }, test: async (k) => {
-    line = false; await k.click('Send to the museum'); await k.has('There is no connection'); await loud(k); await k.has('Is this right?') // still there after a reload
-    line = true; await k.click('Send to the museum'); await k.has('Thank you'); must(sent?.key && /^audio\//.test(sent.type), 'no sound arrived: ' + JSON.stringify(sent))
-    await loud(k); await k.has('Tell us about this cloth')
+  { name: 'tell', at: '/tell', before: invited, act: toTell },
+  { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
+    await speaks(k); await k.page.setOfflineMode(true); await k.click('Send to the museum'); await k.wait(800); await k.has('There is no connection'); await k.page.setOfflineMode(false)
+    await toTell(k); await k.has('Is this right?') // still there after a reload
+    await k.click('Send to the museum'); await k.has('Thank you')
+    const st = (await k.api('GET', A + '/stories')).body.items[0]; must(st?.state === 'sent', 'no story arrived')
+    await k.api('PATCH', A + '/stories/' + st.id, { text: 'I print this cloth by hand.', state: 'shown' })
+    await toTell(k); await k.has('I print this cloth by hand.'); await k.page.screenshot({ path: k.out + '/tell-answer-1440.png', fullPage: true })
+    await k.click('Yes'); await k.wait(800); must((await k.api('GET', A + '/stories')).body.items.find((x) => x.id === st.id).state === 'yes', 'the yes did not arrive')
   } },
   { name: 'tell-no-link', at: '/tell' },
   { name: 'stories', at: M + '/stories' },
   { name: 'signin', at: '/signin' },
+  // through the museum's own site: its own museum opens, its name is in the header, the list stays one press away
+  { name: 'door', at: DOOR + '/sutradhar', test: async (k) => {
+    await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/content', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
+    await k.click('Sutradhar', 'header a'); await k.wait(500); await k.has('Find a museum'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
+    await k.go('/'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address')
+  } },
   { name: 'museums', at: '/', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
   { name: 'search', at: '/', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
   { name: 'account', at: '/account', test: async (k) => {
@@ -82,6 +92,10 @@ export const scenes = [
     must((await k.api('GET', `${A}/records/artworks/sample-1`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
+  { name: 'rules', route: A + '/rules', at: M + '/tasks', test: async (k) => {
+    const on = async () => (await k.api('GET', A + '/rules')).body.items.find((x) => x.id === 'described').on
+    await k.click('It has a description', 'label.tick'); await k.wait(500); must(await on(), 'the rule was not kept'); await k.click('It has a description', 'label.tick'); await k.wait(500); must(!(await on()), 'the rule stays on')
+  } },
   { name: 'tasks', route: A + '/tasks', at: M + '/tasks', test: async (k) => {
     await k.click('New task'); await k.fill('What is to be done', 'Look at the lamps'); await k.click('Save', 'dialog button')
     const t = (await k.api('GET', A + '/tasks')).body.items.find((x) => x.title === 'Look at the lamps'); must(t, 'the task was not kept')
@@ -104,6 +118,12 @@ export const scenes = [
     await k.click('Point at the middle'); await k.fill('In your words', 'Too dark here'); await k.page.reload(); await k.quiet()
     await k.click('Hand over'); must((await k.api('GET', A + '/points')).body.items.some((p) => p.words === 'Too dark here'), 'the point was not handed over')
   } },
+  { name: 'walk-same-origin', museum: 'hand-block', at: DOOR + '/sutradhar' + M + '/review', test: (k) => walks(k, DOOR + '/sutradhar' + M + '/review') },
+  // two origins: the museum's address in its description is turned to the stand-in, in this browser only
+  { name: 'walk-two-origins', museum: 'hand-block', at: M + '/review', test: async (k) => {
+    const id = await k.page.evaluateOnNewDocument((door) => { const real = window.fetch; window.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/museums/hand-block/manifest') && r.ok ? Response.json({ ...(await r.json()), address: door }) : r } }, DOOR)
+    try { await walks(k, M + '/review') } finally { await k.page.removeScriptToEvaluateOnNewDocument(id.identifier) }
+  } },
   { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything') },
   { name: 'plan', museum: 'hand-block', at: M + '/plan', act: async ({ page, choose }) => { await choose('Room', 'Grand Atrium').catch(() => {}); await page.waitForSelector('svg[role=img]') } },
   { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan' },
@@ -116,6 +136,9 @@ export const scenes = [
   { name: 'visitors', museum: 'hand-block', route: A + '/figures', at: M + '/visitors' },
   { name: 'comments', museum: 'hand-block', route: A + '/comments', at: M + '/visitors', act: async ({ click }) => click('Comments', '[role=tab]') },
   { name: 'system', route: '/log', at: M + '/system', test: async (k) => {
+    await k.click('Make one now'); await k.wait(800); must((await k.api('GET', A + '/copies')).body.items.length, 'no copy was made')
+    await k.click('Make a key'); await k.fill('What is it for', 'A test'); await k.click('Make it', 'dialog .foot button'); await k.has('It is shown only now'); await k.click('Close', 'dialog button')
+    must((await k.api('GET', A + '/read-keys')).body.items.some((x) => x.name === 'A test'), 'no key was made')
     const was = (await k.api('GET', A)).body.name
     await k.fill('Name', 'Hand Block, tried'); await k.click('Save'); must((await k.api('GET', A)).body.name === 'Hand Block, tried', 'the name was not kept')
     await k.api('PATCH', A, { name: was })

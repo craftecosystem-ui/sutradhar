@@ -62,3 +62,11 @@ test('a language added reaches every field that is translated, and none that was
   assert.equal(m.types[0].fields.find((x) => x.path === 'mark')?.translations, undefined)
   assert.equal(new Set(S.TONGUES.map((l) => l.id)).size, 22)
 })
+test('a plan is taken out, changed and brought back; a wrong file is refused in words', () => {
+  const m = { museum: 'x', levels: [{ id: 'g', name: 'Ground', y: 0 }], rooms: [{ id: 'a' }], doors: [], standKinds: [{ id: 'p', name: 'P' }], stands: [], types: [{ id: 't' }] } as unknown as Manifest
+  const file = JSON.stringify({ ...S.planIn(m), rooms: [{ id: 'a' }, { id: 'b' }] })
+  const next = S.withPlan(m, '\uFEFF' + file)
+  assert.equal(next.rooms.length, 2)
+  assert.equal(next.types, m.types)
+  for (const bad of ['', 'x', '[]', 'null', '{"rooms":[]}', '{"rooms":{},"levels":[]}']) assert.throws(() => S.withPlan(m, bad), Error)
+})

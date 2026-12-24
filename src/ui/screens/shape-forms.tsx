@@ -6,6 +6,7 @@ import { Dialog } from '../controls/Dialog'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
 import { NumberField } from '../controls/NumberField'
 import { words } from '../lib/api'
+import { download } from '../lib/csv'
 import * as S from '../lib/shape'
 import type { Shape } from '../lib/useShape'
 
@@ -133,6 +134,24 @@ export function LanguageForm({ shape, m, onClose }: { shape: Shape; m: Manifest;
   return (
     <Form title="Add a language" yes="Add" onClose={onClose} save={async () => { if (l) await shape.save((x) => S.withLanguage(x, l), `${l.name} is added.`) }}>
       {left.length ? <SelectField label="Language" data-first value={id} options={left.map((x) => ({ value: x.id, label: `${x.name}, ${x.native}` }))} onPick={setId} /> : <p>All of them are there already.</p>}
+    </Form>
+  )
+}
+export function PlanFile({ shape, m, onClose }: { shape: Shape; m: Manifest; onClose: () => void }) {
+  const [file, setFile] = useState<{ name: string; text: string } | null>(null)
+  return (
+    <Form title="Import a plan" yes="Take this plan" onClose={onClose} save={async () => { const f = file ?? (() => { throw new Error('Choose a file first.') })(); await shape.save((x) => S.withPlan(x, f.text), 'The plan is taken from the file.') }}>
+      <p>A JSON file with levels, rooms, doors and stands. It takes the place of the plan that is here, at once. Drawings and 3D files cannot be read.</p>
+      <div className="line">
+        <label className="btn">
+          {file ? 'Another file' : 'Choose a file'}
+          <input type="file" accept=".json,application/json" className="hide" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void f.text().then((text) => setFile({ name: f.name, text })) }} />
+        </label>
+        <button type="button" className="btn" onClick={() => download(`${m.id}-plan.json`, JSON.stringify(S.planIn(m), null, 1), 'application/json')}>
+          Take out the plan as it is
+        </button>
+      </div>
+      {file ? <p role="status" className="wrap">{file.name}</p> : null}
     </Form>
   )
 }

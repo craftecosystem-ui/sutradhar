@@ -14,13 +14,13 @@ import { know, refresh } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
+import { Copies } from './system/Copies'
+import { Outside } from './system/Outside'
+import { Privacy } from './system/Privacy'
 
 const LATER: { name: string; items: string[] }[] = [
   { name: 'Versions of the museum', items: ['Preview, a private link for people you choose', 'A copy to work in, joined later'] },
-  { name: 'Copies kept safe', items: ['How often a copy is made, and how long it is kept', 'Make one now', 'Go back to a day'] },
   { name: 'Address and search', items: ['Title in search results', 'May be found by search engines', 'Own picture when a room is shared'] },
-  { name: 'Visitors’ data', items: ['How long figures and comments are kept', 'Ask before counting visits', 'Ask before using the visitor’s place', 'Export or erase one person’s data'] },
-  { name: 'For programmers', items: ['Read this museum from elsewhere', 'Tell another system when something happens', 'Keys'] },
 ]
 export function System() {
   const museum = useMuseumId()
@@ -107,6 +107,9 @@ function Inside({ m }: { m: Museum }) {
             </p>
           ) : null}
         </section>
+        <Copies museum={m.id} />
+        <Privacy museum={m.id} />
+        <Outside museum={m.id} />
         {LATER.map((l) => (
           <section key={l.name} className="stack tight" aria-label={l.name}>
             <h2>{l.name}</h2>

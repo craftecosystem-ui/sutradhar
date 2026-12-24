@@ -3,12 +3,14 @@ import { useState } from 'react'
 import type { AgentScope, Connection } from '../../shared/types'
 import { Sure } from '../controls/Dialog'
 import { TextField } from '../controls/Field'
-import { Loaded, NotYet } from '../controls/State'
+import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path } from '../lib/api'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
+import { useMuseumId } from '../lib/museum'
 import { Title } from '../shell/Title'
+import { OwnKeyPart } from './OwnKeyPart'
 
 const MAY: Record<AgentScope, string> = { read: 'reads the museum', propose: 'proposes changes', draft: 'writes into your draft without asking' }
 const HOW = [
@@ -16,6 +18,7 @@ const HOW = [
   { name: 'ChatGPT', steps: ['In ChatGPT, add a custom MCP server', 'Paste the address', 'Sign in with Google, as you do here'], note: 'Whether ChatGPT may also change things depends on your plan. If it may only read, its proposals come as text.' },
 ]
 export function Connections() {
+  const museum = useMuseumId()
   const toast = useToast()
   const got = useGet<{ items: Connection[]; address?: string }>('/connections')
   // of Sutradhar itself: a museum's site forwards the pages, not the agents
@@ -80,14 +83,7 @@ export function Connections() {
             <b>Always left to a person:</b> publishing, deleting for good, money, and who has access.
           </p>
         </section>
-        <section aria-labelledby="in" className="stack">
-          <h2 id="in">Agents inside Sutradhar</h2>
-          <p>So that people can ask an agent on any page here, the museum needs its own key from Anthropic or OpenAI. The work is then paid by use, not by your plan.</p>
-          <div>
-            <NotYet why="The server cannot keep a museum’s key yet.">Add the key</NotYet>
-          </div>
-          <p className="mute small">This does not work yet. Until then agents come in through the address above.</p>
-        </section>
+        <OwnKeyPart museum={museum} />
       </div>
       {ask ? (
         <Sure title={`Disconnect ${ask.client}?`} yes="Disconnect" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['connections', ask.id]), { method: 'DELETE' }); refresh('/connections'); toast(`${ask.client} is disconnected.`) }}>

@@ -160,3 +160,20 @@ export const TONGUES: Omit<Language, 'shown'>[] = (
     ['mni', 'Manipuri', 'ꯃꯩꯇꯩꯂꯣꯟ'], ['mr', 'Marathi', 'मराठी'], ['ne', 'Nepali', 'नेपाली'], ['or', 'Odia', 'ଓଡ଼ିଆ'], ['pa', 'Punjabi', 'ਪੰਜਾਬੀ'], ['sa', 'Sanskrit', 'संस्कृतम्'], ['sat', 'Santali', 'ᱥᱟᱱᱛᱟᱲᱤ'], ['sd', 'Sindhi', 'سنڌي', 'rtl'], ['ta', 'Tamil', 'தமிழ்'], ['te', 'Telugu', 'తెలుగు'], ['ur', 'Urdu', 'اردو', 'rtl'],
   ] as [string, string, string, 'rtl'?][]
 ).map(([id, name, native, dir]) => ({ id, name, native, dir: dir ?? 'ltr' }))
+
+/** The part of a museum's description that is its plan; a file of it can be taken out, changed and brought back. */
+export const planIn = (m: Manifest) => ({ levels: m.levels, rooms: m.rooms, doors: m.doors, standKinds: m.standKinds, stands: m.stands })
+/** The server looks at every value; here only what a person can get wrong with the file itself. */
+export function withPlan(m: Manifest, text: string): Manifest {
+  let v: unknown
+  try {
+    v = JSON.parse(text.replace(/^\uFEFF/, ''))
+  } catch {
+    no('This file is not JSON. Take out the plan first and change that file.')
+  }
+  const o = (typeof v === 'object' && v !== null && !Array.isArray(v) ? v : no('This file is no plan.')) as Record<string, unknown>
+  const list = <K extends keyof ReturnType<typeof planIn>>(k: K): Manifest[K] => (o[k] === undefined ? ([] as unknown as Manifest[K]) : Array.isArray(o[k]) ? (o[k] as Manifest[K]) : no(`“${k}” in this file is no list.`))
+  const rooms = list('rooms')
+  if (!rooms.length || !list('levels').length) no('A plan needs at least one level and one room.')
+  return { ...m, levels: list('levels'), rooms, doors: list('doors'), standKinds: o.standKinds === undefined ? m.standKinds : list('standKinds'), stands: list('stands') }
+}
