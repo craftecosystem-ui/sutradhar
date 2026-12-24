@@ -22,4 +22,3 @@ export function From({ from, usual, own, onBack, label }: Source & { label: stri
     </div>
   )
 }
-export const NotRead = () => <span className="mute small">Not read by this museum yet</span>

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { Field, Manifest } from '../../shared/manifest'
 import { Sure } from '../controls/Dialog'
 import { SelectField } from '../controls/Field'
-import { Empty, Loaded, NotYet } from '../controls/State'
+import { Empty, Loaded } from '../controls/State'
 import { Table } from '../controls/Table'
 import { may, useMe } from '../lib/me'
 import { useManifest, useMuseumId } from '../lib/museum'
@@ -34,7 +34,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const t = m.types.find((x) => x.id === url.get('type')) ?? m.types[0]
   const go = (v: string) => router.replace('?type=' + encodeURIComponent(v), { scroll: false })
   const made = open === 'type' ? <TypeForm shape={shape} onDone={(x) => go(x.types.at(-1)?.id ?? '')} onClose={() => setOpen(null)} /> : null
-  const add = edits ? <button type="button" className="btn main" onClick={() => setOpen('type')}>New type</button> : own ? null : <NotYet why={WHY}>New type</NotYet>
+  const add = edits ? <button type="button" className="btn main" onClick={() => setOpen('type')}>New type</button> : null
   if (!t)
     return (
       <>
@@ -52,7 +52,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   }
   return (
     <>
-      <Title right={<>{add}{edits ? <button type="button" className="btn" onClick={() => setOpen('field')}>Add a field</button> : own ? null : <NotYet why={WHY}>Add a field</NotYet>}</>}>Content types</Title>
+      <Title right={<>{add}{edits ? <button type="button" className="btn" onClick={() => setOpen('field')}>Add a field</button> : null}</>}>Content types</Title>
       <p>{own ? '' : WHY + ' '}Every form, table, import file and language here is made from this list.</p>
       <div className="line end">
         <div style={{ flex: '0 1 300px' }}>

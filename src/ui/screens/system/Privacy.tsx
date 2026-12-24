@@ -3,7 +3,6 @@ import { useState, type FormEvent } from 'react'
 import type { VisitorData, VisitorsKeep } from '../../../shared/types'
 import { Dialog, Sure } from '../../controls/Dialog'
 import { SelectField, TextField } from '../../controls/Field'
-import { NotRead } from '../../controls/From'
 import { Loaded } from '../../controls/State'
 import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
@@ -43,13 +42,6 @@ export function Privacy({ museum }: { museum: string }) {
           </div>
         )}
       </Loaded>
-      <ul className="unread" style={{ listStyle: 'none' }}>
-        <li>Ask before counting visits</li>
-        <li>Ask before using the visitor’s place</li>
-        <li>
-          <NotRead />
-        </li>
-      </ul>
       {owner ? (
         <div>
           <button type="button" className="btn" onClick={() => setOpen(true)}>

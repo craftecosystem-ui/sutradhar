@@ -7,8 +7,9 @@ import { Dialog } from '../controls/Dialog'
 import { path } from '../lib/api'
 import { best, step } from '../lib/find'
 import { may, useMe } from '../lib/me'
-import { useMuseums } from '../lib/museum'
+import { useManifest, useMuseums } from '../lib/museum'
 import { href, SCREENS } from '../lib/pages'
+import { empty } from '../lib/settings'
 import { hitHref } from '../lib/hits'
 import { useGet, useLate } from '../lib/useGet'
 
@@ -30,7 +31,8 @@ export function Search({ museum, onClose }: { museum: string | null; onClose: ()
   const far = useGet<{ items: Hit[] }>(late ? path(['search'], { q: late }) : null)
   const museums = useMuseums().data?.items ?? []
   const name = (m: string) => museums.find((x) => x.id === m)?.name ?? m
-  const pages = museum ? SCREENS.filter((s) => !s.right || may(me, museum, s.right)) : []
+  const manifest = useManifest(museum).data
+  const pages = museum ? SCREENS.filter((s) => (!s.right || may(me, museum, s.right)) && !empty(manifest, s.slug)) : []
   const rows: Row[] = [
     ...(late ? (far.data?.items ?? []) : []).map((h) => ({ key: `${h.kind}/${h.museum}/${h.type}/${h.id}`, group: 'Found', title: h.title, line: [h.line, name(h.museum)].filter(Boolean).join(', '), to: hitHref(h) })),
     ...best(pages, q, (s) => s.name, q ? 5 : 20).map((s) => ({ key: s.slug, group: 'Pages', title: s.name, line: name(museum as string), to: href(museum as string, s.slug) })),

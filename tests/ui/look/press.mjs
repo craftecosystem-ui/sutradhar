@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { outside } from './outside.mjs'
+import { deadline, pictures } from './pictures.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
 const ROOT = base + '/sutradhar'
@@ -17,11 +18,18 @@ const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/c
 fs.mkdirSync(out, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const MOST = 260, MINUTES = 8, DEEP = 3
+const ONE = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks[0]
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
-const PAGES = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/sample-1', 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
+const EVERY = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
+/** ROLE: one role only. CORE=1: only the screens judged first. */
+const CORE = ['/', ...M('hand-block', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
+const PAGES = process.env.CORE ? CORE : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
+let now = 'the sign-in'
+const end = deadline(Number(process.env.MINUTES ?? 19), () => now)
 
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
 const page = await browser.newPage()
+await pictures(page)
 await page.setViewport({ width: 1440, height: 900 })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 let asked = 0, answers = [], broke = [], popups = 0
@@ -136,7 +144,7 @@ async function screen(route, shellToo, role) {
     // stay where we are as long as there is something to press here
     let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q.key) === last(queue[0].key)); if (i < 0) i = 0
     const [q] = queue.splice(i, 1)
-    if (r.pressed >= MOST || Date.now() > until) { r.left.push(q.key); continue }
+    if (r.pressed >= MOST || Date.now() > until || end.late()) { r.left.push(q.key); continue }
     if (q.chain.join('>') !== at.join('>') || !(await page.$(css(q.key)))) {
       let there = await open(q.chain); await list(); at = q.chain
       if ((!there || !(await page.$(css(q.key)))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
@@ -146,6 +154,7 @@ async function screen(route, shellToo, role) {
     const was = (await list()).find((y) => y.key === q.key)
     if (was?.here) { r.already++; continue }
     let x
+    now = `${role} ${route} ${q.key}`
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone) { r.left.push(q.key + ' (was there only once)'); at = ['?']; continue }
     r.pressed++
@@ -172,10 +181,10 @@ async function screen(route, shellToo, role) {
 
 await signIn('owner@example.org')
 // something of each kind, so that the screens have rows; all of it in this machine's own throwaway database
-const A = '/museums/hand-block', rec = (await api('GET', `${A}/records/artworks/sample-1`)).body
+const A = '/museums/hand-block', rec = (await api('GET', `${A}/records/artworks/${ONE.id}`)).body
 for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
-  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: 'sample-1', path: 'title', value: 'Sample cloth 1, renamed', base: rec?.base }] }],
+  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value: ONE.title + ', renamed', base: rec?.base }] }],
   ['POST', `${A}/tasks`, { title: 'Look at the lamps' }],
   ['POST', `${A}/jobs`, { request: 'Make the labels shorter' }],
 ]) { const r = await api(m, p, b); if (r.status >= 400) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) }
@@ -185,11 +194,12 @@ const made = await api('POST', '/museums', { id: 'made-here', name: 'Made here',
 if (made.status >= 400) console.log('SEED', '/museums', made.status, JSON.stringify(made.body))
 
 const all = []
-for (const role of ['Translator', 'Owner']) {
+for (const role of ROLES) {
   try { await signIn(role.toLowerCase() + '@example.org') } catch (e) { console.log('NOT RUN', role, e.message); all.push({ role, route: '(all)', left: ['the sign-in failed: ' + e.message], nothing: [], covered: [], refused: [], broke: [], off: [], pressed: 0, repeated: 0, already: 0 }); continue }
   let shell = true
   for (const route of PAGES) {
     let r
+    now = `${role} ${route}`
     try { r = await screen(route, shell, role) } catch (e) { r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: ['the test stopped: ' + e.message], off: [], left: [] } }
     shell = false
     all.push(r)

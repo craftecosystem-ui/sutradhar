@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest } from '../../shared/manifest'
 import { Segments } from '../controls/Field'
-import { NotRead } from '../controls/From'
 import { Loaded } from '../controls/State'
 import { useRecord } from '../fields/useRecord'
 import { contrast, isHex } from '../lib/colour'
@@ -16,7 +15,6 @@ import { SaveState, Title } from '../shell/Title'
 import { One } from './Settings'
 
 const WIDTH = { Computer: '100%', Tablet: '520px', Phone: '330px' }
-const PARTS = ['Which parts a page has, and their order', 'Corners', 'Letters of titles', 'The pages About, Visit, Shop and Page not found']
 export function Look() {
   const museum = useMuseumId()
   const got = useManifest(museum)
@@ -34,15 +32,6 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
             <One key={s.id} museum={museum} m={m} s={s} />
           ))}
           {!list.length ? <p>This museum reads no words and no colours of its pages from here.</p> : null}
-          <ul className="unread" style={{ listStyle: 'none' }}>
-            {PARTS.map((p) => (
-              <li key={p} style={{ padding: '6px 0' }}>
-                {p}
-                <br />
-                <NotRead />
-              </li>
-            ))}
-          </ul>
         </section>
         <Preview museum={museum} m={m} />
       </div>
@@ -60,7 +49,7 @@ function Preview({ museum, m }: { museum: string; m: Manifest }) {
     <section aria-label="How it looks" className="main stack">
       <Segments label="Preview" value={size} options={(Object.keys(WIDTH) as (keyof typeof WIDTH)[]).map((v) => ({ value: v, label: v }))} onPick={setSize} />
       {holds && id ? <WithAccent museum={museum} m={m} t={holds} id={id} path={accent.path} width={WIDTH[size]} /> : <Card museum={museum} m={m} colour={undefined} width={WIDTH[size]} />}
-      <p className="mute small">A sketch of the words and the colour, not the museum’s own page. The museum cannot show drafts yet.</p>
+      <p className="mute small">A sketch of the words and the colour, not the museum’s own page.</p>
     </section>
   )
 }

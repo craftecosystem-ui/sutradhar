@@ -2,7 +2,6 @@
 import { useState } from 'react'
 import type { LogEntry, Museum, Records, MuseumState } from '../../shared/types'
 import { SelectField, TextField, Tick } from '../controls/Field'
-import { NotRead } from '../controls/From'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
@@ -18,10 +17,6 @@ import { Copies } from './system/Copies'
 import { Outside } from './system/Outside'
 import { Privacy } from './system/Privacy'
 
-const LATER: { name: string; items: string[] }[] = [
-  { name: 'Versions of the museum', items: ['Preview, a private link for people you choose', 'A copy to work in, joined later'] },
-  { name: 'Address and search', items: ['Title in search results', 'May be found by search engines', 'Own picture when a room is shared'] },
-]
 export function System() {
   const museum = useMuseumId()
   const got = useMuseum(museum)
@@ -110,19 +105,6 @@ function Inside({ m }: { m: Museum }) {
         <Copies museum={m.id} />
         <Privacy museum={m.id} />
         <Outside museum={m.id} />
-        {LATER.map((l) => (
-          <section key={l.name} className="stack tight" aria-label={l.name}>
-            <h2>{l.name}</h2>
-            <ul className="unread" style={{ listStyle: 'none' }}>
-              {l.items.map((i) => (
-                <li key={i}>{i}</li>
-              ))}
-              <li>
-                <NotRead />
-              </li>
-            </ul>
-          </section>
-        ))}
       </div>
       <Log museum={m.id} />
     </>

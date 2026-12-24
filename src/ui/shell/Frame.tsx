@@ -7,8 +7,9 @@ import { SelectField } from '../controls/Field'
 import { Refused } from '../controls/State'
 import { ApiError } from '../lib/api'
 import { may, useMe } from '../lib/me'
-import { MuseumProvider, useMuseums } from '../lib/museum'
+import { MuseumProvider, useManifest, useMuseums } from '../lib/museum'
 import { href, NAV } from '../lib/pages'
+import { empty } from '../lib/settings'
 import { rememberMuseum } from './last'
 import { pageOf, to } from '../lib/base'
 
@@ -17,6 +18,7 @@ export function Frame({ museum, children }: { museum: string; children: ReactNod
   const at = pageOf(usePathname())
   const router = useRouter()
   const all = useMuseums()
+  const m = useManifest(museum in me.access ? museum : null).data
   // open for this address only: another page closes it
   const [openAt, setOpenAt] = useState('')
   const open = openAt === at
@@ -50,7 +52,7 @@ export function Frame({ museum, children }: { museum: string; children: ReactNod
           </div>
           <nav id="screens" aria-label="Museum" className="nav">
             {NAV.map((g) => {
-              const s = g.screens.filter((x) => !x.right || may(me, museum, x.right))
+              const s = g.screens.filter((x) => (!x.right || may(me, museum, x.right)) && (x.slug === slug || !empty(m, x.slug)))
               return s.length ? (
                 <div key={g.group} className="nav" role="group" aria-label={g.group}>
                   <div className="group">{g.group}</div>

@@ -72,7 +72,6 @@ export function NewMuseum() {
               ))}
             </div>
             {from === 'copy' ? <SelectField label="Which" value={of} options={ready.map((m) => ({ value: m.id, label: m.name }))} onPick={setOf} /> : null}
-            <p className="mute">Beginning from a plan file is not possible yet.</p>
           </section>
         </div>
         <aside aria-label="What will be made" className="side panel stack">

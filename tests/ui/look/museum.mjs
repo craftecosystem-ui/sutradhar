@@ -11,7 +11,7 @@ const allowed = [own, to.origin]
 const walk = `<!doctype html><html lang="en"><title>A museum, for tests</title><h1>A museum, for tests</h1><button id="point">Point at this</button><p id="room"></p><script>
 const allowed = ${JSON.stringify(allowed)}, room = document.getElementById('room'), show = () => { room.textContent = new URLSearchParams(location.hash.slice(1)).get('zone') }
 show(); addEventListener('hashchange', show)
-const at = () => ({ room: room.textContent, place: [1, 0, 2], look: { yawDeg: 90, pitchDeg: -5 }, hour: '18:00', quality: 'high', record: { type: 'artworks', id: 'sample-1' }, picture: null })
+const at = () => ({ room: room.textContent, place: [1, 0, 2], look: { yawDeg: 90, pitchDeg: -5 }, hour: '18:00', quality: 'high', record: { type: 'artworks', id: 'hero-01' }, picture: null })
 const say = (o, to) => parent.postMessage({ sutradhar: 1, museum: 'hand-block', ...o }, to)
 let home = null
 if (new URLSearchParams(location.search).has('review') && parent !== window) {

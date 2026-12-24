@@ -53,9 +53,3 @@ export function Loaded<T>({ got, what, children }: { got: Got<T>; what?: string;
   return got.error ? <Refused error={got.error} again={got.again} /> : <Wait what={what} />
 }
 /** A control of the design whose other half does not exist yet: it says so and does nothing else. */
-export const NotYet = ({ children, why = 'This does not work yet.' }: { children: ReactNode; why?: string }) => (
-  <button type="button" className="btn" aria-disabled="true" title={why}>
-    {children}
-    <span className="hide">. {why}</span>
-  </button>
-)

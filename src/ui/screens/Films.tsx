@@ -195,7 +195,6 @@ function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; 
           </button>
           <span className="grow wrap" aria-live={runs ? 'polite' : 'off'}>{shots[i]?.text}</span>
         </div>
-        <p className="mute small">Play goes along the way on the plan and shows the words. The museum cannot show its own picture here yet, and voice, sound and hour have no tracks of their own.</p>
         <ol className="pick" aria-label={film ? 'Shots' : 'Stops'} style={{ listStyle: 'none', padding: 0, maxHeight: 420, overflow: 'auto' }}>
           {shots.map((x, n) => (
             <li key={n}>

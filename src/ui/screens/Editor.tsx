@@ -292,7 +292,6 @@ function Picture({ m, t, item, old, setOld, hasSeen }: { m: Manifest; t: Content
       <div className="view">{show === 'plan' && room ? <RoomPlan manifest={m} room={room} stand={stand} dark /> : pic ? <div role="img" aria-label="The picture of this record" className="fill" style={{ backgroundImage: pic }} /> : <p>No picture yet.</p>}</div>
       <p className="inner small">
         {room ? `${room.name}${stand ? ', stand ' + (stand.name ?? stand.id) : ''}. ` : ''}
-        The museum cannot show drafts in its rooms yet, so this is {show === 'plan' ? 'the plan' : 'the picture'}, not the room itself.
       </p>
     </section>
   )

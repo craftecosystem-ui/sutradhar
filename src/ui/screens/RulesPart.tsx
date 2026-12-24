@@ -31,8 +31,8 @@ export function RulesPart({ museum }: { museum: string }) {
       <Loaded got={got} what="Reading the rules">
         {(all) => (
           <div className="cards">
-            {all.items.map((r) => (
-              <Tick key={r.id} label={r.name} checked={r.on} disabled={!owner || !r.can || busy} note={r.can ? r.help : r.id === 'speed' ? r.help : 'This museum has nothing to ask it of.'} onFlip={(v) => void flip(all, r.id, v)} />
+            {all.items.filter((r) => r.can).map((r) => (
+              <Tick key={r.id} label={r.name} checked={r.on} disabled={!owner || busy} note={r.help} onFlip={(v) => void flip(all, r.id, v)} />
             ))}
           </div>
         )}

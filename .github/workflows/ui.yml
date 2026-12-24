@@ -17,12 +17,23 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 jobs:
   look:
-    # look: pictures and rules. press: every button once, as Translator and as Owner. door: the same through a museum's own site.
-    strategy: { fail-fast: false, matrix: { part: [look, press, door] } }
+    # core: pictures and rules of the seven screens judged first, at the own address and through a museum's own site; rest: of all others.
+    # press: every button once with real clicks, as Translator, as Owner, and of the core through the museum's site.
+    # Each stops by itself after 19 minutes and says where it stood.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: core, run: look, port: 3400, only: core }
+          - { part: core-door, run: look, port: 3401, only: core }
+          - { part: rest, run: look, port: 3400, only: rest }
+          - { part: press-translator, run: press, port: 3400, role: Translator }
+          - { part: press-owner, run: press, port: 3400, role: Owner }
+          - { part: press-door, run: press, port: 3401, role: Owner, core: 1 }
     name: ${{ matrix.part }}
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.part == 'look' && 40 || 120 }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -34,6 +45,8 @@ jobs:
       - name: start
         env:
           SUTRADHAR_DEV_SIGNIN: '1'
+          # the museums' real content out of museums/<id>/content.json, in this machine's own database
+          SUTRADHAR_LOCAL_CONTENT: real
           MASTER_ADMIN_EMAILS: owner@example.org
           SUTRADHAR_ADDRESS: http://localhost:3400
           # for this run only: so that the dialogs for keys can be opened. No real key is ever here.
@@ -47,7 +60,10 @@ jobs:
       - name: look
         env:
           ONLY: ${{ inputs.only }}
-        run: node tests/ui/look/${{ matrix.part == 'look' && 'look' || 'press' }}.mjs http://localhost:${{ matrix.part == 'door' && 3401 || 3400 }} out ../look/node_modules
+          PART: ${{ matrix.only }}
+          ROLE: ${{ matrix.role }}
+          CORE: ${{ matrix.core }}
+        run: node tests/ui/look/${{ matrix.run }}.mjs http://localhost:${{ matrix.port }} out ../look/node_modules
       - if: always()
         run: mkdir -p out && cp next.log museum.log out/ || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

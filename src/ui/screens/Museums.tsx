@@ -1,13 +1,17 @@
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import type { MuseumCard } from '../../shared/types'
+import type { Change, LogEntry, MuseumCard, Page, Story, Task } from '../../shared/types'
 import { TextField } from '../controls/Field'
-import { Empty, Loaded } from '../controls/State'
-import { useMe } from '../lib/me'
-import { STATE, useMuseums } from '../lib/museum'
+import { Empty, Loaded, Wait } from '../controls/State'
+import { path, type ApiError } from '../lib/api'
+import { COLUMNS, columnOf } from '../lib/columns'
+import { may, useMe } from '../lib/me'
+import { recordHref, STATE, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
+import { useGet } from '../lib/useGet'
+import { when } from '../lib/when'
 import { lastMuseum, rememberMuseum } from '../shell/last'
 import { to } from '../lib/base'
 
@@ -91,7 +95,7 @@ function Chosen({ m }: { m: MuseumCard }) {
   ]
   return (
     <section aria-label="The chosen museum" className="stack wide" style={{ flex: '2 1 480px' }}>
-      <div className="pic" role="img" aria-label={m.picture ? m.name : m.name + ', no picture yet'} style={{ aspectRatio: '16 / 9', backgroundImage: cssUrl(m.picture), display: 'grid', placeItems: 'center' }}>
+      <div className="pic" role="img" aria-label={m.picture ? m.name : m.name + ', no picture yet'} style={{ aspectRatio: '21 / 9', backgroundImage: cssUrl(m.picture), display: 'grid', placeItems: 'center' }}>
         {m.picture ? null : <span>No picture yet</span>}
       </div>
       <div className="line" style={{ gap: '12px 20px' }}>
@@ -107,14 +111,56 @@ function Chosen({ m }: { m: MuseumCard }) {
         </Link>
       </div>
       {m.why ? <p className="mute">{m.why}</p> : null}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '0 36px' }}>
+      <div className="halves">
+        <div>
         {jobs.map(([n, t, slug]) => (
           <Link key={slug} href={href(m.id, slug)} className="job">
             <span className="n num">{n}</span>
             <span>{t}</span>
           </Link>
         ))}
+        </div>
+        <Latest museum={m.id} />
+        <Who museum={m.id} />
+        <Yes museum={m.id} />
       </div>
     </section>
   )
+}
+/** A heading and a few lines, each leading to where it is worked on. */
+function Few({ title, got, none, all }: { title: string; got: { data: unknown; error: ApiError | null }; none: string; all: { key: string; to?: string; what: string; small: string }[] }) {
+  return (
+    <section aria-label={title} className="few">
+      <h3>{title}</h3>
+      {got.error && !got.data ? <p className="mute">{got.error.message}</p> : !got.data ? <Wait /> : !all.length ? <p className="mute">{none}</p> : (
+        <ul>
+          {all.slice(0, 4).map((x) => (
+            <li key={x.key}>
+              {x.to ? <Link href={x.to} prefetch={false}>{x.what}</Link> : <span className="wrap">{x.what}</span>}
+              <span className="mute small">{x.small}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+function Latest({ museum }: { museum: string }) {
+  const got = useGet<Page<LogEntry>>(path(['log'], { museum, limit: 4 }))
+  return <Few title="Latest changes" got={got} none="Nothing has been changed from here." all={(got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by ?? 'nobody named'}` : (e.by ?? 'Nobody named')}, ${when(e.at)}` }))} />
+}
+function Who({ museum }: { museum: string }) {
+  const got = useGet<Page<Task>>(path(['museums', museum, 'tasks']))
+  const open = (got.data?.items ?? []).filter((t) => t.who && columnOf(t) < COLUMNS.length - 1)
+  return <Few title="Who works on what" got={got} none="No open task has a person." all={open.map((t) => ({ key: t.id, to: href(museum, 'tasks'), what: t.title, small: `${t.who}, ${COLUMNS[columnOf(t)].name.toLowerCase()}` }))} />
+}
+function Yes({ museum }: { museum: string }) {
+  const works = may(useMe(), museum, 'works')
+  const got = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'proposed', limit: 4 }))
+  const told = useGet<Page<Story>>(works ? path(['museums', museum, 'stories'], { state: 'shown' }) : null).data?.items ?? []
+  const all = [
+    ...(got.data?.items ?? []).map((c) => ({ key: 'c' + c.id, to: recordHref(museum, c.type, c.item, c.exhibition), what: `${c.title}: ${c.label}`, small: `${c.agent ?? c.by} proposes, ${when(c.at)}` })),
+    ...told.map((s) => ({ key: 's' + s.id, to: href(museum, 'stories'), what: s.title, small: 'Waits for the maker’s yes' })),
+  ]
+  return <Few title="Waits for a yes" got={got} none="Nothing waits for a yes." all={all} />
 }

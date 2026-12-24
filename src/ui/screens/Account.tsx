@@ -88,13 +88,13 @@ export function Account() {
             </div>
           ) : null}
         </section>
-        <section>
+        {door.mail === false ? null : <section>
           <h2 style={{ paddingBottom: 8 }}>Tell me by email when</h2>
           {MAIL.map(([k, t]) => (
             <Tick key={k} label={t} checked={me.prefs.emails[k]} onFlip={(v) => void save({ prefs: { emails: { [k]: v } } })} />
           ))}
-          <p className="mute small">{door.mail === undefined ? 'Your choice is kept.' : door.mail ? 'At most one an hour, with everything since the last one.' : 'Your choice is kept. This server is not set up to send emails yet.'}</p>
-        </section>
+          <p className="mute small">At most one an hour, with everything since the last one.</p>
+        </section>}
         <section>
           <h2 style={{ paddingBottom: 8 }}>Where you are signed in</h2>
           <Loaded got={sessions}>

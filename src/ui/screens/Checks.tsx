@@ -63,13 +63,13 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           </button>
         }
       >
-        Checks and speed
+        Checks
       </Title>
       <div role="alert" className="bad bold">
         {wrong}
       </div>
-      <div className="cols">
-        <section aria-labelledby="ch" className="stack" style={{ flex: '3 1 420px', minWidth: 0 }}>
+      <div>
+        <section aria-labelledby="ch" className="stack" style={{ maxWidth: 900 }}>
           <h2 id="ch">Found</h2>
           {found ? (
             <>
@@ -133,11 +133,6 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           ) : (
             <p>Press “Check everything”: the museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</p>
           )}
-        </section>
-        <section aria-labelledby="sp" className="stack" style={{ flex: '2 1 340px', minWidth: 0 }}>
-          <h2 id="sp">Time for one picture, by room</h2>
-          <p>Nothing has been measured. The museum does not send its speed here yet, so there is nothing to show and no limit to set.</p>
-          <p className="mute">Also not looked at yet: links that lead nowhere, works nobody can reach, contrast, buttons without a name, files nobody uses.</p>
         </section>
       </div>
     </>

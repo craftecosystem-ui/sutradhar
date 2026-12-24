@@ -7,7 +7,7 @@ import type { ContentType, Manifest, Room, Stand } from '../../shared/manifest'
 import type { RecordRow, Records } from '../../shared/types'
 import { Combobox } from '../controls/Combobox'
 import { Segments, SelectField } from '../controls/Field'
-import { Empty, Loaded, NotYet } from '../controls/State'
+import { Empty, Loaded } from '../controls/State'
 import { Sure } from '../controls/Dialog'
 import { useToast } from '../controls/Toast'
 import { ItemField } from '../fields/FieldControl'
@@ -96,7 +96,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const rooms = m.rooms.filter((r) => r.level === level)
   return (
     <>
-      <Title right={<><SaveState museum={museum} />{edits ? <><button type="button" className="btn" onClick={() => setForm('import')}>Import a plan</button><button type="button" className="btn" onClick={() => setForm('level')}>Add a level</button><button type="button" className="btn" onClick={() => setForm('room')}>Add a room</button><button type="button" className="btn" onClick={() => setForm('stand')}>Add a stand</button></> : own ? null : <><NotYet why="The rooms of this museum come from its own program and are changed only there.">Import a plan</NotYet><NotYet why="Stands are built in the museum’s own program and can be added only there.">Add a stand</NotYet></>}</>}>Rooms and plan</Title>
+      <Title right={<><SaveState museum={museum} />{edits ? <><button type="button" className="btn" onClick={() => setForm('import')}>Import a plan</button><button type="button" className="btn" onClick={() => setForm('level')}>Add a level</button><button type="button" className="btn" onClick={() => setForm('room')}>Add a room</button><button type="button" className="btn" onClick={() => setForm('stand')}>Add a stand</button></> : null}</>}>Rooms and plan</Title>
       <div className="line">
         {m.levels.length > 1 ? <Segments label="Level" value={level} options={m.levels.map((l) => ({ value: l.id, label: l.name }))} onPick={(v) => go({ level: v })} /> : null}
         <Segments label="Show" value={show} options={[{ value: 'all', label: 'Everything' }, { value: 'stands', label: 'Stands only' }]} onPick={setShow} />

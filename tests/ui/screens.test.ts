@@ -20,12 +20,11 @@ test('the plan names a stand that is not there and two works on one stand, not m
   assert.deepEqual(troubles(m, [r('1', 'a'), r('2', 'a'), r('3', 'gone')]).map((t) => t.stand), ['a', 'gone'])
   assert.deepEqual(troubles(m, [r('1', 'a'), r('2', 'a', 'leaving')]), [])
 })
-test('a setting that a museum reads is not also shown as unread', () => {
+test('settings stand under their headings, and a heading without one is not there', () => {
   const m = man({ settings: [{ id: 's', heading: 'Light and hours', label: 'The hour a visit begins in', path: 'hour', type: 'opening' }] })
   const light = headings(m).find((h) => h.name === 'Light and hours')
   assert.equal(light?.settings.length, 1)
-  assert.ok(!light?.unread.includes('Opening hour'))
-  assert.ok(light?.unread.includes('Mist'))
+  assert.equal(headings(m).length, 1)
 })
 test('the record that holds a setting', () => {
   const m = man({ exhibitions: [{ id: 'a', isDefault: false }, { id: 'b', isDefault: true }] })

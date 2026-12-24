@@ -4,7 +4,6 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Setting } from '../../shared/manifest'
 import { TextField } from '../controls/Field'
-import { NotRead } from '../controls/From'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl } from '../fields/FieldControl'
 import { useRecord } from '../fields/useRecord'
@@ -27,8 +26,8 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const w = q.trim().toLowerCase()
   const now = all.find((h) => h.name === url.get('group')) ?? all.find((h) => h.settings.some((s) => s.id === url.get('id'))) ?? all[0]
   const fits = (s: string) => s.toLowerCase().includes(w)
-  const shown = w ? all.map((h) => ({ ...h, settings: h.settings.filter((s) => fits(s.label) || fits(h.name)), unread: h.unread.filter(fits) })).filter((h) => h.settings.length || h.unread.length) : [now]
-  const n = shown.reduce((a, h) => a + h.settings.length + h.unread.length, 0)
+  const shown = w ? all.map((h) => ({ ...h, settings: h.settings.filter((s) => fits(s.label) || fits(h.name)) })).filter((h) => h.settings.length) : now ? [now] : []
+  const n = shown.reduce((a, h) => a + h.settings.length, 0)
   return (
     <>
       <Title right={<><SaveState museum={museum} /><Link className="btn main" href={href(museum, 'publishing')}>Review and publish</Link></>}>Settings</Title>
@@ -39,7 +38,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
             {all.map((h) => (
               <button key={h.name} type="button" aria-pressed={!w && h === now} onClick={() => { setQ(''); router.replace('?group=' + encodeURIComponent(h.name), { scroll: false }) }}>
                 <span className="grow">{h.name}</span>
-                <span className="mute num">{h.settings.length || ''}</span>
+                <span className="mute num">{h.settings.length}</span>
               </button>
             ))}
           </div>
@@ -49,37 +48,11 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {shown.map((h) => (
             <div key={h.name} className="stack">
               <h2>{h.name}</h2>
-              {!w && h.settings.length ? <p className="mute">Set for this museum. Values for one room or for all museums are not read by any museum yet.</p> : null}
               {h.settings.map((s) => (
                 <One key={s.id} museum={museum} m={m} s={s} />
               ))}
-              {h.unread.length ? (
-                <div className="unread">
-                  <ul style={{ listStyle: 'none', padding: 0 }}>
-                    {h.unread.map((u) => (
-                      <li key={u} className="line" style={{ minHeight: 34 }}>
-                        <span className="grow">{u}</span>
-                        <NotRead />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
             </div>
           ))}
-          {!w && m.leftOver.length ? (
-            <details>
-              <summary>What this museum cannot offer yet, and why</summary>
-              <dl className="stack tight">
-                {m.leftOver.map((l) => (
-                  <div key={l.what}>
-                    <dt className="bold wrap">{l.what}</dt>
-                    <dd className="wrap">{l.why}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          ) : null}
         </section>
       </div>
     </>
@@ -98,7 +71,7 @@ function Of({ museum, m, s, t, id }: { museum: string; m: Manifest; s: Setting; 
       <p>
         <b>{s.label}</b>
         <br />
-        <span className="mute">Its record is not stored for this museum yet, so the museum uses what its own program brings. It cannot be changed here before it is stored.</span>
+        <span className="mute">As the museum’s own program has it.</span>
       </p>
     )
   if (!p) return got.error ? <Refused error={got.error} again={got.again} /> : <Wait what={s.label} />

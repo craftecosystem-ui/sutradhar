@@ -19,6 +19,7 @@ import { inCell, sheetOf } from '../../lib/sheet'
 import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
 import { at, inLanguage, say } from '../../lib/value'
+import { Thumb } from '../../controls/Thumb'
 import { SaveState, Title } from '../../shell/Title'
 import { Bulk, told } from './Bulk'
 import { Import } from './Import'
@@ -143,7 +144,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const rooms = !!type.roomPath || !!type.standPath
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link> },
+      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <span className="line" style={{ flexWrap: 'nowrap', gap: 14 }}>{type.picturePath ? <Thumb src={r.picture} base={m.address} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
       ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand || 'None'}</span> }] : []),
       ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),

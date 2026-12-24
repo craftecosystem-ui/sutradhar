@@ -1,14 +1,18 @@
+import fs from 'node:fs'
 /**
  * What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API.
  * `route`: only when the server has that address. `museum`: only when the server has that museum's manifest; otherwise the scene is named as not run.
  */
 const M = '/m/hand-block', A = '/museums/hand-block'
 const must = (ok, what) => { if (!ok) throw new Error(what) }
-/** One waiting change on the first sample, so that the screens of a draft have something true to show. */
-const draft = async ({ api }, value = 'Sample cloth 1, renamed') => {
-  const r = await api('GET', `${A}/records/artworks/sample-1`)
+/** Real works of the bundled content: the local database is filled with them (SUTRADHAR_LOCAL_CONTENT=real). */
+const works = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks
+const ONE = works[0], TWO = works[1]
+/** One waiting change on the first work, so that the screens of a draft have something true to show. */
+const draft = async ({ api }, value = ONE.title + ', renamed') => {
+  const r = await api('GET', `${A}/records/artworks/${ONE.id}`)
   must(r.status === 200, 'the sample cannot be read: ' + JSON.stringify(r.body))
-  const w = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: 'sample-1', path: 'title', value, base: r.body.base }] })
+  const w = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value, base: r.body.base }] })
   must(w.status === 200, 'the change was refused: ' + JSON.stringify(w.body))
 }
 const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
@@ -38,7 +42,7 @@ const walks = async (k, from) => {
   for (const [words, press] of [['From the page', () => k.click('Point at this', '#page button')], ['From inside', () => f.evaluate(() => document.getElementById('point').click())]]) {
     await press(); await k.wait(700); await k.fill('In your words', words); await k.click('Hand over'); await k.wait(700)
     const p = (await k.api('GET', A + '/points')).body.items.find((q) => q.words === words)
-    must(p?.hour === '18:00' && p.look?.yawDeg === 90 && p.record?.id === 'sample-1', words + ': the point came without its place: ' + JSON.stringify(p))
+    must(p?.hour === '18:00' && p.look?.yawDeg === 90 && p.record?.id === ONE.id, words + ': the point came without its place: ' + JSON.stringify(p))
   }
 }
 
@@ -60,10 +64,10 @@ export const scenes = [
   { name: 'door', at: DOOR + '/sutradhar', test: async (k) => {
     await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/content', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
     await k.click('Sutradhar', 'header a'); await k.wait(500); await k.has('Find a museum'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
-    await k.go('/'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address')
+    if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
-  { name: 'museums', at: '/', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
-  { name: 'search', at: '/', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
+  { name: 'museums', at: '/?all=1', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
+  { name: 'search', at: '/?all=1', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
   { name: 'account', at: '/account', test: async (k) => {
     await k.click('Larger text', 'label')
     must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
@@ -74,30 +78,31 @@ export const scenes = [
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org'), 'the person was not kept')
   } },
   { name: 'content', museum: 'hand-block', at: M + '/content', before: clear, test: async (k) => {
-    await k.fill('Search', 'cloth 2'); await k.has('Sample cloth 2'); must(!(await k.text()).includes('Sample cloth 3'), 'the search does not narrow the list')
+    await k.has(ONE.title); await k.fill('Search', TWO.title); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
+    must(await k.page.evaluate(() => [...document.querySelectorAll('.thumb img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
   } },
   { name: 'content-chosen', museum: 'hand-block', at: M + '/content', before: clear, act: async ({ page, quiet }) => { await page.click('thead input[type=checkbox]'); await quiet() } },
   { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New: ') },
-  { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/sample-1', before: clear, test: async (k) => {
+  { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: clear, test: async (k) => {
     await k.fill('Title', 'Typed in the editor'); await k.wait(2500)
-    const r = (await k.api('GET', `${A}/records/artworks/sample-1`)).body
+    const r = (await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body
     must(r.draft.title === 'Typed in the editor' && r.published.title !== r.draft.title, 'what was typed is not in the draft')
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
-  { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/sample-1', act: async ({ click }) => click('Place', '[role=tab]') },
+  { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('Place', '[role=tab]') },
   { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check', '#page button') },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
-    must((await k.api('GET', `${A}/records/artworks/sample-1`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
+    must((await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   // one work changed, published, found in its history and put back: the whole way through the screens
-  { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/sample-2', test: async (k) => {
-    const R = A + '/records/artworks/sample-2', now = async () => (await k.api('GET', R)).body.published.title, was = await now()
+  { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/' + TWO.id, test: async (k) => {
+    const R = A + '/records/artworks/' + TWO.id, now = async () => (await k.api('GET', R)).body.published.title, was = await now()
     await k.fill('Title', 'Named otherwise'); await k.wait(1500); await k.quiet(); must((await now()) === was, 'visitors see the draft already')
     await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === 'Named otherwise', 'it was not published: ' + (await k.text()).slice(0, 500))
-    await k.go(M + '/edit/artworks/sample-2'); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/history-open-1440.png' })
+    await k.go(M + '/edit/artworks/' + TWO.id); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/history-open-1440.png' })
     await k.click('Put back the version', 'dialog button'); await k.wait(1500); await k.quiet()
     must((await k.api('GET', R)).body.draft?.title === was, 'the old words did not come back into the draft')
     await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === was, 'it was not put back')
@@ -175,3 +180,8 @@ export const scenes = [
     for (const s of ['types', 'plan', 'languages', 'edit/sari/red-sari']) { await k.go(V + '/' + s); await k.page.screenshot({ path: k.out + '/made-here-' + s.replaceAll('/', '-') + '-1440.png', fullPage: true }) }
   } },
 ]
+
+/** The seven screens that are judged first, and the ways between them. */
+const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'publishing', 'publishing-empty', 'history', 'people']
+/** PART=core: those; PART=rest: all others. */
+export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

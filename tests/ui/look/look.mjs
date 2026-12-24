@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { outside } from './outside.mjs'
-import { scenes } from './scenes.mjs'
+import { deadline, pictures } from './pictures.mjs'
+import { inPart, scenes } from './scenes.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
 const ROOT = base + '/sutradhar'
@@ -11,14 +12,18 @@ const need = createRequire(path.resolve(modules) + '/')
 const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
 const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
-const only = process.env.ONLY ?? ''
+const only = process.env.ONLY ?? '', part = process.env.PART ?? ''
+let now = 'the sign-in'
 fs.mkdirSync(out, { recursive: true })
 const report = [], bad = [], missed = []
 const note = (scene, width, rule, what) => { bad.push(`${scene} ${width}: ${rule}: ${what}`); console.log('BAD ', scene, width, rule, what) }
+const save = () => fs.writeFileSync(`${out}/report.json`, JSON.stringify({ bad, missed, report }, null, 1))
+const end = deadline(Number(process.env.MINUTES ?? 19), () => { bad.push('stopped at ' + now); save(); return now })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--force-color-profile=srgb'] })
 const page = await browser.newPage()
+await pictures(page)
 const said = []
 page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
 page.on('pageerror', (e) => said.push('page error: ' + e.message))
@@ -26,7 +31,7 @@ const strays = new Set()
 page.on('request', (r) => { const at = outside(r.url(), new URL(page.url().startsWith('http') ? page.url() : base).origin, r.isNavigationRequest()); if (at) strays.add(at) })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
-const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + (to === '/' ? '' : to), { waitUntil: 'load', timeout: 120000 }); await quiet() }
+const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + to.replace(/^\/(?=\?|$)/, ''), { waitUntil: 'load', timeout: 120000 }); await quiet() }
 const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const click = async (text, sel = 'button, a, [role=tab]') => {
   const h = await page.evaluateHandle((t, s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).find((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, text, sel)
@@ -67,7 +72,10 @@ const signed = await api('POST', '/auth/dev', { email: 'owner@example.org' })
 if (signed.status >= 400) { console.log('the sign-in failed', signed); process.exit(1) }
 
 for (const s of scenes) {
-  if (only && !s.name.includes(only)) continue
+  if ((only && !s.name.includes(only)) || !inPart(s.name, part)) continue
+  now = s.name
+  if (end.late()) { bad.push(`${s.name}: no time was left`); console.log('NO TIME', s.name); continue }
+  const began = Date.now()
   // a test may have left the browser at an address of another program
   if (!page.url().startsWith(ROOT)) await go('/')
   if (s.museum && (await api('GET', `/museums/${s.museum}/manifest`)).status !== 200) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no manifest of', s.museum); continue }
@@ -105,13 +113,14 @@ for (const s of scenes) {
     if (s.after) await s.after(kit)
     for (const at of strays) note(s.name, 0, 'address outside /sutradhar', at)
     strays.clear()
-    console.log('ok  ', s.name, seen.size, 'stops')
+    console.log('ok  ', s.name, seen.size, 'stops', Math.round((Date.now() - began) / 1000) + ' s')
+    save()
   } catch (e) {
     note(s.name, 0, 'failed', String(e.message ?? e))
     await page.screenshot({ path: `${out}/${s.name}-failed.png` }).catch(() => {})
   }
 }
-fs.writeFileSync(`${out}/report.json`, JSON.stringify({ bad, missed, report }, null, 1))
+save()
 await browser.close()
 console.log(bad.length ? `${bad.length} things are wrong` : 'every rule holds in what was run', missed.length ? `; not run: ${missed.join(', ')}` : '')
 process.exit(bad.length ? 1 : 0)
