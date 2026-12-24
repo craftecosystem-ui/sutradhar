@@ -11,7 +11,7 @@ npm ci
 npm run local
 ```
 
-`npm ci` is needed once, and again after an update. The first `npm run local` also builds Sutradhar, which takes a few minutes; later starts take seconds.
+`npm ci` is needed once, and again after an update. The first `npm run local` also builds Sutradhar, which takes a minute or more; later starts take seconds.
 
 - **Address:** when it is ready it prints a link, `http://localhost:3401/…`. Open that. It signs you in as the test owner, `owner@example.org`, and goes on to <http://localhost:3400/sutradhar>. The link is a new one at every start, and works only on this computer.
 - **Stop:** Ctrl+C in the terminal. What you did is kept.
@@ -25,4 +25,13 @@ npm run local
 
 **What does not work there.** Signing in with Google, showing drafts in a museum's own rooms, and walking through a museum inside Sutradhar, for that needs a museum that has been released with it.
 
-**Memory.** MEMORY
+**Memory.** Measured on GitHub's Windows computer with 4 processors (25 December 2026), without the browser, which needs its own:
+
+| | At most |
+|---|---|
+| The first start, while it builds | 950 MB |
+| Each start, while the database is prepared | 680 MB |
+| Running, with stone checked whole and published | 620 MB |
+| Running, nobody asking | 410 MB |
+
+The first start took 52 seconds there and a later one 7; a laptop takes longer. With less than about 1.5 GB free, close other programs before the first start: building takes the most, and more processors can make it take more. On Linux it was more: 1.2 GB at most, and 580 MB at rest.

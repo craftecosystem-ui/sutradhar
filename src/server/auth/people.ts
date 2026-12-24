@@ -8,13 +8,16 @@ import { json, nowIso, type Q, type Tx } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
 import { log } from '../museum/log'
 import { museums } from '../museum/registry'
-import { EVERY, isFixedOwner, roles } from './access'
+import { EVERY, isFixedOwner, rightsOf, roles } from './access'
 import { isAddress } from './session'
 
 const LOCK = 72_2704
 const DOMAIN = /^@[a-z0-9-]+(\.[a-z0-9-]+)+$/
 const may = (c: Call, museum: string, r: Right = 'people') => (museum === EVERY ? c.who.rights.everywhere : c.who.rights.in(museum).rights).includes(r)
 const rightsIn = (c: Call, museum: string) => (museum === EVERY ? c.who.rights.everywhere : c.who.rights.in(museum).rights)
+
+/** Somebody else may have changed theirs while we waited for the lock: what counts is what they may do now. */
+const again = async (q: Q, c: Call) => { c.who.rights = await rightsOf(q, c.who.person) }
 
 async function list(c: Call): Promise<People> {
   const all = await museums(c.db), mine = all.filter((m) => may(c, m.id))
@@ -41,6 +44,8 @@ async function set(c: Call, patternIn: unknown, museum: unknown, role: unknown):
   if (role !== null && typeof role !== 'string') return bad('Which role?', 'role')
   await c.db.tx(async (q) => {
     await q.query('SELECT pg_advisory_xact_lock($1)', [LOCK])
+    await again(q, c)
+    if (!may(c, museum)) return notAllowed('You may not change who has access there.')
     const known = new Map((await roles(q)).map((r) => [r.id, r])), was = (await q.one<{ role: string }>('SELECT role FROM sd_grants WHERE pattern = $1 AND museum = $2 FOR UPDATE', [pattern, museum]))?.role
     const beyond = (r?: Role) => r?.rights.some((x) => !rightsIn(c, museum).includes(x))
     if (role !== null && !known.has(role)) return bad('There is no such role.', 'role')
@@ -61,6 +66,8 @@ export async function patchRole(c: Call): Promise<{ items: Role[] }> {
   const b = await c.json(), id = String(b.id ?? '')
   await c.db.tx(async (q: Tx) => {
     await q.query('SELECT pg_advisory_xact_lock($1)', [LOCK])
+    await again(q, c)
+    if (!may(c, EVERY)) return notAllowed()
     const role = (await roles(q)).find((r) => r.id === id)
     if (!role) return notFound('There is no such role.')
     if (role.fixed) return clash('The owner’s role stays as it is: somebody must be able to mend the others.')

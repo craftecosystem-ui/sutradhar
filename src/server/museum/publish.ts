@@ -11,7 +11,7 @@ import type { Call, Who } from '../api/call'
 import { rightsOf } from '../auth/access'
 import { toSignedIn, type UserRow } from '../auth/session'
 import { json, nowIso, type Db, type Q, type Tx } from '../db'
-import { bad, clash, HttpError, notFound } from '../errors'
+import { bad, clash, HttpError, notAllowed, notFound } from '../errors'
 import { changesBy, readIds } from './changes'
 import { copyBefore } from './copies'
 import { apply, byRecord, conflictOf, isStale, lockMuseum, openChanges, type ChangeRow } from './drafts'
@@ -169,6 +169,7 @@ export async function publish(c: Call): Promise<Batch> {
   await plan(c.db, null, m, targetsOf(m, await c.db.tx((q) => waiting(q, c, ids))), true, null, 'soon', actor.email)
   const out = await c.db.tx(async (q) => {
     await lockMuseum(q, m.id)
+    await still(q, c)
     const rows = await waiting(q, c, ids), p = await plan(q, q, m, targetsOf(m, rows), true, null, 'known', actor.email)
     if (p.conflicts.length) return refuse(p)
     if (p.digest !== b.digest) return clash('Something changed after you looked at it. Please look again before publishing.')
@@ -183,6 +184,8 @@ export async function publish(c: Call): Promise<Batch> {
   if (!later && out.state === 'planned') { c.status = 202; await afterAnswer(goOn(c.db, m.id, out.number)) }
   return out
 }
+/** The look before may have taken long: whoever has lost the role meanwhile publishes nothing. */
+const still = async (q: Q, c: Call) => { if (!(await rightsOf(q, c.who.person)).in(c.museum.id).rights.includes('publish')) notAllowed('Your role here was changed meanwhile.') }
 /** The same button twice: the second finds the first one still checking. */
 async function onlyOnce(q: Tx, m: string, ids: number[]) {
   const open = await q.query<{ number: number; change_ids: number[]; planned_for: string }>("SELECT number, change_ids, planned_for FROM sd_batches WHERE museum = $1 AND state = 'planned'", [m])
@@ -272,6 +275,7 @@ export async function putBack(c: Call): Promise<Batch> {
   await backPlan(c.db, null, m, n, asked, 'soon')
   const out = await c.db.tx(async (q) => {
     await lockMuseum(q, m.id)
+    await still(q, c)
     const p = await backPlan(q, q, m, n, asked, 'known')
     if (p.whole || p.conflicts.length || blocks(p).length) return carryOut(q, m, p, actor, '', { restored: n, restoredRelease: await releaseOf(q, m.id, n) })
     if (!p.writes.length) return clash('That is what visitors see now.')

@@ -8,7 +8,7 @@ import { setClaude } from '../../src/server/agent/own'
 import { ROUTES } from '../../src/server/api/routes'
 import { setKeys } from '../../src/server/auth/google'
 import { hashOf } from '../../src/server/auth/session'
-import type { Db } from '../../src/server/db'
+import { setDb, type Db } from '../../src/server/db'
 import { publishDue } from '../../src/server/museum/publish'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn } from './world'
@@ -180,4 +180,20 @@ test('a file that is not what it says, or that becomes another one after it was 
   files.all.set(`clay/${good.key}`, html)
   const row = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE id = $1', [good.r.body.id])
   assert.deepEqual(files.all.get(`clay/${row!.folder}/${row!.stored_name}`), JPG, 'what was looked at is what stays')
+})
+
+test('somebody whose role is taken away while the museum is still being checked; and two owners who take each other out', async () => {
+  await grant(db, 'late@example.org', 'clay', 'editor')
+  const late = await signIn(db, 'late@example.org'), c = ids(await change(curator, 'clay', 'artwork', 'a3', 'title', 'Too late')), digest = (await ask('POST', '/museums/clay/check', late, { ids: c })).body.digest
+  // between the look and the lock: whole seconds in a real museum
+  let turns = 0
+  setDb({ ...db, tx: async (f) => { if (++turns === 2) await db.run("DELETE FROM sd_grants WHERE pattern = 'late@example.org'"); return db.tx(f) } })
+  try { const r = await ask('POST', '/museums/clay/publish', late, { ids: c, digest }); assert.ok(turns >= 2); assert.equal(r.status, 403, JSON.stringify(r.body)) } finally { setDb(db) }
+  assert.notEqual((await ask('GET', '/museums/clay/records/artwork/a3', me)).body.published.title, 'Too late')
+  await ask('DELETE', `/museums/clay/changes/${c[0]}`, curator)
+  for (const who of ['one', 'two']) await grant(db, `${who}@example.org`, '*', 'owner')
+  const [one, two] = [await signIn(db, 'one@example.org'), await signIn(db, 'two@example.org')], out = (as: string, who: string) => ask('DELETE', `/people?pattern=${who}@example.org&museum=*`, as)
+  const r = await Promise.all([out(one, 'two'), out(two, 'one')])
+  assert.equal((await db.query("SELECT 1 FROM sd_grants WHERE pattern IN ('one@example.org', 'two@example.org')")).length, 1, `whoever is out decides nothing any more: ${r.map((x) => x.status)}`)
+  await db.run("DELETE FROM sd_grants WHERE pattern IN ('one@example.org', 'two@example.org')")
 })
