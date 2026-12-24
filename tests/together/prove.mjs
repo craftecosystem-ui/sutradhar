@@ -90,9 +90,10 @@ const inner = (page) => page.frames().find((f) => f.parentFrame() === page.mainF
 async function large(page, frame, name) {
   const size = () => frame.evaluate(() => { const c = [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0]; return { window: [innerWidth, innerHeight], shown: [c.clientWidth, c.clientHeight], drawn: [c.width, c.height] } })
   const fits = (v) => Math.abs(v.shown[0] - v.window[0]) < 2 && Math.abs(v.shown[1] - v.window[1]) < 2 && Math.abs(v.drawn[0] / v.drawn[1] - v.shown[0] / v.shown[1]) < 0.02
+  await page.setViewport({ width: 1440, height: 860 }); await wait(3000) // a laptop's: on a narrow page large is not wider
   const small = await size(); await frame.evaluate(() => { window.__same = true })
   await click(page, 'Large')
-  const big = await untilTrue('the museum fits its large window', 60_000, async () => { const v = await size(); return v.window[0] * v.window[1] > small.window[0] * small.window[1] * 1.2 && fits(v) && v })
+  const big = await untilTrue('the museum fits its large window', 60_000, async () => { const v = await size(); return v.window[0] * v.window[1] > small.window[0] * small.window[1] * 1.2 && fits(v) && v }).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify([small, await size()])}`) })
   await frame.evaluate(() => { window.__paint = true; window.__frames = 0 }); await untilTrue('painted frames', 90_000, () => frame.evaluate(() => window.__frames > 2)).catch(() => {})
   await Promise.race([shot(page, name + '-large'), wait(60_000)]); await frame.evaluate(() => { window.__paint = false })
   let presses = 0
@@ -102,7 +103,7 @@ async function large(page, frame, name) {
     return false
   })
   const again = await untilTrue('the museum fits its small window', 60_000, async () => { const v = await size(); return fits(v) && v })
-  assert.ok(await frame.evaluate(() => window.__same), 'the museum was loaded anew'); step(`large and small again, Escape ${presses}x`)
+  assert.ok(await frame.evaluate(() => window.__same), 'the museum was loaded anew'); await page.setViewport({ width: 1000, height: 700 }); step(`large and small again, Escape ${presses}x`)
   return { small: small.window, big: big.window, drawn: big.drawn, again: again.window, presses }
 }
 /** Walks from Sutradhar at `origin`, points once from its page and once from inside the museum, and hands both over. */
@@ -214,14 +215,14 @@ await prove('how fast a room runs, from a visitor; nothing from one who asks not
     await go(v, `${SITE}/gallery?autostart=#zone=${encodeURIComponent(ROOM)}`)
     return { v, sent }
   }
-  const quiet = await visit(true), loud = await visit(false); await loud.v.bringToFront()
-  await untilTrue('the time of a room', 240_000, () => loud.sent.length > 0); await wait(1500)
+  const loud = await visit(false)
+  await untilTrue('the time of a room', 240_000, () => loud.sent.length > 0).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await loud.v.evaluate(async () => { const g = []; let last = 0; await new Promise((ok) => { const f = (t) => { if (last) g.push(Math.round(t - last)); last = t; if (g.length < 12) requestAnimationFrame(f); else ok() }; requestAnimationFrame(f) }); const s = window.__museum?.store?.getState(); return { phase: s?.phase, tier: s?.tier, inspecting: s?.inspecting, seen: document.visibilityState, at: window.__museum?.visitor && [window.__museum.visitor.x, window.__museum.visitor.z], track: navigator.doNotTrack, frames: g } }))}`) }); await wait(1500)
   for (const x of loud.sent) { assert.equal(x.url, `${SITE}/sutradhar/api/v1/museums/${museum}/pace`); if (x.body) assert.deepEqual(Object.keys(JSON.parse(x.body)), ['room', 'tier', 'ms']) }
   const { rooms } = await untilTrue('the time in Sutradhar', 30_000, async () => { const p = await good(page, 'GET', `${A}/pace`); return p.rooms.length && p })
-  await quiet.v.bringToFront()
+  await loud.v.browserContext().close(); const quiet = await visit(true)
   await untilTrue('the other visitor to walk', 180_000, () => quiet.v.evaluate(() => window.__museum?.store?.getState().phase === 'entered' && document.visibilityState === 'visible')); await wait(25_000)
   assert.deepEqual(quiet.sent, [], 'a visitor who asks not to be tracked was measured')
-  for (const x of [quiet, loud]) await x.v.browserContext().close()
+  await quiet.v.browserContext().close()
   return { sent: loud.sent.map((x) => x.body), kept: rooms }
 })
 await prove('the walk window and a fault, through the museum’s own site', () => walks(page, SITE, 'walk-through-the-museum'))
