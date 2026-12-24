@@ -3508,53 +3508,7 @@
  ],
  "opening": [{"id":"opening","title":"Opening hour","hour":"local"}],
  "listings": [],
- "makers": [
-  {
-   "id": "clay-maker-placeholder-a",
-   "name": "Maker profile 1",
-   "cluster": "",
-   "craft": "Clay",
-   "bio": "",
-   "portrait": "",
-   "contact": "",
-   "website": "",
-   "shopUrl": "",
-   "commissionUrl": "",
-   "verified": false,
-   "placeholder": true,
-   "sort": 1
-  },
-  {
-   "id": "clay-maker-placeholder-b",
-   "name": "Maker profile 2",
-   "cluster": "",
-   "craft": "Clay",
-   "bio": "",
-   "portrait": "",
-   "contact": "",
-   "website": "",
-   "shopUrl": "",
-   "commissionUrl": "",
-   "verified": false,
-   "placeholder": true,
-   "sort": 2
-  },
-  {
-   "id": "clay-maker-placeholder-c",
-   "name": "Maker profile 3",
-   "cluster": "",
-   "craft": "Clay",
-   "bio": "",
-   "portrait": "",
-   "contact": "",
-   "website": "",
-   "shopUrl": "",
-   "commissionUrl": "",
-   "verified": false,
-   "placeholder": true,
-   "sort": 3
-  }
- ],
+ "makers": [],
  "exhibitions": [
   {
    "id": "stone-mountain",

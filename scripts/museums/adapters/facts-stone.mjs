@@ -7,7 +7,6 @@ import { ceilingAt, standing } from '../src/stone/content/fit'
 import { bundledPieces, missingModels } from '../src/stone/content/seed'
 import { LICENSES } from '../src/stone/content/types'
 import { AVAILABILITY, CATEGORIES, CURRENCIES, LIMITS } from '../src/stone/market/types'
-import { ARTISANS } from '../src/museum/content/artisans'
 import { placesFor, staying, wordsAt } from '../src/stone/tour/stops'
 import { outline } from '../src/stone/world/outline'
 import { LAYOUT, RIM, RING, SLOTS, ZONES, zoneAt } from '../src/stone/world/plan'
@@ -69,7 +68,7 @@ export default function facts({ at }) {
       text('availability', 'Availability', 'choice', 'Rules', { required: true, options: AVAILABILITY.map((a) => option(a.id, a.label)) }), text('leadTime', 'Lead time', 'text', 'Label', { maxLength: LIMITS.leadTime, help: 'For example “About six weeks”.' }), text('material', 'Stone', 'text', 'Label', { maxLength: LIMITS.material }), text('size', 'Size', 'text', 'Label', { maxLength: LIMITS.size, help: 'Its real size, not the height it is shown at in the museum.' }),
       text('confirmed', 'The workshop has confirmed the stone and the size', 'switch', 'Rules', { help: 'Visitors see them only when this is on.' }), text('maker', 'Maker', 'item', 'Label', { to: 'makers' }),
     ] },
-    makersType(), exhibitionsType(false),
+    { ...makersType(), bundled: 0 }, exhibitionsType(false),
   ]
   const of = (type, path) => without(types.find((t) => t.id === type).fields.find((f) => f.path === path), 'required')
   const settings = [
@@ -122,6 +121,6 @@ export default function facts({ at }) {
     ],
     links: [{ opens: 'gallery', pattern: '/gallery{exhibition}' }, { opens: 'room', pattern: '/gallery{exhibition}#zone={id}', readBy: [at('src/stone/ui/session.ts', "h.get('zone')")] }, { opens: 'sculptures', pattern: '/gallery{exhibition}#object={id}', readBy: link }, { opens: 'listings', pattern: '/bazaar/{id}', readBy: [at('app/bazaar/[id]/page.tsx', 'listingIn(')] }, { opens: 'makers', pattern: '/makers/{id}' }],
     leftOver,
-    content: { sculptures: stripped, film: [{ id: 'film', title: 'Film', stops: FILM_STOPS }], opening: [{ id: 'opening', title: 'Opening hour', hour: 'local' }], listings: [], makers: ARTISANS, exhibitions: [exhibitionRow(SITE)] },
+    content: { sculptures: stripped, film: [{ id: 'film', title: 'Film', stops: FILM_STOPS }], opening: [{ id: 'opening', title: 'Opening hour', hour: 'local' }], listings: [], /* its server leaves the bundled ones out: they are the other museums’ people */ makers: [], exhibitions: [exhibitionRow(SITE)] },
   }
 }
