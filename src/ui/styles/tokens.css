@@ -1,31 +1,167 @@
-/* The values of the approved design (design/gen5.cjs). tests/ui/contrast.test.ts reads this file and proves every pair used. */
+/*
+ * Every value the look is made of. tests/ui/contrast.test.ts reads this file and proves each pair of colours, in both themes.
+ * --accent is the blue of words and lines, --fill the blue that carries white words: in the dark they cannot be the same.
+ * <html data-theme>: "light" (also without it), "dark", "auto" (as the computer). <html data-density="close">: closer lines.
+ */
 :root {
-  --ink: #15171c;
-  --mute: #565c68;
-  --line: #dadde3;
+  --ink: #14161b;
+  --mute: #585e6b;
+  --line: #e2e4ea;
+  --hair: #cdd1d9;
   --edge: #858b98;
+  --paper: #ffffff;
+  --soft: #f4f5f7;
+  --raised: #ffffff;
+  --well: #eaecf0;
+  --lift: #ffffff;
+  --over: #eef0f3;
+  --row: #f7f8fa;
+  --tint: #e9edfb;
+  --empty: #d8dbe2;
   --accent: #2340b8;
   --accent-dark: #142a82;
-  --soft: #f4f5f7;
-  --tint: #e9edfb;
-  --row: #f5f7fe;
-  --paper: #ffffff;
+  --fill: #2340b8;
+  --fill-over: #1b3399;
+  --on-fill: #ffffff;
+  --off: #eceef1;
+  --on-off: #5f6571;
   --red: #b42318;
+  --red-fill: #b42318;
+  --red-soft: #fdeeec;
   --green: #15703c;
+  --green-soft: #e8f5ed;
   --amber: #8a5300;
-  --focus: #b45309;
-  --empty: #d5d9e1;
+  --amber-soft: #fff3d9;
+  --focus: #2f55e0;
+  --note: #1c1f27;
+  --on-note: #ffffff;
+  --note-act: #b9c6ff;
   --shade: rgba(20, 24, 34, 0.14);
+  --float: 0 0 0 1px rgba(20, 24, 34, 0.08), 0 2px 4px rgba(20, 24, 34, 0.04), 0 12px 32px rgba(20, 24, 34, 0.14);
+  --veil: rgba(16, 19, 34, 0.42);
+  color-scheme: light;
+
   --font: 'Hanken Grotesk', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Kannada',
     'Noto Sans Malayalam', 'Noto Sans Oriya', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Naskh Arabic', 'Noto Sans Meetei Mayek', 'Noto Sans Ol Chiki',
     system-ui, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
   --band: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%);
+
+  /* sizes of words: 13, 15, 18, 24, 34. In rem, so that they grow with the size a person has chosen. */
   --size: 16px;
+  --t1: 0.8125rem;
+  --t2: 0.9375rem;
+  --t3: 1.125rem;
+  --t4: 1.5rem;
+  --t5: 2.125rem;
+
+  /* --h: a control. --hs: one inside a line or another control. --hr: a line of a menu. */
+  --h: 2.25rem;
+  --hs: 1.75rem;
+  --hr: 2.25rem;
+  --pad: 12px;
+  --gap: 16px;
+  --cell: 10px;
+
+  --r1: 5px;
+  --r2: 8px;
+  --r3: 12px;
+  --quick: 120ms;
+  --calm: 180ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
+:root[data-theme='dark'] {
+  --ink: #eceef2;
+  --mute: #a4abb9;
+  --line: #2a2e38;
+  --hair: #3d4350;
+  --edge: #777f90;
+  --paper: #14161b;
+  --soft: #1a1d24;
+  --raised: #20242c;
+  --well: #262a34;
+  --lift: #3d4454;
+  --over: #272b35;
+  --row: #1a1d25;
+  --tint: #232c4f;
+  --empty: #2c313c;
+  --accent: #a9baff;
+  --accent-dark: #c8d3ff;
+  --fill: #4a66e2;
+  --fill-over: #4460dd;
+  --on-fill: #ffffff;
+  --off: #262a33;
+  --on-off: #9aa1af;
+  --red: #ff9c91;
+  --red-fill: #c23a2e;
+  --red-soft: #3a1f1f;
+  --green: #74d49c;
+  --green-soft: #17301f;
+  --amber: #f0b661;
+  --amber-soft: #362a14;
+  --focus: #8ea5ff;
+  --note: #eceef2;
+  --on-note: #14161b;
+  --note-act: #2340b8;
+  --shade: rgba(0, 0, 0, 0.5);
+  --float: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.55);
+  --veil: rgba(4, 5, 10, 0.62);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] {
+    --ink: #eceef2;
+    --mute: #a4abb9;
+    --line: #2a2e38;
+    --hair: #3d4350;
+    --edge: #777f90;
+    --paper: #14161b;
+    --soft: #1a1d24;
+    --raised: #20242c;
+    --well: #262a34;
+    --lift: #3d4454;
+    --over: #272b35;
+    --row: #1a1d25;
+    --tint: #232c4f;
+    --empty: #2c313c;
+    --accent: #a9baff;
+    --accent-dark: #c8d3ff;
+    --fill: #4a66e2;
+    --fill-over: #4460dd;
+    --on-fill: #ffffff;
+    --off: #262a33;
+    --on-off: #9aa1af;
+    --red: #ff9c91;
+    --red-fill: #c23a2e;
+    --red-soft: #3a1f1f;
+    --green: #74d49c;
+    --green-soft: #17301f;
+    --amber: #f0b661;
+    --amber-soft: #362a14;
+    --focus: #8ea5ff;
+    --note: #eceef2;
+    --on-note: #14161b;
+    --note-act: #2340b8;
+    --shade: rgba(0, 0, 0, 0.5);
+    --float: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.55);
+    --veil: rgba(4, 5, 10, 0.62);
+    color-scheme: dark;
+  }
+}
+:root[data-density='close'] { --h: 2rem; --hs: 1.625rem; --hr: 2rem; --pad: 10px; --gap: 12px; --cell: 5px; }
+/* a finger needs 44 px, whatever was chosen; words in fields of 16 px keep a telephone from jumping closer */
+@media (pointer: coarse), (max-width: 480px) {
+  :root:root { --h: 2.75rem; --hs: 2.75rem; --hr: 2.75rem; }
+}
+
 /* Your account, Comfort. Set on <html> before the first paint (src/ui/shell/comfort.ts). */
 :root[data-text='large'] { --size: 19px; }
-:root[data-contrast='strong'] { --mute: #30343d; --line: #858b98; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+:root[data-contrast='strong'] { --mute: #30343d; --line: #858b98; --hair: #585e6b; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+:root[data-contrast='strong'][data-theme='dark'] { --mute: #d5d9e2; --line: #777f90; --hair: #a4abb9; --edge: #d5d9e2; --accent: #c8d3ff; --soft: #14161b; }
+@media (prefers-color-scheme: dark) { :root[data-contrast='strong'][data-theme='auto'] { --mute: #d5d9e2; --line: #777f90; --hair: #a4abb9; --edge: #d5d9e2; --accent: #c8d3ff; --soft: #14161b; } }
 @media (prefers-contrast: more) {
-  :root { --mute: #30343d; --line: #858b98; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+  :root:not([data-theme='dark'], [data-theme='auto']) { --mute: #30343d; --line: #858b98; --hair: #585e6b; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+  :root[data-theme='dark'] { --mute: #d5d9e2; --line: #777f90; --hair: #a4abb9; --edge: #d5d9e2; --accent: #c8d3ff; --soft: #14161b; }
 }
+@media (prefers-contrast: more) and (prefers-color-scheme: light) { :root[data-theme='auto'] { --mute: #30343d; --line: #858b98; --hair: #585e6b; --edge: #30343d; --accent: #142a82; --soft: #ffffff; } }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root[data-theme='auto'] { --mute: #d5d9e2; --line: #777f90; --hair: #a4abb9; --edge: #d5d9e2; --accent: #c8d3ff; --soft: #14161b; } }

@@ -1,6 +1,6 @@
 'use client'
 /** A number typed, or drawn with a slider beside it. A number the museum would refuse is not passed on; the reason stands under it. */
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { num, readNumber } from '../lib/value'
 import { From, type Source } from './From'
 
@@ -95,6 +95,7 @@ export function NumberField(p: NumberProps) {
       <div className="slide">
         <input
           type="range"
+          style={{ '--at': `${(((p.value ?? p.usual ?? p.min ?? 0) - (p.min ?? 0)) / ((p.max ?? 1) - (p.min ?? 0) || 1)) * 100}%` } as CSSProperties}
           aria-label={p.label + ', slider'}
           aria-valuetext={(p.value ?? p.usual) === undefined ? 'Not set' : num((p.value ?? p.usual) as number) + (p.unit ? ' ' + p.unit : '')}
           min={p.min}

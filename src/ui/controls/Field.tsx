@@ -83,7 +83,7 @@ export function Tick({ label, checked, onFlip, disabled, note }: { label: ReactN
         <span>{label}</span>
       </label>
       {note ? (
-        <div id={id} className="mute small" style={{ paddingInlineStart: 32 }}>
+        <div id={id} className="mute small" style={{ paddingInlineStart: 28, marginTop: -4 }}>
           {note}
         </div>
       ) : null}

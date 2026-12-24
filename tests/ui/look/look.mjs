@@ -62,13 +62,14 @@ const sideways = () => page.evaluate(() => { const d = document.documentElement;
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
   const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
   return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
-const small = () => page.evaluate(() => [...document.querySelectorAll('button, a[href], select, input, summary, [role=option], [role=menuitem]')].filter((e) => {
+// a finger needs 44 px; a mouse 36, and 28 in a line of a list (WCAG 2.2 asks for 24)
+const small = (w) => page.evaluate((least, line) => [...document.querySelectorAll('button, a[href], select, input, summary, [role=option], [role=menuitem]')].filter((e) => {
   const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.hide, .skip') || e.closest('[inert]')) return false
   const inText = e.tagName === 'A' && getComputedStyle(e).display === 'inline'
   if (inText || e.matches('.word')) return false
-  if (e.matches('[type=checkbox], [type=radio]')) { const l = e.closest('label')?.getBoundingClientRect(); return !l || l.height < 43.5 }
-  return r.height < (e.matches('.menurow, .nav a') ? 37.5 : 43.5)
-}).slice(0, 5).map((e) => `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)}" ${Math.round(e.getBoundingClientRect().height)}px`))
+  if (e.matches('[type=checkbox], [type=radio]')) { const l = e.closest('label')?.getBoundingClientRect(); return !l || l.height < least }
+  return r.height < (e.matches('.menurow, .nav a, .btn.small, .ib.small') ? line : least)
+}).slice(0, 5).map((e) => `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)}" ${Math.round(e.getBoundingClientRect().height)}px`), w <= 480 ? 43.5 : 35.5, w <= 480 ? 43.5 : 27.5)
 
 await go('/signin')
 const signed = await api('POST', '/auth/dev', { email: 'owner@example.org' })
@@ -97,7 +98,7 @@ for (const s of scenes) {
       for (const v of r.violations) note(s.name, w, 'axe ' + v.id, v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? n.failureSummary}`).join(' | ').slice(0, 500))
       report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
-      for (const t of await small()) note(s.name, w, 'small target', t)
+      for (const t of await small(w)) note(s.name, w, 'small target', t)
       for (const t of said.filter((t) => !/status of 40[0-9]|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }
     // 200 % of 1440, and the narrowest phone

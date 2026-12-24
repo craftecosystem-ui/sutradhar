@@ -122,8 +122,8 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
                     <button type="button" className="sort" onClick={() => onOrder(!on ? { key: c.key, down: false } : order.down ? null : { key: c.key, down: true })}>
                       {c.head}
                       <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
-                        <path d="M5 0l4 5H1z" fill={on && !order.down ? 'currentColor' : '#c3c8d1'} />
-                        <path d="M5 12l4-5H1z" fill={on && order.down ? 'currentColor' : '#c3c8d1'} />
+                        <path d="M5 0l4 5H1z" fill={on && !order.down ? 'currentColor' : 'var(--hair)'} />
+                        <path d="M5 12l4-5H1z" fill={on && order.down ? 'currentColor' : 'var(--hair)'} />
                       </svg>
                     </button>
                   ) : (
