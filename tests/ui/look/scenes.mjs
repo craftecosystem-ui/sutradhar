@@ -1,6 +1,48 @@
-/** What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API. */
+/**
+ * What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API.
+ * `museum`: only when the server has that museum's manifest; otherwise the scene is named as not run.
+ */
+const M = '/m/hand-block', A = '/museums/hand-block'
+const must = (ok, what) => { if (!ok) throw new Error(what) }
+/** One waiting change on the first sample, so that the screens of a draft have something true to show. */
+const draft = async ({ api }, value = 'Sample cloth 1, renamed') => {
+  const r = await api('GET', `${A}/records/artworks/sample-1`)
+  must(r.status === 200, 'the sample cannot be read: ' + JSON.stringify(r.body))
+  const w = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: 'sample-1', path: 'title', value, base: r.body.base }] })
+  must(w.status === 200, 'the change was refused: ' + JSON.stringify(w.body))
+}
+const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
+
 export const scenes = [
   { name: 'signin', at: '/signin' },
   { name: 'museums', at: '/', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
   { name: 'search', at: '/', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
+  { name: 'account', at: '/account', test: async (k) => {
+    await k.click('Larger text', 'label')
+    must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
+    await k.click('Larger text', 'label')
+  } },
+  { name: 'people', at: M + '/people', test: async (k) => {
+    await k.fill('Add by Google address', 'new.person@example.org'); await k.click('Add', 'form button'); await k.has('new.person@example.org was added')
+    must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org'), 'the person was not kept')
+  } },
+  { name: 'content', museum: 'hand-block', at: M + '/content', before: clear, test: async (k) => {
+    await k.fill('Search', 'cloth 2'); await k.has('Sample cloth 2'); must(!(await k.text()).includes('Sample cloth 3'), 'the search does not narrow the list')
+  } },
+  { name: 'content-chosen', museum: 'hand-block', at: M + '/content', before: clear, act: async ({ page, quiet }) => { await page.click('thead input[type=checkbox]'); await quiet() } },
+  { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New: ') },
+  { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/sample-1', before: clear, test: async (k) => {
+    await k.fill('Title', 'Typed in the editor'); await k.wait(2500)
+    const r = (await k.api('GET', `${A}/records/artworks/sample-1`)).body
+    must(r.draft.title === 'Typed in the editor' && r.published.title !== r.draft.title, 'what was typed is not in the draft')
+    await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
+  } },
+  { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/sample-1', act: async ({ click }) => click('Place', '[role=tab]') },
+  { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check') },
+  { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
+  { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
+    await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
+    must((await k.api('GET', `${A}/records/artworks/sample-1`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
+  } },
+  { name: 'files', museum: 'hand-block', at: M + '/files' },
 ]

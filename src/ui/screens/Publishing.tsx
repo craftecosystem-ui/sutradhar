@@ -1,0 +1,351 @@
+'use client'
+import Link from 'next/link'
+import { useEffect, useMemo, useState } from 'react'
+import { typeOf, type Field, type Manifest } from '../../shared/manifest'
+import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
+import { Conflict } from '../controls/Conflict'
+import { Sure } from '../controls/Dialog'
+import { TextField } from '../controls/Field'
+import { Empty, Refused, Wait } from '../controls/State'
+import { Table } from '../controls/Table'
+import { useToast } from '../controls/Toast'
+import { api, ApiError, path, words } from '../lib/api'
+import { change, takeBack } from '../lib/edits'
+import { may, useMe, useOutbox } from '../lib/me'
+import { recordHref, useManifest, useMuseumId } from '../lib/museum'
+import { editOf } from '../lib/record'
+import { cssUrl } from '../lib/safeUrl'
+import { refresh, useGet } from '../lib/useGet'
+import { usePages } from '../lib/usePages'
+import { at, say } from '../lib/value'
+import { count, when } from '../lib/when'
+import { SaveState, Title } from '../shell/Title'
+
+/** The next nine in the evening, on this person's clock. */
+export function tonight(now = new Date()): Date {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21)
+  if (d.getTime() - now.getTime() < 60_000) d.setDate(d.getDate() + 1)
+  return d
+}
+const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
+const OP: Partial<Record<Change['op'], string>> = { create: 'New', delete: 'Taken away', restore: 'Put back' }
+export const sayBefore = (c: Change, f?: Field) => (c.op === 'create' ? 'Not there' : c.op === 'delete' ? 'On show' : c.op === 'restore' ? 'As it is' : say(c.before, f))
+export const sayAfter = (c: Change, f?: Field) => (OP[c.op] ?? (c.op === 'unset' ? 'Not set here' : say(c.after, f)))
+
+async function readAll(museum: string): Promise<Change[]> {
+  const out: Change[] = []
+  let cursor: string | null = null
+  do {
+    const p: Page<Change> = await api(path(['museums', museum, 'changes'], { state: 'draft', cursor, limit: 200 }))
+    out.push(...p.items)
+    cursor = p.next
+  } while (cursor)
+  return out
+}
+export function Publishing() {
+  const museum = useMuseumId()
+  const manifest = useManifest(museum)
+  const l = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
+  return (
+    <>
+      {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
+      <Past museum={museum} />
+    </>
+  )
+}
+/** More than one page of changes: publishing must know all of them, not only those in sight. */
+function All({ museum, m, first, again }: { museum: string; m: Manifest | undefined; first: Page<Change>; again: () => void }) {
+  const [all, setAll] = useState<{ of: Page<Change>; list: Change[] } | null>(null)
+  const [wrong, setWrong] = useState<ApiError | null>(null)
+  useEffect(() => {
+    let gone = false
+    readAll(museum).then(
+      (list) => !gone && setAll({ of: first, list }),
+      (e: unknown) => !gone && setWrong(e instanceof ApiError ? e : new ApiError(500, 'unknown', words(e))),
+    )
+    return () => {
+      gone = true
+    }
+  }, [museum, first])
+  return all ? <Inside museum={museum} m={m} changes={all.list} again={again} /> : wrong ? <Refused error={wrong} again={again} /> : <Wait what="Reading all changes" />
+}
+
+function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | undefined; changes: Change[]; again: () => void }) {
+  const me = useMe()
+  const toast = useToast()
+  const { box, state } = useOutbox(museum)
+  const [off, setOff] = useState<ReadonlySet<number>>(new Set())
+  const [seen, setSeen] = useState<{ ids: string; a: CheckAnswer } | null>(null)
+  const [busy, setBusy] = useState<'check' | 'publish' | 'drop' | null>(null)
+  const [wrong, setWrong] = useState('')
+  const [later, setLater] = useState(false)
+  const [at9, setAt9] = useState(() => local(tonight()))
+  const [note, setNote] = useState('')
+  const [clash, setClash] = useState<Clash[] | null>(null)
+  const [look, setLook] = useState<number | null>(null)
+  const [drop, setDrop] = useState(false)
+  const on = useMemo(() => changes.filter((c) => !off.has(c.id)), [changes, off])
+  const ids = on.map((c) => c.id)
+  const mark = ids.join()
+  const checked = seen?.ids === mark ? seen.a : null
+  const publishes = may(me, museum, 'publish')
+  const chosen = new Set(ids.map(String))
+
+  const check = async (): Promise<CheckAnswer> => {
+    await box.flush()
+    const a = await api<CheckAnswer>(path(['museums', museum, 'check']), { method: 'POST', body: { ids } })
+    setSeen({ ids: mark, a })
+    if (a.conflicts.length) setClash(a.conflicts)
+    return a
+  }
+  const run = async (what: 'check' | 'publish' | 'drop', f: () => Promise<void>) => {
+    setBusy(what)
+    setWrong('')
+    try {
+      await f()
+    } catch (e) {
+      const b = e instanceof ApiError ? (e.body as { conflicts?: Clash[] } | undefined) : undefined
+      if (b?.conflicts?.length) setClash(b.conflicts)
+      setSeen(null)
+      setWrong(words(e))
+    }
+    setBusy(null)
+  }
+  const publish = () =>
+    run('publish', async () => {
+      const a = checked ?? (await check())
+      if (!a.ok) return setWrong('Not published. The table says what must be put right first.')
+      const at = later ? new Date(at9) : null
+      if (at && !(at.getTime() > Date.now())) return setWrong('Choose a time that is still to come.')
+      const b = await api<Batch>(path(['museums', museum, 'publish']), { method: 'POST', body: { ids, digest: a.digest, ...(note.trim() ? { note: note.trim() } : {}), ...(at ? { at: at.toISOString() } : {}) } })
+      refresh('/museums')
+      setNote('')
+      setLater(false)
+      toast(b.state === 'planned' ? `Planned for ${when(b.plannedFor)}.` : `Publication ${b.number} is on show now.`)
+      again()
+    })
+  const settle = async (k: 'mine' | 'theirs') => {
+    const list = clash ?? []
+    setClash(null)
+    try {
+      if (k === 'mine') await change(museum, list.map((c) => ({ type: c.type, id: c.id, path: c.path, base: c.base, ...(c.exhibition ? { exhibition: c.exhibition } : {}), ...editOf(c.yours) })))
+      else await takeBack(museum, list.flatMap((c) => (c.change ? [{ id: c.change }] : [])))
+      setSeen(null)
+      again()
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+  }
+  const says = (c: Change) => {
+    if (!checked) return <span className="mute">Not checked yet</span>
+    if (c.stale || checked.conflicts.some((x) => x.type === c.type && x.id === c.item)) return <span className="bad bold">Changed by somebody else</span>
+    const p = checked.problems.filter((x) => x.on === c.item && (!x.type || x.type === c.type) && (!x.field || !c.path || x.field.split('[')[0] === c.path.split('[')[0]))
+    const worst = p.find((x) => x.level === 'block') ?? p[0]
+    return worst ? <span className={worst.level === 'block' ? 'bad bold' : ''}>{worst.message}</span> : <span className="good">Good</span>
+  }
+  const loose = checked?.problems.filter((p) => !changes.some((c) => c.item === p.on && (!p.field || !c.path || p.field.split('[')[0] === c.path.split('[')[0]))) ?? []
+  const c = changes.find((x) => x.id === look) ?? on.find((x) => fieldOf(m, x.type, x.path)?.accept === 'image') ?? on[0]
+  return (
+    <>
+      <Title
+        right={
+          <>
+            <SaveState museum={museum} />
+            {changes.length ? (
+              <>
+                <button type="button" className="btn" disabled={!!busy || !on.length} onClick={() => void run('check', async () => void (await check()))}>
+                  {busy === 'check' ? 'Checking' : 'Check'}
+                </button>
+                <button type="button" className="btn" aria-pressed={later} disabled={!publishes} onClick={() => setLater(!later)}>
+                  Later
+                </button>
+                <button type="button" className="btn main" disabled={!publishes || !!busy || !on.length || !!state.edits.length} onClick={() => void publish()}>
+                  {busy === 'publish' ? 'Publishing' : later ? 'Publish then' : 'Publish now'}
+                </button>
+              </>
+            ) : null}
+          </>
+        }
+      >
+        {changes.length ? `${count(on.length, 'change')} to publish` : 'Publishing'}
+      </Title>
+      {!publishes && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
+      {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
+      <div role="alert" className="bad bold">
+        {wrong}
+      </div>
+      {changes.length ? (
+        <>
+          {later || publishes ? (
+            <div className="line end">
+              {later ? (
+                <>
+                  <TextField label="On show from" type="datetime-local" value={at9} onText={setAt9} />
+                  <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
+                    Tonight at 9
+                  </button>
+                </>
+              ) : null}
+              <TextField className="grow" label="What it is called" note="For the list of earlier publications. May stay empty." placeholder="For example: lamps in the Nave" value={note} maxLength={200} onText={setNote} />
+            </div>
+          ) : null}
+          <Table
+            label="Changes"
+            rows={changes}
+            id={(x) => String(x.id)}
+            title={(x) => `${x.label || x.path} of ${x.title}`}
+            minWidth={900}
+            chosen={chosen}
+            onChosen={(s) => setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id)))}
+            columns={[
+              { key: 'w', head: 'Where', cell: (x) => <Link className="bold" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
+              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" onClick={() => setLook(x.id)}>{x.label || x.path || OP[x.op] || 'The whole record'}</button> },
+              { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path))}</span> },
+              { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path))}</span> },
+              { key: 'b', head: 'By', cell: (x) => (x.agent ? `${x.agent}, for ${x.by}` : x.by) },
+              { key: 'c', head: 'Checks', cell: says },
+            ]}
+          />
+          <div className="line">
+            <button type="button" className="btn danger" disabled={!on.length || !!busy} onClick={() => setDrop(true)}>
+              Forget the chosen changes
+            </button>
+          </div>
+          {loose.length ? (
+            <section className="stack tight" aria-label="Also said by the museum’s own check">
+              <h2>Also said by the museum’s own check</h2>
+              <ul>
+                {loose.map((p, i) => (
+                  <li key={i} className={p.level === 'block' ? 'bad' : undefined}>
+                    {p.message}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {c ? <Compare c={c} m={m} /> : null}
+        </>
+      ) : (
+        <Empty title="Nothing waits to be published">
+          <p>What you change on Content, Languages or Settings appears here first. Visitors see it when you publish.</p>
+          <Link className="btn main" href={`/m/${encodeURIComponent(museum)}/content`}>
+            To Content
+          </Link>
+        </Empty>
+      )}
+      {clash ? <Conflict title="Changed in the museum’s studio meanwhile" who={clash[0].by ?? undefined} clashes={clash.map((x) => { const f = fieldOf(m, x.type, x.path); return { label: `${x.title}: ${f?.label ?? (x.path || 'the whole record')}`, mine: say(x.yours, f), theirs: say(x.theirs, f) } })} onClose={() => setClash(null)} onKeep={(k) => void settle(k)} /> : null}
+      {drop ? (
+        <Sure title={`Forget ${count(on.length, 'change')}?`} yes="Forget them" danger onClose={() => setDrop(false)} onYes={async () => { await takeBack(museum, on); again() }}>
+          <p>They leave the draft. Nothing changes for visitors.</p>
+        </Sure>
+      ) : null}
+    </>
+  )
+}
+/** One change, before and after. Two pictures lie on each other, with a slider between. */
+function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
+  const f = fieldOf(m, c.type, c.path)
+  const [pos, setPos] = useState(50)
+  const a = f?.accept === 'image' ? cssUrl(c.before, m?.address) : undefined
+  const b = f?.accept === 'image' ? cssUrl(c.after, m?.address) : undefined
+  const pic = m && typeOf(m, c.type)?.picturePath
+  const lang = f?.translations ? c.path.match(/i18n\.([A-Za-z-]+)/)?.[1] : undefined
+  return (
+    <section aria-labelledby="cmp" className="stack" style={{ maxWidth: 900 }}>
+      <h2 id="cmp">
+        {c.title}: {c.label || 'the whole record'}, before and after
+      </h2>
+      {a && b ? (
+        <>
+          <div role="img" aria-label={`The picture as it is on the left ${pos} percent, as it will be on the right`} className="pic" style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', backgroundImage: b, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }}>
+            <div style={{ position: 'absolute', inset: 0, background: `var(--empty) ${a} center / contain no-repeat`, clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
+            <div style={{ position: 'absolute', top: 0, bottom: 0, left: pos + '%', width: 2, background: '#fff' }} />
+          </div>
+          <label className="line">
+            Now
+            <input type="range" className="grow" style={{ height: 44 }} min={0} max={100} value={pos} aria-label="Compare now and after" onChange={(e) => setPos(Number(e.target.value))} />
+            After
+          </label>
+        </>
+      ) : (
+        <div className="two">
+          {([['Now', c.before, sayBefore(c, f)], ['After', c.after, sayAfter(c, f)]] as const).map(([t, v, text]) => (
+            <div key={t}>
+              <div className="small mute">{t}</div>
+              <div className="side-value" lang={lang} dir={lang && m?.languages.find((l) => l.id === lang)?.dir === 'rtl' ? 'rtl' : undefined}>
+                {pic && c.path === '' && cssUrl(at(v, pic), m?.address) ? <div className="pic" style={{ aspectRatio: '16 / 9', backgroundImage: cssUrl(at(v, pic), m?.address), marginBottom: 8 }} /> : null}
+                {text}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+function Past({ museum }: { museum: string }) {
+  const me = useMe()
+  const toast = useToast()
+  const [turn, setTurn] = useState(0)
+  const [ask, setAsk] = useState<Batch | null>(null)
+  const drafts = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
+  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), turn + '/' + (drafts.data?.items.length ?? 0))
+  const does = async (f: () => Promise<Batch>, text: (b: Batch) => string) => {
+    const b = await f()
+    refresh('/museums')
+    setTurn((n) => n + 1)
+    toast(text(b))
+  }
+  const name = (b: Batch) => `Publication ${b.number}${b.note ? ': ' + b.note : ''}`
+  const more = (b: Batch) => [b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, count(b.records.length, 'record'), b.restored ? `brought back ${b.restored}` : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')
+  return (
+    <section aria-labelledby="old">
+      <h2 id="old" className="rule">
+        Earlier publications
+      </h2>
+      {l.data ? (
+        l.data.length ? (
+          l.data.map((b) => (
+            <div key={b.number} className="line" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
+              <span className="grow" style={{ flexBasis: 260 }}>
+                <span className="wrap">{name(b)}</span>
+                {b.live ? <b className="good"> On show now</b> : null}
+                <br />
+                <span className={b.state === 'failed' ? 'bad small' : 'mute small'}>{more(b)}</span>
+              </span>
+              {may(me, museum, 'publish') && b.state === 'planned' ? (
+                <button type="button" className="btn" aria-label={'Call off ' + name(b)} onClick={() => void does(() => api<Batch>(path(['museums', museum, 'batches', String(b.number)]), { method: 'DELETE' }), () => 'Called off. The changes are in the draft again.').catch((e: unknown) => toast({ text: words(e), bad: true }))}>
+                  Call off
+                </button>
+              ) : null}
+              {may(me, museum, 'publish') && b.state === 'published' && !b.live ? (
+                <button type="button" className="btn" aria-label={'Put back ' + name(b)} onClick={() => setAsk(b)}>
+                  Put back
+                </button>
+              ) : null}
+            </div>
+          ))
+        ) : (
+          <p className="mute" style={{ paddingTop: 12 }}>
+            Nothing has been published from here yet.
+          </p>
+        )
+      ) : l.error ? (
+        <Refused error={l.error} again={l.again} />
+      ) : (
+        <Wait />
+      )}
+      {l.next ? (
+        <button type="button" className="btn" disabled={l.busy} onClick={l.more}>
+          Show more
+        </button>
+      ) : null}
+      {ask ? (
+        <Sure title={`Put back publication ${ask.number}?`} yes="Put it back now" onClose={() => setAsk(null)} onYes={() => does(() => api<Batch>(path(['museums', museum, 'batches', String(ask.number), 'back']), { method: 'POST', body: {} }), (b) => `The museum shows the state of publication ${ask.number} again, as number ${b.number}.`)}>
+          <p>Visitors see the museum as it was then, at once. The later publications stay in this list and can be put back too.</p>
+        </Sure>
+      ) : null}
+    </section>
+  )
+}

@@ -1,0 +1,61 @@
+'use client'
+import { useState } from 'react'
+import type { Manifest } from '../../../shared/manifest'
+import type { TrashItem } from '../../../shared/types'
+import { Dialog } from '../../controls/Dialog'
+import { Loaded } from '../../controls/State'
+import { useToast } from '../../controls/Toast'
+import { path, words } from '../../lib/api'
+import { change } from '../../lib/edits'
+import { typeName } from '../../lib/museum'
+import { useGet } from '../../lib/useGet'
+import { when } from '../../lib/when'
+
+/** What was deleted, from the museum's own history. Putting back is a draft like any other. */
+export function Trash({ museum, manifest, onClose, onBack }: { museum: string; manifest: Manifest; onClose: () => void; onBack: () => void }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState('')
+  const got = useGet<{ items: TrashItem[] }>(path(['museums', museum, 'trash']))
+  const back = async (t: TrashItem) => {
+    setBusy(t.type + t.id)
+    try {
+      const o = await change(museum, [{ type: t.type, id: t.id, op: 'restore', path: '', value: t.rev, base: 'new', ...(t.exhibition ? { exhibition: t.exhibition } : {}) }])
+      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? 'There is one with this name again.')
+      toast(`“${t.title}” is back in your draft. Visitors see it when you publish.`)
+      onBack()
+      onClose()
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+      setBusy('')
+    }
+  }
+  return (
+    <Dialog title="Taken away" onClose={onClose}>
+      <Loaded got={got}>
+        {({ items }) =>
+          items.length ? (
+            <div className="rows">
+              {items.map((t) => (
+                <div key={`${t.exhibition}/${t.type}/${t.id}`} className="line" style={{ padding: '10px 0' }}>
+                  <span className="grow">
+                    <span className="bold wrap">{t.title || t.id}</span>
+                    <br />
+                    <span className="mute small">
+                      {typeName(manifest, t.type)}, {when(t.at)}
+                      {t.by ? ', ' + t.by : ''}
+                    </span>
+                  </span>
+                  <button type="button" className="btn small" disabled={!!busy} aria-label={'Put back ' + t.title} onClick={() => void back(t)}>
+                    {busy === t.type + t.id ? 'One moment' : 'Put back'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>Nothing was taken away.</p>
+          )
+        }
+      </Loaded>
+    </Dialog>
+  )
+}

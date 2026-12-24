@@ -11,7 +11,7 @@ const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
 const only = process.env.ONLY ?? ''
 fs.mkdirSync(out, { recursive: true })
-const report = [], bad = []
+const report = [], bad = [], missed = []
 const note = (scene, width, rule, what) => { bad.push(`${scene} ${width}: ${rule}: ${what}`); console.log('BAD ', scene, width, rule, what) }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -64,7 +64,9 @@ if (signed.status >= 400) { console.log('the sign-in failed', signed); process.e
 
 for (const s of scenes) {
   if (only && !s.name.includes(only)) continue
+  if (s.museum && (await api('GET', `/museums/${s.museum}/manifest`)).status !== 200) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no manifest of', s.museum); continue }
   try {
+    if (s.before) await s.before(kit)
     for (const [w, h] of [[1440, 900], [768, 1024], [390, 844]]) {
       said.length = 0
       await page.setViewport({ width: w, height: h })
@@ -99,7 +101,7 @@ for (const s of scenes) {
     await page.screenshot({ path: `${out}/${s.name}-failed.png` }).catch(() => {})
   }
 }
-fs.writeFileSync(`${out}/report.json`, JSON.stringify({ bad, report }, null, 1))
+fs.writeFileSync(`${out}/report.json`, JSON.stringify({ bad, missed, report }, null, 1))
 await browser.close()
-console.log(bad.length ? `${bad.length} things are wrong` : 'every rule holds')
+console.log(bad.length ? `${bad.length} things are wrong` : 'every rule holds in what was run', missed.length ? `; not run: ${missed.join(', ')}` : '')
 process.exit(bad.length ? 1 : 0)

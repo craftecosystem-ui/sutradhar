@@ -1,0 +1,66 @@
+'use client'
+/** History of one record, from the museum's own books; putting an older version back is a draft. */
+import { useState } from 'react'
+import type { Version } from '../../shared/types'
+import { Dialog } from '../controls/Dialog'
+import { Loaded } from '../controls/State'
+import { useToast } from '../controls/Toast'
+import { path, words } from '../lib/api'
+import { change, takeBack } from '../lib/edits'
+import { useGet } from '../lib/useGet'
+import { say } from '../lib/value'
+import { when } from '../lib/when'
+
+const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back' }
+export function History({ museum, type, id, exhibition, base, mayWrite, onClose, onBack }: { museum: string; type: string; id: string; exhibition: string | null; base: string; mayWrite: boolean; onClose: () => void; onBack: () => void }) {
+  const got = useGet<{ items: Version[] }>(path(['museums', museum, 'history'], { type, id, exhibition }))
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const back = async (rev: number) => {
+    setBusy(true)
+    try {
+      const o = await change(museum, [{ type, id, op: 'restore', path: '', value: rev, base, ...(exhibition ? { exhibition } : {}) }])
+      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? 'Somebody else changed this meanwhile. Load the page again.')
+      toast({ text: 'The older version is in your draft. Visitors see it when you publish.', undo: () => void takeBack(museum, o.kept).then(onBack, (e: unknown) => toast({ text: words(e), bad: true })) })
+      onBack()
+      onClose()
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+      setBusy(false)
+    }
+  }
+  return (
+    <Dialog title="Earlier versions" wide onClose={onClose}>
+      <Loaded got={got}>
+        {({ items }) =>
+          items.length ? (
+            <ol className="rows" style={{ listStyle: 'none', padding: 0 }}>
+              {items.map((v, i) => (
+                <li key={v.rev} className="stack tight" style={{ padding: '14px 0' }}>
+                  <div className="line">
+                    <span className="grow">
+                      <b>{OP[v.op] ?? v.op}</b> {when(v.at)}
+                      {v.by ? `, ${v.by}` : ''}
+                    </span>
+                    {i > 0 && v.item && mayWrite ? (
+                      <button type="button" className="btn small" disabled={busy} aria-label={`Put back the version of ${when(v.at)}`} onClick={() => void back(v.rev)}>
+                        Put back
+                      </button>
+                    ) : null}
+                  </div>
+                  {v.changed.map((c) => (
+                    <div key={c.path} className="wrap">
+                      {c.label}: <span className="mute">{say(c.before)}</span> became {say(c.after)}
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>There are no earlier versions.</p>
+          )
+        }
+      </Loaded>
+    </Dialog>
+  )
+}

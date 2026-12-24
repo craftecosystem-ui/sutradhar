@@ -1,0 +1,278 @@
+'use client'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { useCallback, useState } from 'react'
+import type { Language, Manifest } from '../../shared/manifest'
+import type { RecordAnswer, RecordRow, Records } from '../../shared/types'
+import { Combobox, type Entry } from '../controls/Combobox'
+import { Dialog } from '../controls/Dialog'
+import { LongField, SelectField, TextField, Tick } from '../controls/Field'
+import { Empty, Loaded, NotYet } from '../controls/State'
+import { useToast } from '../controls/Toast'
+import { api, path, words } from '../lib/api'
+import { download, fromCsv, toCsv } from '../lib/csv'
+import { change } from '../lib/edits'
+import { may, useKeep, useMe, useOutbox } from '../lib/me'
+import { roomName, useManifest, useMuseumId } from '../lib/museum'
+import { editOf, laidOver, ofRecord } from '../lib/record'
+import { cssUrl } from '../lib/safeUrl'
+import { speak } from '../lib/speech'
+import { hasWords, HEAD, worded, wordsIn, wordsOut, type Word } from '../lib/translate'
+import { useGet } from '../lib/useGet'
+import { usePages } from '../lib/usePages'
+import { at, inLanguage } from '../lib/value'
+import { count } from '../lib/when'
+import { SaveState, Title } from '../shell/Title'
+import { told } from './content/Bulk'
+
+export function Languages() {
+  const museum = useMuseumId()
+  const got = useManifest(museum)
+  return (
+    <Loaded got={got} what="Reading the museum">
+      {(m) => {
+        const langs = m.languages.filter((l) => l.id !== 'en')
+        if (!langs.length || !hasWords(m).length)
+          return (
+            <>
+              <Title>Languages</Title>
+              <Empty title="This museum keeps no translations yet">
+                <p>{langs.length ? 'None of its kinds of content has a place for words in other languages.' : 'Its manifest names no language besides English.'}</p>
+              </Empty>
+            </>
+          )
+        return <Inside key={museum} museum={museum} m={m} langs={langs} />
+      }}
+    </Loaded>
+  )
+}
+function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Language[] }) {
+  const url = useSearchParams()
+  const router = useRouter()
+  const types = hasWords(m)
+  const type = types.find((t) => t.id === url.get('type')) ?? types[0]
+  const exhibition = url.get('exhibition')
+  const lang = langs.find((l) => l.id === url.get('lang')) ?? langs[0]
+  const first = usePages<RecordRow>(path(['museums', museum, 'records'], { type: type.id, exhibition, limit: 1 }))
+  const id = url.get('id') ?? first.data?.[0]?.id ?? null
+  const [open, setOpen] = useState<'out' | 'in' | null>(null)
+  const me = useMe()
+  const go = (p: Record<string, string | null>) => {
+    const n = new URLSearchParams(url)
+    for (const [k, v] of Object.entries(p)) if (v) n.set(k, v)
+      else n.delete(k)
+    router.replace('?' + n.toString(), { scroll: false })
+  }
+  const load = useCallback(async (q: string, signal: AbortSignal): Promise<Entry[]> => (await api<Records>(path(['museums', museum, 'records'], { type: type.id, q, exhibition, limit: 50 }), { signal })).items.map((r) => ({ value: r.id, label: r.title || r.id, more: roomName(m, r.room) || undefined })), [museum, type.id, exhibition, m])
+  const rec = useGet<RecordAnswer>(id ? path(['museums', museum, 'records', type.id, id], { exhibition }) : null)
+  const { state } = useOutbox(museum)
+  const edits = id ? ofRecord(state.edits, museum, type.id, id, exhibition) : []
+  const item = rec.data ? laidOver(rec.data.draft ?? rec.data.published, edits) : null
+  const done = (l: string) => {
+    const f = worded(type).filter((x) => x.translations?.languages.includes(l) && at(item, x.path))
+    return { of: f.length, has: f.filter((x) => at(item, inLanguage(x.translations!.path, l))).length }
+  }
+  const say = (l: Language) => {
+    if (!item) return ''
+    const d = done(l.id)
+    return d.of === 0 ? '' : d.has === 0 ? ', English shown' : d.has < d.of ? `, ${d.has} of ${d.of}` : ', written'
+  }
+  const next = langs[(langs.indexOf(lang) + 1) % langs.length]
+  return (
+    <>
+      <Title
+        right={
+          <>
+            <SaveState museum={museum} />
+            {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}>Import a translation</button> : null}
+            <button type="button" className="btn" onClick={() => setOpen('out')}>
+              Export for a translator
+            </button>
+          </>
+        }
+      >
+        Languages
+      </Title>
+      <div className="cols">
+        <div role="group" aria-label="Language" className="langs" style={{ flex: '1 1 300px', maxWidth: 460 }}>
+          {langs.map((l) => (
+            <button key={l.id} type="button" aria-pressed={l === lang} onClick={() => go({ lang: l.id })}>
+              <span className="t" lang={l.id} dir={l.dir}>
+                {l.native}
+              </span>
+              <span className="s">
+                {l.name}
+                {say(l)}
+              </span>
+            </button>
+          ))}
+        </div>
+        <section aria-label="Words" className="stack" style={{ flex: '2 1 440px', gap: 20 }}>
+          <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>
+            {types.length > 1 ? <SelectField label="Kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => go({ type: v, id: null })} /> : null}
+            {type.many ? <Combobox label={type.name} value={id ?? ''} said={rec.data?.title ?? id ?? ''} load={load} onPick={(v) => go({ id: v })} /> : null}
+          </div>
+          {!id ? (
+            first.data ? <p>There are no {type.plural.toLowerCase()} yet.</p> : null
+          ) : (
+            <Loaded got={rec} what="Reading the words">
+              {(r) => <Words key={id + lang.id + type.id} {...{ museum, m, lang, r, edits, exhibition }} type={type} next={next} onNext={() => go({ lang: next.id })} />}
+            </Loaded>
+          )}
+        </section>
+      </div>
+      {open === 'out' ? <Out museum={museum} m={m} lang={lang} exhibition={exhibition} onClose={() => setOpen(null)} /> : null}
+      {open === 'in' ? <In museum={museum} m={m} lang={lang} exhibition={exhibition} onClose={() => setOpen(null)} /> : null}
+    </>
+  )
+}
+function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { museum: string; m: Manifest; type: Manifest['types'][number]; lang: Language; r: RecordAnswer; edits: ReturnType<typeof ofRecord>; exhibition: string | null; next: Language; onNext: () => void }) {
+  const me = useMe()
+  const toast = useToast()
+  const keep = useKeep(museum)
+  const item = laidOver(r.draft ?? r.published, edits)
+  const pic = type.picturePath ? cssUrl(at(item, type.picturePath), m.address) : undefined
+  const stand = type.standPath ? String(at(item, type.standPath) ?? '') : ''
+  const room = roomName(m, m.stands.find((s) => s.id === stand)?.room)
+  const fields = worded(type).filter((f) => f.translations?.languages.includes(lang.id))
+  const text = (p: string) => String(at(item, p) ?? '')
+  const all = fields.map((f) => text(inLanguage(f.translations!.path, lang.id))).filter(Boolean).join('. ')
+  const writes = may(me, museum, 'words')
+  return (
+    <>
+      <div className="line" style={{ flexWrap: 'nowrap' }}>
+        {pic ? <div className="pic" aria-hidden="true" style={{ width: 84, height: 84, flex: 'none', borderRadius: 6, backgroundImage: pic }} /> : null}
+        <div className="grow">
+          <h2 style={{ fontSize: '1.375rem' }}>{r.title}</h2>
+          <div className="mute">{[room, stand && 'stand ' + stand].filter(Boolean).join(', ')}</div>
+        </div>
+      </div>
+      {fields.map((f) => {
+        const p = inLanguage(f.translations!.path, lang.id)
+        const edit = edits.find((e) => e.path === p)
+        const props = { label: `${f.label}, ${lang.name}`, value: text(p), lang: lang.id, dir: lang.dir, maxLength: f.maxLength, readOnly: !writes, wrong: edit?.state === 'refused' ? edit.message : undefined, onText: (v: string) => keep({ type: type.id, id: r.id, path: p, base: r.base, ...(exhibition ? { exhibition } : {}), ...editOf(v) }) }
+        return (
+          <div key={f.path} className="words-row">
+            <div>
+              <div className="name">{f.label}, English</div>
+              <div className="wrap" style={{ paddingTop: 8, whiteSpace: 'pre-wrap' }}>
+                {text(f.path) || <span className="mute">Empty in English too</span>}
+              </div>
+            </div>
+            {f.control === 'longtext' ? <LongField {...props} rows={4} /> : <TextField {...props} />}
+          </div>
+        )
+      })}
+      {!fields.length ? <p>The museum has no place for {lang.name} here.</p> : null}
+      <div className="line">
+        <NotYet why="The museum cannot keep yet who has read a text. That comes with the next part of the server.">Mark as read and right</NotYet>
+        <button type="button" className="btn" disabled={!all} onClick={() => void speak(all, lang.id).then((ok) => ok || toast(`This computer has no voice for ${lang.name}.`))}>
+          Listen
+        </button>
+        <button type="button" className="btn" onClick={onNext}>
+          Next language: {next.name}
+        </button>
+        {lang.draft ? <div className="mute">The museum tells visitors that no fluent reader has been through its {lang.name} yet.</div> : null}
+        {!lang.shown ? <div className="mute">Visitors cannot choose {lang.name} yet.</div> : null}
+      </div>
+    </>
+  )
+}
+async function everyRow(museum: string, types: string[], exhibition: string | null): Promise<RecordRow[]> {
+  const out: RecordRow[] = []
+  for (const type of types) {
+    let cursor: string | null = null
+    do {
+      const p: Records = await api<Records>(path(['museums', museum, 'records'], { type, exhibition, cursor, limit: 200 }))
+      out.push(...p.items)
+      cursor = p.next
+    } while (cursor)
+  }
+  return out
+}
+type Part = { museum: string; m: Manifest; lang: Language; exhibition: string | null; onClose: () => void }
+function Out({ museum, m, lang, exhibition, onClose }: Part) {
+  const toast = useToast()
+  const [missing, setMissing] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [wrong, setWrong] = useState('')
+  const go = async () => {
+    setBusy(true)
+    try {
+      const types = hasWords(m)
+      const rows = await everyRow(museum, types.map((t) => t.id), exhibition)
+      const lines = types.flatMap((t) => wordsOut(t, rows.filter((r) => r.type === t.id), lang.id, missing))
+      if (!lines.length) throw new Error(missing ? `Nothing is missing in ${lang.name}.` : 'There are no words to translate.')
+      download(`${museum}-${lang.id}.csv`, toCsv([HEAD, ...lines]))
+      toast(`${count(lines.length, 'text')} exported for ${lang.name}.`)
+      onClose()
+    } catch (e) {
+      setWrong(words(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <Dialog title={`Export for a translator: ${lang.name}`} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy} onClick={() => void go()}>{busy ? 'Reading the words' : 'Export'}</button>}>
+      <p>A table for Excel: the English beside an empty place for {lang.name}. The translator fills the last column; “Import a translation” takes it back.</p>
+      <Tick label={`Only what has no ${lang.name} yet`} checked={missing} onFlip={setMissing} />
+      <div role="alert" className="bad bold">
+        {wrong}
+      </div>
+    </Dialog>
+  )
+}
+function In({ museum, m, lang, exhibition, onClose }: Part) {
+  const toast = useToast()
+  const [found, setFound] = useState<{ found: Word[]; wrong: string[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [wrong, setWrong] = useState('')
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true)
+    setWrong('')
+    try {
+      await f()
+    } catch (e) {
+      setWrong(words(e))
+    }
+    setBusy(false)
+  }
+  const take = () =>
+    run(async () => {
+      const o = await change(museum, (found?.found ?? []).map((w) => ({ type: w.row.type, id: w.row.id, path: w.path, value: w.after, base: w.row.base, ...(w.row.exhibition ? { exhibition: w.row.exhibition } : {}) })))
+      toast({ text: told(o), bad: !o.kept.length })
+      onClose()
+    })
+  return (
+    <Dialog title={`Import a translation: ${lang.name}`} wide={!!found} fixed={busy} onClose={onClose} foot={found?.found.length ? <button type="button" className="btn main" disabled={busy} onClick={() => void take()}>{busy ? 'One moment' : `Take ${count(found.found.length, 'text')} into my draft`}</button> : null}>
+      <label className="btn" style={{ alignSelf: 'flex-start' }}>
+        Choose the file
+        <input type="file" className="hide" accept=".csv,text/csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => setFound(wordsIn(m, fromCsv(await f.text()), await everyRow(museum, hasWords(m).map((t) => t.id), exhibition), lang.id))) }} />
+      </label>
+      {busy ? <div role="status">One moment</div> : null}
+      <div role="alert" className="bad bold">
+        {wrong}
+      </div>
+      {found ? (
+        <>
+          <div role="status" className="bold">
+            {found.found.length ? `${count(found.found.length, 'text')} new or changed` : 'Nothing is different.'}
+          </div>
+          {found.wrong.length ? <ul className="bad">{found.wrong.slice(0, 100).map((w) => <li key={w}>{w}</li>)}</ul> : null}
+          {found.found.slice(0, 100).map((w) => (
+            <div key={w.row.type + w.row.id + w.path} className="words-row">
+              <div>
+                <div className="small mute">
+                  {w.row.title}: {w.field.label}
+                </div>
+                <div className="wrap">{String(at(w.row.item, w.field.path) ?? '')}</div>
+              </div>
+              <div className="wrap" lang={lang.id} dir={lang.dir}>
+                {w.after}
+              </div>
+            </div>
+          ))}
+          {found.found.length > 100 ? <p className="mute">And {found.found.length - 100} more.</p> : null}
+        </>
+      ) : null}
+    </Dialog>
+  )
+}

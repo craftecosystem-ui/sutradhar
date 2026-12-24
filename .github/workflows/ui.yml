@@ -10,7 +10,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ui-${{ github.ref }}
+  # a push without pictures must not stop one that takes them
+  group: ui-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')) && github.ref || github.run_id }}
   cancel-in-progress: true
 env:
   NEXT_TELEMETRY_DISABLED: 1
