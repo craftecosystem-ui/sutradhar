@@ -11,7 +11,7 @@ import { Table } from '../controls/Table'
 import { useToast } from '../controls/Toast'
 import { api, ApiError, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
-import { may, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, useMe, useOutbox } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { editOf } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
@@ -83,6 +83,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   const [drop, setDrop] = useState(false)
   const on = useMemo(() => changes.filter((c) => !off.has(c.id)), [changes, off])
   const ids = on.map((c) => c.id)
+  const mine = on.filter((c) => mayTakeBack(me, c))
   const mark = ids.join()
   const checked = seen?.ids === mark ? seen.a : null
   const publishes = may(me, museum, 'publish')
@@ -204,7 +205,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             onChosen={(s) => setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id)))}
             columns={[
               { key: 'w', head: 'Where', cell: (x) => <Link className="bold" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
-              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" onClick={() => setLook(x.id)}>{x.label || x.path || OP[x.op] || 'The whole record'}</button> },
+              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.label || x.path || OP[x.op] || 'The whole record'}</button> },
               { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path))}</span> },
               { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path))}</span> },
               { key: 'b', head: 'By', cell: (x) => (x.agent ? `${x.agent}, for ${x.by}` : x.by) },
@@ -212,7 +213,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             ]}
           />
           <div className="line">
-            <button type="button" className="btn danger" disabled={!on.length || !!busy} onClick={() => setDrop(true)}>
+            <button type="button" className="btn danger" disabled={!mine.length || !!busy} onClick={() => setDrop(true)}>
               Forget the chosen changes
             </button>
           </div>
@@ -240,8 +241,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       )}
       {clash ? <Conflict title="Changed in the museum’s studio meanwhile" who={clash[0].by ?? undefined} clashes={clash.map((x) => { const f = fieldOf(m, x.type, x.path); return { label: `${x.title}: ${f?.label ?? (x.path || 'the whole record')}`, mine: say(x.yours, f), theirs: say(x.theirs, f) } })} onClose={() => setClash(null)} onKeep={(k) => void settle(k)} /> : null}
       {drop ? (
-        <Sure title={`Forget ${count(on.length, 'change')}?`} yes="Forget them" danger onClose={() => setDrop(false)} onYes={async () => { await takeBack(museum, on); again() }}>
-          <p>They leave the draft. Nothing changes for visitors.</p>
+        <Sure title={`Forget ${count(mine.length, 'change')}?`} yes="Forget them" danger onClose={() => setDrop(false)} onYes={async () => { await takeBack(museum, mine); again() }}>
+          <p>They leave the draft. Nothing changes for visitors.{mine.length < on.length ? ` The other ${on.length - mine.length} you chose are by somebody else and stay.` : ''}</p>
         </Sure>
       ) : null}
     </>

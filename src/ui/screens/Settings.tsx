@@ -93,6 +93,14 @@ export function One({ museum, m, s }: { museum: string; m: Manifest; s: Setting 
 function Of({ museum, m, s, t, id }: { museum: string; m: Manifest; s: Setting; t: NonNullable<ReturnType<typeof typeOf>>; id: string }) {
   const { got, item, of } = useRecord(museum, m, t, id)
   const p = of(s)
+  if (got.error?.status === 404 && !got.error.unbuilt)
+    return (
+      <p>
+        <b>{s.label}</b>
+        <br />
+        <span className="mute">Its record is not stored for this museum yet, so the museum uses what its own program brings. It cannot be changed here before it is stored.</span>
+      </p>
+    )
   if (!p) return got.error ? <Refused error={got.error} again={got.again} /> : <Wait what={s.label} />
   return applies(s, item) ? <FieldControl {...p} /> : null
 }

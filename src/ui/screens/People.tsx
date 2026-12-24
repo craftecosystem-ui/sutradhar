@@ -174,7 +174,7 @@ function Roles({ roles, mayChange }: { roles: Role[]; mayChange: boolean }) {
     setBusy(false)
   }
   return (
-    <section aria-labelledby="ro" className="stack">
+    <div className="stack">
       <h2 id="ro">What each role may do</h2>
       <div className="tablebox" role="region" aria-labelledby="ro" tabIndex={0}>
         <table className="table" style={{ minWidth: 860 }}>
@@ -207,6 +207,6 @@ function Roles({ roles, mayChange }: { roles: Role[]; mayChange: boolean }) {
         </table>
       </div>
       <p className="mute">The owner’s rights cannot be changed. Everybody signs in with Google.</p>
-    </section>
+    </div>
   )
 }

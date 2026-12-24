@@ -42,7 +42,7 @@ export function NewRecord({ museum, manifest, type, exhibition, onClose }: { mus
   const known = wrong?.field === 'id' || wrong?.field === titlePath || must.some((f) => f.path === wrong?.field)
   return (
     <Dialog title={'New: ' + type.name} onClose={onClose} fixed={busy} foot={<button type="button" className="btn main" disabled={busy} onClick={() => void make()}>{busy ? 'One moment' : 'Make it as a draft'}</button>}>
-      <TextField label={type.fields.find((f) => f.path === titlePath)?.label ?? 'Title'} data-first value={title} wrong={wrong?.field === titlePath ? wrong.text : undefined} onText={(v) => setItem(withAt(item, titlePath, v))} />
+      <TextField label={type.fields.find((f) => f.path === titlePath)?.label ?? 'Title'} must data-first value={title} wrong={wrong?.field === titlePath ? wrong.text : undefined} onText={(v) => setItem(withAt(item, titlePath, v))} />
       <TextField label="Short name" note="Used in addresses. It cannot be changed later." value={id} spellCheck={false} wrong={wrong?.field === 'id' ? wrong.text : undefined} onText={setOwn} />
       {must.map((f) => (
         <FieldControl key={f.path} field={f} museum={museum} manifest={manifest} record={item} exhibition={exhibition} value={at(item, f.path) as Json | undefined} wrong={wrong?.field === f.path ? wrong.text : undefined} onValue={(v) => setItem((x) => withAt(x, f.path, v))} />

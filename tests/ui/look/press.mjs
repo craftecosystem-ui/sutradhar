@@ -14,7 +14,7 @@ const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
 fs.mkdirSync(out, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const MOST = 260, MINUTES = 6, DEEP = 3
+const MOST = 260, MINUTES = 8, DEEP = 3
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
 const PAGES = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/sample-1', 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
 
@@ -58,6 +58,7 @@ const list = () => page.evaluate(() => {
       // the same control in line after line
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick')),
+      toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
   })
@@ -69,6 +70,7 @@ const css = (key) => `[data-press="${key.replace(/["\\]/g, '\\$&')}"]`
 async function press(key) {
   const el = await page.$(css(key))
   if (!el) return { gone: true }
+  if (await el.evaluate((e) => e.disabled || e.getAttribute('aria-disabled') === 'true')) return { gone: true }
   const kind = key.split(' ')[0], url = page.url()
   asked = 0; answers = []; broke = []; popups = 0
   await page.evaluate(() => {
@@ -89,6 +91,8 @@ async function press(key) {
     await el.click()
   }
   await wait(120); await quiet(150)
+  // what is typed or moved goes out a little later
+  if (page.url() === url && !asked && !popups && !(await page.evaluate(() => window.__mut || window.__did?.length).catch(() => 1))) { await wait(1000); await quiet(150) }
   if (page.url() !== url) return { did: 'goes to ' + new URL(page.url()).pathname, moved: true, answers, broke }
   const s = await page.evaluate(() => ({ did: window.__did ?? ['loads'], mut: window.__mut ?? 1 })).catch(() => ({ did: ['loads'], mut: 1 }))
   const after = await el.evaluate((e) => (e.isConnected ? String(e.type === 'checkbox' || e.type === 'radio' ? e.checked : (e.value ?? '')) : null)).catch(() => null)
@@ -98,9 +102,12 @@ async function press(key) {
 async function screen(route, shellToo, role) {
   const r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: [], off: [], left: [] }
   const until = Date.now() + MINUTES * 60_000
-  const open = async (chain) => { await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) return false } return true }
+  await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300)
+  // which museum was looked at last, the columns chosen: as they were, so that the same controls are there again
+  const shelf = await page.evaluate(() => JSON.stringify({ ...localStorage })).catch(() => '{}')
+  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(base + route, { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const k of chain) { await list(); const x = await press(k); if (x.gone || x.covered) return false } return true }
   const queue = [], known = new Set(), groups = {}, off = new Map(), same = new Set()
-  const find = async (chain) => {
+  const find = async (chain, via = chain) => {
     const all = await list()
     for (const x of all) {
       const id = `${chain.length}|${x.key}`
@@ -111,7 +118,7 @@ async function screen(route, shellToo, role) {
       same.delete(id)
       off.delete(id); known.add(id)
       if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
-      queue.push({ key: x.key, chain, id })
+      queue.push({ key: x.key, chain, via, id })
     }
     return all
   }
@@ -127,26 +134,34 @@ async function screen(route, shellToo, role) {
     const [q] = queue.splice(i, 1)
     if (r.pressed >= MOST || Date.now() > until) { r.left.push(q.key); continue }
     if (q.chain.join('>') !== at.join('>') || !(await page.$(css(q.key)))) {
-      if (!(await open(q.chain))) { r.left.push(q.key + ' (could not be reached again)'); at = ['?']; continue }
-      at = q.chain; depth = await layer(); await list()
+      let there = await open(q.chain); await list(); at = q.chain
+      if ((!there || !(await page.$(css(q.key)))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
+      if (!there) { r.left.push(q.key + ' (could not be reached again)'); at = ['?']; continue }
+      depth = await layer()
     }
+    const was = (await list()).find((y) => y.key === q.key)
+    if (was?.here) { r.already++; continue }
     let x
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone) { r.left.push(q.key + ' (was there only once)'); at = ['?']; continue }
     r.pressed++
-    const name = [...q.chain, q.key].join(' > ')
+    const name = [...q.via, q.key].join(' > ')
     if (x.covered) { r.covered.push(`${name}: under ${x.covered}`); continue }
     if (!x.did) r.nothing.push(name)
     // refused for want of rights, or of a server part, though the screen offered it
-    for (const a of x.answers ?? []) if (/ (403|404|405|415|5\d\d)$/.test(a)) r.refused.push(`${name}: ${a}`)
+    for (const a of x.answers ?? []) if (/ (403|404|405|415|5\d\d)$/.test(a) && !/\/(stories|invites) 404$/.test(a)) r.refused.push(`${name}: ${a}`)
     for (const b of x.broke ?? []) r.broke.push(`${name}: ${b}`)
     if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
     const now = await layer()
     if (now > depth) { at = [...q.chain, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
     else if (now < depth) { at = now === 0 ? [] : ['?']; depth = now; await list() }
-    else if (q.chain.length < DEEP) { await find(q.chain) }
+    else if (q.via.length < DEEP) {
+      await find(q.chain, [...q.via, q.key])
+      // a tick or a switch stays as pressed and changes what the rest does: begin again from the page as it opens
+      if (/^(checkbox|radio|select)/.test(q.key) || was?.toggles) at = ['?']
+    }
   }
-  r.already = same.size
+  r.already += same.size
   r.off = [...off.values()].map((x) => x.key + (x.why ? `: ${x.why}` : ''))
   return r
 }

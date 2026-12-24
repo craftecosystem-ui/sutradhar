@@ -8,7 +8,7 @@
 .btn.small { padding: 0 12px; }
 .btn.square { width: 44px; padding: 0; flex: none; }
 .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn[aria-disabled='true'] { background: var(--soft); border-color: var(--line); color: var(--mute); cursor: not-allowed; }
+.btn.btn:disabled, .btn:disabled:hover, .btn[aria-disabled='true'] { background: var(--soft); border-color: var(--line); color: var(--mute); cursor: not-allowed; }
 .word { min-height: 28px; padding: 0 4px; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; cursor: pointer; }
 @media (pointer: coarse) { .word { min-height: 44px; } }
 

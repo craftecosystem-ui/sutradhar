@@ -15,12 +15,13 @@ import { FieldControl } from '../fields/FieldControl'
 import { path, words } from '../lib/api'
 import { needs } from '../lib/fields'
 import { change, takeBack } from '../lib/edits'
-import { may, useKeep, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, useKeep, useMe, useOutbox } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { useGet, useLate } from '../lib/useGet'
+import { count } from '../lib/when'
 import { usePages } from '../lib/usePages'
 import { applies, at, say } from '../lib/value'
 import { SaveState } from '../shell/Title'
@@ -84,16 +85,18 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
     run().catch((e: unknown) => toast({ text: words(e), bad: true }))
   }
   const labelOf = (p: string) => t.fields.find((f) => f.path === p || f.path.split('[')[0] === p.split('[')[0])?.label ?? (p || 'The whole record')
+  const waits = rec.changes.filter((c) => c.state === 'draft')
+  const mine = waits.filter((c) => mayTakeBack(me, c))
   const undoAll = async () => {
     for (const e of edits) box.remove(e)
-    await takeBack(museum, rec.changes.filter((c) => c.state === 'draft'))
+    await takeBack(museum, mine)
     again()
   }
-  const n = edits.length + rec.changes.filter((c) => c.state === 'draft').length
+  const n = edits.length + mine.length
   const problems = rec.problems
   return (
     <>
-      <div className="bar">
+      <header className="bar">
         <Link href={href(museum, 'content') + '?type=' + encodeURIComponent(t.id)} className="btn quiet">
           Back to Content
         </Link>
@@ -105,7 +108,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
         <Link href={href(museum, 'publishing')} className="btn main">
           Review and publish
         </Link>
-      </div>
+      </header>
       {waiting.length ? (
         <div className="line-off line" role="alert">
           <span className="grow">Somebody else changed this meanwhile. Your changes wait until you choose.</span>
@@ -197,7 +200,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
       {open === 'history' ? <History museum={museum} type={t.id} id={rec.id} exhibition={exhibition} base={rec.base} mayWrite={may(me, museum, needs(m, t))} onClose={() => setOpen(null)} onBack={again} /> : null}
       {open === 'undo' ? (
         <Sure title="Undo all changes of this record?" yes="Undo all" danger onYes={undoAll} onClose={() => setOpen(null)}>
-          <p>It goes back to what is published. What others changed in the draft of this record goes too.</p>
+          <p>{mine.length < waits.length ? `Your changes go. ${count(waits.length - mine.length, 'change')} by others ${waits.length - mine.length === 1 ? 'stays' : 'stay'}: only they, or somebody who may publish, can take ${waits.length - mine.length === 1 ? 'it' : 'them'} back.` : 'It goes back to what is published. What others changed in the draft of this record goes too.'}</p>
         </Sure>
       ) : null}
       {open === 'away' ? (

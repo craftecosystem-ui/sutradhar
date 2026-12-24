@@ -64,6 +64,8 @@ if (signed.status >= 400) { console.log('the sign-in failed', signed); process.e
 
 for (const s of scenes) {
   if (only && !s.name.includes(only)) continue
+  // a test may have left the browser at an address of another program
+  if (!page.url().startsWith(base)) await go('/')
   if (s.museum && (await api('GET', `/museums/${s.museum}/manifest`)).status !== 200) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no manifest of', s.museum); continue }
   if (s.route && [404, 501].includes((await api('GET', s.route)).status)) { missed.push(s.name); console.log('NOT RUN', s.name, 'the server has no', s.route); continue }
   try {

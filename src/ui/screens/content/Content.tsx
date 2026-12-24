@@ -143,8 +143,8 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
       { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link> },
-      ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) }] : []),
-      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand}</span> }] : []),
+      ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
+      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand || 'None'}</span> }] : []),
       ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),
       { key: 'state', head: 'State', sorts: true, cell: (r) => RECORD_STATE[r.state] + (r.proposals ? `, ${r.proposals} proposed` : '') },
     ],

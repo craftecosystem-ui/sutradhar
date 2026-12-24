@@ -83,7 +83,7 @@ function Ask({ a }: { a: ConnectAsk }) {
           Do not connect
         </button>
       </div>
-      <p className="mute small">This question ends {when(a.until)}. You can disconnect the agent at any time under “Connect your agent”.</p>
+      <p className="mute small">This question ends {when(a.until)}. You can disconnect the agent at any time under “Connections”.</p>
     </div>
   )
 }

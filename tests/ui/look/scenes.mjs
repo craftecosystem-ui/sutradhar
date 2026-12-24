@@ -75,7 +75,7 @@ export const scenes = [
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
   { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/sample-1', act: async ({ click }) => click('Place', '[role=tab]') },
-  { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check') },
+  { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check', '#page button') },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
@@ -98,6 +98,7 @@ export const scenes = [
     const sent = k.page.waitForRequest((r) => r.url().startsWith('http://localhost:9/back'), { timeout: 15000 })
     await k.click('Connect', 'main button'); const u = new URL((await sent).url())
     must(u.searchParams.get('code') && u.searchParams.get('state') === 's', 'the program got no answer: ' + u)
+    await k.wait(500)
   } },
   { name: 'review', museum: 'hand-block', route: A + '/points', at: M + '/review', act: async ({ click }) => click('Point at the middle'), test: async (k) => {
     await k.click('Point at the middle'); await k.fill('In your words', 'Too dark here'); await k.page.reload(); await k.quiet()
@@ -134,6 +135,10 @@ export const scenes = [
     m = (await k.api('GET', W + '/manifest')).body
     must(m.stands[0]?.fits[0] === 'sari' && m.languages.length === 2 && m.types[0].fields[0].translations?.languages[0] === 'hi', 'room, stand or language is missing: ' + JSON.stringify([m.stands, m.languages]))
     await k.go(V + '/content'); await k.click('New: '); await k.fill('Title', 'Red sari'); await k.click('Make it as a draft'); await k.wait(1000); await k.quiet(); await k.has('Red sari')
+    must((await k.api('GET', W + '/records/sari/red-sari')).body.published === null, 'visitors see the draft already')
+    await k.go(V + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet()
+    const r = (await k.api('GET', W + '/records/sari/red-sari')).body
+    must(r.published?.title === 'Red sari', 'it was not published: ' + (await k.text()).slice(0, 600))
     for (const s of ['types', 'plan', 'languages', 'edit/sari/red-sari']) { await k.go(V + '/' + s); await k.page.screenshot({ path: k.out + '/made-here-' + s.replaceAll('/', '-') + '-1440.png', fullPage: true }) }
   } },
 ]

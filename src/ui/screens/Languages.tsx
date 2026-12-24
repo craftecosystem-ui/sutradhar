@@ -69,7 +69,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
   const exhibition = url.get('exhibition')
   const lang = langs.find((l) => l.id === url.get('lang')) ?? langs[0]
   const first = usePages<RecordRow>(path(['museums', museum, 'records'], { type: type.id, exhibition, limit: 1 }))
-  const id = url.get('id') ?? first.data?.[0]?.id ?? null
+  const id = url.get('id') ?? (first.data?.[0]?.type === type.id ? first.data[0].id : null)
   const [open, setOpen] = useState<'out' | 'in' | null>(null)
   const me = useMe()
   const go = (p: Record<string, string | null>) => {
