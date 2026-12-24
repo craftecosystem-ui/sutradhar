@@ -104,6 +104,7 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
                   <input
                     type="checkbox"
                     aria-label="Choose all"
+                    disabled={!rows.length}
                     checked={rows.length > 0 && some === rows.length}
                     ref={(el) => {
                       if (el) el.indeterminate = some > 0 && some < rows.length

@@ -142,6 +142,8 @@ async function screen(route, shellToo, role) {
   if (!(await open([]))) return r
   await find([])
   let at = [], depth = await layer()
+  // an earlier press used it up (the draft is published, the task is in the bin): laid out anew, and tried once more
+  const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; await seed(role); queue.push(q); at = ['?']; return true }
   // leaving for good comes last
   const last = (k) => /sign out|delete|take away|disconnect/i.test(k) ? 1 : 0
   while (queue.length) {
@@ -153,6 +155,7 @@ async function screen(route, shellToo, role) {
     if (q.chain.join('>') !== at.join('>') || !(await page.$(css(q.key)))) {
       let there = await open(q.chain); await list(); at = q.chain
       if ((!there || !(await page.$(css(q.key)))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
+      if (!there && (await again(q))) continue
       if (!there) { r.left.push(q.key + ' (could not be reached again)'); at = ['?']; continue }
       depth = await layer()
     }
@@ -161,6 +164,7 @@ async function screen(route, shellToo, role) {
     let x
     stands = `${role} ${route} ${q.key}`
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
+    if (x.gone && (await again(q))) continue
     if (x.gone) { r.left.push(q.key + ' (was there only once)'); at = ['?']; continue }
     r.pressed++
     const name = [...q.via, q.key].join(' > ')
@@ -186,13 +190,15 @@ async function screen(route, shellToo, role) {
 
 await signIn('owner@example.org')
 // something of each kind, so that the screens have rows; all of it in this machine's own throwaway database
-const A = '/museums/hand-block', rec = (await api('GET', `${A}/records/artworks/${ONE.id}`)).body
-for (const [m, p, b] of [
+const A = '/museums/hand-block'
+let laid = 0
+const seed = async (role) => { if (role !== 'Owner') return; laid++; const now = (await api('GET', `${A}/records/artworks/${ONE.id}`)).body; for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
-  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value: ONE.title + ', renamed', base: rec?.base }] }],
+  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value: `${ONE.title}, renamed ${laid}`, base: now?.base }] }],
   ['POST', `${A}/tasks`, { title: 'Look at the lamps' }],
   ['POST', `${A}/jobs`, { request: 'Make the labels shorter' }],
-]) { const r = await api(m, p, b); if (r.status >= 400) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) }
+]) { const r = await api(m, p, b); if (r.status >= 400 && laid < 2) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) } }
+await seed('Owner')
 
 // a museum made here, where kinds of record, rooms and stands can be changed
 const made = await api('POST', '/museums', { id: 'made-here', name: 'Made here', craft: 'weaving', start: 'hand-block' })
