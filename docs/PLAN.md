@@ -11,7 +11,7 @@ This file is the contract between the parts. Change it first, then the code.
    The museums' own studios go on working beside it.
 3. **A museum's own gate decides.** What a museum's studio refuses, Sutradhar refuses, with the museum's own code (`museums/<id>/gate.mjs`, generated from its repository).
 4. **Nobody sees a change before it is published**, in any museum. Edits are rows in `sd_changes`; publishing writes them.
-5. **No dead knobs.** A setting the manifest does not say the museum reads is shown as "Not read by this museum yet" and cannot be mistaken for working.
+5. **No dead knobs.** A setting no museum reads, and a control whose work is not built, is not shown at all, and no screen makes excuses for it. What is hidden so stands under "Hidden until built" below.
 6. **Agents can do what people can, except four things:** publish, delete for good, money, access. The server refuses these for agent tokens, whatever the screen shows.
    Text from visitors and makers is marked as untrusted when an agent reads it.
 7. **Secrets are never stored in the database, shown, or logged.** Model keys live in the environment or the parameter store; the CMS stores only that one is set.
@@ -115,6 +115,20 @@ One Sutradhar, one deployment, one database, two kinds of door: its own address,
 
 Old studios stay. These make the rest work, each on its own branch and released only with that museum's next release:
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
+
+## Hidden until built
+
+In the design, wanted, and not on any screen until it works. Whoever builds one takes it off this list.
+
+- **Behaviour:** rules of one's own (who, when, what happens); games: which, how hard, what they give. A museum that reads no behaviour has no such screen in its list; one without walks and films has no "Walks and films".
+- **Settings no museum reads:** where the sun stands, season, strength of the sun, light in the rooms, warmth of lamps, mist, eyes getting used to the dark; walking and running speed, eye height, swaying, clicking the floor, ripple, jumping, swimming, looking round, help when stuck; quality at the start, full models, reflections, shadows, sharpness on walls, glow, rooms loaded ahead, memory; footsteps, echo, spoken guide, voice, silence until the first click; looking closely, turning a work, the visitor's lamp, real size, where a label opens, next and previous, unconfirmed facts, sharing; map, photograph, headset, whole screen, side panel, hints; film on arrival, where one begins, passport, card to take home; other visitors, guided tours, own prints; shop open, pay online, currency, where orders go; captions, calm motion, text size, contrast, keyboard, reading aloud. Values for one room or for all museums at once.
+- **Pages and look:** parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found.
+- **Checks:** time for one picture by room, and the rule "No room became slower"; links that lead nowhere, works nobody can reach, contrast, buttons without a name, files nobody uses.
+- **Files:** the most important place of a picture (kept by the server, read by no museum).
+- **Walks and films:** the museum's own picture while playing; tracks for voice, sound and hour.
+- **System:** versions of the museum (preview for chosen people, a copy to work in), title and picture for search engines, asking visitors before counting or using their place.
+- **Rooms and types of a museum with its own program:** adding a stand, a type or a field, importing a plan. They are there for museums made here.
+- **E-mail choices** on the account page, on a server that sends none.
 
 ## Order
 
