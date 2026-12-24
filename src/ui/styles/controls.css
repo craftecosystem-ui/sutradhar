@@ -66,6 +66,7 @@ legend { padding: 0 0 6px; }
 .table { border-collapse: collapse; width: 100%; }
 .table th { text-align: start; padding: 12px 14px; font-size: 0.875rem; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--ink); white-space: nowrap; background: var(--paper); }
 .table td, .table tbody th { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: start; font-size: 1rem; color: var(--ink); font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 1200px) { .table.oneline :is(td, tbody th) { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .table.oneline tbody th { max-width: 300px; } .table.oneline .named a { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
 .table.tight td, .table.tight tbody th { padding-block: 5px; }
 .table .n { text-align: end; font-variant-numeric: tabular-nums; }
 .table tr[aria-selected='true'] > * { background: var(--row); }
@@ -80,6 +81,9 @@ legend { padding: 0 0 6px; }
 .wait { display: flex; align-items: center; gap: 12px; color: var(--mute); min-height: 44px; }
 .wait::before { content: ''; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: turn 0.9s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
+.named { flex-wrap: nowrap; gap: 14px; }
+.named a { display: flex; align-items: center; min-height: 44px; }
+.table td:has(.named), .table tbody th:has(.named) { padding-block: 5px; }
 .thumb { flex: none; width: 56px; height: 42px; border-radius: 4px; overflow: hidden; }
 .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pic { background-color: var(--empty); background-size: cover; background-position: center; border-radius: 8px; }

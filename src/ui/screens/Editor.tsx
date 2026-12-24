@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { GROUPS, typeOf, type ContentType, type Group, type Manifest, type Setting } from '../../shared/manifest'
 import type { Conflict as Clash, Json, RecordAnswer, RecordRow } from '../../shared/types'
+import { Thumb } from '../controls/Thumb'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
 import { Segments, TextField, Tick } from '../controls/Field'
@@ -255,6 +256,7 @@ function Works({ museum, m, t, id, exhibition }: { museum: string; m: Manifest; 
             {r || order.length > 1 ? <div className="group">{roomName(m, r) || 'In no room'}</div> : null}
             {byRoom.get(r)?.map((x) => (
               <Link key={x.id} prefetch={false} href={recordHref(museum, x.type, x.id, x.exhibition)} aria-current={x.id === id ? 'page' : undefined}>
+                {t.picturePath ? <Thumb src={x.picture} m={m} /> : null}
                 <span className="wrap">{x.title || x.id}</span>
               </Link>
             ))}
@@ -289,7 +291,7 @@ function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { mus
   return (
     <section aria-label="Where it is and how it looks" className="stage">
       <div className="line inner">
-        {views.length > 1 ? <Segments label="Show" value={show} options={views} onPick={setWant} /> : null}
+        {views.length > 1 ? <Segments label="Show" value={show} options={views} onPick={(v) => { if (v === 'museum') setTurn(turn + 1); setWant(v) }} /> : null}
         {show === 'museum' ? (
           <button type="button" className="btn" onClick={() => setTurn(turn + 1)}>
             Show my newest changes

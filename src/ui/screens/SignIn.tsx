@@ -2,6 +2,7 @@
 import { BASE } from '../../shared/base'
 import { to as page } from '../lib/base'
 import { useDoor } from '../lib/door'
+import { cssUrl } from '../lib/safeUrl'
 import { forget } from '../lib/useGet'
 import { Logo } from '../shell/Logo'
 import { SignForm } from '../shell/SignForm'
@@ -20,13 +21,13 @@ export function SignIn({ to }: { to: string }) {
   const door = useDoor()
   return (
     <div className="door">
-      <header className="top">
+      <div className="side-pic">
+        <span aria-hidden="true" style={{ backgroundImage: cssUrl(page('/museums/' + (door.museum ?? 'stone') + '.jpg')) }} />
         <span className="line logo bold">
           <Logo />
           Sutradhar
         </span>
-        {door.museum ? <a href="/">Back to the museum</a> : null}
-      </header>
+      </div>
       <main id="page">
         <div className="card">
           <h1>Sign in</h1>
@@ -37,6 +38,7 @@ export function SignIn({ to }: { to: string }) {
               window.location.assign(inside(to, window.location.origin))
             }}
           />
+          {door.museum ? <p><a href="/">Back to the museum</a></p> : null}
         </div>
       </main>
     </div>

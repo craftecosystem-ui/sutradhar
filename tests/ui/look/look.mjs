@@ -86,6 +86,8 @@ for (const s of scenes) {
       said.length = 0
       await page.setViewport({ width: w, height: h })
       await go(s.at); if (s.act) { await s.act(kit, w); await quiet() }
+      // pictures further down load when one comes near: in a photograph of the whole page all of them
+      await page.evaluate(async () => { const l = [...document.querySelectorAll('img[loading=lazy]')]; for (const i of l) i.loading = 'eager'; await Promise.race([Promise.all(l.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]) })
       await page.screenshot({ path: `${out}/${s.name}-${w}.png`, fullPage: !(await page.$('dialog[open], .float')) })
       await page.evaluate(axe)
       const r = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations', 'incomplete'] }))

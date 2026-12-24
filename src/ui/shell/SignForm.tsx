@@ -69,7 +69,7 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
       <Loaded got={o}>
         {(x) => (
           <>
-            {x.google ? <GoogleButton client={x.google} onToken={(credential) => void go('google', { credential })} onWrong={setWrong} /> : <p className="mute">The sign-in with Google is not set up here yet.</p>}
+            {x.google ? <GoogleButton client={x.google} onToken={(credential) => void go('google', { credential })} onWrong={setWrong} /> : x.dev ? null : <p>Nobody can sign in here: the server has no Google sign-in (GOOGLE_CLIENT_ID).</p>}
             {x.dev ? (
               <form className="stack panel" onSubmit={dev}>
                 <TextField label="Work on this computer: sign in as" type="email" autoComplete="email" value={mail} onText={setMail} />

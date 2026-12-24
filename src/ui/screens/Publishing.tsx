@@ -18,6 +18,7 @@ import { cssUrl } from '../lib/safeUrl'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
+import { atPlace, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
 import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
@@ -115,7 +116,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     run('publish', async () => {
       const a = checked?.whole !== false && checked ? checked : await check()
       if (!a.ok) return setWrong('Not published. The table says what must be put right first.')
-      const warns = a.problems.filter((p) => p.level === 'warn').length
+      const warns = warnsOf(a.problems, on).length
       if (!checked && warns) return setWrong(`Not published yet. The museum warns of ${count(warns, 'thing')}, named below. Press again to publish all the same.`)
       const at = later ? new Date(at9) : null
       if (at && !(at.getTime() > Date.now())) return setWrong('Choose a time that is still to come.')
@@ -149,7 +150,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     const worst = p.find((x) => x.level === 'block') ?? p[0]
     return worst ? <span className={worst.level === 'block' ? 'bad bold' : ''}>{worst.message}</span> : <span className="good">Good</span>
   }
-  const loose = checked?.problems.filter((p) => !changes.some((c) => c.item === p.on && (!p.field || !c.path || p.field.split('[')[0] === c.path.split('[')[0]))) ?? []
+  const { near, far } = sorted(checked?.problems ?? [], on)
+  const loose = near.filter((p) => !changes.some((c) => atPlace(p, c)))
   const c = changes.find((x) => x.id === look) ?? on.find((x) => fieldOf(m, x.type, x.path)?.accept === 'image') ?? on[0]
   return (
     <>
@@ -229,6 +231,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
                 ))}
               </ul>
             </section>
+          ) : null}
+          {far.length ? (
+            <p className="mute">
+              The check also names {count(far.length, 'thing')} about records that are not in this publication. <Link href={href(museum, 'checks')}>See them under Checks</Link>
+            </p>
           ) : null}
           {c ? <Compare c={c} m={m} /> : null}
         </>

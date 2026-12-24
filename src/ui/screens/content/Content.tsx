@@ -51,7 +51,12 @@ export function Content() {
   )
 }
 /** Two numbers of the place or the light: what a curator compares most. */
-const usual = (t: ContentType) => once(t.fields).filter((f) => (f.control === 'number' || f.control === 'slider') && !f.when && (f.group === 'Place' || f.group === 'Light') && inCell(f)).slice(0, 2).map((f) => f.path)
+/** What a table shows until somebody chooses: of works with a picture who made them and in which tradition, else measures and light. */
+const usual = (t: ContentType) => {
+  const all = once(t.fields).filter((f) => !f.when && inCell(f))
+  const words = t.picturePath ? all.filter((f) => f.group === 'Label' && f.control === 'text' && f.path !== t.titlePath) : []
+  return (words.length ? words : all.filter((f) => (f.control === 'number' || f.control === 'slider') && (f.group === 'Place' || f.group === 'Light'))).slice(0, words.length ? 3 : 2).map((f) => f.path)
+}
 const colKey = (museum: string, type: string) => `sutradhar.columns:${museum}:${type}`
 function readCols(k: string): string[] | null {
   try {
@@ -144,9 +149,9 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const rooms = !!type.roomPath || !!type.standPath
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <span className="line" style={{ flexWrap: 'nowrap', gap: 14 }}>{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
+      { key: 'title', head: 'Title', sorts: true, width: '32%', cell: (r) => <span className="line named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<Link href={recordHref(museum, r.type, r.id, r.exhibition)} prefetch={false} className="bold">{r.title || r.id}</Link></span> },
       ...(rooms ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
-      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand || 'None'}</span> }] : []),
+      ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : 'None'}</span> }] : []),
       ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),
       { key: 'state', head: 'State', sorts: true, cell: (r) => RECORD_STATE[r.state] + (r.proposals ? `, ${r.proposals} proposed` : '') },
     ],
@@ -212,7 +217,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
         {edits && pickedRows.length ? <Bulk key={type.id} museum={museum} manifest={m} type={type} rows={pickedRows} onClear={() => setChosen({ type: type.id, rows: new Map() })} onChanged={() => setTurn((n) => n + 1)} /> : null}
         {l.data ? (
           <>
-            <Table label={type.plural} rows={l.data} columns={columns} id={key} title={(r) => r.title || r.id} tight={tight} chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} empty={none} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} />
+            <Table label={type.plural} rows={l.data} columns={columns} id={key} title={(r) => r.title || r.id} tight={tight} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} empty={none} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} />
             {l.error ? <Refused error={l.error} again={l.again} /> : null}
             <div role="status" className="mute">
               {l.busy ? 'Loading. ' : ''}

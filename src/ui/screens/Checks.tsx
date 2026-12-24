@@ -8,13 +8,18 @@ import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
+import { byKind, standIns } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
 
+/** Lines under one kind; whoever mended these asks again. */
+const MOST = 60
 interface Found {
   at: string
   problems: Problem[]
+  /** type/id → title */
+  names: Record<string, string>
   gaps: (Gap & { n: number; of?: number })[]
   unread: { lang: string; name: string; n: number }[]
 }
@@ -46,7 +51,14 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         const n = has - (marks.counts[l.id] ?? 0)
         if (n > 0) unread.push({ lang: l.id, name: l.name, n })
       }
-      setFound({ unread, at: new Date().toISOString(), problems: check.problems, gaps: out })
+      const names: Found['names'] = {}
+      const records: Record<string, Records['items']> = {}
+      const refers = m.types.filter((t) => t.fields.some((f) => f.control === 'item' && f.to))
+      for (const t of new Set([...check.problems.flatMap((p) => (p.type && typeOf(m, p.type) ? [p.type] : [])), ...refers.flatMap((t) => [t.id, ...t.fields.flatMap((f) => (f.control === 'item' && f.to && typeOf(m, f.to) ? [f.to] : []))])])) {
+        records[t] = (await api<Records>(path(['museums', museum, 'records'], { type: t, limit: 500 }))).items
+        for (const r of records[t]) names[t + '/' + r.id] = r.title
+      }
+      setFound({ names, unread, at: new Date().toISOString(), problems: [...check.problems, ...standIns(m, records)], gaps: out })
     } catch (e) {
       setWrong(words(e))
     }
@@ -74,25 +86,30 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {found ? (
             <>
               <p role="status" className="mute">
-                Checked {when(found.at)}. {count(found.problems.length + missing.length + found.unread.length, 'thing')} to look at.
+                Checked {when(found.at)}. {count(byKind(found.problems).length + missing.length + found.unread.length, 'kind')} of things to look at.
               </p>
               <div className="rows">
-                {found.problems.map((p, i) => (
-                  <div key={i} className="line" style={{ padding: '12px 0' }}>
-                    <span className="grow wrap">
-                      <span className="bold">{p.on}</span>
-                      <br />
-                      <span className={p.level === 'block' ? 'bad' : 'mute'}>
-                        {p.message}
-                        {p.level === 'block' ? ' It stops publishing.' : ''}
-                      </span>
-                    </span>
-                    {p.type && typeOf(m, p.type) ? (
-                      <Link className="btn small" aria-label={'Mend: ' + p.on} href={recordHref(museum, p.type, p.on)}>
-                        Mend
-                      </Link>
-                    ) : null}
-                  </div>
+                {byKind(found.problems).map((k) => (
+                  <details key={k.key} style={{ padding: '4px 0' }}>
+                    <summary>
+                      <span className={k.level === 'block' ? 'bad bold' : 'bold'}>{k.says}</span>
+                      <span className="mute">{k.level === 'block' ? ' It stops publishing.' : ''} {count(k.of.length, 'time')}</span>
+                    </summary>
+                    {k.of.slice(0, MOST).map((p, i) => (
+                      <div key={i} className="line" style={{ padding: '4px 0 4px 18px' }}>
+                        <span className="grow wrap">
+                          {(p.type && found.names[p.type + '/' + p.on]) || p.on}
+                          <span className="mute small">{p.type ? ', ' + (typeOf(m, p.type)?.name ?? p.type).toLowerCase() : ''}{p.message === k.says ? '' : '. ' + p.message}</span>
+                        </span>
+                        {p.type && typeOf(m, p.type) ? (
+                          <Link className="btn small" prefetch={false} aria-label={'Mend: ' + p.on} href={recordHref(museum, p.type, p.on)}>
+                            Mend
+                          </Link>
+                        ) : null}
+                      </div>
+                    ))}
+                    {k.of.length > MOST ? <p className="mute">And {k.of.length - MOST} more.</p> : null}
+                  </details>
                 ))}
                 {missing.map((g) => (
                   <div key={g.type + g.path} className="line" style={{ padding: '12px 0' }}>

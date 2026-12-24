@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 /**
  * What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API.
@@ -47,6 +48,27 @@ const walks = async (k, from) => {
   }
 }
 
+const OWN = 'http://localhost:3400'
+/** A program that asked for access as programs do, was let in by the person, and proposes: the word it works with. */
+async function agent(k) {
+  const back = 'http://localhost:9/back', secret = randomBytes(32).toString('base64url')
+  const c = await (await fetch(OWN + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A test agent', redirect_uris: [back] }) })).json()
+  const to = await fetch(OWN + '/oauth/authorize?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: back, response_type: 'code', state: 's', code_challenge_method: 'S256', code_challenge: createHash('sha256').update(secret).digest('base64url') }), { redirect: 'manual' })
+  const yes = await k.api('POST', '/connect/' + to.headers.get('location').split('/connect/')[1], { allow: true }); must(yes.status < 300, 'the agent was not let in: ' + JSON.stringify(yes))
+  const t = await (await fetch(OWN + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: c.client_id, redirect_uri: back, code: new URL(yes.body.to).searchParams.get('code'), code_verifier: secret }) })).json()
+  must(t.access_token, 'the agent has no word: ' + JSON.stringify(t)); return t.access_token
+}
+/** A museum in which something has happened, all in this run's own database: a draft, a fault, two tasks, a proposal by an agent. */
+let busy = false
+async function worked(k) {
+  await draft(k); if (busy) return; busy = true
+  for (const [title, who, column] of [['Read the Hindi labels of the Craft Court', 'translator@example.org', 'work'], ['Photograph the indigo cloths again', 'owner@example.org', 'todo']]) must((await k.api('POST', A + '/tasks', { title, who, column })).status < 300, 'no task')
+  const p = await k.api('POST', A + '/points', { room: 'gallery-a', verdict: 'wrong', kind: 'Light', words: 'The lamp over this cloth is too weak', mends: 'agent', place: [-4, 0, -8], look: null, hour: null, quality: null, picture: null }); must(p.status < 300, 'no fault: ' + JSON.stringify(p))
+  const word = await agent(k), w = works[3], r = (await k.api('GET', A + '/records/artworks/' + w.id)).body
+  const q = await fetch(OWN + '/sutradhar/api' + A + '/changes', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + word }, body: JSON.stringify({ edits: [{ type: 'artworks', id: w.id, path: 'title', value: w.title + ', resist-printed cotton', base: r.base }] }) })
+  must(q.status < 300, 'the agent could not propose: ' + (await q.text()))
+}
+
 export const scenes = [
   { name: 'tell', at: '/tell', before: invited, act: toTell },
   { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
@@ -67,7 +89,7 @@ export const scenes = [
     await k.click('Sutradhar', 'header a'); await k.wait(500); await k.has('Find a museum'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
     if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
-  { name: 'museums', at: '/?all=1', test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
+  { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
   { name: 'search', at: '/?all=1', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
   { name: 'account', at: '/account', test: async (k) => {
     await k.click('Larger text', 'label')
@@ -188,6 +210,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-empty', 'history', 'people']
+const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

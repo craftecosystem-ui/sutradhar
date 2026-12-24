@@ -39,17 +39,24 @@
 }
 @media (max-width: 480px) { .top { gap: 4px 14px; } .top .logo { margin-inline-end: auto; } h1 { font-size: 1.625rem; } }
 
-.door { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
-.door main { display: grid; place-items: center; padding: 32px 16px; }
+.door { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.door .side-pic { position: relative; background: #1a1f4d center / cover; background-image: var(--band); }
+.door .side-pic > span { position: absolute; inset: 0; background: center / cover; }
+/* the header's band as the light over the picture; the name stands on its dark end */
+.door .side-pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18, 22, 58, 0.9) 0, rgba(18, 22, 58, 0) 34%), linear-gradient(100deg, rgba(40, 48, 140, 0.42), rgba(106, 35, 96, 0.3) 60%, rgba(154, 54, 38, 0.34)); }
+.door .side-pic .logo { position: absolute; z-index: 1; inset-block-start: 28px; inset-inline-start: 36px; color: #fff; font-size: 1.625rem; background: none; inset-block-end: auto; inset-inline-end: auto; }
+.door main { display: grid; place-items: center; padding: 32px 24px; }
 .door .card { width: min(440px, 100%); display: flex; flex-direction: column; gap: 18px; }
+@media (max-width: 860px) { .door { grid-template-columns: 1fr; grid-template-rows: minmax(180px, 32dvh) 1fr; } .door .side-pic .logo { inset-block-start: 16px; inset-inline-start: 16px; } .door main { place-items: start center; } }
 .halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px 40px; align-items: start; }
 .few h3 { min-height: 44px; display: flex; align-items: center; border-top: 1px solid var(--line); }
 .few ul { list-style: none; padding: 0; margin: 0; }
 .few li { padding: 6px 0; display: grid; }
 .few li a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-.job { display: flex; align-items: center; gap: 14px; min-height: 62px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.jobs { display: flex; flex-wrap: wrap; gap: 8px 32px; border-block: 1px solid var(--line); }
+.job { display: flex; align-items: center; gap: 10px; min-height: 62px; text-decoration: none; color: var(--ink); }
 .job:hover { color: var(--accent); }
-.job .n { font-size: 1.625rem; font-weight: 600; min-width: 40px; }
+.job .n { font-size: 2.25rem; font-weight: 600; line-height: 1; }
 
 /* the editor: works on the left, the work in the middle, its fields on the right */
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 24px; border-bottom: 1px solid var(--line); }
@@ -59,6 +66,8 @@
 .works { flex: 0 0 230px; padding: 18px 12px; background: var(--soft); border-inline-end: 1px solid var(--line); }
 .works a { min-height: 40px; padding: 2px 10px; line-height: 1.25; }
 .works .fold { display: none; }
+.works a:has(.thumb) { gap: 10px; }
+.works .thumb { width: 40px; height: 30px; }
 .stage { flex: 3 1 480px; min-width: 0; background: #1b1713; color: #fff; display: flex; flex-direction: column; }
 .stage :is(a, button, input):focus-visible { outline-color: #fff; }
 .stage .tick:has(:disabled) { color: #c9ccd4; }
@@ -71,6 +80,13 @@
 .details .stack { gap: 18px; }
 .inner { padding: 12px 22px; }
 .editor .works + .details { max-width: none; }
+/* the list, the work and its fields each scroll by themselves in the height of the window */
+@media (min-width: 1181px) and (min-height: 560px) {
+  :has(> .editor) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .editor { flex: 1; min-height: 0; }
+  .works, .details { overflow-y: auto; }
+  .stage .view { min-height: 0; overflow: hidden; }
+}
 @media (max-width: 1180px) { .editor { flex-wrap: wrap; } .details { max-width: none; flex-basis: 420px; } }
 @media (max-width: 860px) {
   .editor { flex-direction: column; }

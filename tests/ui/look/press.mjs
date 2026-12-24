@@ -24,8 +24,8 @@ const EVERY = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artw
 /** ROLE: one role only. CORE=1: only the screens judged first. */
 const CORE = ['/', ...M('hand-block', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
 const PAGES = process.env.CORE ? CORE : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
-let now = 'the sign-in'
-const end = deadline(Number(process.env.MINUTES ?? 19), () => now)
+let stands = 'the sign-in'
+const end = deadline(Number(process.env.MINUTES ?? 19), () => stands)
 
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
 const page = await browser.newPage()
@@ -154,7 +154,7 @@ async function screen(route, shellToo, role) {
     const was = (await list()).find((y) => y.key === q.key)
     if (was?.here) { r.already++; continue }
     let x
-    now = `${role} ${route} ${q.key}`
+    stands = `${role} ${route} ${q.key}`
     try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone) { r.left.push(q.key + ' (was there only once)'); at = ['?']; continue }
     r.pressed++
@@ -199,7 +199,7 @@ for (const role of ROLES) {
   let shell = true
   for (const route of PAGES) {
     let r
-    now = `${role} ${route}`
+    stands = `${role} ${route}`
     try { r = await screen(route, shell, role) } catch (e) { r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: ['the test stopped: ' + e.message], off: [], left: [] } }
     shell = false
     all.push(r)

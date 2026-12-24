@@ -6,14 +6,16 @@
 import { entryName, inEntry } from '../lib/entries'
 import { useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
-import type { Json, Records } from '../../shared/types'
+import type { Json, RecordAnswer, Records } from '../../shared/types'
 import { Combobox, type Entry } from '../controls/Combobox'
 import { Field, LongField, SelectField, TextField, Tick } from '../controls/Field'
 import { From, type Source } from '../controls/From'
 import { NumberField } from '../controls/NumberField'
 import { api, path } from '../lib/api'
 import { isHex } from '../lib/colour'
-import { roomName } from '../lib/museum'
+import { roomName, useManifest } from '../lib/museum'
+import { isStandIn } from '../lib/said'
+import { useGet } from '../lib/useGet'
 import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
 import { FileField } from './FileField'
 
@@ -107,9 +109,13 @@ export function ItemField({ museum, type, exhibition, onPick, value, ...rest }: 
   // the same function while the museum and type stay: the box asks again only for new words
   const [load] = useState(() => async (q: string, signal: AbortSignal): Promise<Entry[]> => {
     const r = await api<Records>(path(['museums', museum, 'records'], { type, q, exhibition, limit: 50 }), { signal })
-    return r.items.map((i) => ({ value: i.id, label: i.title || i.id, more: i.id }))
+    return r.items.map((i) => ({ value: i.id, label: i.title || i.id, more: isStandIn(i.item) ? 'Still to be filled' : i.id }))
   })
-  return <Combobox {...rest} value={value} load={load} onPick={(v) => onPick(v || undefined)} />
+  const of = useGet<RecordAnswer>(value && type ? path(['museums', museum, 'records', type, value], { exhibition }) : null).data
+  const kind = useManifest(museum).data?.types.find((t) => t.id === type)?.name.toLowerCase()
+  // a record that only keeps the place of one that is still to come
+  const said = of && isStandIn(of.draft ?? of.published) ? `No ${kind ?? 'record'} yet` : of?.title
+  return <Combobox {...rest} value={value} said={said || undefined} load={load} onPick={(v) => onPick(v || undefined)} />
 }
 
 type Part = { label: string; note?: ReactNode; wrong?: string; value: Json | undefined; readOnly?: boolean; onValue: (v: Json | undefined) => void }

@@ -25,6 +25,8 @@ export interface TableProps<R> {
   /** What a row is called, for its box and as the heading of the row. */
   title: (r: R) => string
   tight?: boolean
+  /** On a wide screen every row in one line; what is longer ends in dots. */
+  oneLine?: boolean
   chosen?: ReadonlySet<string>
   onChosen?: (s: Set<string>) => void
   order?: Order
@@ -38,7 +40,7 @@ export interface TableProps<R> {
 }
 const WINDOW_FROM = 80
 
-export function Table<R>({ label, rows, columns, id, title, tight, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height = 'min(70dvh, 760px)' }: TableProps<R>) {
+export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height = 'min(70dvh, 760px)' }: TableProps<R>) {
   const box = useRef<HTMLDivElement>(null)
   const last = useRef<string | null>(null)
   const shift = useRef(false)
@@ -93,7 +95,7 @@ export function Table<R>({ label, rows, columns, id, title, tight, chosen, onCho
   }
   return (
     <div ref={box} className="tablebox" role="region" aria-label={label} tabIndex={0} style={long ? { maxHeight: height, overflow: 'auto' } : undefined} onScroll={long ? (e) => setAt({ top: e.currentTarget.scrollTop, seen: e.currentTarget.clientHeight }) : undefined}>
-      <table className={'table' + (tight ? ' tight' : '')} style={{ minWidth }} aria-rowcount={rows.length + 1}>
+      <table className={'table' + (tight ? ' tight' : '') + (oneLine ? ' oneline' : '')} style={{ minWidth }} aria-rowcount={rows.length + 1}>
         <thead style={long ? { position: 'sticky', top: 0, zIndex: 2 } : undefined}>
           <tr>
             {onChosen ? (

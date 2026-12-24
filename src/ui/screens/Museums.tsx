@@ -1,17 +1,18 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import type { Change, LogEntry, MuseumCard, Page, Story, Task } from '../../shared/types'
+import { Fragment, useEffect, useState } from 'react'
+import type { Batch, Change, LogEntry, MuseumCard, Page, Records, Story, Task } from '../../shared/types'
 import { TextField } from '../controls/Field'
 import { Empty, Loaded, Wait } from '../controls/State'
 import { path, type ApiError } from '../lib/api'
 import { COLUMNS, columnOf } from '../lib/columns'
 import { may, useMe } from '../lib/me'
-import { recordHref, STATE, useMuseums } from '../lib/museum'
+import { recordHref, STATE, useManifest, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
-import { when } from '../lib/when'
+import { inLanguage } from '../lib/value'
+import { count, when } from '../lib/when'
 import { lastMuseum, rememberMuseum } from '../shell/last'
 import { to } from '../lib/base'
 
@@ -111,18 +112,23 @@ function Chosen({ m }: { m: MuseumCard }) {
         </Link>
       </div>
       {m.why ? <p className="mute">{m.why}</p> : null}
-      <div className="halves">
-        <div>
-        {jobs.map(([n, t, slug]) => (
-          <Link key={slug} href={href(m.id, slug)} className="job">
-            <span className="n num">{n}</span>
-            <span>{t}</span>
-          </Link>
-        ))}
+      {jobs.some(([n]) => n) ? (
+        <div className="jobs">
+          {jobs.filter(([n]) => n).map(([n, t, slug]) => (
+            <Link key={slug} href={href(m.id, slug)} className="job">
+              <span className="n num">{n}</span>
+              <span>{t}</span>
+            </Link>
+          ))}
         </div>
+      ) : (
+        <p className="mute">Nothing waits in this museum.</p>
+      )}
+      <div className="halves">
         <Latest museum={m.id} />
         <Who museum={m.id} />
         <Yes museum={m.id} />
+        {m.ready ? <Ways m={m} /> : null}
       </div>
     </section>
   )
@@ -147,7 +153,44 @@ function Few({ title, got, none, all }: { title: string; got: { data: unknown; e
 }
 function Latest({ museum }: { museum: string }) {
   const got = useGet<Page<LogEntry>>(path(['log'], { museum, limit: 4 }))
-  return <Few title="Latest changes" got={got} none="Nothing has been changed from here." all={(got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by ?? 'nobody named'}` : (e.by ?? 'Nobody named')}, ${when(e.at)}` }))} />
+  const out = useGet<Page<Batch>>(path(['museums', museum, 'batches'])).data?.items.find((b) => b.live)
+  const all = (got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by ?? 'nobody named'}` : (e.by ?? 'Nobody named')}, ${when(e.at)}${e.from === 'studio' ? ', in the museum’s own studio' : ''}` }))
+  return <Few title="Latest changes" got={got} none="Nothing has been changed so far." all={[...(out ? [{ key: 'out', to: href(museum, 'publishing'), what: `On show: publication ${out.number}${out.note ? ', ' + out.note : ''}`, small: `${out.by}, ${when(out.at)}` }] : []), ...all]} />
+}
+const pc = (n: number, of: number) => (of ? Math.floor((n / of) * 100) : 0)
+/** The ways most people take, each with what is known of it. */
+function Ways({ m }: { m: MuseumCard }) {
+  const me = useMe()
+  const man = useManifest(m.id).data
+  const t = man?.types.find((x) => x.many && !x.settingsOnly && x.fields.find((f) => f.path === x.titlePath)?.translations?.languages.length)
+  const title = t?.fields.find((f) => f.path === t.titlePath)?.translations
+  const langs = title?.languages.filter((l) => l !== 'en').slice(0, 3) ?? []
+  return (
+    <section aria-label="Go to" className="few">
+      <h3>Go to</h3>
+      <ul>
+        <li>
+          <Link href={href(m.id, 'content')}>Content</Link>
+          <span className="mute small">{count(m.counts.records, 'record')}</span>
+        </li>
+        <li>
+          <Link href={href(m.id, 'languages')}>Languages</Link>
+          {t && title ? <span className="mute small">{t.plural} with a title: {langs.map((l, i) => <Fragment key={l}>{i ? ', ' : ''}<Share museum={m.id} type={t.id} path={inLanguage(title.path, l)} name={man?.languages.find((x) => x.id === l)?.name ?? l} /></Fragment>)}</span> : null}
+        </li>
+        {may(me, m.id, 'figures') ? (
+          <li>
+            <Link href={href(m.id, 'visitors')}>Visitors</Link>
+            <span className="mute small">Who came, and what they stopped at</span>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  )
+}
+function Share({ museum, type, path: p, name }: { museum: string; type: string; path: string; name: string }) {
+  const all = useGet<Records>(path(['museums', museum, 'records'], { type, limit: 1 })).data?.total
+  const none = useGet<Records>(path(['museums', museum, 'records'], { type, empty: p, limit: 1 })).data?.total
+  return <>{name}{all !== undefined && none !== undefined ? ` ${pc(all - none, all)} %` : ''}</>
 }
 function Who({ museum }: { museum: string }) {
   const got = useGet<Page<Task>>(path(['museums', museum, 'tasks']))
