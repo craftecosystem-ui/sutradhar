@@ -18,7 +18,7 @@ import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
 
-const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', stopped: 'stopped' }
+const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', paused: 'paused', stopped: 'stopped' }
 export function Agents() {
   const museum = useMuseumId()
   const url = useSearchParams()

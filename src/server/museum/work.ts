@@ -151,7 +151,7 @@ export interface JobRow { own: boolean; id: string; museum: string; request: str
 const num = (v: number | string | null) => (v === null ? null : Number(v))
 const toJob = (r: JobRow): Job => ({ own: r.own, id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
 /** What may follow what. An agent takes a job, tells its steps, and ends in "proposed": a person says it is done. */
-const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], done: [] }
+const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], paused: ['waiting', 'stopped'], done: [] }
 const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
 
 export async function jobs(c: Call): Promise<Page<Job>> {
@@ -196,7 +196,7 @@ export async function patchJob(c: Call): Promise<Job> {
     // begun again, it costs money again
     if (was.own && moves && state === 'waiting') c.fresh()
     if (was.own && moves && state === 'waiting') await readyRun(q, c.museum.id, was.id, c.who.person.id)
-    const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }[state] }] : [])].slice(-200)
+    const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped', paused: 'Paused' }[state] }] : [])].slice(-200)
     const cost = b.cost === undefined ? num(was.cost) : a.agent && typeof b.cost === 'number' && b.cost >= (num(was.cost) ?? 0) ? b.cost : bad('What it has cost is told by the agent, and only rises.', 'cost'), limit = num(was.cost_limit)
     const over = limit !== null && cost !== null && cost > limit && state === 'running'
     if (over) steps.push({ at: nowIso(), text: 'Stopped: it reached the limit of its cost' })

@@ -323,6 +323,8 @@ export interface Change {
   at: string
   decidedBy: string | null
   decidedAt: string | null
+  /** Absent: written by a person or an agent. */
+  made?: MadeBy
 }
 /** The answer to POST /changes: the changes, and the new stamps by "type/id". */
 export interface ChangesAnswer { changes: Change[]; bases: Record<string, string> }
@@ -456,7 +458,7 @@ export interface FileNote { licence: string; credit: string; description: string
 export type Files = Page<FileRow>
 export interface FileUse { type: string; id: string; title: string; exhibition: string | null; field: string }
 /** GET /museums/:m/files/:id */
-export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean }
+export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean; /** Absent: no machine made it, as far as is known here. */ made?: MadeBy }
 /** POST /museums/:m/files { name, size, folder? }: where to send the bytes. Then PUT them there, then POST /files/done. */
 export interface UploadStart { name: string; size: number; folder?: string }
 export interface UploadTicket { url: string; method: 'PUT'; headers: Record<string, string>; key: string; expiresIn: number }
@@ -561,6 +563,132 @@ export interface OwnKey {
 /** Another company needs its own key; what is left out stays. */
 export interface OwnKeyBody { company?: AgentCompany; key?: string; model?: string; limit?: number }
 
+/* ------------------------------------------------------------------ companies whose services are paid with a key */
+
+/**
+ * Not everything below has a server behind it yet. `ServiceState.usable` and `UseState.usable` say what works today; an
+ * address that is not in `Api` at the end of this file answers 404. A screen shows only what is usable, or says `why`.
+ */
+export type Service = 'anthropic' | 'openai' | 'google' | 'elevenlabs' | 'sarvam'
+/** agent: the museum's own agent. texts: short texts. translate. pictures: describing pictures. guide: the spoken guide. sounds: effects. listen: writing down speech. backgrounds: made pictures, for backgrounds only. */
+export type Use = 'agent' | 'texts' | 'translate' | 'pictures' | 'guide' | 'sounds' | 'listen' | 'backgrounds'
+/** A key is never shown again: only its last four signs. */
+export interface ServiceKey { last4: string; by: string; at: string }
+export interface ServiceState {
+  id: Service
+  name: string
+  /** At least one of its uses is finished here, so a key can be entered. False: `why` says what is missing. */
+  usable: boolean
+  why: string | null
+  /** What can be done with it here, today. */
+  uses: Use[]
+  /** One sentence: what is sent to this company. Show it where the key is entered. */
+  sends: string
+  /** "sk-ant-…": what a key looks like, and the page where one gets it. */
+  looks: string
+  from: string
+  /** The museum's own; it goes before the one for all museums. In GET /services: the one for all. */
+  key: ServiceKey | null
+  /** In GET /museums/:m/services: there is one for all museums, and this museum uses it unless it has its own. */
+  shared: boolean
+}
+/** `price`: in the company's own words, "$4 in, $20 out for a million tokens". `usable` false: its price is not known here, so it cannot be chosen; `why` says so. */
+export interface ServiceModel { id: string; name: string; price: string | null; usable: boolean; why: string | null }
+export interface UseState {
+  use: Use
+  name: string
+  usable: boolean
+  why: string | null
+  /** What holds now: chosen here, or by itself from the keys there are (`chosen` false). null: no key fits. */
+  service: Service | null
+  model: string | null
+  /** For the guide: the voice for each language that has one chosen. */
+  voices: Record<string, VoiceChoice>
+  chosen: boolean
+  /** Only the companies that can do this and for which there is a key; the first model is the one we suggest. */
+  offers: { service: Service; name: string; models: ServiceModel[] }[]
+  /** Needs an owner's word first, because what makers or visitors said would go to a company. null: needs none. */
+  allowed: boolean | null
+}
+export interface VoiceChoice { service: Service; model: string; voice: string; name: string }
+/** In rupees. `limit` null: none set, and nothing that costs money begins. `held`: kept aside for work that is under way. */
+export interface Money { limit: number | null; spent: number; held: number; rupeesPerDollar: number; /** The limit over all museums that use the key for all; null: this museum uses none of it. */ all: { limit: number | null; spent: number } | null }
+/**
+ * GET /museums/:m/services. Keys, choices and money only by an owner, after a fresh sign-in (401 sign_in_again):
+ * PUT …/services/:service { key } (tried first; 400 with `field: "key"` when it is refused) and DELETE;
+ * PUT …/uses/:use UseBody; PUT …/money { limit }. Each answers with the whole again.
+ * The key for all museums: GET /services, PUT and DELETE /services/:service, PUT /services/money: only who is an owner of every museum.
+ */
+export interface Services { ready: boolean; items: ServiceState[]; uses: UseState[]; money: Money }
+/** `service` null: back to what holds by itself. `allowed`: see UseState. `voices`: those given are set, null takes one away. */
+export interface UseBody { service?: Service | null; model?: string; allowed?: boolean; voices?: Record<string, VoiceChoice | null> }
+/** GET /museums/:m/spending?month=2026-12: where the money went. */
+export interface Spending { month: string; total: number; by: { service: Service; model: string; use: Use; rupees: number; calls: number }[]; jobs: { job: string; title: string; rupees: number }[] }
+
+/** GET /museums/:m/voices?service&lang&q. `sample`: an address to hear it; null: POST /museums/:m/voices/hear { service, model, voice, lang, text } makes one (it costs a little and is counted). */
+export interface Voice { id: string; name: string; service: Service; langs: string[]; about: string; sample: string | null }
+export interface VoiceSample { sound: string; rupees: number }
+
+/* ------------------------------------------------------------------ work done by a service, many records at once */
+
+export interface RecordRef { type: string; id: string; exhibition?: string | null }
+/**
+ * POST /museums/:m/make/estimate, then POST /museums/:m/make with the same body and `most` → Job. By people only.
+ *   guide      the text at `path` spoken in `langs`: a sound in the library, and a proposal where the museum has a field for it
+ *   translate  the words of `records` into `langs`, with the glossary: proposals, marked as not read
+ *   describe   what the pictures of `records` show, as the text for who cannot see them: proposals
+ *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
+ */
+export type MakeBody =
+  | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
+  | { kind: 'translate'; records: RecordRef[]; langs: string[]; paths?: string[]; again?: boolean }
+  | { kind: 'describe'; records: RecordRef[]; again?: boolean }
+  | { kind: 'listen'; stories: string[] }
+/** `rupees`: what it will cost at most, by today's prices. `skipped`: what is left out, and why (`again` takes what has a value already). `room` false: the month's limit does not allow it. */
+export interface Estimate { rupees: number; pieces: number; service: Service; model: string; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean }
+export type MakeStart = MakeBody & { /** What the person saw and agreed to, in rupees. It stops there. */ most: number }
+/** Everything a machine made says so. In FileAnswer and in Change; `taken`: the person who took it. */
+export interface MadeBy { how: 'voice' | 'sound' | 'picture' | 'translation' | 'description' | 'transcript'; service: Service; model: string; voice: string | null; at: string; taken: string | null }
+/** GET /museums/:m/guide?type&id&exhibition: the spoken guides there are. `read` false: no field of the museum plays it yet. `old`: the text was changed since. */
+export interface Guide { record: RecordRef; title: string; lang: string; file: string; url: string; seconds: number | null; made: MadeBy; old: boolean; read: boolean }
+
+/* ------------------------------------------------------------------ an agent's job: the talk, the plan, stopping */
+
+/** GET /museums/:m/jobs/:id: ask every second or so while it runs. `writing`: what it is saying just now. */
+export interface JobAnswer extends Job {
+  talk: Said[]
+  writing: string | null
+  plan: PlanStep[]
+  /** Of this job: how many changes wait, are in drafts, went out. */
+  changes: { proposed: number; draft: number; published: number }
+  /** What it needs to go on, when it is paused or stopped. */
+  pausedBy: string | null
+}
+export interface Said { by: 'person' | 'agent'; who: string | null; at: string; text: string }
+export interface PlanStep { text: string; done: boolean }
+/** POST /museums/:m/jobs/:id/say { text } → JobAnswer: goes on with the same talk. PATCH state "paused", and "waiting" to go on where it was. */
+export interface SayBody { text: string }
+/** POST /museums/:m/jobs/:id/undo → what was taken back. What was published or changed by a person since stays, and is named. */
+export interface JobUndone { back: number; left: { title: string; path: string; why: string }[] }
+
+/** GET /museums/:m/stop, PUT { on, why? } (right `works`; letting them go on again: an owner). For all: GET|PUT /stop. It holds at once for every agent, connection and paid job. `all`: the stop for all museums holds. */
+export interface Stop { on: boolean; all: boolean; by: string | null; at: string | null; why: string | null }
+
+/** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. `when.at` is "HH:MM" in India's time. */
+export type RoutineWhen = { every: 'week'; day: 1 | 2 | 3 | 4 | 5 | 6 | 7; at: string } | { every: 'day'; at: string } | { on: string; at: string } | { event: 'point' | 'comment' | 'published' }
+export interface Routine { id: string; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
+export type RoutineBody = Partial<Pick<Routine, 'name' | 'request' | 'when' | 'limit' | 'on'>>
+
+/** GET|PUT /museums/:m/house (right `words`): what every agent and every translation here is told. `never`: stays as it is, in every language. `in`: language → the word to use. */
+export interface House { style: string; glossary: Term[]; base: string; by: string | null; at: string | null }
+export interface Term { word: string; about: string; never: boolean; in: Record<string, string> }
+
+/** What an agent or a connection may touch in a museum; null: everything its person may. Beside each connection, and for the museum's own agent. */
+export interface AgentLimits { types: string[] | null; rooms: string[] | null; langs: string[] | null; month: number | null; how: 'propose' | 'draft' }
+
+/** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over". Agents are told; what they send for it stays beside as proposals. */
+export interface Hold { record: RecordRef; title: string; by: string; at: string }
+
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
 /** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
 export interface PreviewToken { token: string | null; ends: string | null }
@@ -656,10 +784,15 @@ export interface Task {
 }
 export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | 'sort' | 'link'>>
 
-export type JobState = 'waiting' | 'running' | 'proposed' | 'done' | 'failed' | 'stopped'
+/** paused: a person stopped it for now, or the month's money is used up; it goes on where it was. */
+export type JobState = 'waiting' | 'running' | 'paused' | 'proposed' | 'done' | 'failed' | 'stopped'
 export interface Job {
   /** Done by the museum's own agent, with its key. */
   own: boolean
+  /** Absent: an agent's job. Else what a service makes, record by record (MakeBody). */
+  kind?: MakeBody['kind']
+  /** It only says what it would do. */
+  trial?: boolean
   id: string
   museum: string
   request: string
@@ -678,7 +811,7 @@ export interface Job {
 
 /** POST /museums/:m/jobs. `points`: the points it is to mend; they are "working" until it ends. */
 /** `own`: by the museum's own agent, at once; 409 when it has no key. */
-export interface JobBody { own?: boolean; request: string; where?: Json; limit?: number | null; points?: string[] }
+export interface JobBody { own?: boolean; /** With `own`: it only says what it would do, and changes nothing. */ trial?: boolean; request: string; where?: Json; limit?: number | null; points?: string[] }
 /** PATCH /museums/:m/jobs/:id. People: stop, wait again, done. The agent that has it: running, proposed, failed, a step, the cost so far. */
 export interface JobPatch { state?: JobState; step?: string; cost?: number }
 
