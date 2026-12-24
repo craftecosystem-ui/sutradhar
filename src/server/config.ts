@@ -20,6 +20,8 @@ export const config = {
   get databasePoolMax() { return Number(text('DATABASE_POOL_MAX')) || (process.env.VERCEL ? 2 : 5) },
   /** What a new local database is filled with: samples, or "real". */
   get localContent() { return text('SUTRADHAR_LOCAL_CONTENT') },
+  /** Two invented visitors in a local database, to show how somebody's data is given out and erased. Only outside production. */
+  get localVisitor() { return !config.production && !config.live && on(process.env.SUTRADHAR_LOCAL_VISITOR) },
   get dataDir() { return text('SUTRADHAR_DATA') || '.data' },
 
   get owners() { return text('MASTER_ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter((s) => s.includes('@')) },

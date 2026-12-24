@@ -101,3 +101,17 @@ for (const [m, id] of [['clay', 'forecourt-planter-1'], ['hand-block', '']] as c
   assert.equal(small.ok, true, small.said); assert.equal((await publish(me, m, small.ids)).status, 200)
   assert.deepEqual((await ask('GET', `/museums/${m}/records/objects/${o.id}`, me)).body.published.position, [x + 0.05, y, z])
 })
+
+test('two invented visitors come only when asked for, and one who was erased stays away', async () => {
+  const n = async () => (await db.query<{ email: string }>("SELECT email FROM users WHERE id LIKE 'invented-%' ORDER BY id")).map((r) => r.email), env = process.env as Record<string, string | undefined>
+  await prepareLocal(db); assert.deepEqual(await n(), [])
+  env.SUTRADHAR_LOCAL_VISITOR = '1'
+  try {
+    env.NODE_ENV = 'production'; await prepareLocal(db); assert.deepEqual(await n(), [], 'never in production'); env.NODE_ENV = 'test'
+    await prepareLocal(db); assert.deepEqual(await n(), ['visitor@example.org', 'second.visitor@example.org'])
+    const count = async (t: string) => Number((await db.one<{ n: number }>(`SELECT count(*) AS n FROM ${t} WHERE site = 'hand-block' AND id LIKE 'invented-%'`))!.n)
+    assert.deepEqual([await count('comments'), await count('market_enquiries')], [3, 1])
+    const r = await ask('POST', '/museums/hand-block/visitors/person', me, { email: 'visitor@example.org', erase: true }); assert.equal(r.status, 200, JSON.stringify(r.body))
+    assert.deepEqual([await count('comments'), await count('market_enquiries')], [1, 0]); await prepareLocal(db); assert.equal(await count('comments'), 1)
+  } finally { env.NODE_ENV = 'test'; delete env.SUTRADHAR_LOCAL_VISITOR }
+})

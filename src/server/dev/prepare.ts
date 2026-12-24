@@ -74,10 +74,23 @@ export async function realRows(db: Db): Promise<void> {
   }
 }
 
+/** Two people who do not exist, in hand block: one with two comments and an enquiry, one with a comment that must stay. Once only: who was erased does not come back. */
+async function inventedVisitors(db: Db): Promise<void> {
+  const at = '2026-12-01T09:00:00.000Z', site = 'hand-block'
+  if (await db.one("select 1 from users where id = 'invented-1'")) return
+  await db.tx(async (q) => {
+    const works = await q.query<{ id: string }>("select c.id from content_items c join exhibitions e on e.id = c.exhibition_id where e.site = $1 and c.collection = 'artworks' order by c.sort, c.id limit 2", [site])
+    for (const [n, email, name] of [[1, 'visitor@example.org', 'An invented visitor'], [2, 'second.visitor@example.org', 'A second invented visitor']] as const) await q.run("insert into users (id, email, display_name, password_hash, created_at) values ($1, $2, $3, '', $4)", [`invented-${n}`, email, name, at])
+    for (const [n, who, work, body] of [[1, 1, 0, 'My grandmother had a cloth like this one.'], [2, 1, 1, 'Which block was cut first?'], [3, 2, 0, 'The blue is wonderful.']] as const) await q.run("insert into comments (id, user_id, item_kind, item_id, body, created_at, site) values ($1, $2, 'artwork', $3, $4, $5, $6)", [`invented-${n}`, `invented-${who}`, works[work]?.id ?? '', body, at, site])
+    await q.run("insert into market_enquiries (id, site, ref, purpose, name, email, message, created_at, updated_at) values ('invented-1', $1, 'INVENTED', 'ask', 'An invented visitor', 'visitor@example.org', 'Do you teach printing?', $2, $2)", [site, at])
+  })
+}
+
 /** SUTRADHAR_LOCAL_CONTENT=real, for a new local database: the museums as they are built, in place of the samples. */
 export async function prepareLocal(db: Db): Promise<void> {
   if (db.kind !== 'local') throw new Error('Only a local database is filled here.')
   await makeSharedTables(db)
-  if (config.localContent !== 'real') return sampleRows(db)
-  if (!(await db.one('select 1 from content_items limit 1'))) await realRows(db)
+  if (config.localContent !== 'real') await sampleRows(db)
+  else if (!(await db.one('select 1 from content_items limit 1'))) await realRows(db)
+  if (config.localVisitor) await inventedVisitors(db)
 }
