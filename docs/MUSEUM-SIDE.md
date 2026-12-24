@@ -20,6 +20,7 @@ Open `/gallery?review=&autostart=#zone=<room>` in a frame; `autostart` skips the
 
 - to the museum: `{ type: 'hello' }`, `{ type: 'look', id? }`
 - from the museum: `{ type: 'ready', museum }`; `{ type: 'look', id, museum, at }` as the answer; `{ type: 'point', museum, at }` when "Point at this" is pressed
+- from the museum: `{ type: 'escape', museum }` when Escape is pressed and the museum has nothing of its own to close (a panel, a menu, the locked mouse, in stone also the film, a piece, a station, the camera, the tour); not while somebody types. The office makes its large window small again. A locked mouse takes the first Escape for itself
 - `at` is null while the museum loads, else `{ room, place: [x, y, z], look: { yawDeg, pitchDeg }, hour, quality, record: { type, id } | null, picture }`. Heading 0 is north, 90 east. `picture` is a JPEG as `data:`, at most 1280 wide, or null. It fits `PointBody`.
 - In clay and hand block `place[1]` is always 0, also on a balcony. In stone it is the height of the floor.
 - Clay's older `?review` also shows the names of the traditions that are not confirmed, each marked “Unconfirmed” from the next release on. It has no sign-in: whoever writes `?review` behind the address sees them. The messages above are another thing: only a frame inside Sutradhar gets them.
@@ -29,6 +30,10 @@ Open `/gallery?review=&autostart=#zone=<room>` in a frame; `autostart` skips the
 `v1.<payload>.<signature>`, both base64url. Payload: JSON `{ m: museum, e: exhibition id, exp: seconds since 1970 }`, `exp` at most an hour ahead. Signature: HMAC-SHA256 with the secret over the text `sutradhar-preview.v1.<payload>`. Sign it on the server, for somebody who may read that museum.
 
 The museum lays the changes in state `draft` over what visitors see (not `proposed`). In the page nothing is written to the museum's `/api`, whatever is pressed. A bad or old link shows the museum as visitors see it, and says so. A draft exhibition stays closed to such a link. Drafts are not checked by the museum's gate again.
+
+## How fast the rooms run
+
+`src/museum/sutradhar/pace.ts`, the same file in every museum. With `SUTRADHAR_URL` set, one visit in ten measures: each room once at most, from three seconds after arriving, for ten seconds, only while the visitor walks and sees the page. Sent is `{ room, tier, ms }`, the middle time between two pictures, to `/sutradhar/api/v1/museums/<id>/pace` of the museum's own site. No id, no place, no device. Nothing is sent with “do not track” or Global Privacy Control, with `?noanalytics`, or in a page Sutradhar opened. During those ten seconds each picture costs one number written into a list; the rest is done when the browser is idle.
 
 ## `sd_values`
 
