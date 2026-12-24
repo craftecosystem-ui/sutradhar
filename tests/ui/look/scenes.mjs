@@ -29,7 +29,7 @@ const asks = async ({ page, quiet }) => {
   must(page.url().includes('/connect/'), 'the question did not open: ' + page.url())
 }
 
-const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
+export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
 const invited = async (k) => { const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30 }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
@@ -122,7 +122,7 @@ export const scenes = [
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
   { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('Place', '[role=tab]') },
-  { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: async (k) => { k.held = await atDoor(k) }, after: (k) => k.page.removeScriptToEvaluateOnNewDocument(k.held.identifier), act: async ({ click }) => click('In the museum'), test: async (k) => {
+  { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: async (k) => { k.held = await atDoor(k) }, after: async (k) => { await k.page.removeScriptToEvaluateOnNewDocument(k.held.identifier); k.held = null }, act: async ({ click }) => click('In the museum'), test: async (k) => {
     await k.click('In the museum'); await k.wait(800); const f = () => k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame())
     must(f() && f().url().includes('#artwork=' + ONE.id) && (await f().evaluate(() => document.body.innerText)).includes('with drafts'), 'the work is not shown in its museum with the drafts: ' + k.page.frames().map((x) => x.url()).join(' '))
     await k.click('Show what visitors see now', 'label'); await k.wait(800); must(!f().url().includes('preview='), 'the drafts are shown as what visitors see')

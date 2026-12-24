@@ -30,3 +30,7 @@ test('an older version put back names the fields that change, and is asked about
   const warn = (field: string) => ({ level: 'warn' as const, type: 'artworks', on: 'a', field, message: field })
   assert.deepEqual(warnsOf([warn('title'), warn('year')], [c]).map((p) => p.field), ['title'])
 })
+test('one text missing and several texts missing are one kind', () => {
+  const k = byKind([p('a', 'Hindi: 1 of 1 text missing'), p('b', 'Hindi: 5 of 8 texts missing')])
+  assert.deepEqual(k.map((x) => [x.says, x.of.length]), [['Hindi: texts missing', 2]])
+})

@@ -39,10 +39,10 @@ export const warnsOf = (problems: readonly Problem[], changes: readonly Whole[])
 export function byKind(problems: readonly Problem[]): { key: string; says: string; level: Problem['level']; of: Problem[] }[] {
   const kinds = new Map<string, Problem[]>()
   for (const p of problems) {
-    const k = p.level + p.message.replace(/\d+ of \d+ /g, '').replace(/\d+/g, '#')
+    const k = p.level + p.message.replace(/\d+ of \d+ texts? /g, 'texts ').replace(/\d+/g, '#')
     kinds.set(k, [...(kinds.get(k) ?? []), p])
   }
-  return [...kinds].map(([key, of]) => ({ key, of, level: of[0].level, says: of.every((p) => p.message === of[0].message) ? of[0].message : of[0].message.replace(/\d+ of \d+ /g, '') })).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block') || b.of.length - a.of.length)
+  return [...kinds].map(([key, of]) => ({ key, of, level: of[0].level, says: of.every((p) => p.message === of[0].message) ? of[0].message : of[0].message.replace(/\d+ of \d+ texts? /g, 'texts ').replace(/\d+ of \d+ /g, '') })).sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block') || b.of.length - a.of.length)
 }
 /** A record that only keeps the place of one that is still to come (the museums mark it `placeholder`). */
 export const isStandIn = (r: unknown) => typeof r === 'object' && r !== null && (r as { placeholder?: unknown }).placeholder === true

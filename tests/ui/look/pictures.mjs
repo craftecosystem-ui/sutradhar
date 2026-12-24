@@ -40,7 +40,9 @@ export function idle(page, patience = 4000) {
   })
   page.on('requestfinished', gone); page.on('requestfailed', gone)
   return async (ms = 500) => {
+    // what was just typed may go out a moment later: never less than `ms` from now
     const until = Date.now() + 20000
+    last = Date.now()
     while (Date.now() < until) {
       for (const [r, at] of open) if (Date.now() - at > patience) {
         open.delete(r)

@@ -90,7 +90,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               </p>
               <div className="rows">
                 {byKind(found.problems).map((k) => (
-                  <details key={k.key} style={{ padding: '4px 0' }}>
+                  <details key={k.key}>
                     <summary>
                       <span className={k.level === 'block' ? 'bad bold' : 'bold'}>{k.says}</span>
                       <span className="mute">{k.level === 'block' ? ' It stops publishing.' : ''} {count(k.of.length, 'time')}</span>

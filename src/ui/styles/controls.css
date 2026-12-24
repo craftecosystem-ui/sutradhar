@@ -134,6 +134,7 @@ dialog.dialog::backdrop { background: rgba(10, 12, 34, 0.55); }
 .file .s { display: block; padding: 0 4px 4px; font-size: 0.875rem; color: var(--mute); }
 .entry { border: 1px solid var(--line); border-radius: 8px; }
 .entry > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+summary { min-height: 44px; align-content: center; cursor: pointer; }
 .entry > .stack { padding: 6px 14px 16px; }
 .clip { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 6px; }

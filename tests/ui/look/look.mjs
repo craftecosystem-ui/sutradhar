@@ -4,7 +4,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { outside } from './outside.mjs'
 import { deadline, idle, pictures } from './pictures.mjs'
-import { inPart, scenes } from './scenes.mjs'
+import { DOOR, inPart, scenes } from './scenes.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
 const ROOT = base + '/sutradhar'
@@ -29,7 +29,7 @@ const said = []
 page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
 page.on('pageerror', (e) => said.push('page error: ' + e.message))
 const strays = new Set()
-page.on('request', (r) => { const at = outside(r.url(), new URL(page.url().startsWith('http') ? page.url() : base).origin, r.isNavigationRequest()); if (at) strays.add(at) })
+page.on('request', (r) => { const at = outside(r.url(), new URL(page.url().startsWith('http') ? page.url() : base).origin, r.isNavigationRequest(), kit.held ? DOOR : null); if (at) strays.add(at) })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const quiet = async () => { await still(); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
 const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + to.replace(/^\/(?=\?|$)/, ''), { waitUntil: 'load', timeout: 120000 }); await quiet() }
