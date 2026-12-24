@@ -1,5 +1,7 @@
 'use client'
+import { COLUMNS, columnOf } from '../lib/columns'
 import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import type { Task, TaskBody } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
@@ -13,14 +15,6 @@ import { refresh, useGet } from '../lib/useGet'
 import { dayOf } from '../lib/when'
 import { Title } from '../shell/Title'
 
-export const COLUMNS = [
-  { id: 'todo', name: 'To do', next: 'Begin', line: 'var(--edge)' },
-  { id: 'work', name: 'In work', next: 'Give to check', line: 'var(--accent)' },
-  { id: 'check', name: 'To check', next: 'Approve', line: '#b45309' },
-  { id: 'done', name: 'Done', next: '', line: 'var(--green)' },
-]
-/** A column nobody knows any more is shown with what is to do, so that no task is ever out of sight. */
-export const columnOf = (t: Pick<Task, 'column'>) => Math.max(0, COLUMNS.findIndex((c) => c.id === t.column))
 const RULES = ['A second person has looked at it', 'Facts are confirmed', 'Every language has been read by a person', 'It has a description', 'The licence allows it', 'No room became slower']
 
 export function Tasks() {
@@ -28,7 +22,15 @@ export function Tasks() {
   const toast = useToast()
   const key = path(['museums', museum, 'tasks'])
   const got = useGet<{ items: Task[] }>(key)
-  const [open, setOpen] = useState<Task | 'new' | null>(null)
+  const url = useSearchParams()
+  const router = useRouter()
+  const [picked, setPicked] = useState<Task | 'new' | null>(null)
+  // found with the search: its address names it
+  const open = picked ?? got.data?.items.find((t) => t.id === url.get('id')) ?? null
+  const setOpen = (t: Task | 'new' | null) => {
+    setPicked(t)
+    if (!t && url.get('id')) router.replace('?', { scroll: false })
+  }
   const [busy, setBusy] = useState('')
   const send = async (t: Task | null, body: TaskBody) => {
     await api<Task>(t ? path(['museums', museum, 'tasks', t.id]) : key, { method: t ? 'PATCH' : 'POST', body })

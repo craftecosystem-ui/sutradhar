@@ -4,7 +4,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalSto
 import type { ChangesAnswer, ApiError as Refusal, Change, Me, Page, Right } from '../../shared/types'
 import { api, ApiError, path } from './api'
 import { Outbox, type Answer, type Edit, type Kept, type Shelf } from './outbox'
-import { refresh, useGet } from './useGet'
+import { know, refresh, useGet } from './useGet'
 
 const MeCtx = createContext<Me | null>(null)
 const BoxCtx = createContext<Outbox | null>(null)
@@ -27,6 +27,16 @@ const shelf = (): Shelf | null => {
 async function send(museum: string, edits: Edit[]): Promise<Answer> {
   try {
     const a = await api<ChangesAnswer>(path(['museums', museum, 'changes']), { method: 'POST', body: { edits: edits.map(({ museum: _m, ...e }) => e) }, keepalive: JSON.stringify(edits).length < 60_000 })
+    // The outbox lets go of the edits when this returns. The record as saved has to be on the screen by then: otherwise the
+    // field would show the old text for a moment, and the next letter would be added to that.
+    await Promise.all(
+      [...new Set(edits.map((e) => path(['museums', museum, 'records', e.type, e.id], { exhibition: e.exhibition })))].map((key) =>
+        api(key).then(
+          (r) => know(key, r),
+          () => undefined,
+        ),
+      ),
+    )
     refresh(path(['museums', museum]))
     refresh('/museums')
     return { ok: true, bases: a.bases }

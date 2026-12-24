@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ContentType, Manifest } from '../../src/shared/manifest'
-import { entryName, inEntry } from '../../src/ui/fields/FieldControl'
+import { entryName, inEntry } from '../../src/ui/lib/entries'
 import { fieldAt, needs, once } from '../../src/ui/lib/fields'
 import { headings, holder } from '../../src/ui/lib/settings'
-import { gaps } from '../../src/ui/screens/Checks'
-import { troubles } from '../../src/ui/screens/Plan'
-import { tonight } from '../../src/ui/screens/Publishing'
-import { stay } from '../../src/ui/screens/Visitors'
+import { gaps } from '../../src/ui/lib/gaps'
+import { troubles } from '../../src/ui/lib/troubles'
+import { stay, tonight } from '../../src/ui/lib/when'
 
 const f = (path: string, more: object = {}) => ({ path, label: path, control: 'text', group: 'Label', ...more })
 const store = { table: 'content_items', collection: 'x' }

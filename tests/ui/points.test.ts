@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { bodyOf, keepPins, readPins, type Pin } from '../../src/ui/lib/points'
-import { columnOf } from '../../src/ui/screens/Tasks'
+import { columnOf } from '../../src/ui/lib/columns'
 
 const pin: Pin = { key: 'k', room: 'nave', at: [1.5, -2], verdict: 'Wrong', kind: 'Light', words: ' too dark ', mends: 'agent', picture: 'data:image/jpeg;base64,AAAA' }
 const box = (most = Infinity) => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (v.length > most) throw new Error('full'); m.set(k, v) } } }

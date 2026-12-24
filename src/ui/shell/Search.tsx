@@ -7,8 +7,9 @@ import { Dialog } from '../controls/Dialog'
 import { path } from '../lib/api'
 import { best, step } from '../lib/find'
 import { may, useMe } from '../lib/me'
-import { recordHref, useMuseums } from '../lib/museum'
+import { useMuseums } from '../lib/museum'
 import { href, SCREENS } from '../lib/pages'
+import { hitHref } from '../lib/hits'
 import { useGet, useLate } from '../lib/useGet'
 
 interface Row {
@@ -17,25 +18,6 @@ interface Row {
   title: string
   line: string
   to: string
-}
-export function hitHref(h: Hit): string {
-  const q = '?id=' + encodeURIComponent(h.id)
-  switch (h.kind) {
-    case 'museum':
-      return href(h.id, 'content')
-    case 'record':
-      return recordHref(h.museum, h.type ?? '', h.id)
-    case 'room':
-      return href(h.museum, 'plan') + q
-    case 'file':
-      return href(h.museum, 'files') + q
-    case 'task':
-      return href(h.museum, 'tasks') + q
-    case 'point':
-      return href(h.museum, 'review') + q
-    case 'setting':
-      return href(h.museum, 'settings') + q
-  }
 }
 export function Search({ museum, onClose }: { museum: string | null; onClose: () => void }) {
   const id = useId()

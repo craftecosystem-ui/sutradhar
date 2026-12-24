@@ -18,15 +18,9 @@ import { cssUrl } from '../lib/safeUrl'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
-import { count, when } from '../lib/when'
+import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 
-/** The next nine in the evening, on this person's clock. */
-export function tonight(now = new Date()): Date {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21)
-  if (d.getTime() - now.getTime() < 60_000) d.setDate(d.getDate() + 1)
-  return d
-}
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
 const OP: Partial<Record<Change['op'], string>> = { create: 'New', delete: 'Taken away', restore: 'Put back' }

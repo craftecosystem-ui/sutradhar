@@ -1,33 +1,16 @@
 'use client'
+import { gaps, type Gap } from '../lib/gaps'
 import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Problem } from '../../shared/manifest'
 import type { CheckAnswer, Readings, Records } from '../../shared/types'
 import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
-import { once } from '../lib/fields'
-import { kinds, recordHref, useManifest, useMuseumId } from '../lib/museum'
+import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
-import { inLanguage } from '../lib/value'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
 
-export interface Gap {
-  type: string
-  path: string
-  name: string
-  /** The title in this language. */
-  lang?: string
-}
-/** What a visitor misses when it is empty: a picture, words for those who cannot see, a licence, the title in a language. */
-export function gaps(m: Manifest): Gap[] {
-  return kinds(m).filter((t) => t.many).flatMap((t) => {
-    const f = once(t.fields)
-    const own = f.filter((x) => !x.required && !x.when && (x.path === t.picturePath || /(^|\.)(alt|licen[cs]e|description)$/i.test(x.path))).map((x) => ({ type: t.id, path: x.path, name: `${t.plural} without: ${x.label.toLowerCase()}` }))
-    const title = f.find((x) => x.path === t.titlePath)?.translations
-    return [...own, ...(title?.languages ?? []).map((l) => ({ type: t.id, path: inLanguage(title!.path, l), lang: l, name: `${t.plural} without a title in ${m.languages.find((x) => x.id === l)?.name ?? l}` }))]
-  })
-}
 interface Found {
   at: string
   problems: Problem[]

@@ -3,6 +3,7 @@
  * The control for a field of the manifest. Every form in the CMS is made of these, so a museum that comes later needs no
  * code here: what it can do is written in its manifest.
  */
+import { entryName, inEntry } from '../lib/entries'
 import { useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
 import type { Json, Records } from '../../shared/types'
@@ -13,7 +14,7 @@ import { NumberField } from '../controls/NumberField'
 import { api, path } from '../lib/api'
 import { isHex } from '../lib/colour'
 import { roomName } from '../lib/museum'
-import { applies, at, num, readNumber, withAt } from '../lib/value'
+import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
 import { FileField } from './FileField'
 
 export interface FieldProps {
@@ -29,7 +30,6 @@ export interface FieldProps {
   readOnly?: boolean
   exhibition?: string | null
 }
-const asText = (v: Json | undefined) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))
 
 export function FieldControl(p: FieldProps) {
   const { field: f, value, onValue, museum, manifest } = p
@@ -217,17 +217,6 @@ function JsonField({ label, note, wrong, value, readOnly, onValue }: Part) {
       }}
     />
   )
-}
-/** The fields of one entry of a list: those of the manifest that begin with "path[].", with the path inside the entry. */
-export function inEntry(manifest: Manifest, f: F): F[] {
-  const pre = f.path + '[].'
-  const own = [...manifest.types.flatMap((t) => (t.fields.includes(f) ? t.fields : [])), ...(manifest.settings.some((s) => s === (f as unknown)) ? manifest.settings : [])].filter((x) => x.path.startsWith(pre) && !x.path.slice(pre.length).includes('[]'))
-  return own.map((x) => ({ ...x, path: x.path.slice(pre.length), when: x.when?.path.startsWith(pre) ? { ...x.when, path: x.when.path.slice(pre.length) } : x.when }))
-}
-/** What an entry is called: its title or name, or the first words in it. */
-export function entryName(e: Json, deep: readonly F[]): string {
-  const own = ['title', 'name', ...deep.filter((x) => x.control === 'text' || x.control === 'longtext').map((x) => x.path).filter((x) => x !== 'id'), 'id']
-  return own.map((p) => asText(at(e, p) as Json)).find((x) => x.trim()) ?? ''
 }
 /** A list of groups (the stops of a walk): each folds open; the fields are those of the manifest that begin with "path[].". */
 function ListField(p: FieldProps & { note?: ReactNode }) {

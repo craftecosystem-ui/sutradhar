@@ -17,13 +17,12 @@ import { href } from '../lib/pages'
 import { cssUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
-import { count, when } from '../lib/when'
+import { count, stay, when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
 
 const PANEL = 'visitors'
 type Part = 'figures' | 'comments' | 'prints' | 'enquiries'
-export const stay = (s: number) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ''}`)
 export function Visitors() {
   const museum = useMuseumId()
   const me = useMe()

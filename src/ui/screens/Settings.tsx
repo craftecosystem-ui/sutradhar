@@ -25,7 +25,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const [q, setQ] = useState('')
   const all = headings(m)
   const w = q.trim().toLowerCase()
-  const now = all.find((h) => h.name === url.get('group')) ?? all[0]
+  const now = all.find((h) => h.name === url.get('group')) ?? all.find((h) => h.settings.some((s) => s.id === url.get('id'))) ?? all[0]
   const fits = (s: string) => s.toLowerCase().includes(w)
   const shown = w ? all.map((h) => ({ ...h, settings: h.settings.filter((s) => fits(s.label) || fits(h.name)), unread: h.unread.filter(fits) })).filter((h) => h.settings.length || h.unread.length) : [now]
   const n = shown.reduce((a, h) => a + h.settings.length + h.unread.length, 0)

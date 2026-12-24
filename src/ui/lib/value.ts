@@ -60,3 +60,5 @@ export function readNumber(text: string, f: Pick<Field, 'min' | 'max' | 'label'>
   if (f.max !== undefined && n > f.max) return { value: undefined, wrong: `At most ${num(f.max)}.` }
   return { value: n }
 }
+/** Any value as the text of a field. */
+export const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))

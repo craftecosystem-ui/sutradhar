@@ -22,3 +22,11 @@ export function size(bytes: number): string {
   if (bytes < 1e6) return Math.round(bytes / 1e3) + ' kB'
   return (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) + ' MB'
 }
+/** The next nine in the evening, on this person's clock. */
+export function tonight(now = new Date()): Date {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 21)
+  if (d.getTime() - now.getTime() < 60_000) d.setDate(d.getDate() + 1)
+  return d
+}
+/** How long somebody stayed, from seconds. */
+export const stay = (s: number) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ''}`)
