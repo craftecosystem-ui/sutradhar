@@ -141,7 +141,7 @@ test('every kind of record of every museum goes through: what its build brings i
       const r = (await ask('GET', `/museums/${m}/records?type=${t.id}&limit=1`, me)).body.items[0], f = t.fields.find((x: { path: string; control: string; readOnly?: boolean }) => ['title', 'name', 'body', 'intro', 'subtitle'].includes(x.path) && !x.readOnly)
       if (!r || !f) { made.push(`${t.id}: nothing to change`); continue }
       const c = await go('POST', '/museums/:m/changes', {}, { edits: [{ type: t.id, id: r.id, path: f.path, value: 'New words', base: r.base }] }), before = r.item
-      assert.equal((await publish(me, m, ids(c))).status, 200, `${m} ${t.id}`)
+      const out = await publish(me, m, ids(c)); assert.equal(out.status, 200, `${m} ${t.id}: ${JSON.stringify(out.body)}`)
       const now = (await ask('GET', `/museums/${m}/records/${t.id}/${encodeURIComponent(r.id)}`, me)).body.published
       assert.equal(now[f.path], 'New words')
       for (const k of Object.keys(before)) if (k !== f.path) assert.deepEqual(now[k], before[k], `${m} ${t.id}.${k}`)
