@@ -154,7 +154,7 @@ function Few({ title, got, none, all }: { title: string; got: { data: unknown; e
 function Latest({ museum }: { museum: string }) {
   const got = useGet<Page<LogEntry>>(path(['log'], { museum, limit: 4 }))
   const out = useGet<Page<Batch>>(path(['museums', museum, 'batches'])).data?.items.find((b) => b.live)
-  const all = (got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by ?? 'nobody named'}` : (e.by ?? 'Nobody named')}, ${when(e.at)}${e.from === 'studio' ? ', in the museum’s own studio' : ''}` }))
+  const all = (got.data?.items ?? []).map((e) => ({ key: e.id, what: e.line, small: `${e.agent ? `${e.agent}, for ${e.by || 'nobody named'}, ` : e.by ? e.by + ', ' : ''}${when(e.at)}${e.from === 'studio' ? ', in the museum’s own studio' : ''}` }))
   return <Few title="Latest changes" got={got} none="Nothing has been changed so far." all={[...(out ? [{ key: 'out', to: href(museum, 'publishing'), what: `On show: publication ${out.number}${out.note ? ', ' + out.note : ''}`, small: `${out.by}, ${when(out.at)}` }] : []), ...all]} />
 }
 const pc = (n: number, of: number) => (of ? Math.floor((n / of) * 100) : 0)

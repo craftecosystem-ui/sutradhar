@@ -66,6 +66,9 @@ legend { padding: 0 0 6px; }
 .table { border-collapse: collapse; width: 100%; }
 .table th { text-align: start; padding: 12px 14px; font-size: 0.875rem; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--ink); white-space: nowrap; background: var(--paper); }
 .table td, .table tbody th { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: start; font-size: 1rem; color: var(--ink); font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 1199.9px) {
+  .table.oneline td:not(:has(.named), .tickbox) { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 @media (min-width: 1200px) {
   .table.oneline { table-layout: fixed; }
   .table.oneline :is(td, th) { padding-inline: 10px; }
