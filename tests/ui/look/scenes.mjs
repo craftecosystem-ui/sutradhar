@@ -200,6 +200,16 @@ export const scenes = [
   { name: 'types', museum: 'hand-block', at: M + '/types' },
   { name: 'visitors', museum: 'hand-block', route: A + '/figures', at: M + '/visitors' },
   { name: 'comments', museum: 'hand-block', route: A + '/comments', at: M + '/visitors', act: async ({ click }) => click('Comments', '[role=tab]') },
+  // two sculptures change places: one request, both drafts, and the museum's own check has nothing against them
+  { name: 'plan-swap', museum: 'stone', at: '/m/stone/plan', test: async (k) => {
+    const S = '/museums/stone', rows = async () => (await k.api('GET', S + '/records?type=sculptures&limit=200')).body.items.filter((r) => r.stand), m = (await k.api('GET', S + '/manifest')).body
+    const free = (r) => m.stands.find((s) => s.id === r.stand && !s.reserved), [a, b] = (await rows()).filter((r, i, all) => free(r) && all.filter((x) => x.title === r.title).length === 1 && r.title.length > 6)
+    await k.go('/m/stone/plan?stand=' + encodeURIComponent(b.stand)); await k.has('The stands are built into the rooms'); await k.fill('Put here', a.title); await k.wait(700); await k.click(a.title, '[role=option]'); await k.wait(1200); await k.quiet()
+    await k.page.screenshot({ path: k.out + '/plan-swap-done-1440.png' }); const now = await rows(), at = (id) => now.find((r) => r.id === id).stand
+    must(at(a.id) === b.stand && at(b.id) === a.stand, 'they did not change places: ' + [at(a.id), at(b.id), a.stand, b.stand].join(', ') + ' ' + (await k.text()).slice(-300))
+    const open = (await k.api('GET', S + '/changes?state=draft&limit=200')).body.items, check = await k.api('POST', S + '/check', { ids: open.map((c) => c.id) }); must(check.body.ok, 'the museum refuses it: ' + JSON.stringify(check.body.problems.filter((p) => p.level === 'block')).slice(0, 400))
+    for (const c of open.reverse()) await k.api('DELETE', S + '/changes/' + c.id)
+  } },
   // a task into the bin, back, and for good
   { name: 'bin', museum: 'hand-block', route: A + '/bin', at: M + '/system', before: async (k) => {
     const made = await k.api('POST', A + '/tasks', { title: 'Sweep the court' }); must(made.status < 300, 'no task: ' + JSON.stringify(made)); await k.api('DELETE', A + '/tasks/' + made.body.id)

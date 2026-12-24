@@ -15,6 +15,7 @@ import { api, path } from '../lib/api'
 import { isHex } from '../lib/colour'
 import { roomName, useManifest } from '../lib/museum'
 import { isStandIn } from '../lib/said'
+import { onStands } from '../lib/stands'
 import { useGet } from '../lib/useGet'
 import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
 import { FileField } from './FileField'
@@ -88,7 +89,7 @@ export function FieldControl(p: FieldProps) {
       return <Combobox {...text} disabled={readOnly} value={asText(value)} none={f.required ? undefined : 'No room'} options={manifest.rooms.map((r) => ({ value: r.id, label: r.name, more: manifest.levels.find((l) => l.id === r.level)?.name }))} onPick={(v) => onValue(v || undefined)} />
     case 'stand': {
       const kind = (k: string) => manifest.standKinds.find((s) => s.id === k)?.name ?? k
-      return <Combobox {...text} disabled={readOnly} value={asText(value)} none={f.required ? undefined : 'No stand'} options={manifest.stands.filter((s) => !s.reserved || s.id === value).map((s) => ({ value: s.id, label: s.name ?? s.id, more: `${roomName(manifest, s.room)}, ${kind(s.kind)}` }))} onPick={(v) => onValue(v || undefined)} />
+      return <Combobox {...text} note={onStands(manifest) ? <>{text.note} To change places with the work on another stand, use Rooms and plan.</> : text.note} disabled={readOnly} value={asText(value)} none={f.required ? undefined : 'No stand'} options={manifest.stands.filter((s) => !s.reserved || s.id === value).map((s) => ({ value: s.id, label: s.name ?? s.id, more: `${roomName(manifest, s.room)}, ${kind(s.kind)}` }))} onPick={(v) => onValue(v || undefined)} />
     }
     case 'point':
       return <PointField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />

@@ -1,5 +1,6 @@
 'use client'
 import { labels } from '../lib/label'
+import { BUILT, moves, onStands } from '../lib/stands'
 import { troubles, type Trouble } from '../lib/troubles'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -120,6 +121,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           <SelectField label="Room" value={room?.id ?? ''} empty="Choose a room" options={rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => v && go({ room: v })} />
           {room ? <Combobox label="Stand" value={stand?.id ?? ''} none="No stand" options={m.stands.filter((s) => s.room === room.id).map((s) => ({ value: s.id, label: s.name ?? s.id, more: on.get(s.id)?.map((r) => r.title).join(', ') ?? 'Empty' }))} onPick={(v) => go(v ? { stand: v } : { room: room.id })} /> : null}
           {stand ? <OneStand key={stand.id} own={own} museum={museum} m={m} s={stand} here={on.get(stand.id) ?? []} types={types.filter((t) => stand.fits.includes(t.id))} onChanged={() => setTurn((n) => n + 1)} /> : room ? <OneRoom own={own} m={m} r={room} works={(rows ?? []).filter((r) => r.room === room.id).length} /> : <p>Choose a room or a stand, here or on the plan.</p>}
+          {!own && onStands(m) ? <p className="mute small">{BUILT}</p> : null}
           {edits && (stand || room) ? (
             <div className="line">
               <button type="button" className="btn" onClick={() => setForm('edit')}>
@@ -246,9 +248,11 @@ function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean;
       const got = await api<Records>(path(['museums', museum, 'records'], { type: t.id, q: id, limit: 100 }))
       const r = got.items.find((x) => x.id === id)
       if (!r) throw new Error('This record is not here any more.')
-      const o = await change(museum, [{ type: t.id, id, path: t.standPath, value: s.id, base: r.base, ...(r.exhibition ? { exhibition: r.exhibition } : {}) }])
+      const list = moves(m, r, s, here)
+      if (typeof list === 'string') throw new Error(list)
+      const o = await change(museum, list, { whole: true })
       if (!o.kept.length) throw new Error(o.refused[0]?.message ?? (o.conflicts.length ? 'Somebody else changed this meanwhile. Try again.' : 'It is there already.'))
-      toast({ text: `“${r.title}” goes to ${s.name ?? s.id} when you publish.`, undo: () => void takeBack(museum, o.kept).then(onChanged, (e: unknown) => toast({ text: words(e), bad: true })) })
+      toast({ text: list.length > 1 ? `“${r.title}” and “${here[0].title || here[0].id}” change places when you publish.` : `“${r.title}” goes to ${s.name ?? s.id} when you publish.`, undo: () => void takeBack(museum, o.kept).then(onChanged, (e: unknown) => toast({ text: words(e), bad: true })) })
       onChanged()
     } catch (e) {
       toast({ text: words(e), bad: true })
@@ -272,11 +276,11 @@ function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean;
       {!s.reserved && types.length && t && may(me, museum, needs(m, t, t.standPath)) ? (
         <>
           {types.length > 1 ? <SelectField label="What to put here" value={type} options={types.map((x) => ({ value: x.id, label: x.name }))} onPick={setType} /> : null}
-          <ItemField key={type} label={`Put here: ${t.name.toLowerCase()}`} museum={museum} type={type} value="" disabled={busy} onPick={(id) => id && void put(id)} note={here.length && !s.wall ? 'What stands here now stays on this stand until you move it.' : undefined} />
+          <ItemField key={type} label={`Put here: ${t.name.toLowerCase()}`} museum={museum} type={type} value="" disabled={busy} onPick={(id) => id && void put(id)} note={here.length && !s.wall ? 'The two works change places. Both moves are published together.' : undefined} />
         </>
       ) : null}
       <Facts rows={[['Room', roomName(m, s.room)], ['Across', num(s.at[0]) + ' m'], ['Along', num(s.at[2]) + ' m'], ['Height', num(s.at[1]) + ' m'], ['Turned', num(s.yaw ?? 0) + '°'], ['Kind of stand', m.standKinds.find((k) => k.id === s.kind)?.name ?? s.kind], ...(s.tallest ? ([['Tallest work', num(s.tallest) + ' m']] as [string, string][]) : [])]} />
-      {own ? null : <p className="mute small">Where a stand is, its kind and its lamp are built in the museum’s own program and cannot be changed here.</p>}
+      {own || onStands(m) ? null : <p className="mute small">Where a stand is, its kind and its lamp are built in the museum’s own program and cannot be changed here.</p>}
     </>
   )
 }

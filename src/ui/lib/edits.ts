@@ -9,14 +9,14 @@ export interface Outcome {
   conflicts: Conflict[]
   refused: { edit: string; message: string }[]
 }
-export async function change(museum: string, edits: readonly Edit[], more: { proposal?: boolean; why?: string } = {}): Promise<Outcome> {
+export async function change(museum: string, edits: readonly Edit[], { whole, ...more }: { proposal?: boolean; why?: string; /** All of them or none: two works that change places. */ whole?: boolean } = {}): Promise<Outcome> {
   const out: Outcome = { kept: [], conflicts: [], refused: [] }
   const to = path(['museums', museum, 'changes'])
   const send = async (part: readonly Edit[]): Promise<void> => {
     try {
       out.kept.push(...(await api<ChangesAnswer>(to, { method: 'POST', body: { edits: part, ...more } })).changes)
     } catch (e) {
-      if (!(e instanceof ApiError) || (e.status !== 400 && e.status !== 409 && e.status !== 422)) throw e
+      if (whole || !(e instanceof ApiError) || (e.status !== 400 && e.status !== 409 && e.status !== 422)) throw e
       // one of them is at fault: halve until it stands alone, so that the good ones are kept
       if (part.length > 1) {
         const half = Math.ceil(part.length / 2)
