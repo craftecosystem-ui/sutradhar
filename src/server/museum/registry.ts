@@ -3,6 +3,7 @@
  * A museum's id is its `site` in the shared tables.
  */
 import 'server-only'
+import { BASE } from '@/shared/base'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -65,7 +66,7 @@ function put(id: string, row?: Row): MuseumInfo {
   const m = f ? f.manifest : own?.success ? { ...own.data, name: row!.name, craft: row!.craft } : null
   return {
     id, name: row?.name ?? m?.name ?? k?.name ?? id, craft: row?.craft || m?.craft || k?.craft || '', state: row?.state ?? m?.state ?? k?.state ?? 'draft',
-    address: row?.address ?? m?.address ?? null, picture: row?.picture ?? null, sort: row?.sort ?? k?.sort ?? 100,
+    address: row?.address ?? m?.address ?? null, picture: row?.picture ?? (k ? `${BASE}/museums/${id}.jpg` : null), sort: row?.sort ?? k?.sort ?? 100,
     manifest: m, from: m ? (f ? 'file' : 'here') : null,
     why: m ? null : f?.why ?? (own && !own.success ? 'Its description cannot be read.' : 'Its description has not been made yet, so nothing can be edited here.'),
   }

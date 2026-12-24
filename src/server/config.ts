@@ -14,6 +14,8 @@ export const config = {
   get databaseSsl() { return text('DATABASE_SSL') },
   get databaseCaCert() { return process.env.DATABASE_CA_CERT },
   get databasePoolMax() { return Number(text('DATABASE_POOL_MAX')) || (process.env.VERCEL ? 2 : 5) },
+  /** What a new local database is filled with: samples, or "real". */
+  get localContent() { return text('SUTRADHAR_LOCAL_CONTENT') },
   get dataDir() { return text('SUTRADHAR_DATA') || '.data' },
 
   get owners() { return text('MASTER_ADMIN_EMAILS').split(',').map((s) => s.trim().toLowerCase()).filter((s) => s.includes('@')) },

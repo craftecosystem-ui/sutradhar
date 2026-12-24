@@ -94,6 +94,7 @@ Every answer and body is typed in `src/shared/types.ts`; its last part, `Api`, l
 what agents may do with it and which rows it writes; `src/server/api/handle.ts` enforces that in one place.
 `base` is the stamp of a record as it was loaded; an edit gives it back, and "new" makes a record.
 A server database is opened only in production or with `SUTRADHAR_USE_DATABASE=1`; otherwise PGlite in `.data/`, whatever `.env.local` says.
+A new one there holds a few samples, or, with `SUTRADHAR_LOCAL_CONTENT=real`, what the museums’ own builds bring (`museums/<id>/content.json`), never what curators changed in the live database.
 
 ## Museum side
 

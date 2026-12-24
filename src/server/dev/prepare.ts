@@ -6,7 +6,9 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Db } from '../db/types'
+import type { Manifest } from '@/shared/manifest'
+import { config } from '../config'
+import { nowIso, type Db, type Param } from '../db/types'
 
 const DIR = () => path.join(/* turbopackIgnore: true */ process.cwd(), 'tests/fixtures/shared')
 
@@ -37,8 +39,45 @@ export async function sampleRows(db: Db): Promise<void> {
     await put('stone-mountain', 'objects', `sample-${i + 1}`, { kind: 'stone-piece', title: `Sample sculpture ${i + 1}`, place: '', date: '', material: 'Marble', text: 'A sample for work on this computer.', slot, model: '/pieces/sample', height: 1.5, credit: 'Sample', license: 'CC0', confirmed: true, visible: true }, i)
 }
 
+type Rec = { id: string } & Record<string, unknown>
+const asBuilt = <T>(id: string, file: string): T | null => { const f = path.join(/* turbopackIgnore: true */ process.cwd(), 'museums', id, file); return fs.existsSync(f) ? (JSON.parse(fs.readFileSync(f, 'utf8')) as T) : null }
+/**
+ * What the museums' own builds bring (museums/<id>/content.json, made by scripts/museums), each record in the table its
+ * manifest names. Not the museums' database: what curators changed there is not in it. A museum without the file stays empty.
+ */
+export async function realRows(db: Db): Promise<void> {
+  const at = nowIso()
+  for (const site of fs.readdirSync(path.join(/* turbopackIgnore: true */ process.cwd(), 'museums')).sort()) {
+    const m = asBuilt<Manifest>(site, 'manifest.json'), c = asBuilt<Record<string, Rec[]>>(site, 'content.json')
+    if (!m || !c) continue
+    const only = (type: string) => { const { id: _id, ...rest } = c[type]?.[0] ?? { id: '' }; return rest as Record<string, unknown> }
+    await db.tx(async (q) => {
+      const put = async (table: string, row: Record<string, Param>) => { const k = Object.keys(row); await q.run(`insert into ${table} (${k.join(', ')}) values (${k.map((_, i) => `$${i + 1}`).join(', ')}) on conflict do nothing`, Object.values(row)) }
+      const cell = (v: unknown): Param => (typeof v === 'boolean' ? Number(v) : typeof v === 'object' && v !== null ? JSON.stringify(v) : (v as Param) ?? '')
+      const home = m.exhibitions[0].id
+      for (const e of c.exhibitions ?? []) {
+        // the migrations have made some of them, without their words
+        await q.run('delete from exhibitions where id = $1', [e.id])
+        const t = m.types.find((x) => x.store.table === 'exhibitions' && x.store.column === '*'), columns = (t?.store as { columns?: Record<string, string> } | undefined)?.columns ?? {}
+        const row: Record<string, Param> = { id: e.id, site, created_at: at, updated_at: at, exhibition_text: JSON.stringify({ kicker: '', title: e.title, subtitle: e.subtitle ?? '', intro: '' }), welcome: '{"title":"Welcome","body":""}' }
+        for (const [field, col] of Object.entries(columns)) row[col] = cell(e[field])
+        if (e.id === home) for (const s of m.types) if (s.store.table === 'exhibitions' && s.store.column !== '*' && c[s.id]?.length) row[s.store.column] = JSON.stringify(s.store.wrap ? only(s.id)[s.store.wrap] : only(s.id))
+        await put('exhibitions', row)
+      }
+      for (const t of m.types) for (const [sort, r] of (c[t.id] ?? []).entries()) {
+        const s = t.store
+        if (s.table === 'content_items') await put('content_items', { exhibition_id: home, collection: s.collection, id: s.id ?? r.id, json: JSON.stringify(s.kind ? { kind: s.kind, ...r } : r), sort, updated_at: at })
+        // one name for one maker in all museums: a stand-in that two builds bring belongs to the first
+        if (s.table === 'artisans') await put('artisans', { id: r.id, site, created_at: at, updated_at: at, ...Object.fromEntries(Object.entries(s.columns).map(([f, col]) => [col, cell(r[f])])) })
+      }
+    })
+  }
+}
+
+/** SUTRADHAR_LOCAL_CONTENT=real, for a new local database: the museums as they are built, in place of the samples. */
 export async function prepareLocal(db: Db): Promise<void> {
-  if (db.kind !== 'local') throw new Error('Only a local database is filled with samples.')
+  if (db.kind !== 'local') throw new Error('Only a local database is filled here.')
   await makeSharedTables(db)
-  await sampleRows(db)
+  if (config.localContent !== 'real') return sampleRows(db)
+  if (!(await db.one('select 1 from content_items limit 1'))) await realRows(db)
 }

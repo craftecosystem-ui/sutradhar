@@ -6,6 +6,7 @@ import 'server-only'
 import { Manifest, type ContentType, type Field, type Item } from '@/shared/manifest'
 import type { PublicMuseum } from '@/shared/types'
 import type { Call } from '../api/call'
+import { config } from '../config'
 import { json, nowIso, type Q } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
 import { actorOf, log } from './log'
@@ -125,7 +126,7 @@ export async function describe(c: Call, manifest: unknown, was: unknown): Promis
 export async function open(c: Call): Promise<PublicMuseum> {
   const id = c.params.id, m = MUSEUM_ID.test(id) ? await findMuseum(c.db, id) : notFound('There is no such museum.')
   if (m.state !== 'live') return notFound('There is no such museum.')
-  const card = { id: m.id, name: m.name, craft: m.craft, address: m.address, picture: m.picture }
+  const card = { id: m.id, name: m.name, craft: m.craft, address: m.address, picture: m.picture?.startsWith('/') ? (config.address ? config.address + m.picture : null) : m.picture }
   c.headers.set('cache-control', 'private, max-age=60'); c.headers.set('access-control-allow-origin', '*')
   // the others answer for themselves, at their own address
   if (m.from !== 'here') return { ...card, content: null, rooms: null, stands: null, languages: null }
