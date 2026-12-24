@@ -6,6 +6,18 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
+import path from 'node:path'
+
+// What the build would pack for a server: files read by name at run time are seen by no tool, so they are looked for here.
+for (const route of ['sutradhar/api/[...path]', 'agent']) {
+  const list = `.next/server/app/${route}/route.js.nft.json`, dir = path.dirname(list)
+  const packed = new Set(JSON.parse(fs.readFileSync(list, 'utf8')).files.map((f) => path.relative('.', path.resolve(dir, f)).replaceAll('\\', '/')))
+  for (const m of fs.readdirSync('museums')) for (const f of fs.readdirSync(`museums/${m}`)) if (/\.(json|mjs)$/.test(f)) assert.ok(packed.has(`museums/${m}/${f}`), `${route} would go out without museums/${m}/${f}`)
+  assert.ok([...packed].some((f) => f.startsWith('node_modules/pg/')), `${route} would go out without pg`)
+  const size = [...packed].reduce((n, f) => n + (fs.existsSync(f) ? fs.statSync(f).size : 0), 0) / 1e6
+  console.log(`${route}: ${packed.size} files, ${Math.round(size)} MB`)
+  assert.ok(size < 240, `${route} is too big for a function (250 MB)`)
+}
 
 const PORT = 3410, OWN = `http://localhost:${PORT}`
 const next = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', String(PORT)], { stdio: 'inherit', env: { ...process.env, SUTRADHAR_ADDRESS: 'https://sutradhar.example.org', SUTRADHAR_DOORS: 'stone=https://stone.example.org' } })
