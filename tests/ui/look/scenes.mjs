@@ -217,7 +217,7 @@ export const scenes = [
     const tasks = async () => (await k.api('GET', A + '/tasks')).body.items.filter((x) => x.title === 'Sweep the court'), bin = async () => (await k.api('GET', A + '/bin')).body.items.filter((x) => x.title === 'Sweep the court')
     must((await bin()).length === 1 && !(await tasks()).length, 'the deleted task is not in the bin')
     await k.click('Bin'); await k.click('Put back Sweep the court', 'dialog button'); must((await tasks()).length === 1 && !(await bin()).length, 'it was not put back')
-    await k.api('DELETE', A + '/tasks/' + (await tasks())[0].id); await k.go(M + '/tasks'); await k.click('Bin'); await k.click('Remove Sweep the court for good', 'dialog button')
+    await k.api('DELETE', A + '/tasks/' + (await tasks())[0].id); await k.go(M + '/tasks'); await k.click('Bin'); await k.click('Remove for good: Sweep the court', 'dialog button')
     await k.page.screenshot({ path: k.out + '/bin-for-good-1440.png' }); must((await bin()).length === 1, 'it went without being asked about')
     await k.click('Remove for good', 'dialog .foot button'); await k.wait(500); must(!(await bin()).length && !(await tasks()).length, 'it is still there')
   } },

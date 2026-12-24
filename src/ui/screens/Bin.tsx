@@ -55,7 +55,7 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
                     </button>
                   ) : null}
                   {x.canRemove ? (
-                    <button type="button" className="btn small danger" disabled={!!busy} aria-label={`Remove ${x.title} for good`} onClick={() => setAsk(x)}>
+                    <button type="button" className="btn small danger" disabled={!!busy} aria-label={`Remove for good: ${x.title}`} onClick={() => setAsk(x)}>
                       Remove for good
                     </button>
                   ) : null}
