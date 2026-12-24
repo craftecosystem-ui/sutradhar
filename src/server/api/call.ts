@@ -24,7 +24,8 @@ export interface Call {
   /** Set on routes under /museums/:m. */
   museum: MuseumInfo
   access: Access
-  json(maxBytes?: number): Promise<Record<string, unknown>>
+  /** `anyType`: only for what an open route takes from a page that is going away, where the browser names the type. */
+  json(maxBytes?: number, anyType?: boolean): Promise<Record<string, unknown>>
   /** 403 unless they may, in this museum. */
   need(right: Right): void
   /** 401 `sign_in_again` unless they signed in lately: for a route where only some of what is asked needs it. */

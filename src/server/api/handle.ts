@@ -51,8 +51,8 @@ function sameSite(req: Request) {
   if (origin && !isOurs(origin, req.headers.get('host'))) notAllowed('This was sent from another site.')
 }
 
-async function readJson(req: Request, max: number): Promise<Record<string, unknown>> {
-  if (!(req.headers.get('content-type') ?? '').includes('json')) throw new HttpError(415, 'bad_request', 'Send JSON.')
+async function readJson(req: Request, max: number, any = false): Promise<Record<string, unknown>> {
+  if (!any && !(req.headers.get('content-type') ?? '').includes('json')) throw new HttpError(415, 'bad_request', 'Send JSON.')
   const chunks: Uint8Array[] = []
   let n = 0
   for await (const c of (req.body ?? []) as AsyncIterable<Uint8Array>) { n += c.byteLength; if (n > max) throw new HttpError(413, 'bad_request', 'That is too much at once.'); chunks.push(c) }
@@ -103,7 +103,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     if (typeof route.for === 'object') { if (!who!.rights.everywhere.includes(route.for.everywhere)) notAllowed() }
     else if (route.for !== 'open' && route.for !== 'signed-in') need(route.for)
 
-    const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024) => readJson(req, max) }
+    const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024, any) => readJson(req, max, any) }
     const out = await route.run(call)
     return out instanceof Response ? out : answer(out, call.status, headers)
   } catch (e) {

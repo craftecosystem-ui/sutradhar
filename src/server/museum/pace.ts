@@ -21,7 +21,7 @@ const nothing = () => new Response(null, { status: 204, headers: { 'cache-contro
 
 /** Whatever does not fit is dropped without a word: a visitor's page has no use for the reason. */
 async function take(c: Call): Promise<Response> {
-  const id = c.params.id, b = await c.json(1024).catch(() => ({}) as Record<string, unknown>), ms = b.ms
+  const id = c.params.id, b = await c.json(1024, true).catch(() => ({}) as Record<string, unknown>), ms = b.ms
   if (typeof ms !== 'number' || !(ms >= 2 && ms <= 1000) || !TIERS.includes(b.tier as Tier) || !gate(id)) return nothing()
   const m = await findMuseum(c.db, id).catch(() => null)
   if (m?.manifest?.rooms.some((r) => r.id === b.room)) await c.db.run('INSERT INTO sd_pace (museum, day, room, tier, ms, n) VALUES ($1, $2, $3, $4, $5, 1) ON CONFLICT (museum, day, room, tier, ms) DO UPDATE SET n = sd_pace.n + 1', [m.id, day(Date.now()), b.room as string, b.tier as Tier, classOf(ms)])

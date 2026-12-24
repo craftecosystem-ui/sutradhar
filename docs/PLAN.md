@@ -57,7 +57,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_clients`, `sd_asks` | programs that registered, and their questions to be connected (ten minutes) |
 | `sd_prefs` | a person's language, comfort, emails |
 | `sd_checks`, `sd_stories` | results of long checks; what makers sent |
-| `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`), what it cost, the conversation of a job |
+| `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`) and the company it is from, what it cost, the conversation of a job in the form of the company it was begun with. What the agent reads goes to that company: Anthropic, or OpenAI with `store: false`. OpenAI says that it keeps logs against misuse for up to 30 days and does not train on them |
 | `sd_copies` | safety copies |
 | `sd_read_keys`, `sd_hooks` | other systems: what may read, who is told |
 | `sd_bin` | what was deleted, whole, until it is put back or an owner removes it for good |

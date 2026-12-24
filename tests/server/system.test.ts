@@ -51,6 +51,12 @@ test('the pace of a room: only counts are kept, nonsense is dropped, and a slowe
     for (const b of [{ room: 'attic', tier: 'high', ms: 16 }, { room: 'hall', tier: 'best', ms: 16 }, { room: 'hall', tier: 'high', ms: '16' }, { room: 'hall', tier: 'high', ms: -1 }, { room: 'hall', tier: 'high', ms: 1e9 }, { x: 'y'.repeat(5000) }]) assert.equal((await send('clay', b)).status, 204)
     assert.equal((await send('nowhere', { room: 'hall', tier: 'high', ms: 16 })).status, 204); assert.equal(await n(), 0)
     assert.equal((await send('clay', { room: 'hall', tier: 'high', ms: 16 }, { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' })).status, 403)
+    // as a page sends it when it goes away: sendBeacon with a string says text/plain
+    for (const type of ['text/plain;charset=UTF-8', 'application/json', 'application/x-www-form-urlencoded']) {
+      const r = await send('clay', { room: 'hall', tier: 'low', ms: 33.4 }, { 'content-type': type, origin: 'http://localhost:3400', 'sec-fetch-site': 'same-origin' })
+      assert.equal(r.status, 204)
+    }
+    assert.equal(await n(), 3); await db.run('DELETE FROM sd_pace')
     for (let i = 0; i < 25; i++) assert.equal((await send('clay', { room: 'hall', tier: 'ultra', ms: 24.2, session: 'who', email: 'a@b.c' })).status, 204)
     assert.deepEqual(await db.query('SELECT museum, room, tier, ms, n FROM sd_pace'), [{ museum: 'clay', room: 'hall', tier: 'ultra', ms: 24, n: 25 }])
     const see = async () => (await ask('GET', `${M}/pace`, me)).body.rooms[0]
