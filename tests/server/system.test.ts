@@ -23,6 +23,7 @@ test('rules before publishing: chosen by an owner, applied to everybody, for pla
   const r = await ask('GET', `${M}/rules`, second)
   assert.deepEqual(r.body.items.map((x: { id: string; can: boolean }) => [x.id, x.can]), [['second', true], ['facts', false], ['read', true], ['described', true], ['licence', false], ['speed', false]], JSON.stringify(r.body))
   assert.equal((await ask('PUT', `${M}/rules`, second, { on: [] })).status, 403, 'an editor cannot lift what binds them')
+  for (const at of ['rules/publish', 'copies/plan', 'visitors/keep', 'clock/copies']) assert.equal((await ask('PUT', `${M}/values/${at}`, second, { value: [], base: 'new' })).status, 400, `nor around it, by ${at}`)
   assert.equal((await ask('PUT', `${M}/rules`, me, { on: ['speed'] })).status, 400)
   assert.equal((await ask('PUT', `${M}/rules`, me, { on: ['second', 'described'] })).status, 200)
   const c = ids(await change(me, 'clay', 'artwork', 'a1', 'title', 'Mine')), check = await ask('POST', `${M}/check`, me, { ids: c })

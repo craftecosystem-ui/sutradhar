@@ -121,4 +121,5 @@ test('an agent from outside neither starts it nor takes its work', async () => {
   turns = [() => { throw new Anthropic.APIConnectionError({ message: 'gone' }) }]
   const { id } = (await start('Look')).body
   assert.equal((await ask('PATCH', `${M}/jobs/${id}`, outside, { state: 'failed' })).status, 409)
+  for (let i = 0; i < 100 && !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id])); i++) await new Promise((ok) => setTimeout(ok, 50))
 })

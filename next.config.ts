@@ -2,7 +2,8 @@ import type { NextConfig } from 'next'
 import { BASE } from './src/shared/base'
 
 const security = [
-  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  // without includeSubDomains: through a door this is said for a museum's address, whose other names are not ours
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },

@@ -70,6 +70,14 @@ test('any other address is refused, whatever it says of itself', async () => {
   assert.equal((await save('stone', { origin: null, headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
 })
 
+test('a page at one door cannot send to another, or to our own address: each is on the list, but only its own page may ask', async () => {
+  for (const [door, from] of [['own', 'stone'], ['clay', 'stone'], ['stone', 'own']]) for (const site of ['same-site', 'cross-site'])
+    assert.equal((await save(door, { origin: at[from], headers: { 'sec-fetch-site': site } })).status, 403, `${from} to ${door}, ${site}`)
+  for (const door of ['own', 'stone']) assert.equal((await save(door, { headers: { 'sec-fetch-site': 'same-origin' } })).status, 200, 'a real one')
+  // what needs no body is what a plain form of another page could send
+  assert.equal((await from('own', '/museums/clay/copies', { method: 'POST', origin: at.stone, headers: { 'sec-fetch-site': 'same-site' } })).status, 403)
+})
+
 test('the list is read exactly: no pattern, no path, no plain http on the net', () => {
   const was = process.env.SUTRADHAR_DOORS
   process.env.SUTRADHAR_DOORS = 'a=https://a.example.org, b=https://*.example.org, c=http://c.example.org, d=https://d.example.org/path, e=https://x:y@e.example.org, nonsense, f=https://f.example.org/'

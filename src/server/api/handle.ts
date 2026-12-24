@@ -39,12 +39,16 @@ const answer = (data: unknown, status: number, headers: Headers) => {
   return new Response(JSON.stringify(data ?? { ok: true }), { status, headers })
 }
 
-/** A browser says where a request comes from; one from another site is refused. The cookie is SameSite=Lax besides. */
+/**
+ * A browser says where a request comes from; one from another site is refused. The cookie is SameSite=Lax besides, which is no
+ * help between doors under one domain: a page at one could send to another, and its address is on our list. For the browser a
+ * request through a door is of the same origin, as it does not see the rewrite; from one door to another it is not.
+ */
 function sameSite(req: Request) {
   if (req.method === 'GET' || req.method === 'HEAD') return
   const origin = req.headers.get('origin')
-  if (!origin) { if (req.headers.get('sec-fetch-site') && !['same-origin', 'none'].includes(req.headers.get('sec-fetch-site')!)) notAllowed('This was sent from another site.'); return }
-  if (!isOurs(origin, req.headers.get('host'))) notAllowed('This was sent from another site.')
+  if (!['same-origin', 'none'].includes(req.headers.get('sec-fetch-site') ?? 'none')) notAllowed('This was sent from another site.')
+  if (origin && !isOurs(origin, req.headers.get('host'))) notAllowed('This was sent from another site.')
 }
 
 async function readJson(req: Request, max: number): Promise<Record<string, unknown>> {
