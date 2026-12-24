@@ -73,7 +73,7 @@ const list = () => page.evaluate(() => {
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
-      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
+      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || e.className === 'word' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       twin: `${kind}|${name}`,
       toggles: e.hasAttribute('aria-pressed'),
