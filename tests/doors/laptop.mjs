@@ -22,10 +22,12 @@ function memory(root) {
 }
 const most = { build: 0, prepare: 0, serve: 0 }, end = {}
 async function start() {
+  const began = Date.now()
   const p = spawn('npm run local', { shell: true, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] }), s = { p, said: '', stage: 'prepare', on: true }
   for (const o of [p.stdout, p.stderr]) o.on('data', (d) => { s.said += d; process.stdout.write(d); s.stage = s.said.includes('Open this') ? 'serve' : s.said.includes('Preparing') || !s.said.includes('Building') ? 'prepare' : 'build' })
   s.watch = (async () => { while (s.on) { const stage = s.stage, m = memory(p.pid); most[stage] = Math.max(most[stage], m); end[stage] = m; await wait(WIN ? 1500 : 400) } })()
-  for (let i = 0; !(s.link = /http:\/\/localhost:3401\/[\w-]+/.exec(s.said)?.[0]) || !s.said.includes('the clock goes'); i++) { assert.ok(p.exitCode === null && i < 1800, 'it did not start'); await wait(500) }
+  for (let i = 0; !(s.link = /http:\/\/localhost:3401\/[\w-]+/.exec(s.said)?.[0]) || !s.said.includes('the clock goes'); i++) { if (p.exitCode !== null || i > 1800) { s.on = false; if (p.exitCode === null) await stop(s, true); throw new Error(`it did not start:\n${s.said}`) } await wait(500) }
+  console.log(`ready after ${Math.round((Date.now() - began) / 1000)} s`)
   return s
 }
 async function stop(s, hard) {
