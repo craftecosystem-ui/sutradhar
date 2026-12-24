@@ -82,9 +82,9 @@
 .editor .works + .details { max-width: none; }
 /* the list, the work and its fields each scroll by themselves in the height of the window */
 @media (min-width: 1181px) and (min-height: 560px) {
-  :has(> .editor) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  :has(> .editor) { position: relative; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   .editor { flex: 1; min-height: 0; }
-  .works, .details { overflow-y: auto; }
+  .works, .details { position: relative; overflow-y: auto; }
   .stage .view { min-height: 0; overflow: hidden; }
 }
 @media (max-width: 1180px) { .editor { flex-wrap: wrap; } .details { max-width: none; flex-basis: 420px; } }

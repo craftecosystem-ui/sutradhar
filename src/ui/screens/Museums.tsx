@@ -88,7 +88,7 @@ function Chosen({ m }: { m: MuseumCard }) {
   const address = safeUrl(m.address, 'link')
   const c = m.counts
   const jobs: [number, string, string][] = [
-    [c.points, 'faults to look at', 'review'],
+    [c.points, c.points === 1 ? 'fault to look at' : 'faults to look at', 'review'],
     [c.proposals, c.proposals === 1 ? 'proposal to decide' : 'proposals to decide', 'agents'],
     [c.drafts, c.drafts === 1 ? 'change ready to publish' : 'changes ready to publish', 'publishing'],
     [c.stories, c.stories === 1 ? 'story from a maker' : 'stories from makers', 'stories'],

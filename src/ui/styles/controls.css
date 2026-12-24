@@ -66,7 +66,13 @@ legend { padding: 0 0 6px; }
 .table { border-collapse: collapse; width: 100%; }
 .table th { text-align: start; padding: 12px 14px; font-size: 0.875rem; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--ink); white-space: nowrap; background: var(--paper); }
 .table td, .table tbody th { padding: 13px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: start; font-size: 1rem; color: var(--ink); font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
-@media (min-width: 1200px) { .table.oneline :is(td, tbody th) { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .table.oneline tbody th { max-width: 300px; } .table.oneline .named a { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; } }
+@media (min-width: 1200px) {
+  .table.oneline { table-layout: fixed; }
+  .table.oneline :is(td, th) { padding-inline: 10px; }
+  .table.oneline .tickbox { width: 46px; }
+  .table.oneline :is(td, tbody th) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .table.oneline .named a { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
 .table.tight td, .table.tight tbody th { padding-block: 5px; }
 .table .n { text-align: end; font-variant-numeric: tabular-nums; }
 .table tr[aria-selected='true'] > * { background: var(--row); }

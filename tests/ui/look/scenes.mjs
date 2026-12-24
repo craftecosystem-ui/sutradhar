@@ -54,7 +54,7 @@ async function agent(k) {
   const back = 'http://localhost:9/back', secret = randomBytes(32).toString('base64url')
   const c = await (await fetch(OWN + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A test agent', redirect_uris: [back] }) })).json()
   const to = await fetch(OWN + '/oauth/authorize?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: back, response_type: 'code', state: 's', code_challenge_method: 'S256', code_challenge: createHash('sha256').update(secret).digest('base64url') }), { redirect: 'manual' })
-  const yes = await k.api('POST', '/connect/' + to.headers.get('location').split('/connect/')[1], { allow: true }); must(yes.status < 300, 'the agent was not let in: ' + JSON.stringify(yes))
+  const yes = await k.api('POST', '/connect/' + to.headers.get('location').split('/connect/')[1], { allow: true, scopes: ['read', 'propose'] }); must(yes.status < 300, 'the agent was not let in: ' + JSON.stringify(yes))
   const t = await (await fetch(OWN + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: c.client_id, redirect_uri: back, code: new URL(yes.body.to).searchParams.get('code'), code_verifier: secret }) })).json()
   must(t.access_token, 'the agent has no word: ' + JSON.stringify(t)); return t.access_token
 }
@@ -68,6 +68,9 @@ async function worked(k) {
   const q = await fetch(OWN + '/sutradhar/api' + A + '/changes', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + word }, body: JSON.stringify({ edits: [{ type: 'artworks', id: w.id, path: 'title', value: w.title + ', resist-printed cotton', base: r.base }] }) })
   must(q.status < 300, 'the agent could not propose: ' + (await q.text()))
 }
+
+/** The museum's address becomes the stand-in's, for the pages that are opened from now on. */
+const atDoor = (k) => k.page.evaluateOnNewDocument((door) => { const real = window.fetch; window.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/museums/hand-block/manifest') && r.ok ? Response.json({ ...(await r.json()), address: door }) : r } }, DOOR)
 
 export const scenes = [
   { name: 'tell', at: '/tell', before: invited, act: toTell },
@@ -113,9 +116,9 @@ export const scenes = [
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
   { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('Place', '[role=tab]') },
-  { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('In the museum'), test: async (k) => {
+  { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: async (k) => { k.held = await atDoor(k) }, after: (k) => k.page.removeScriptToEvaluateOnNewDocument(k.held.identifier), act: async ({ click }) => click('In the museum'), test: async (k) => {
     await k.click('In the museum'); await k.wait(800); const f = () => k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame())
-    must(f() && f().url().includes('#artwork=' + ONE.id) && (await f().evaluate(() => document.body.innerText)).includes('with drafts'), 'the work is not shown in its museum with the drafts')
+    must(f() && f().url().includes('#artwork=' + ONE.id) && (await f().evaluate(() => document.body.innerText)).includes('with drafts'), 'the work is not shown in its museum with the drafts: ' + k.page.frames().map((x) => x.url()).join(' '))
     await k.click('Show what visitors see now', 'label'); await k.wait(800); must(!f().url().includes('preview='), 'the drafts are shown as what visitors see')
   } },
   { name: 'publishing', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async ({ click }) => click('Check', '#page button') },
@@ -164,7 +167,7 @@ export const scenes = [
   { name: 'walk-same-origin', museum: 'hand-block', at: DOOR + '/sutradhar' + M + '/review', test: (k) => walks(k, DOOR + '/sutradhar' + M + '/review') },
   // two origins: the museum's address in its description is turned to the stand-in, in this browser only
   { name: 'walk-two-origins', museum: 'hand-block', at: M + '/review', test: async (k) => {
-    const id = await k.page.evaluateOnNewDocument((door) => { const real = window.fetch; window.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/museums/hand-block/manifest') && r.ok ? Response.json({ ...(await r.json()), address: door }) : r } }, DOOR)
+    const id = await atDoor(k)
     try { await walks(k, M + '/review') } finally { await k.page.removeScriptToEvaluateOnNewDocument(id.identifier) }
   } },
   { name: 'checks', museum: 'hand-block', at: M + '/checks', act: async ({ click }) => click('Check everything') },

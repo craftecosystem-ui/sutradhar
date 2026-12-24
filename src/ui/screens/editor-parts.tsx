@@ -48,7 +48,8 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
                       </button>
                     ) : null}
                   </div>
-                  {v.changed.map((c) => (
+                  {v.changed.filter((c) => c.path === '').length ? <div className="mute">The whole record as it was then{v.item ? '' : ', before it was taken away'}.</div> : null}
+                  {v.changed.filter((c) => c.path !== '').map((c) => (
                     <div key={c.path} className="wrap">
                       {c.label}: <span className="mute">{say(c.before)}</span> became {say(c.after)}
                     </div>

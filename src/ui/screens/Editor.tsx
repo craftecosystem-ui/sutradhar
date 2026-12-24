@@ -299,7 +299,7 @@ function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { mus
         ) : null}
         {to ? (
           <a className="btn" href={to} target="_blank" rel="noreferrer">
-            Open in the museum
+            {views.some((v) => v.value === 'museum') ? 'Open it' : 'Open in the museum'}
           </a>
         ) : null}
         <span className="right">

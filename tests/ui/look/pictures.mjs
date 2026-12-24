@@ -8,12 +8,12 @@ import path from 'node:path'
 const HERE = path.join(import.meta.dirname, 'pictures')
 const hosts = Object.fromEntries(fs.readdirSync('museums').map((m) => [JSON.parse(fs.readFileSync('museums/' + m + '/manifest.json', 'utf8')).address, m]).filter(([a]) => a).map(([a, m]) => [new URL(a).origin, m]))
 export async function pictures(page) {
-  await page.setRequestInterception(true)
-  page.on('request', (r) => {
-    const u = r.url().startsWith('http') ? new URL(r.url()) : null, m = u && hosts[u.origin]
-    const f = m && path.join(HERE, m, path.basename(u.pathname).replace(/(\.\d+)?\.(jpg|webp)$/, '.webp'))
-    if (f && fs.existsSync(f)) void r.respond({ status: 200, contentType: 'image/webp', body: fs.readFileSync(f) }).catch(() => {})
-    else void r.continue().catch(() => {})
+  const c = await page.createCDPSession()
+  // only these addresses are held back; everything else goes its way untouched
+  await c.send('Fetch.enable', { patterns: Object.keys(hosts).map((h) => ({ urlPattern: h + '/*' })) })
+  c.on('Fetch.requestPaused', ({ requestId, request }) => {
+    const u = new URL(request.url), m = hosts[u.origin], f = m && path.join(HERE, m, path.basename(u.pathname).replace(/(\.\d+)?\.(jpg|webp)$/, '.webp'))
+    void (f && fs.existsSync(f) ? c.send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'content-type', value: 'image/webp' }], body: fs.readFileSync(f).toString('base64') }) : c.send('Fetch.continueRequest', { requestId })).catch(() => {})
   })
 }
 /** Ends a run that hangs, in time for its report: `where()` says at what it stood. */

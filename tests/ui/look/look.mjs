@@ -30,7 +30,7 @@ page.on('pageerror', (e) => said.push('page error: ' + e.message))
 const strays = new Set()
 page.on('request', (r) => { const at = outside(r.url(), new URL(page.url().startsWith('http') ? page.url() : base).origin, r.isNavigationRequest()); if (at) strays.add(at) })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
+const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 20000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
 const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + to.replace(/^\/(?=\?|$)/, ''), { waitUntil: 'load', timeout: 120000 }); await quiet() }
 const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const click = async (text, sel = 'button, a, [role=tab]') => {
