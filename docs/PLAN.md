@@ -176,7 +176,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Ease of use in the museums: captions, calm motion, text size, contrast, keyboard, reading aloud | Hidden | The same |
 | A value for one room, or for all museums at once | The API keeps them; hidden, since no museum reads them | The same |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
-| Checks: links that lead nowhere, works nobody can reach, contrast, buttons without a name, files nobody uses | Hidden | Work on our side |
+| Checks: links that lead nowhere, contrast, buttons without a name, files nobody uses | Hidden | Work on our side |
 | The most important place of a picture | Kept by the server, hidden | Museums that read it |
 | Walks and films: the museum's own picture while playing; tracks for voice, sound and hour | Hidden | Museums that can play a walk inside our window |
 | Versions of a museum: a preview for chosen people, a copy to work in | Hidden | A decision about where such a copy runs |

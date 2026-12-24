@@ -10,6 +10,7 @@ import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
+import { nowhere, placed } from '../lib/reach'
 import { byKind, standIns } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
 import { useGet } from '../lib/useGet'
@@ -61,7 +62,18 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         records[t] = (await api<Records>(path(['museums', museum, 'records'], { type: t, limit: 500 }))).items
         for (const r of records[t]) names[t + '/' + r.id] = r.title
       }
-      setFound({ names, unread, at: new Date().toISOString(), problems: [...check.problems, ...standIns(m, records)], gaps: out })
+      const lost: Problem[] = []
+      for (const t of placed(m)) {
+        let cursor: string | null = null
+        do {
+          const p: Records = await api<Records>(path(['museums', museum, 'records'], { type: t.id, cursor, limit: 500 }))
+          const none = nowhere(m, p.items)
+          for (const r of p.items) if (none.some((x) => x.on === r.id)) names[t.id + '/' + r.id] = r.title
+          lost.push(...none)
+          cursor = p.next
+        } while (cursor)
+      }
+      setFound({ names, unread, at: new Date().toISOString(), problems: [...check.problems, ...lost, ...standIns(m, records)], gaps: out })
     } catch (e) {
       setWrong(words(e))
     }
