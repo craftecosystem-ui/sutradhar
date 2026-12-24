@@ -51,6 +51,8 @@ jobs:
           SUTRADHAR_LOCAL_CONTENT: real
           # two invented visitors, so that one can be erased and the other must stay
           SUTRADHAR_LOCAL_VISITOR: '1'
+          # as every museum is on the first day online: drafts, and nothing to its visitors
+          SUTRADHAR_LOOK_ONLY: clay
           MASTER_ADMIN_EMAILS: owner@example.org
           SUTRADHAR_ADDRESS: http://localhost:3400
           # for this run only: so that the dialogs for keys can be opened. No real key is ever here.

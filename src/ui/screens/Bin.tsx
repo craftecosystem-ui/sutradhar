@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import { useState } from 'react'
 import type { BinItem, BinKind } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
@@ -14,6 +15,7 @@ const BACK: Partial<Record<BinKind, string>> = { exhibition: ' It is hidden unti
 /** What was deleted. `kinds`: only these, where a screen shows only these; the whole bin stands on System. */
 export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: readonly BinKind[]; onBack: () => void }) {
   const toast = useToast()
+  const look = useLookOnly(museum)
   const key = path(['museums', museum, 'bin'])
   const got = useGet<{ items: BinItem[] }>(key)
   const [busy, setBusy] = useState('')
@@ -39,6 +41,7 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
             <p>The bin is empty.</p>
           ) : (
             <div className="rows">
+              <LookOnly museum={museum} />
               {list.map((x) => (
                 <div key={x.id} className="line" style={{ padding: '10px 0' }}>
                   <span className="grow wrap" style={{ flexBasis: 200 }}>
@@ -49,12 +52,12 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
                       {x.going ? ' It is being removed for good; some of its files are still to go.' : ''}
                     </span>
                   </span>
-                  {x.canRestore ? (
+                  {x.canRestore && !look ? (
                     <button type="button" className="btn small" disabled={!!busy} aria-label={'Put back ' + x.title} onClick={() => void back(x)}>
                       {busy === x.id ? 'One moment' : 'Put back'}
                     </button>
                   ) : null}
-                  {x.canRemove ? (
+                  {x.canRemove && !look ? (
                     <button type="button" className="btn small danger" disabled={!!busy} aria-label={`Remove for good: ${x.title}`} onClick={() => setAsk(x)}>
                       Remove for good
                     </button>

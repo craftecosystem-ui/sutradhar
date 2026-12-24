@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useState } from 'react'
 import { Bin } from './Bin'
@@ -36,12 +37,14 @@ export function Visitors() {
     return (
       <>
         <Title>Visitors</Title>
+        <LookOnly museum={museum} />
         <p>Your role does not include the visitors’ figures. An owner can change that.</p>
       </>
     )
   return (
     <>
       <Title right={<Bin museum={museum} kinds={['comment', 'print', 'enquiry']} onBack={() => setTurn((n) => n + 1)} />}>Visitors</Title>
+      <LookOnly museum={museum} />
       <Tabs label="What" panelId={PANEL} tabs={tabs} value={part} onPick={setPart} />
       <div id={PANEL} role="tabpanel" aria-labelledby={tabId(PANEL, part)} className="stack" key={museum + part + turn}>
         {part === 'figures' ? <Numbers museum={museum} /> : part === 'comments' ? <Comments museum={museum} /> : part === 'prints' ? <Prints museum={museum} /> : <Enquiries museum={museum} />}
@@ -221,7 +224,8 @@ function Comments({ museum }: { museum: string }) {
   const l = usePages<VisitorComment>(path(['museums', museum, 'comments'], { hidden: which }))
   const { busy, act } = useActs(l.again)
   const [ask, setAsk] = useState<VisitorComment | null>(null)
-  const decides = may(me, museum, 'publish')
+  const look = useLookOnly(museum)
+  const decides = may(me, museum, 'publish') && !look
   const at = (c: VisitorComment) => path(['museums', museum, 'comments', c.id])
   return (
     <>
@@ -263,7 +267,8 @@ function Prints({ museum }: { museum: string }) {
   const l = usePages<VisitorPrint>(path(['museums', museum, 'prints'], { status: which }))
   const { busy, act } = useActs(l.again)
   const [ask, setAsk] = useState<VisitorPrint | null>(null)
-  const decides = may(me, museum, 'publish')
+  const look = useLookOnly(museum)
+  const decides = may(me, museum, 'publish') && !look
   const at = (p: VisitorPrint) => path(['museums', museum, 'prints', p.id])
   const set = (p: VisitorPrint, status: VisitorPrint['status'], said: string) => act(p.id, () => api(at(p), { method: 'PATCH', body: { status } }), said)
   return (
@@ -312,6 +317,7 @@ function Enquiries({ museum }: { museum: string }) {
 }
 function OneEnquiry({ museum, e, again }: { museum: string; e: Enquiry; again: () => void }) {
   const { busy, act } = useActs(again)
+  const look = useLookOnly(museum)
   const [note, setNote] = useState(e.note)
   const [sure, setSure] = useState(false)
   const at = path(['museums', museum, 'enquiries', e.id])
@@ -346,8 +352,8 @@ function OneEnquiry({ museum, e, again }: { museum: string; e: Enquiry; again: (
             })}
           </ul>
         ) : null}
-        <LongField label="Note for the team" value={note} maxLength={4000} onText={setNote} />
-        <div className="line end">
+        <LongField label="Note for the team" value={note} maxLength={4000} readOnly={!!look} onText={setNote} />
+        {look ? null : <div className="line end">
           <SelectField label="State" value={e.state} options={Object.entries(ENQUIRY).map(([value, label]) => ({ value: value as Enquiry['state'], label }))} onPick={(state) => void patch({ state }, 'Kept.')} />
           <button type="button" className="btn" disabled={busy === e.id || note === e.note} onClick={() => void patch({ note }, 'The note is kept.')}>
             Keep the note
@@ -355,7 +361,7 @@ function OneEnquiry({ museum, e, again }: { museum: string; e: Enquiry; again: (
           <button type="button" className="btn danger" onClick={() => setSure(true)}>
             Delete
           </button>
-        </div>
+        </div>}
         {sure ? <Sure title={`Put ${e.ref} in the bin?`} yes="Put in the bin" danger onClose={() => setSure(false)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>The visitor’s name, address and message stay with it in the bin. To erase what one person left, use Visitors’ data on System.</p></Sure> : null}
       </div>
     </details>

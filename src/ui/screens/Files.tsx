@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
@@ -34,6 +35,7 @@ export function Files() {
   const [asks, setAsks] = useState(false)
   const o = useFileOptions(museum)
   const writes = may(me, museum, 'works')
+  const look = useLookOnly(museum)
   const folders = [...new Set([...(o.data?.folders ?? []), ...made])].filter(Boolean).sort()
   const sent = (f: FileRow) => {
     setTurn((n) => n + 1)
@@ -41,7 +43,8 @@ export function Files() {
   }
   return (
     <>
-      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} /><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></> : null}>Files</Title>
+      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
+      <LookOnly museum={museum} />
       <div className="line end">
         <div style={{ flex: '1 1 220px', maxWidth: 340 }}>
           <TextField label="Find a file" type="search" value={q} onText={setQ} placeholder="Name" />
@@ -60,7 +63,7 @@ export function Files() {
         </div>
         {on ? (
           <section aria-label="The chosen file" className="side">
-            <One key={on} museum={museum} id={on} mayDelete={writes} onGone={() => { setOn(null); setTurn((n) => n + 1) }} />
+            <One key={on} museum={museum} id={on} mayWrite={writes} mayDelete={writes && !look} onGone={() => { setOn(null); setTurn((n) => n + 1) }} />
           </section>
         ) : null}
       </div>
@@ -115,7 +118,7 @@ function Note({ file, at, mayWrite, onKept }: { file: FileAnswer; at: string; ma
     </section>
   )
 }
-function One({ museum, id, mayDelete, onGone }: { museum: string; id: string; mayDelete: boolean; onGone: () => void }) {
+function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: string; mayWrite: boolean; mayDelete: boolean; onGone: () => void }) {
   const toast = useToast()
   const key = path(['museums', museum, 'files', id])
   const got = useGet<FileAnswer>(key)
@@ -170,7 +173,7 @@ function One({ museum, id, mayDelete, onGone }: { museum: string; id: string; ma
               ) : null}
             </div>
             {f.shown ? <p className="mute small">Visitors are looking at it, so it cannot be deleted.</p> : null}
-            <Note key={f.id} file={f} at={key} mayWrite={mayDelete} onKept={got.again} />
+            <Note key={f.id} file={f} at={key} mayWrite={mayWrite} onKept={got.again} />
             {sure ? (
               <Sure title={`Put “${f.name}” in the bin?`} yes="Put in the bin" danger onClose={() => setSure(false)} onYes={async () => { await api(key, { method: 'DELETE' }); refresh(path(['museums', museum, 'files'])); toast('It is in the bin.'); onGone() }}>
                 <p>{f.uses.length ? `It is still named in ${f.uses.length} places, which will have no file then. ` : ''}It can be put back from the bin.</p>

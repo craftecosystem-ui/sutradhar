@@ -264,6 +264,20 @@ export const scenes = [
     await k.click('Erase it'); await k.wait(200); await k.page.screenshot({ path: k.out + '/erase-sure-1440.png' }); await k.click('Erase for good'); await k.wait(800); await k.quiet(); await k.has('Erased'); await k.page.screenshot({ path: k.out + '/erase-done-1440.png' })
     must(!(await all()).includes('An invented visitor') && (await other()) === 1, 'something of them is left, or the other one lost something')
   } },
+  // a museum that can only be looked at and drafted in: the sentence stands there first, and what the server refuses is not offered
+  { name: 'look-only', museum: 'clay', at: '/m/clay/publishing', before: async (k) => {
+    const says = (await k.api('GET', '/museums')).body.items.find((m) => m.id === 'clay').lookOnly; must(typeof says === 'string' && says.length > 20, 'the server gives no sentence: ' + says)
+    const r = (await k.api('GET', '/museums/clay/records?type=objects&limit=1')).body.items[0], t = (await k.api('GET', '/museums/clay/manifest')).body.types.find((x) => x.id === 'objects').titlePath
+    const e = await k.api('POST', '/museums/clay/changes', { edits: [{ type: 'objects', id: r.id, path: t, value: 'Drafted, not published', base: r.base, ...(r.exhibition ? { exhibition: r.exhibition } : {}) }] }); must(e.status < 300 || e.status === 409, 'no draft can be written: ' + JSON.stringify(e.body).slice(0, 300))
+  }, test: async (k) => {
+    const says = (await k.api('GET', '/museums')).body.items.find((m) => m.id === 'clay').lookOnly, off = ['Publish now', 'Later', 'Upload', 'New folder', 'Export or erase one person’s data']
+    for (const p of ['publishing', 'content', 'files', 'visitors', 'system']) {
+      await k.go('/m/clay/' + p); await k.quiet(); await k.has(says)
+      const there = await k.page.$$eval('button', (l) => l.map((e) => e.textContent.trim())); for (const o of off) must(!there.includes(o), p + ' still offers "' + o + '"')
+      await k.page.screenshot({ path: k.out + '/look-only-' + p + '-1440.png' })
+    }
+    await k.go('/?all=1'); await k.click('Clay Traditions'); await k.wait(400); await k.has(says); await k.page.screenshot({ path: k.out + '/look-only-museums-1440.png' })
+  } },
   // a task into the bin, back, and for good
   { name: 'bin', museum: 'hand-block', route: A + '/bin', at: M + '/system', before: async (k) => {
     const made = await k.api('POST', A + '/tasks', { title: 'Sweep the court' }); must(made.status < 300, 'no task: ' + JSON.stringify(made)); await k.api('DELETE', A + '/tasks/' + made.body.id)

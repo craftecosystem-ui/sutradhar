@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly } from '../../shell/LookOnly'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -39,6 +40,7 @@ export function Content() {
       {(m) => (kinds(m).length ? <Inside key={museum} museum={museum} m={m} about={about.data} /> : (
         <>
           <Title>Content</Title>
+          <LookOnly museum={museum} />
           <Empty title="No kinds of content yet">
             <p>Say first what this museum holds: sculptures, cloths, panels.</p>
             <Link className="btn main" href={href(museum, 'types')}>
@@ -177,6 +179,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       >
         Content
       </Title>
+      <LookOnly museum={museum} />
       <Tabs label="Kind of content" panelId={PANEL} tabs={types.map((t) => ({ value: t.id, label: t.plural }))} value={type.id} onPick={(v) => set({ type: v, state: '', room: '', empty: '', sort: '', down: '' })} />
       <div id={PANEL} role="tabpanel" aria-labelledby={tabId(PANEL, type.id)} className="stack wide">
         <div className="line end">

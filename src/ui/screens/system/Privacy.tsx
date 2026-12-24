@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly, useLookOnly } from '../../shell/LookOnly'
 import { useState, type FormEvent } from 'react'
 import type { VisitorData, VisitorsKeep } from '../../../shared/types'
 import { Dialog, Sure } from '../../controls/Dialog'
@@ -31,6 +32,7 @@ export function Privacy({ museum }: { museum: string }) {
     if (days !== null && (was === null || days < was)) setAsk({ what, days })
     else put(what, days).catch((e: unknown) => toast({ text: words(e), bad: true }))
   }
+  const look = useLookOnly(museum)
   return (
     <section aria-labelledby="vd" className="stack">
       <h2 id="vd">Visitors’ data</h2>
@@ -42,7 +44,7 @@ export function Privacy({ museum }: { museum: string }) {
           </div>
         )}
       </Loaded>
-      {owner ? (
+      {owner && look ? <LookOnly museum={museum} /> : owner ? (
         <div>
           <button type="button" className="btn" onClick={() => setOpen(true)}>
             Export or erase one person’s data

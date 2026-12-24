@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { Fragment, useEffect, useState } from 'react'
 import type { Batch, Change, LogEntry, MuseumCard, Page, Records, Story, Task } from '../../shared/types'
@@ -112,6 +113,7 @@ function Chosen({ m }: { m: MuseumCard }) {
         </Link>
       </div>
       {m.why ? <p className="mute">{m.why}</p> : null}
+      <LookOnly museum={m.id} />
       {jobs.some(([n]) => n) ? (
         <div className="jobs">
           {jobs.filter(([n]) => n).map(([n, t, slug]) => (

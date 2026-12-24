@@ -21,6 +21,7 @@ import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
 import { useDoor, useOrigin } from '../lib/door'
+import { madeHere } from '../lib/shape'
 import { usePreview } from '../lib/preview'
 import { museumUrl } from '../lib/walk'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
@@ -309,6 +310,7 @@ function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { mus
       <div className="view">{show === 'museum' ? token === undefined ? <Wait what="Opening the museum" /> : <iframe key={String(turn) + old} src={inside} title={`${m.name}, with the drafts in it`} className="walk" allow="fullscreen" /> : show === 'plan' && room ? <RoomPlan manifest={m} room={room} stand={stand} dark /> : pic ? <div role="img" aria-label="The picture of this record" className="fill" style={{ backgroundImage: pic }} /> : <p>No picture yet.</p>}</div>
       <p className="inner small">
         {room ? `${room.name}${stand ? ', stand ' + (stand.name ?? stand.id) : ''}. ` : ''}
+        {place && token === null && !madeHere(m) ? 'Walking in the museum, and seeing drafts in its rooms, wait for this museum’s next release.' : ''}
       </p>
     </section>
   )

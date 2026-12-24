@@ -1,4 +1,5 @@
 'use client'
+import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
@@ -89,7 +90,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   const mine = on.filter((c) => mayTakeBack(me, c))
   const mark = ids.join()
   const checked = seen?.ids === mark ? seen.a : null
-  const publishes = may(me, museum, 'publish')
+  const held = useLookOnly(museum)
+  const publishes = may(me, museum, 'publish') && !held
   const chosen = new Set(ids.map(String))
 
   const check = async (): Promise<CheckAnswer> => {
@@ -165,12 +167,12 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
                 <button type="button" className="btn" disabled={!!busy || !on.length} onClick={() => void run('check', async () => void (await check()))}>
                   {busy === 'check' ? 'Checking' : 'Check'}
                 </button>
-                <button type="button" className="btn" aria-pressed={later} disabled={!publishes} onClick={() => setLater(!later)}>
+                {held ? null : <><button type="button" className="btn" aria-pressed={later} disabled={!publishes} onClick={() => setLater(!later)}>
                   Later
                 </button>
                 <button type="button" className="btn main" disabled={!publishes || !!busy || !on.length || !!state.edits.length} onClick={() => void publish()}>
                   {busy === 'publish' ? 'Publishing' : later ? 'Publish then' : 'Publish now'}
-                </button>
+                </button></>}
               </>
             ) : null}
           </>
@@ -178,7 +180,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       >
         {changes.length ? `${count(on.length, 'change')} to publish` : 'Publishing'}
       </Title>
-      {!publishes && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
+      <LookOnly museum={museum} />
+      {!publishes && !held && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
       {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
       <div role="alert" className="bad bold">
         {wrong}
@@ -302,6 +305,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
   )
 }
 function Past({ museum }: { museum: string }) {
+  const held = useLookOnly(museum)
   const me = useMe()
   const toast = useToast()
   const [turn, setTurn] = useState(0)
@@ -337,7 +341,7 @@ function Past({ museum }: { museum: string }) {
                   Call off
                 </button>
               ) : null}
-              {may(me, museum, 'publish') && b.state === 'published' && !b.live ? (
+              {may(me, museum, 'publish') && !held && b.state === 'published' && !b.live ? (
                 <button type="button" className="btn" aria-label={'Put back ' + name(b)} onClick={() => setAsk(b)}>
                   Put back
                 </button>

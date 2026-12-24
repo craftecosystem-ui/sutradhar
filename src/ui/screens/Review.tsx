@@ -22,6 +22,7 @@ import { photo } from '../lib/photo'
 import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
 import { usePreview } from '../lib/preview'
 import { walkUrl, type Seen } from '../lib/walk'
+import { madeHere } from '../lib/shape'
 import { refresh, useGet } from '../lib/useGet'
 import { useLarge } from '../lib/useLarge'
 import { usePages } from '../lib/usePages'
@@ -77,6 +78,8 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const walk = useRef<WalkHandle>(null)
   const [walks3d, setWalks] = useState(false)
   const { ref: big, large, setLarge, small } = useLarge<HTMLDivElement>()
+  // beside a large museum; on a narrow page it is folded away until a point is made
+  const [list, setList] = useState(true)
   const [met, setMet] = useState(false)
   const [drafts, setDrafts] = useState(true)
   // a new one for each walk; without one the museum is not ready to be walked from here
@@ -103,6 +106,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     if (r !== room) go(r)
     hold([...pins, p])
     setSel(p.key)
+    setList(true)
     toast('A point from your walk.')
   }
   const run = async (f: () => Promise<void>) => {
@@ -166,7 +170,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         })}
       </div>
       {walks.error ? <Refused error={walks.error} again={walks.again} /> : null}
-      <div ref={big} className={large ? 'cols large' : 'cols'}>
+      <div ref={big} className={large ? `cols large${list ? '' : ' alone'}` : 'cols'}>
         <div className="main stack">
           {walks3d && token === undefined ? (
             <Wait what="Opening the museum" />
@@ -184,9 +188,10 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                 <button type="button" className="btn" onClick={() => { small(); setWalks(false) }}>
                   Back to the plan
                 </button>
-                <button type="button" className="btn" aria-pressed={large} onClick={() => setLarge(!large)}>
+                <button type="button" className="btn" aria-pressed={large} onClick={() => { setList(window.innerWidth > 1100); setLarge(!large) }}>
                   {large ? 'Small again' : 'Large'}
                 </button>
+                {large ? <button type="button" className="btn" aria-expanded={list} onClick={() => setList(!list)}>{list ? 'Hide the points' : 'Show the points'}</button> : null}
                 {token ? <Tick label="With the drafts in it" checked={drafts} onFlip={setDrafts} /> : null}
               </>
             ) : (
@@ -205,7 +210,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {walks3d ? null : (
             <p className="mute small">
               Click the plan where you mean, and add a photograph yourself.{' '}
-              {!token || !to ? null : to === 'elsewhere' ? (
+              {token === null && !madeHere(m) ? 'Walking in the museum, and seeing drafts in its rooms, wait for this museum’s next release.' : !token || !to ? null : to === 'elsewhere' ? (
                 <>
                   This museum cannot be walked from another museum’s site.
                   {door.address ? (
