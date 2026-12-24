@@ -36,6 +36,8 @@ jobs:
           SUTRADHAR_DEV_SIGNIN: '1'
           MASTER_ADMIN_EMAILS: owner@example.org
           SUTRADHAR_ADDRESS: http://localhost:3400
+          # for this run only: so that the dialogs for keys can be opened. No real key is ever here.
+          SUTRADHAR_SEAL: only-for-this-run-on-a-throwaway-machine
           SUTRADHAR_DOORS: hand-block=http://localhost:3401
         run: |
           nohup node tests/ui/look/museum.mjs 3401 http://localhost:3400 > museum.log 2>&1 &

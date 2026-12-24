@@ -93,7 +93,7 @@ export function Account() {
           {MAIL.map(([k, t]) => (
             <Tick key={k} label={t} checked={me.prefs.emails[k]} onFlip={(v) => void save({ prefs: { emails: { [k]: v } } })} />
           ))}
-          <p className="mute small">{door.mail === false ? 'Your choice is kept. This server is not set up to send emails yet.' : 'At most one an hour, with everything since the last one.'}</p>
+          <p className="mute small">{door.mail === undefined ? 'Your choice is kept.' : door.mail ? 'At most one an hour, with everything since the last one.' : 'Your choice is kept. This server is not set up to send emails yet.'}</p>
         </section>
         <section>
           <h2 style={{ paddingBottom: 8 }}>Where you are signed in</h2>

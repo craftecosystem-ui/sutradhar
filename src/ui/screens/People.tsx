@@ -16,13 +16,18 @@ export const isPattern = (s: string) => /^[^\s@]*@[^\s@.]+(\.[^\s@.]+)+$/.test(s
 const STEP = 100
 
 export function People() {
-  const got = useGet<Answer>('/people')
+  const gives = mayAnywhere(useMe(), 'people')
+  const got = useGet<Answer>(gives ? '/people' : null)
   return (
     <>
       <Title>People and access</Title>
-      <Loaded got={got} what="Reading the people">
-        {(d) => <Inside d={d} />}
-      </Loaded>
+      {gives ? (
+        <Loaded got={got} what="Reading the people">
+          {(d) => <Inside d={d} />}
+        </Loaded>
+      ) : (
+        <p>An owner of the museum sees who has access, and gives it.</p>
+      )}
     </>
   )
 }

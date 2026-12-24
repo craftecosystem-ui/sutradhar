@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { outside } from './outside.mjs'
 import { scenes } from './scenes.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
@@ -21,6 +22,8 @@ const page = await browser.newPage()
 const said = []
 page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
 page.on('pageerror', (e) => said.push('page error: ' + e.message))
+const strays = new Set()
+page.on('request', (r) => { const at = outside(r.url(), new URL(page.url().startsWith('http') ? page.url() : base).origin, r.isNavigationRequest()); if (at) strays.add(at) })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
 const go = async (to) => { await page.goto(to.startsWith('http') ? to : ROOT + (to === '/' ? '' : to), { waitUntil: 'load', timeout: 120000 }); await quiet() }
@@ -100,6 +103,8 @@ for (const s of scenes) {
     report.push({ scene: s.name, stops: seen.size })
     if (s.test) { await go(s.at); await s.test(kit); console.log('works', s.name) }
     if (s.after) await s.after(kit)
+    for (const at of strays) note(s.name, 0, 'address outside /sutradhar', at)
+    strays.clear()
     console.log('ok  ', s.name, seen.size, 'stops')
   } catch (e) {
     note(s.name, 0, 'failed', String(e.message ?? e))

@@ -7,6 +7,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { outside } from './outside.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
 const ROOT = base + '/sutradhar'
@@ -24,6 +25,8 @@ const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 900 })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 let asked = 0, answers = [], broke = [], popups = 0
+const strays = new Set()
+page.on('request', (r) => { const at = outside(r.url(), base, r.isNavigationRequest()); if (at) strays.add(at) })
 page.on('request', (r) => { if (r.url().includes('/api/')) asked++ })
 page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400) answers.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`) })
 page.on('pageerror', (e) => broke.push(e.message.slice(0, 200)))
@@ -197,6 +200,8 @@ for (const role of ['Translator', 'Owner']) {
   }
 }
 await browser.close()
+for (const at of strays) console.log('OUTSIDE /sutradhar:', at)
+fs.writeFileSync(`${out}/outside.json`, JSON.stringify([...strays]))
 const sum = (k) => all.reduce((n, r) => n + (Array.isArray(r[k]) ? r[k].length : r[k]), 0)
 console.log(`pressed ${sum('pressed')}; nothing ${sum('nothing')}; covered ${sum('covered')}; refused ${sum('refused')}; broken ${sum('broke')}; cannot be pressed ${sum('off')}; already chosen ${sum('already')}; repeated lines not pressed ${sum('repeated')}; not reached ${sum('left')}`)
-process.exit(sum('nothing') + sum('covered') + sum('refused') + sum('broke') + sum('left') ? 1 : 0)
+process.exit(sum('nothing') + sum('covered') + sum('refused') + sum('broke') + sum('left') + strays.size ? 1 : 0)

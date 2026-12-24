@@ -28,7 +28,7 @@ const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
 const invited = async (k) => { const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30 }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
-const toTell = async (k) => { await k.go('/tell#' + secret); await k.page.reload({ waitUntil: 'load' }); await k.quiet() }
+const toTell = async (k) => { if (!k.page.url().includes('/tell')) await k.go('/tell'); await k.page.evaluate((s) => { location.hash = s }, secret); await k.page.reload({ waitUntil: 'load' }); await k.quiet() }
 const speaks = async (k) => { await toTell(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }
 /** Opens the museum's window from Review and presses on a work there: the point must arrive with its true place. */
 const walks = async (k, from) => {
@@ -92,6 +92,16 @@ export const scenes = [
     must((await k.api('GET', `${A}/records/artworks/sample-1`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
+  // one work changed, published, found in its history and put back: the whole way through the screens
+  { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/sample-2', test: async (k) => {
+    const R = A + '/records/artworks/sample-2', now = async () => (await k.api('GET', R)).body.published.title, was = await now()
+    await k.fill('Title', 'Named otherwise'); await k.wait(1500); await k.quiet(); must((await now()) === was, 'visitors see the draft already')
+    await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === 'Named otherwise', 'it was not published: ' + (await k.text()).slice(0, 500))
+    await k.go(M + '/edit/artworks/sample-2'); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/history-open-1440.png' })
+    await k.click('Put back the version', 'dialog button'); await k.wait(1500); await k.quiet()
+    must((await k.api('GET', R)).body.draft?.title === was, 'the old words did not come back into the draft')
+    await k.go(M + '/publishing'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet(); must((await now()) === was, 'it was not put back')
+  } },
   { name: 'rules', route: A + '/rules', at: M + '/tasks', test: async (k) => {
     const on = async () => (await k.api('GET', A + '/rules')).body.items.find((x) => x.id === 'described').on
     await k.click('It has a description', 'label.tick'); await k.wait(500); must(await on(), 'the rule was not kept'); await k.click('It has a description', 'label.tick'); await k.wait(500); must(!(await on()), 'the rule stays on')

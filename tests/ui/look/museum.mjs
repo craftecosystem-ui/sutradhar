@@ -19,9 +19,23 @@ addEventListener('message', (e) => {
 })
 document.getElementById('point').onclick = () => home && opener.postMessage({ sutradhar: 1, kind: 'point', nonce, room: room.textContent || null, place: [1, 1.5, 2], look: { from: [0, 1.6, 0], at: [1, 1.5, 2] }, hour: '18:00', quality: 'high', record: { type: 'artworks', id: 'sample-1' }, picture: null }, home)
 </script></html>`
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   if (!/^\/sutradhar(?:[/?]|$)/.test(req.url)) return res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(walk)
   const on = http.request({ host: to.hostname, port: to.port, path: req.url, method: req.method, headers: { ...req.headers, host: to.host, 'x-forwarded-host': `localhost:${port}` } }, (a) => { res.writeHead(a.statusCode, a.headers); a.pipe(res) })
   on.on('error', () => { res.writeHead(502); res.end() })
   req.pipe(on)
-}).listen(port, () => console.log('a museum stands at', own))
+})
+// the development server speaks to its pages through a socket; without it the pages reload by themselves in the middle of a test
+server.on('upgrade', (req, socket, head) => {
+  if (!req.url.startsWith('/sutradhar/')) return socket.destroy()
+  const on = http.request({ host: to.hostname, port: to.port, path: req.url, headers: { ...req.headers, host: to.host } })
+  on.on('upgrade', (a, there, first) => {
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(a.headers).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`)
+    if (first.length) socket.write(first)
+    if (head.length) there.write(head)
+    for (const [x, y] of [[socket, there], [there, socket]]) x.on('error', () => y.destroy()).on('close', () => y.destroy())
+    there.pipe(socket).pipe(there)
+  })
+  on.on('response', () => socket.destroy()); on.on('error', () => socket.destroy()); socket.on('error', () => on.destroy()); on.end()
+})
+server.listen(port, () => console.log('a museum stands at', own))
