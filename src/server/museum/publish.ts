@@ -123,13 +123,13 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
   if (!p.writes.length) return bad('There is nothing to publish.', 'ids')
   // first, so that the last of them keeps its number and a screen that waits for it finds it
   if (o.planned !== undefined) await q.run('DELETE FROM sd_batches WHERE museum = $1 AND number = $2', [m.id, o.planned])
-  const number = await nextNumber(q, m.id), held: Held[] = []
+  const number = await nextNumber(q, m.id), held: Held[] = [], began = nowIso()
   await copyBefore(q, m, actor.email)
   // made before the rows change: it reads what is on show
   const release = hasReleases(m) && p.writes.some((w) => partOf(m, w.type)) ? await compose(q, m, p.exhibition, p.writes.map((w) => ({ type: w.type, id: w.id, next: w.next })), cleaner(await gateFor(m))) : null
   for (const w of p.writes) {
     const stamp = await write(q, m, w, actor, { batch: number })
-    held.push({ type: w.type.id, id: w.id, exhibition: w.exhibition, title: w.title, op: w.op, before: w.stored.item, after: w.next })
+    held.push({ type: w.type.id, id: w.id, exhibition: w.exhibition, title: w.title, op: w.op, before: w.stored.item, after: w.next, since: { at: w.stored.at, by: w.stored.by, began } })
     // what still waits on this record was made on the version we have just replaced, by us: it goes on from the new one
     await q.run(`UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed') AND base = $6`, [m.id, w.type.id, w.id, w.exhibition, stamp, w.stored.stamp])
   }

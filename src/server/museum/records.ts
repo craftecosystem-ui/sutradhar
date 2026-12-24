@@ -102,7 +102,20 @@ export async function oneRecord(c: Call): Promise<RecordAnswer> {
 }
 
 interface Rev { id: number; op: string; json: Item | null; by: string | null; at: string }
+/**
+ * The museum's own history, and under it what the record was before it was first published from here. What a museum's build brought
+ * has no revision of its own, and its first change would otherwise have nothing to go back to. We keep that state with the
+ * publication; its number, below zero, is the version's. Nothing is added to the museum's table, which stays as its server writes it.
+ */
 async function revisions(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string): Promise<Rev[]> {
+  const rows = await kept(q, m, t, ex, id)
+  const b = await q.one<{ number: number; at: string; h: Held }>(
+    `SELECT b.number, b.at, h.value AS h FROM sd_batches b, jsonb_array_elements(b.held) h
+     WHERE b.museum = $1 AND b.state = 'published' AND h.value->>'type' = $2 AND h.value->>'id' = $3 AND h.value->>'exhibition' IS NOT DISTINCT FROM $4 ORDER BY b.at, b.number LIMIT 1`, [m.id, t.id, id, ex])
+  if (!b?.h.before || rows.some((r) => Date.parse(r.at) < Date.parse(b.h.since?.began ?? b.at))) return rows
+  return [...rows, { id: -b.number, op: 'before', json: b.h.before, by: b.h.since?.by ?? null, at: b.h.since?.at ?? b.at }]
+}
+async function kept(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string): Promise<Rev[]> {
   const s = t.store
   if (s.table === 'content_items') return q.query<Rev>('SELECT id, op, json, actor_email AS by, created_at AS at FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3 AND item_id = $4 ORDER BY id DESC', [m.id, ex, s.collection, t.many ? id : (s.id ?? t.id)])
   if (s.table === 'market_listings') return q.query<Rev>('SELECT id, op, json, actor_email AS by, created_at AS at FROM market_revisions WHERE site = $1 AND listing_id = $2 ORDER BY id DESC', [m.id, id])
@@ -110,7 +123,7 @@ async function revisions(q: Q, m: MuseumInfo, t: ContentType, ex: string | null,
   const rows = await q.query<{ number: number; by_email: string; at: string; held: Held[] }>("SELECT number, by_email, at, held FROM sd_batches WHERE museum = $1 AND state = 'published' ORDER BY at DESC, number DESC", [m.id])
   return rows.flatMap((r) => r.held.filter((h) => h.type === t.id && h.id === id && h.exhibition === ex).map((h) => ({ id: r.number, op: h.op, json: h.after ?? h.before, by: r.by_email, at: r.at })))
 }
-export interface Held { type: string; id: string; exhibition: string | null; title: string; op: 'create' | 'update' | 'delete' | 'restore'; before: Item | null; after: Item | null }
+export interface Held { type: string; id: string; exhibition: string | null; title: string; op: 'create' | 'update' | 'delete' | 'restore'; before: Item | null; after: Item | null; /** When, and by whom, `before` was written. */ since?: { at: string | null; by: string | null; /** The publication: what the museum's history has from before this moment was there already. */ began: string } }
 
 export async function history(c: Call): Promise<{ items: Version[] }> {
   const p = c.url.searchParams, t = typeIn(c.museum, p.get('type') ?? ''), id = t.many ? (p.get('id') ?? bad('Which record?', 'id')) : t.id, ex = await placeIn(c.db, c.museum, t, p.get('exhibition'))

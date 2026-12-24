@@ -366,9 +366,11 @@ export type Batches = Page<Batch>
 
 /** GET /museums/:m/history?type&id&exhibition: from the museum's own history, so saves in its studio are here too. */
 export interface Version {
+  /** Give back to put it back. Below zero: see `op`. */
   rev: number
   at: string
   by: string | null
+  /** create, update, delete, restore; or "before": the oldest, what the record was before it was first published from here, `at` as far as it is known. */
   op: string
   item: Item | null
   /** The fields that differ from the version before. */
