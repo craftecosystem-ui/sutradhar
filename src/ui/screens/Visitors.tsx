@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
+import { Bin } from './Bin'
 import type { Enquiry, Figures, VisitorComment, VisitorPrint } from '../../shared/types'
 import type { Manifest } from '../../shared/manifest'
 import { Sure } from '../controls/Dialog'
@@ -30,6 +31,7 @@ export function Visitors() {
   const shop = may(me, museum, 'shop')
   const tabs = [...(sees ? [{ value: 'figures' as Part, label: 'Figures' }, { value: 'comments' as Part, label: 'Comments' }, { value: 'prints' as Part, label: 'Their prints' }] : []), ...(shop ? [{ value: 'enquiries' as Part, label: 'Orders and enquiries' }] : [])]
   const [part, setPart] = useState<Part>(tabs[0]?.value ?? 'figures')
+  const [turn, setTurn] = useState(0)
   if (!tabs.length)
     return (
       <>
@@ -39,9 +41,9 @@ export function Visitors() {
     )
   return (
     <>
-      <Title>Visitors</Title>
+      <Title right={<Bin museum={museum} kinds={['comment', 'print', 'enquiry']} onBack={() => setTurn((n) => n + 1)} />}>Visitors</Title>
       <Tabs label="What" panelId={PANEL} tabs={tabs} value={part} onPick={setPart} />
-      <div id={PANEL} role="tabpanel" aria-labelledby={tabId(PANEL, part)} className="stack" key={museum + part}>
+      <div id={PANEL} role="tabpanel" aria-labelledby={tabId(PANEL, part)} className="stack" key={museum + part + turn}>
         {part === 'figures' ? <Numbers museum={museum} /> : part === 'comments' ? <Comments museum={museum} /> : part === 'prints' ? <Prints museum={museum} /> : <Enquiries museum={museum} />}
       </div>
     </>
@@ -250,7 +252,7 @@ function Comments({ museum }: { museum: string }) {
         ))}
       </div>
       <Foot l={l} none="No comments." />
-      {ask ? <Sure title={`Delete the comment by ${ask.name}?`} yes="Delete for good" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>It cannot be brought back. To take it out of sight only, hide it.</p></Sure> : null}
+      {ask ? <Sure title={`Put the comment by ${ask.name} in the bin?`} yes="Put in the bin" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>Visitors no longer see it. It can be put back from the bin.</p></Sure> : null}
     </>
   )
 }
@@ -290,7 +292,7 @@ function Prints({ museum }: { museum: string }) {
         ))}
       </div>
       <Foot l={l} none={which === 'pending' ? 'No print waits.' : 'No prints.'} />
-      {ask ? <Sure title="Delete this print?" yes="Delete for good" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>It cannot be brought back.</p></Sure> : null}
+      {ask ? <Sure title="Put this print in the bin?" yes="Put in the bin" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>It can be put back from the bin.</p></Sure> : null}
     </>
   )
 }
@@ -354,7 +356,7 @@ function OneEnquiry({ museum, e, again }: { museum: string; e: Enquiry; again: (
             Delete
           </button>
         </div>
-        {sure ? <Sure title={`Delete ${e.ref}?`} yes="Delete for good" danger onClose={() => setSure(false)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>The visitor’s name, address and message go with it.</p></Sure> : null}
+        {sure ? <Sure title={`Put ${e.ref} in the bin?`} yes="Put in the bin" danger onClose={() => setSure(false)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>The visitor’s name, address and message stay with it in the bin. To erase what one person left, use Visitors’ data on System.</p></Sure> : null}
       </div>
     </details>
   )

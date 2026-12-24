@@ -187,6 +187,18 @@ export const scenes = [
   { name: 'types', museum: 'hand-block', at: M + '/types' },
   { name: 'visitors', museum: 'hand-block', route: A + '/figures', at: M + '/visitors' },
   { name: 'comments', museum: 'hand-block', route: A + '/comments', at: M + '/visitors', act: async ({ click }) => click('Comments', '[role=tab]') },
+  // a task into the bin, back, and for good
+  { name: 'bin', museum: 'hand-block', route: A + '/bin', at: M + '/system', before: async (k) => {
+    const made = await k.api('POST', A + '/tasks', { title: 'Sweep the court' }); must(made.status < 300, 'no task: ' + JSON.stringify(made)); await k.api('DELETE', A + '/tasks/' + made.body.id)
+  }, act: async ({ click }) => click('Bin'), test: async (k) => {
+    const tasks = async () => (await k.api('GET', A + '/tasks')).body.items.filter((x) => x.title === 'Sweep the court'), bin = async () => (await k.api('GET', A + '/bin')).body.items.filter((x) => x.title === 'Sweep the court')
+    must((await bin()).length === 1 && !(await tasks()).length, 'the deleted task is not in the bin')
+    await k.click('Bin'); await k.click('Put back Sweep the court', 'dialog button'); must((await tasks()).length === 1 && !(await bin()).length, 'it was not put back')
+    await k.api('DELETE', A + '/tasks/' + (await tasks())[0].id); await k.go(M + '/tasks'); await k.click('Bin'); await k.click('Remove Sweep the court for good', 'dialog button')
+    await k.page.screenshot({ path: k.out + '/bin-for-good-1440.png' }); must((await bin()).length === 1, 'it went without being asked about')
+    await k.click('Remove for good', 'dialog .foot button'); await k.wait(500); must(!(await bin()).length && !(await tasks()).length, 'it is still there')
+  } },
+  { name: 'key', at: M + '/connections', act: async ({ click, choose }) => { await click('Add the key'); await choose('Company', 'OpenAI') } },
   { name: 'system', route: '/log', at: M + '/system', test: async (k) => {
     await k.click('Make one now'); await k.wait(800); must((await k.api('GET', A + '/copies')).body.items.length, 'no copy was made')
     await k.click('Make a key'); await k.fill('What is it for', 'A test'); await k.click('Make it', 'dialog .foot button'); await k.has('It is shown only now'); await k.click('Close', 'dialog button')

@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
+import { Bin } from './Bin'
 import type { FileAnswer, FileNote, FileRow } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, Segments, SelectField, TextField } from '../controls/Field'
@@ -39,7 +40,7 @@ export function Files() {
   }
   return (
     <>
-      <Title right={writes ? <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></> : null}>Files</Title>
+      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} /><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></> : null}>Files</Title>
       <div className="line end">
         <div style={{ flex: '1 1 220px', maxWidth: 340 }}>
           <TextField label="Find a file" type="search" value={q} onText={setQ} placeholder="Name" />
@@ -162,15 +163,15 @@ function One({ museum, id, mayDelete, onGone }: { museum: string; id: string; ma
               ) : null}
               {mayDelete ? (
                 <button type="button" className="btn danger" disabled={f.shown} onClick={() => setSure(true)}>
-                  Delete for good
+                  Delete
                 </button>
               ) : null}
             </div>
             {f.shown ? <p className="mute small">Visitors are looking at it, so it cannot be deleted.</p> : null}
             <Note key={f.id} file={f} at={key} mayWrite={mayDelete} onKept={got.again} />
             {sure ? (
-              <Sure title={`Delete “${f.name}” for good?`} yes="Delete for good" danger onClose={() => setSure(false)} onYes={async () => { await api(key, { method: 'DELETE' }); refresh(path(['museums', museum, 'files'])); toast('Deleted.'); onGone() }}>
-                <p>{f.uses.length ? `It is still named in ${f.uses.length} places, which will have no file then. ` : ''}This cannot be undone.</p>
+              <Sure title={`Put “${f.name}” in the bin?`} yes="Put in the bin" danger onClose={() => setSure(false)} onYes={async () => { await api(key, { method: 'DELETE' }); refresh(path(['museums', museum, 'files'])); toast('It is in the bin.'); onGone() }}>
+                <p>{f.uses.length ? `It is still named in ${f.uses.length} places, which will have no file then. ` : ''}It can be put back from the bin.</p>
               </Sure>
             ) : null}
           </div>

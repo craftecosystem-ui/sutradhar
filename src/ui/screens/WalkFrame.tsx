@@ -7,7 +7,7 @@ export interface WalkHandle { point(): void }
 /** After this the museum is said not to answer; it may still come. */
 const PATIENCE = 45_000
 /** The museum itself. It speaks only to this page, and is heard only from its own frame and its own origin. */
-export function WalkFrame({ m, url, name, onSeen, onEmpty, handle }: { m: Manifest; url: string; name: string; onSeen: (s: Seen) => void; onEmpty: () => void; handle: Ref<WalkHandle> }) {
+export function WalkFrame({ m, url, name, onSeen, onEmpty, onMet, handle }: { m: Manifest; url: string; name: string; onSeen: (s: Seen) => void; onEmpty: () => void; /** Given once, so that it stays the same: whether the museum answers. */ onMet: (is: boolean) => void; handle: Ref<WalkHandle> }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const asked = useRef<string | null>(null)
   const [state, setState] = useState<'opens' | 'here' | 'silent'>('opens')
@@ -35,6 +35,10 @@ export function WalkFrame({ m, url, name, onSeen, onEmpty, handle }: { m: Manife
       clearTimeout(t)
     }
   }, [origin])
+  useEffect(() => {
+    onMet(state === 'here')
+    return () => onMet(false)
+  }, [state, onMet])
   useImperativeHandle(handle, () => ({
     point: () => {
       asked.current = crypto.randomUUID()

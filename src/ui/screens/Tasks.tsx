@@ -1,4 +1,5 @@
 'use client'
+import { Bin } from './Bin'
 import { COLUMNS, columnOf } from '../lib/columns'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -45,7 +46,7 @@ export function Tasks() {
   }
   return (
     <>
-      <Title right={<button type="button" className="btn main" onClick={() => setOpen('new')}>New task</button>}>Tasks</Title>
+      <Title right={<><Bin museum={museum} kinds={['task']} onBack={() => { refresh(key); refresh('/museums') }} /><button type="button" className="btn main" onClick={() => setOpen('new')}>New task</button></>}>Tasks</Title>
       <Loaded got={got} what="Reading the tasks">
         {({ items }) => (
           <div className="board">
@@ -112,7 +113,7 @@ function Edit({ task, onSave, onDelete, onClose }: { task: Task | null; onSave: 
       setBusy(false)
     }
   }
-  if (sure) return <Sure title={`Delete “${task?.title}”?`} yes="Delete" danger onYes={async () => { await onDelete(); onClose() }} onClose={() => setSure(false)} />
+  if (sure) return <Sure title={`Put “${task?.title}” in the bin?`} yes="Put in the bin" danger onYes={async () => { await onDelete(); onClose() }} onClose={() => setSure(false)} />
   return (
     <Dialog title={task ? 'Task' : 'New task'} onClose={onClose} fixed={busy} foot={<>{task ? <button type="button" className="btn danger" disabled={busy} onClick={() => setSure(true)}>Delete</button> : null}<button type="button" className="btn main" disabled={busy} onClick={() => void save()}>{busy ? 'One moment' : 'Save'}</button></>}>
       <TextField label="What is to be done" data-first value={title} maxLength={200} onText={setTitle} />

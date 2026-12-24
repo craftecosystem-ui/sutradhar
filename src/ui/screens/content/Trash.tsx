@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { BinList } from '../Bin'
 import type { Manifest } from '../../../shared/manifest'
 import type { TrashItem } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
@@ -56,6 +57,8 @@ export function Trash({ museum, manifest, onClose, onBack }: { museum: string; m
           )
         }
       </Loaded>
+      <h3>Exhibitions, files and the rest</h3>
+      <BinList museum={museum} onBack={onBack} />
     </Dialog>
   )
 }

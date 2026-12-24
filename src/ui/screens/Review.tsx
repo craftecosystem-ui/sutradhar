@@ -75,6 +75,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const door = useDoor()
   const walk = useRef<WalkHandle>(null)
   const [walks3d, setWalks] = useState(false)
+  const [met, setMet] = useState(false)
   const [drafts, setDrafts] = useState(true)
   // a new one for each walk; without one the museum is not ready to be walked from here
   const token = usePreview(museum, null, walks3d)
@@ -168,14 +169,14 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           {walks3d && token === undefined ? (
             <Wait what="Opening the museum" />
           ) : walks3d && to && to !== 'elsewhere' ? (
-            <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
+            <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onMet={setMet} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
           ) : (
             <Spot m={m} room={room} pins={mine} given={given} sel={pin?.key} onAdd={add} onPick={setSel} />
           )}
           <div className="line">
             {walks3d ? (
               <>
-                <button type="button" className="btn" onClick={() => walk.current?.point()}>
+                <button type="button" className="btn" disabled={!met} onClick={() => walk.current?.point()}>
                   Point at this
                 </button>
                 <button type="button" className="btn" onClick={() => setWalks(false)}>

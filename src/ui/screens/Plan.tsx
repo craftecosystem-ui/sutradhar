@@ -1,9 +1,9 @@
 'use client'
-import { placed } from '../lib/label'
+import { labels } from '../lib/label'
 import { troubles, type Trouble } from '../lib/troubles'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ContentType, Manifest, Room, Stand } from '../../shared/manifest'
 import type { RecordRow, Records } from '../../shared/types'
 import { Combobox } from '../controls/Combobox'
@@ -94,7 +94,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const bad = rows ? troubles(m, rows) : []
   const on = new Map<string, RecordRow[]>()
   for (const r of rows ?? []) if (r.stand) on.set(r.stand, [...(on.get(r.stand) ?? []), r])
-  const rooms = m.rooms.filter((r) => r.level === level)
+  const rooms = useMemo(() => m.rooms.filter((r) => r.level === level), [m, level])
   return (
     <>
       <Title right={<><SaveState museum={museum} />{edits ? <><button type="button" className="btn" onClick={() => setForm('import')}>Import a plan</button><button type="button" className="btn" onClick={() => setForm('level')}>Add a level</button><button type="button" className="btn" onClick={() => setForm('room')}>Add a room</button><button type="button" className="btn" onClick={() => setForm('stand')}>Add a stand</button></> : null}</>}>Rooms and plan</Title>
@@ -159,12 +159,15 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   )
 }
 function Drawing({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: { m: Manifest; rooms: Room[]; show: 'all' | 'stands'; stand: Stand | undefined; room: Room | undefined; bad: Trouble[]; on: Map<string, RecordRow[]>; onStand: (s: Stand) => void; onRoom: (r: Room) => void }) {
+  const names = useMemo(() => { if (!rooms.length) return []; const [a, b, c, d] = boxOf(rooms); return labels(rooms, (Math.max(c - a, d - b) / 100) * 1.9) }, [rooms])
   if (!rooms.length) return <p>No room is on this level.</p>
   const [x0, z0, x1, z1] = boxOf(rooms)
   const s = Math.max(x1 - x0, z1 - z0) / 100
   const ids = new Set(rooms.map((r) => r.id))
+  const key = show === 'all' ? names.filter((l) => l.number) : []
   return (
-    // the same can be done with the two lists beside it, so the drawing itself needs no stops for the keyboard
+    <>
+    {/* the same can be done with the two lists beside it, so the drawing itself needs no stops for the keyboard */}
     <svg viewBox={`${x0} ${z0} ${x1 - x0} ${z1 - z0}`} role="img" aria-label="The plan of this level. Rooms and stands can be chosen in the lists beside it." style={{ width: '100%', maxHeight: '74dvh', background: 'var(--soft)', borderRadius: 8 }}>
       {rooms.map((r) => (
         <path key={r.id} d={outlineOf(r)} fill={r === room ? '#e9edfb' : '#fff'} stroke={r === room ? '#2340b8' : '#565c68'} strokeWidth={s * 0.25} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
@@ -189,10 +192,10 @@ function Drawing({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: { m:
         )
       })}
       {show === 'all'
-        ? rooms.map((r) => {
-            const [a, b, c, d] = boxOf([r], 0), x = (a + c) / 2, y = (b + d) / 2, l = placed(r.name, c - a, d - b, s * 1.9)
-            return !l ? null : (
-              <text key={r.id} transform={l.upright ? `rotate(-90 ${x} ${y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill="#15171c" stroke="#fff" strokeWidth={s * 0.5} paintOrder="stroke" pointerEvents="none">
+        ? names.map((l) => {
+            const { x, y } = l
+            return (
+              <text key={l.id} transform={l.upright ? `rotate(-90 ${x} ${y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill="#15171c" stroke="#fff" strokeWidth={s * 0.5} paintOrder="stroke" pointerEvents="none">
                 {l.lines.map((w, i) => (
                   <tspan key={i} x={x} y={y + (i - (l.lines.length - 1) / 2) * l.size * 1.2}>
                     {w}
@@ -203,6 +206,8 @@ function Drawing({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: { m:
           })
         : null}
     </svg>
+    {key.length ? <p className="mute small" style={{ marginTop: 8 }}>{key.map((l) => `${l.number} ${roomName(m, l.id)}`).join(', ')}</p> : null}
+    </>
   )
 }
 const Facts = ({ rows }: { rows: [string, string][] }) => (

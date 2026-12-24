@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { Bin } from './Bin'
 import type { LogEntry, Museum, Records, MuseumState } from '../../shared/types'
 import { SelectField, TextField, Tick } from '../controls/Field'
 import { Loaded, Refused, Wait } from '../controls/State'
@@ -22,7 +23,7 @@ export function System() {
   const got = useMuseum(museum)
   return (
     <>
-      <Title>System</Title>
+      <Title right={<Bin museum={museum} onBack={() => {}} />}>System</Title>
       <Loaded got={got} what="Reading the museum">{(m) => <Inside key={museum} m={m} />}</Loaded>
     </>
   )

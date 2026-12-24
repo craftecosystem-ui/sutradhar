@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { Bin } from './Bin'
 import type { Manifest } from '../../shared/manifest'
 import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, SelectField, TextField } from '../controls/Field'
@@ -44,7 +45,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const first = url.get('id')
   return (
     <>
-      <Title right={<button type="button" className="btn main" onClick={() => setAsks(true)}>Ask a maker</button>}>Stories from makers</Title>
+      <Title right={<><Bin museum={museum} kinds={['story']} onBack={l.again} /><button type="button" className="btn main" onClick={() => setAsks(true)}>Ask a maker</button></>}>Stories from makers</Title>
       <p>A maker opens your link on a telephone and speaks. Nothing is shown to visitors before the maker has said yes.</p>
       <div style={{ maxWidth: 260 }}>
         <SelectField label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={setState} />
@@ -118,7 +119,7 @@ function One({ museum, m, s, open, again }: { museum: string; m: Manifest; s: St
           </button>
         </div>
         {s.state !== 'yes' ? <p className="mute small">The words can be copied into a work once the maker has said yes.</p> : null}
-        {sure ? <Sure title={`Delete the story about ${s.title}?`} yes="Delete for good" danger onClose={() => setSure(false)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>The maker’s voice and words are gone for good.</p></Sure> : null}
+        {sure ? <Sure title={`Put the story about ${s.title} in the bin?`} yes="Put in the bin" danger onClose={() => setSure(false)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>It can be put back from the bin, with the maker’s voice and words.</p></Sure> : null}
       </div>
     </details>
   )

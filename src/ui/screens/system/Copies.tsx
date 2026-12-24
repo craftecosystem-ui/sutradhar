@@ -113,8 +113,8 @@ export function Copies({ museum }: { museum: string }) {
                 </Sure>
               ) : null}
               {ask?.what === 'delete' ? (
-                <Sure title="Delete this copy?" yes="Delete" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['museums', museum, 'copies', ask.copy.id]), { method: 'DELETE' }); refresh(key); toast('The copy is deleted.') }}>
-                  <p>{when(ask.copy.at)}. It cannot be brought back.</p>
+                <Sure title="Put this copy in the bin?" yes="Put in the bin" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['museums', museum, 'copies', ask.copy.id]), { method: 'DELETE' }); refresh(key); toast('The copy is in the bin.') }}>
+                  <p>{when(ask.copy.at)}. It can be put back from the bin.</p>
                 </Sure>
               ) : null}
             </>

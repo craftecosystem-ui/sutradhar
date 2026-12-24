@@ -58,7 +58,7 @@ const list = () => page.evaluate(() => {
   const top = [...document.querySelectorAll('.float')].at(-1) ?? [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body
   const seen = {}
   document.querySelectorAll('[data-press]').forEach((e) => e.removeAttribute('data-press'))
-  return [...top.querySelectorAll('button, a[href], summary, [role=tab], [role=option], [role=menuitem], input[type=checkbox], input[type=radio], select')].filter((e) => e.getClientRects().length && !e.closest('.skip, .hide, .toasts, [inert]')).map((e) => {
+  return [...top.querySelectorAll('button, a[href], summary, [role=tab], [role=option], [role=menuitem], input[type=checkbox], input[type=radio], select')].filter((e) => e.getClientRects().length && e.checkVisibility() && !e.closest('.skip, .hide, .toasts, [inert]')).map((e) => {
     const name = (e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90) || '(no name)'
     const kind = e.getAttribute('role') ?? (e.type === 'checkbox' || e.type === 'radio' ? e.type : e.tagName.toLowerCase())
     const n = (seen[kind + name] = (seen[kind + name] ?? 0) + 1)
@@ -70,7 +70,7 @@ const list = () => page.evaluate(() => {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : name.split(' ').slice(0, 1)}` : null,
-      here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick')),
+      here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
