@@ -1,0 +1,105 @@
+/** node look.mjs <address> <out> <modules>: pictures and checks of every scene. Exit 1 when a rule is broken. */
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { scenes } from './scenes.mjs'
+
+const [base, out, modules] = process.argv.slice(2)
+const need = createRequire(path.resolve(modules) + '/')
+const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
+const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
+const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
+const only = process.env.ONLY ?? ''
+fs.mkdirSync(out, { recursive: true })
+const report = [], bad = []
+const note = (scene, width, rule, what) => { bad.push(`${scene} ${width}: ${rule}: ${what}`); console.log('BAD ', scene, width, rule, what) }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--force-color-profile=srgb'] })
+const page = await browser.newPage()
+const said = []
+page.on('console', (m) => m.type() === 'error' && said.push(m.text()))
+page.on('pageerror', (e) => said.push('page error: ' + e.message))
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+const quiet = async () => { await page.waitForNetworkIdle({ idleTime: 500, timeout: 60000 }).catch(() => {}); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(150) }
+const go = async (to) => { await page.goto(base + to, { waitUntil: 'load', timeout: 120000 }); await quiet() }
+const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
+const click = async (text, sel = 'button, a, [role=tab]') => {
+  const h = await page.evaluateHandle((t, s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).find((e) => (e.getAttribute('aria-label') ?? e.textContent).trim().startsWith(t)) ?? null, text, sel)
+  const el = h.asElement()
+  if (!el) throw new Error(`nothing to click called "${text}"`)
+  await el.click(); await quiet()
+}
+const fill = async (label, value) => {
+  const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)
+  if (!id) throw new Error(`no field called "${label}"`)
+  const el = await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id)))
+  await el.evaluate((e) => e.select?.())
+  await el.type(value); await quiet()
+}
+const choose = async (label, option) => {
+  const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)
+  const v = await page.evaluate((i, o) => [...document.getElementById(i).options].find((x) => x.textContent.startsWith(o))?.value, id, option)
+  await page.select('#' + (await page.evaluate((i) => CSS.escape(i), id)), v); await quiet()
+}
+const text = () => page.evaluate(() => document.body.innerText)
+const has = async (t) => { if (!(await text()).includes(t)) throw new Error(`the page does not say "${t}"`) }
+const kit = { page, go, api, click, fill, choose, text, has, quiet, wait }
+
+const sideways = () => page.evaluate(() => { const d = document.documentElement; if (d.scrollWidth <= d.clientWidth + 1) return null
+  const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
+  const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
+  return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
+const small = () => page.evaluate(() => [...document.querySelectorAll('button, a[href], select, input, summary, [role=option], [role=menuitem]')].filter((e) => {
+  const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.hide, .skip') || e.closest('[inert]')) return false
+  const inText = e.tagName === 'A' && getComputedStyle(e).display === 'inline'
+  if (inText || e.matches('.word')) return false
+  if (e.matches('[type=checkbox], [type=radio]')) { const l = e.closest('label')?.getBoundingClientRect(); return !l || l.height < 43.5 }
+  return r.height < (e.matches('.menurow, .nav a') ? 37.5 : 43.5)
+}).slice(0, 5).map((e) => `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)}" ${Math.round(e.getBoundingClientRect().height)}px`))
+
+await go('/signin')
+const signed = await api('POST', '/auth/dev', { email: 'owner@example.org' })
+if (signed.status >= 400) { console.log('the sign-in failed', signed); process.exit(1) }
+
+for (const s of scenes) {
+  if (only && !s.name.includes(only)) continue
+  try {
+    for (const [w, h] of [[1440, 900], [768, 1024], [390, 844]]) {
+      said.length = 0
+      await page.setViewport({ width: w, height: h })
+      await go(s.at); if (s.act) { await s.act(kit, w); await quiet() }
+      await page.screenshot({ path: `${out}/${s.name}-${w}.png`, fullPage: !(await page.$('dialog[open], .float')) })
+      await page.evaluate(axe)
+      const r = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations', 'incomplete'] }))
+      for (const v of r.violations) note(s.name, w, 'axe ' + v.id, v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? n.failureSummary}`).join(' | ').slice(0, 500))
+      report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
+      const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
+      for (const t of await small()) note(s.name, w, 'small target', t)
+      for (const t of said.filter((t) => !/status of 40[0-9]/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
+    }
+    // 200 % of 1440, and the narrowest phone
+    for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over) }
+    // by keyboard: every stop is seen and has a ring
+    await page.setViewport({ width: 1440, height: 900 }); await go(s.at)
+    const seen = new Set()
+    for (let i = 0; i < 70; i++) {
+      await page.keyboard.press('Tab')
+      const f = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; const r = e.getBoundingClientRect(), c = getComputedStyle(e); return { key: e.tagName + '|' + (e.getAttribute('aria-label') ?? e.id ?? '') + '|' + e.textContent.slice(0, 30) + '|' + Math.round(r.x) + ',' + Math.round(r.y + scrollY), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, seen: r.width > 0 && r.bottom > 0 && r.top < innerHeight } })
+      if (!f || seen.has(f.key)) break
+      seen.add(f.key)
+      if (!f.ring) note(s.name, 1440, 'no ring', f.key)
+      if (!f.seen) note(s.name, 1440, 'focus out of sight', f.key)
+    }
+    report.push({ scene: s.name, stops: seen.size })
+    if (s.test) { await go(s.at); await s.test(kit); console.log('works', s.name) }
+    console.log('ok  ', s.name, seen.size, 'stops')
+  } catch (e) {
+    note(s.name, 0, 'failed', String(e.message ?? e))
+    await page.screenshot({ path: `${out}/${s.name}-failed.png` }).catch(() => {})
+  }
+}
+fs.writeFileSync(`${out}/report.json`, JSON.stringify({ bad, report }, null, 1))
+await browser.close()
+console.log(bad.length ? `${bad.length} things are wrong` : 'every rule holds')
+process.exit(bad.length ? 1 : 0)
