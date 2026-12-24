@@ -11,7 +11,7 @@ This file is the contract between the parts. Change it first, then the code.
    The museums' own studios go on working beside it.
 3. **A museum's own gate decides.** What a museum's studio refuses, Sutradhar refuses, with the museum's own code (`museums/<id>/gate.mjs`, generated from its repository).
 4. **Nobody sees a change before it is published**, in any museum. Edits are rows in `sd_changes`; publishing writes them.
-5. **No dead knobs.** A setting no museum reads, and a control whose work is not built, is not shown at all, and no screen makes excuses for it. What is hidden so stands under "Hidden until built" below.
+5. **No dead knobs.** A setting no museum reads, and a control whose work is not built, is not shown at all, and no screen makes excuses for it. What is hidden so stands under "In the plan and not built" below.
 6. **Agents can do what people can, except four things:** publish, delete for good, money, access. The server refuses these for agent tokens, whatever the screen shows.
    Text from visitors and makers is marked as untrusted when an agent reads it.
 7. **Secrets are never shown or logged, and never stored where the database alone opens them.** What Sutradhar needs for itself lives in the environment. Two things an owner enters on a screen have to be read again and are kept in the database sealed (AES-256-GCM, bound to their museum) with `SUTRADHAR_SEAL`, which is not in the database: a museum's own key for agents, and the word a call to another system is signed with. Without `SUTRADHAR_SEAL` neither can be entered. Everything that is only compared (sessions, agents' tokens, read keys, makers' links) is kept as a hash.
@@ -19,7 +19,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 ## Stack
 
-Next.js 16.5 (App Router), React 19, TypeScript, plain CSS with tokens, `pg`, `jose`, `zod`. Node 24. Development and tests use PGlite, so there is one SQL dialect. Port 3400.
+Next.js 16.5 (App Router), React 19, TypeScript, plain CSS with tokens, `pg`, `jose`, `zod`. Node 24. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
 Read `node_modules/next/dist/docs/` before writing Next code. No visual framework. Font: Hanken Grotesk and Noto, self-hosted.
 
 ## Shape
@@ -110,6 +110,7 @@ One Sutradhar, one deployment, one database, two kinds of door: its own address,
 - `GET /auth/options` answers `doors` and `address`. A page opened at a museum's address opens in that museum. Rights never depend on the door.
 - Sign-in: the same Google client. Its allowed origins must hold every door and Sutradhar's own address. The cookie `sutradhar_session` is host only, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/sutradhar`: one sign-in for each address. The museum's own cookies come along with a request and are never read, logged or answered.
 - Every answer of the API is `private, no-store`.
+- One answer from Google opens one session, and it may be ten minutes old at most: an answer that was kept does not count as a sign-in of now.
 
 **What a shared origin means.** A script running on a museum's page has the same origin as Sutradhar there. It can call the API with the cookie of somebody signed in at that address, although it cannot read the cookie; `Path` is no wall. So a hole in a museum's page is a hole into Sutradhar with that person's rights. Against this: the list of fresh sign-ins below; what is published is in the log and can be put back; museums should load no scripts of others and have a tight Content-Security-Policy. Who wants none of this uses Sutradhar's own address, where no museum's script runs.
 
@@ -120,7 +121,7 @@ One Sutradhar, one deployment, one database, two kinds of door: its own address,
 | People and roles; answering an agent's question to be connected, ending a connection | gives others power, or takes it |
 | The museum's own key for agents, read keys, hooks | keys, and where news goes |
 | Publishing, planning it, putting an older state back | reaches visitors |
-| A job for the museum's own agent | costs money |
+| A job for the museum's own agent, and beginning one again | costs money |
 | Making a museum, its address, state and description | decides which address drafts are shown at |
 | Rules before publishing, the plan of the safety copies, how long visitors' data is kept | would take the safeguards away |
 | Taking out or erasing one visitor's data; removing something from the bin for good | personal, or cannot be undone |
@@ -141,6 +142,8 @@ Not behind it, and why: drafts, proposals, tasks, points, files and notes reach 
 What is deleted goes into the bin (`sd_bin`: the rows whole, as Postgres writes them) and can be put back by whoever may delete it: files and pictures in tiles, exhibitions with their works, stories, tasks, safety copies, comments, prints, enquiries. A deleted record of an exhibition stays in its museum's own history and is put back from "Taken away". For good it goes only by the owner role, after a fresh sign-in, and with its title given back (`POST …/bin/:id/gone { title }`); a file that is still used, or used by an exhibition in the bin, is refused. Tiles are counted out of their description, since we may not list a bucket. An exhibition's history and figures stay in their tables until then. The exhibition a museum was built with can be hidden, not deleted, as in its studio.
 Without the bin: what a visitor or a maker takes back or asks to be erased, comments past the days an owner has set, and old automatic safety copies. Keys, hooks, connections, links and people's access are not kept things: they end, and are made anew.
 
+**Files are looked at.** A file is taken only when its first bytes are what its name says. Whoever uploads holds a signed address for a quarter of an hour, so the file is first copied to a place nobody else can write to, and looked at there; its final name is therefore not the one of the upload.
+
 **Size and time.** A rewrite has the host's limits for both. Files go straight to the bucket by a signed address, never through the door (the bucket's CORS must allow every door), and long checks and agents are jobs that are followed.
 
 ### Three small additions to a museum
@@ -148,19 +151,39 @@ Without the bin: what a visitor or a maker takes back or asks to be erased, comm
 Old studios stay. These make the rest work, each on its own branch and released only with that museum's next release:
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
 
-## Hidden until built
+## In the plan and not built
 
-In the design, wanted, and not on any screen until it works. Whoever builds one takes it off this list.
+One list, for the whole of Sutradhar. Whoever builds or proves one takes it out of here. "Hidden" means that no screen shows it (rule 5).
 
-- **Behaviour:** rules of one's own (who, when, what happens); games: which, how hard, what they give. A museum that reads no behaviour has no such screen in its list; one without walks and films has no "Walks and films".
-- **Settings no museum reads:** where the sun stands, season, strength of the sun, light in the rooms, warmth of lamps, mist, eyes getting used to the dark; walking and running speed, eye height, swaying, clicking the floor, ripple, jumping, swimming, looking round, help when stuck; quality at the start, full models, reflections, shadows, sharpness on walls, glow, rooms loaded ahead, memory; footsteps, echo, spoken guide, voice, silence until the first click; looking closely, turning a work, the visitor's lamp, real size, where a label opens, next and previous, unconfirmed facts, sharing; map, photograph, headset, whole screen, side panel, hints; film on arrival, where one begins, passport, card to take home; other visitors, guided tours, own prints; shop open, pay online, currency, where orders go; captions, calm motion, text size, contrast, keyboard, reading aloud. Values for one room or for all museums at once.
-- **Pages and look:** parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found.
-- **Checks:** links that lead nowhere, works nobody can reach, contrast, buttons without a name, files nobody uses.
-- **Files:** the most important place of a picture (kept by the server, read by no museum).
-- **Walks and films:** the museum's own picture while playing; tracks for voice, sound and hour.
-- **System:** versions of the museum (preview for chosen people, a copy to work in), title and picture for search engines, asking visitors before counting or using their place.
-- **Rooms and types of a museum with its own program:** adding a stand, a type or a field, importing a plan. They are there for museums made here.
-- **E-mail choices** on the account page, on a server that sends none.
+| What | How it stands | What it needs |
+|---|---|---|
+| **Sutradhar itself on a server** | Never deployed. Never run against the real database, bucket, Google client or e-mail service; proved in a real Postgres 17.6, with stand-ins for the others | The owner's word; `npm run db:migrate`; the settings in `.env.example`; the bucket's CORS for every door; Google's list of allowed origins |
+| `/sutradhar`, `?review`, `?preview` and `sd_values` in clay, hand block and stone | Written and tested on each museum's branch `sutradhar/hooks`, not released | Each museum's next release |
+| Metal | Its rooms and plan are there; no kinds of works and no checks of its own, so nothing can be written in it | The museum's own content model, then `scripts/museums` once more |
+| "No room became slower" | Our side takes the measurements and warns; no museum sends any, so the rule cannot be chosen | A few lines in each museum, and a release |
+| Agents with a museum's own key | Proved with stand-ins for Anthropic and OpenAI. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
+| Moving, turning or adding a stand in stone | Not possible from here | A release of that museum |
+| Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
+| Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
+| Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
+| Light and air: where the sun stands, season, strength, light in the rooms, warmth of lamps, mist, eyes getting used to the dark | Hidden | The same |
+| Walking: eye height, swaying, clicking the floor, ripple, jumping, swimming, looking round, help when stuck | Hidden. Walking and running speed: clay and hand block read them on their branch, and no manifest offers them yet | The same; for the speeds a new manifest after the release |
+| Quality: at the start, full models, reflections, shadows, sharpness on walls, glow, rooms loaded ahead, memory | Hidden | The same |
+| Sound: footsteps, echo, spoken guide, voice, silence until the first click | Hidden | The same |
+| Works: looking closely, turning one, the visitor's lamp, real size, where a label opens, next and previous, unconfirmed facts, sharing | Hidden | The same |
+| Visit: map, photograph, headset, whole screen, side panel, hints; film on arrival, where one begins, passport, card to take home; other visitors, guided tours, own prints | Hidden | The same |
+| Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
+| Ease of use in the museums: captions, calm motion, text size, contrast, keyboard, reading aloud | Hidden | The same |
+| A value for one room, or for all museums at once | The API keeps them; hidden, since no museum reads them | The same |
+| Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
+| Checks: links that lead nowhere, works nobody can reach, contrast, buttons without a name, files nobody uses | Hidden | Work on our side |
+| The most important place of a picture | Kept by the server, hidden | Museums that read it |
+| Walks and films: the museum's own picture while playing; tracks for voice, sound and hour | Hidden | Museums that can play a walk inside our window |
+| Versions of a museum: a preview for chosen people, a copy to work in | Hidden | A decision about where such a copy runs |
+| Title and picture for search engines; asking visitors before counting or using their place | Hidden | Museums that read them |
+| Adding a type or a field, or importing a plan, in a museum with its own program | Hidden; there for museums made here | A release of that museum |
+
+Not a gap: the choices about e-mail do not show on a server that sends none.
 
 ## Order
 
