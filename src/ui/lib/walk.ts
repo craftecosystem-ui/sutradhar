@@ -8,7 +8,7 @@ import { safeUrl } from './safeUrl'
 
 export interface Seen { room: string | null; place: [number, number, number]; look: { yawDeg: number; pitchDeg: number }; hour: string | null; quality: string | null; record: { type: string; id: string } | null; picture: string | null }
 /** `at` null: the museum is still loading. */
-export type Said = { type: 'ready' } | { type: 'look' | 'point'; at: Seen | null }
+export type Said = { type: 'ready' } | { type: 'escape' } | { type: 'look' | 'point'; at: Seen | null }
 type M = Pick<Manifest, 'id' | 'rooms' | 'types'>
 
 export const MOST_PICTURE = 2_000_000
@@ -39,6 +39,7 @@ export function heard(data: unknown, m: M, asked: string | null): Said | null {
   const d = object(data)
   if (d.sutradhar !== 1 || d.museum !== m.id) return null
   if (d.type === 'ready') return { type: 'ready' }
+  if (d.type === 'escape') return { type: 'escape' }
   if (d.type !== 'point' && !(d.type === 'look' && asked !== null && d.id === asked)) return null
   const at = d.at === null ? null : seen(d.at, m)
   return d.at !== null && !at ? null : { type: d.type, at }

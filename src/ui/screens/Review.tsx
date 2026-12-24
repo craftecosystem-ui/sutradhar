@@ -23,6 +23,7 @@ import { bodyOf, keepPins, KINDS, readPins, type Pin } from '../lib/points'
 import { usePreview } from '../lib/preview'
 import { walkUrl, type Seen } from '../lib/walk'
 import { refresh, useGet } from '../lib/useGet'
+import { useLarge } from '../lib/useLarge'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
@@ -75,6 +76,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const door = useDoor()
   const walk = useRef<WalkHandle>(null)
   const [walks3d, setWalks] = useState(false)
+  const { ref: big, large, setLarge, small } = useLarge<HTMLDivElement>()
   const [met, setMet] = useState(false)
   const [drafts, setDrafts] = useState(true)
   // a new one for each walk; without one the museum is not ready to be walked from here
@@ -164,12 +166,12 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         })}
       </div>
       {walks.error ? <Refused error={walks.error} again={walks.again} /> : null}
-      <div className="cols">
+      <div ref={big} className={large ? 'cols large' : 'cols'}>
         <div className="main stack">
           {walks3d && token === undefined ? (
             <Wait what="Opening the museum" />
           ) : walks3d && to && to !== 'elsewhere' ? (
-            <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onMet={setMet} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
+            <WalkFrame key={museum} m={m} url={to} name={m.name} handle={walk} onEscape={small} onMet={setMet} onSeen={seen} onEmpty={() => toast('The museum is still loading. Press again in a moment.')} />
           ) : (
             <Spot m={m} room={room} pins={mine} given={given} sel={pin?.key} onAdd={add} onPick={setSel} />
           )}
@@ -179,8 +181,11 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                 <button type="button" className="btn" disabled={!met} onClick={() => walk.current?.point()}>
                   Point at this
                 </button>
-                <button type="button" className="btn" onClick={() => setWalks(false)}>
+                <button type="button" className="btn" onClick={() => { small(); setWalks(false) }}>
                   Back to the plan
+                </button>
+                <button type="button" className="btn" aria-pressed={large} onClick={() => setLarge(!large)}>
+                  {large ? 'Small again' : 'Large'}
                 </button>
                 {token ? <Tick label="With the drafts in it" checked={drafts} onFlip={setDrafts} /> : null}
               </>

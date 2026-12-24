@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Bin } from './Bin'
 import type { FileAnswer, FileNote, FileRow } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
-import { LongField, Segments, SelectField, TextField } from '../controls/Field'
+import { LongField, Segments, SelectField, TextField, Tick } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { FileGrid, kindOf } from '../fields/FileGrid'
@@ -30,6 +30,7 @@ export function Files() {
   const [made, setMade] = useState<string[]>([])
   const [on, setOn] = useState<string | null>(url.get('id'))
   const [turn, setTurn] = useState(0)
+  const [idle, setIdle] = useState(false)
   const [asks, setAsks] = useState(false)
   const o = useFileOptions(museum)
   const writes = may(me, museum, 'works')
@@ -51,10 +52,12 @@ export function Files() {
           </div>
         ) : null}
         <Segments label="Kind" options={KINDS} value={kind} onPick={setKind} />
+        <Tick label="Only what nobody uses" checked={idle} onFlip={setIdle} />
       </div>
+      {idle ? <p className="mute">No record, draft, setting or walk names these files. The museum’s own program may still use one by its address, which cannot be seen from here: look before you put one in the bin.</p> : null}
       <div className="cols">
         <div className="main">
-          <FileGrid museum={museum} query={{ q: late, kind, folder }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />
+          <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />
         </div>
         {on ? (
           <section aria-label="The chosen file" className="side">

@@ -7,12 +7,12 @@ import { usePages } from '../lib/usePages'
 import { size } from '../lib/when'
 
 export const kindOf = (f: Pick<FileRow, 'mime' | 'name'>) => (f.mime.startsWith('image/') ? 'Picture' : f.mime.startsWith('video/') ? 'Video' : f.mime.startsWith('audio/') ? 'Sound' : f.mime.startsWith('model/') || /\.(glb|gltf|ply|obj)$/i.test(f.name) ? '3D model' : 'File')
-export type FileQuery = { q?: string; kind?: string; folder?: string }
+export type FileQuery = { q?: string; kind?: string; folder?: string; /** Only files no record, draft, setting or walk names. */ unused?: string }
 
 export function FileGrid({ museum, query, chosen, onPick, turn }: { museum: string; query: FileQuery; chosen?: string; onPick: (f: FileRow) => void; turn?: unknown }) {
   const l = usePages<Files['items'][number]>(path(['museums', museum, 'files'], query), turn)
   if (!l.data) return l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the files" />
-  if (!l.data.length) return <Empty title={query.q || query.kind || query.folder ? 'No file fits' : 'No files yet'}>{query.q ? <p>Try a shorter word.</p> : null}</Empty>
+  if (!l.data.length) return <Empty title={query.unused && !query.q && !query.kind && !query.folder ? 'Every file is used' : query.q || query.kind || query.folder ? 'No file fits' : 'No files yet'}>{query.q ? <p>Try a shorter word.</p> : null}</Empty>
   return (
     <div className="stack">
       <div role="group" aria-label="Files" className="files">

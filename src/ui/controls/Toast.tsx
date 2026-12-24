@@ -1,6 +1,7 @@
 'use client'
 /** A short word at the foot of the page, with "Undo" where there is one. It waits while the pointer or the keyboard is on it. */
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { costOf, spotFor, thingsOn } from '../lib/spot'
 
 export interface Say {
   text: string
@@ -42,10 +43,38 @@ export function Toasts({ children }: { children: ReactNode }) {
   const [all, setAll] = useState<(Say & { id: number })[]>([])
   const say = useCallback((s: Say | string) => setAll((a) => [...a.slice(-2), { ...(typeof s === 'string' ? { text: s } : s), id: ++n }]), [])
   const gone = useMemo(() => new Map(all.map((s) => [s.id, () => setAll((a) => a.filter((x) => x.id !== s.id))])), [all])
+  const box = useRef<HTMLDivElement>(null)
+  // where no button lies; looked at again when the page has moved, and left alone while it is free
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !all.length) return
+    let t: ReturnType<typeof setTimeout> | undefined
+    const put = (first: boolean) => {
+      const b = el.getBoundingClientRect(), things = thingsOn(document, el), size = { w: b.width, h: b.height }
+      if (!first && (el.contains(document.activeElement) || el.matches(':hover') || costOf({ x: b.x, y: b.y, ...size }, things) === 0)) return
+      const at = spotFor(size, { w: document.documentElement.clientWidth, h: window.innerHeight }, things)
+      el.style.left = at.x + 'px'
+      el.style.top = at.y + 'px'
+    }
+    const later = () => { clearTimeout(t); t = setTimeout(() => put(false), 160) }
+    put(true)
+    // what the same press opened or closed is there a moment later
+    later()
+    const see = new MutationObserver((l) => { if (l.some((x) => !el.contains(x.target))) later() })
+    see.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class', 'hidden'] })
+    window.addEventListener('scroll', later, true)
+    window.addEventListener('resize', later)
+    return () => {
+      clearTimeout(t)
+      see.disconnect()
+      window.removeEventListener('scroll', later, true)
+      window.removeEventListener('resize', later)
+    }
+  }, [all])
   return (
     <Ctx value={say}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
+      <div ref={box} className="toasts" role="status" aria-live="polite">
         {all.map((s) => (
           <One key={s.id} say={s} onGone={gone.get(s.id) as () => void} />
         ))}

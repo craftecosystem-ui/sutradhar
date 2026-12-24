@@ -50,7 +50,7 @@ await page.evaluateOnNewDocument(() => {
   const a = HTMLAnchorElement.prototype.click
   HTMLAnchorElement.prototype.click = function () { if (this.download) window.__did.push('gives a file'); else a.call(this) }
   // a link that gives a file, pressed by hand
-  document.addEventListener('click', (e) => { if (e.target.closest?.('a[download]')) window.__did.push('gives a file') }, true)
+  document.addEventListener('click', (e) => { if (e.target.closest?.('a[download]')) window.__did.push('gives a file'); if (e.target.closest?.('a[href^="mailto:"], a[href^="tel:"]')) window.__did.push('opens the mail or the telephone') }, true)
   if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
 })
 const quiet = async (ms = 200) => { await still(ms); await wait(80) }
@@ -73,7 +73,7 @@ const list = () => page.evaluate(() => {
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
-      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : name.split(' ').slice(0, 1)}` : null,
+      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),

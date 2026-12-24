@@ -10,6 +10,8 @@ const point = { sutradhar: 1, museum: 'clay', type: 'point', at }
 
 test('what the museum says comes through whole', () => {
   assert.deepEqual(heard({ sutradhar: 1, museum: 'clay', type: 'ready' }, m, null), { type: 'ready' })
+  assert.deepEqual(heard({ sutradhar: 1, museum: 'clay', type: 'escape' }, m, null), { type: 'escape' })
+  assert.equal(heard({ sutradhar: 1, museum: 'stone', type: 'escape' }, m, null), null)
   assert.deepEqual(heard(point, m, null), { type: 'point', at })
   assert.deepEqual(heard({ ...point, type: 'look', id: 'q' }, m, 'q'), { type: 'look', at })
   assert.deepEqual(heard({ ...point, at: null }, m, null), { type: 'point', at: null })

@@ -39,6 +39,9 @@ const speaks = async (k) => { await toTell(k); if (!(await k.text()).includes('I
 const walks = async (k, from) => {
   await k.go(from); await k.click('Walk in the museum'); await k.wait(1500); await k.has('The museum is connected')
   await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-open-1440.png' })
+  // large, with the same museum in it, and small again with Escape
+  const wide = () => k.page.$eval('iframe.walk', (e) => e.getBoundingClientRect().height), before = await wide(); await k.click('Large'); await k.wait(300); must((await wide()) > before + 60, 'the museum is not larger')
+  await k.page.screenshot({ path: k.out + (from.startsWith('http') ? '/walk-same-origin' : '/walk-two-origins') + '-large-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200); must(Math.abs((await wide()) - before) < 2, 'Escape does not make it small')
   const f = k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame()); must(f && new URL(f.url()).searchParams.has('review'), 'the museum is not in the page')
   must((await f.evaluate(() => document.body.innerText)).includes('with drafts'), 'the drafts are not asked for')
   for (const [words, press] of [['From the page', () => k.click('Point at this', '#page button')], ['From inside', () => f.evaluate(() => document.getElementById('point').click())]]) {
@@ -144,6 +147,7 @@ export const scenes = [
     must((await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
+  { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', act: async ({ page, quiet }) => { await page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await quiet() }, test: (k) => k.has('look before you put one in the bin') },
   // one work changed, published, found in its history and put back: the whole way through the screens
   { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/' + TWO.id, test: async (k) => {
     const R = A + '/records/artworks/' + TWO.id, now = async () => (await k.api('GET', R)).body.published.title, was = await now()
