@@ -47,7 +47,7 @@ nohup node tests/together/net.mjs "$id" "$work" > "$work/net.log" 2>&1 &
 (cd "$work/museum" && exec nohup env "${museum_env[@]}" npx next start -p 3001 > "$work/museum.log" 2>&1) &
 nohup env "${office_env[@]}" npx next start -p 3002 > "$work/office.log" 2>&1 &
 for i in $(seq 1 60); do
-  if curl -fsS --cacert "$work/ca.pem" -o /dev/null "$site/robots.txt" && curl -fsS --cacert "$work/ca.pem" "$site/sutradhar/api/auth/options"; then say it stands; exit 0; fi
+  if curl -fs --cacert "$work/ca.pem" -o /dev/null "$site/robots.txt" && curl -fsS --cacert "$work/ca.pem" "$site/sutradhar/api/auth/options"; then say it stands; exit 0; fi
   sleep 2
 done
 tail -30 "$work"/{net,museum,office}.log; exit 1

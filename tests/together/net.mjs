@@ -41,4 +41,4 @@ const HOSTS = {
   },
   'www.googleapis.com': (q, a) => (q.url === '/oauth2/v3/certs' ? send(a, 'application/json', keys) : a.writeHead(404).end()),
 }
-https.createServer({ key: fs.readFileSync(`${dir}/key.pem`), cert: fs.readFileSync(`${dir}/cert.pem`) }, (q, a) => { const h = HOSTS[(q.headers.host ?? '').replace(/:\d+$/, '')]; if (h) h(q, a); else a.writeHead(421).end() }).listen(443, () => console.log('the names stand'))
+https.createServer({ key: fs.readFileSync(`${dir}/key.pem`), cert: fs.readFileSync(`${dir}/cert.pem`) }, (q, a) => { const h = HOSTS[(q.headers.host ?? '').replace(/:\d+$/, '')]; if (h) h(q, a); else a.writeHead(421).end() }).listen(443, '127.0.0.1', () => console.log('the names stand'))

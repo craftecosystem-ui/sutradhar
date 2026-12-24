@@ -22,7 +22,7 @@ Open `/gallery?review=&autostart=#zone=<room>` in a frame; `autostart` skips the
 - from the museum: `{ type: 'ready', museum }`; `{ type: 'look', id, museum, at }` as the answer; `{ type: 'point', museum, at }` when "Point at this" is pressed
 - `at` is null while the museum loads, else `{ room, place: [x, y, z], look: { yawDeg, pitchDeg }, hour, quality, record: { type, id } | null, picture }`. Heading 0 is north, 90 east. `picture` is a JPEG as `data:`, at most 1280 wide, or null. It fits `PointBody`.
 - In clay and hand block `place[1]` is always 0, also on a balcony. In stone it is the height of the floor.
-- Clay's older `?review` also shows the names of the traditions that are not confirmed. That is as before.
+- Clay's older `?review` also shows the names of the traditions that are not confirmed, each marked “Unconfirmed” from the next release on. It has no sign-in: whoever writes `?review` behind the address sees them. The messages above are another thing: only a frame inside Sutradhar gets them.
 
 ## `?preview=<token>`
 
@@ -42,3 +42,7 @@ One record is read by clay and hand block: scope `museum`, key `walking`, `{ spe
 ## Metal, when it is taken over
 
 Metal is made from stone, so take these from stone: the commit "Sutradhar under /sutradhar of this site …" with `src/museum/office.ts` and `tests/unit/sutradhar-door.test.ts`, then stone's branch `sutradhar/hooks`. Check that metal's own check keeps every field of a work (`tests/unit/stone-keeps.test.ts`). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
+
+## Proof
+
+`.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. The branches of the museums lie in `tests/together/bundles` until they are released; after that, name the released commit in `tests/together/museums.mjs`. It needs no secret and reaches no live museum.
