@@ -1,0 +1,31 @@
+/* The values of the approved design (design/gen5.cjs). tests/ui/contrast.test.ts reads this file and proves every pair used. */
+:root {
+  --ink: #15171c;
+  --mute: #565c68;
+  --line: #dadde3;
+  --edge: #858b98;
+  --accent: #2340b8;
+  --accent-dark: #142a82;
+  --soft: #f4f5f7;
+  --tint: #e9edfb;
+  --row: #f5f7fe;
+  --paper: #ffffff;
+  --red: #b42318;
+  --green: #15703c;
+  --amber: #8a5300;
+  --focus: #b45309;
+  --empty: #d5d9e1;
+  --shade: rgba(20, 24, 34, 0.14);
+  --font: 'Hanken Grotesk', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Gujarati', 'Noto Sans Gurmukhi', 'Noto Sans Kannada',
+    'Noto Sans Malayalam', 'Noto Sans Oriya', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Naskh Arabic', 'Noto Sans Meetei Mayek', 'Noto Sans Ol Chiki',
+    system-ui, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+  --band: linear-gradient(100deg, #12163a 0%, #28308c 42%, #6a2360 74%, #9a3626 100%);
+  --size: 16px;
+}
+/* Your account, Comfort. Set on <html> before the first paint (src/ui/shell/comfort.ts). */
+:root[data-text='large'] { --size: 19px; }
+:root[data-contrast='strong'] { --mute: #30343d; --line: #858b98; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+@media (prefers-contrast: more) {
+  :root { --mute: #30343d; --line: #858b98; --edge: #30343d; --accent: #142a82; --soft: #ffffff; }
+}
