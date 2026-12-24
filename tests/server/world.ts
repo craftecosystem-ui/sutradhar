@@ -1,5 +1,5 @@
 /** A shared database as the museums made it, in memory, with something in every museum. Never opens another one. */
-import { openLocal } from '../../src/server/db/local'
+import { openTest } from './base'
 import { setDb, type Db } from '../../src/server/db'
 import { migrate } from '../../src/server/db/migrate'
 import { makeSharedTables } from '../../src/server/dev/prepare'
@@ -10,7 +10,7 @@ export const OWNER = 'owner@example.org'
 process.env.MASTER_ADMIN_EMAILS = OWNER
 
 export async function emptyWorld(): Promise<Db> {
-  const db = await openLocal()
+  const db = await openTest()
   await makeSharedTables(db)
   await migrate(db)
   setDb(db)

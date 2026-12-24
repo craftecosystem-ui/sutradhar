@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
-import { openLocal } from '../../src/server/db/local'
+import { openTest } from './base'
 import { migrate } from '../../src/server/db/migrate'
 import { setDb } from '../../src/server/db'
 import { prepareLocal } from '../../src/server/dev/prepare'
@@ -12,7 +12,7 @@ import { base, change, ownContent, photograph, publish, settled } from './museum
 let db: Db, me: string
 before(async () => {
   process.env.SUTRADHAR_LOCAL_CONTENT = 'real'
-  db = await openLocal(); await prepareLocal(db); await migrate(db); setDb(db); me = await signIn(db, OWNER)
+  db = await openTest(); await prepareLocal(db); await migrate(db); setDb(db); me = await signIn(db, OWNER)
 })
 after(async () => { delete process.env.SUTRADHAR_LOCAL_CONTENT; await db.close() })
 

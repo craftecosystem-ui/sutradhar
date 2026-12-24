@@ -145,7 +145,7 @@ test('another system is told, signed, in order, and again when it did not answer
   const heard: { body: string; headers: Record<string, string> }[] = []
   let says = 500
   setSender(async (_url, body, headers) => { heard.push({ body, headers }); return says })
-  const later = new Date(Date.now() - 6000).toISOString()
+  const later = new Date(Date.now() - 6000).toISOString().replace('Z', '456Z') // as `default now()` writes it
   await db.run("UPDATE sd_hooks SET upto = '2026-12-01T00:00:00Z'"); await db.run("DELETE FROM comments"); await db.run("DELETE FROM sd_batches")
   await db.run("INSERT INTO comments (id, user_id, body, created_at, site) VALUES ('told', 'v1', 'Secret words', $1, 'clay'), ('other', 'v1', 'x', $1, 'stone')", [later])
   await cron(); assert.equal(heard.length, 1)

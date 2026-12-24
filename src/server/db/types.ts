@@ -21,6 +21,16 @@ export interface Db extends Q {
 /** Inside a transaction. A function that locks or writes in several steps asks for this, so it cannot be called without one. */
 export interface Tx extends Q { readonly inTx: true; exec(sql: string): Promise<void> }
 
+/**
+ * A time as Postgres writes it, as an ISO string. Its microseconds are kept when it has them (every `default now()` has): rounded
+ * off, a row would lie after its own time, and "since then" would find it again for ever.
+ */
+export const isoTime = (v: string): string => {
+  const d = new Date(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00'))
+  if (Number.isNaN(d.getTime())) return v
+  const fine = /\.(\d{4,6})/.exec(v)?.[1]
+  return fine ? d.toISOString().replace(/\.\d+Z$/, `.${fine.padEnd(6, '0')}Z`) : d.toISOString()
+}
 export const nowIso = () => new Date().toISOString()
 /** jsonb takes text; `undefined` is null. */
 export const json = (v: unknown): string | null => (v === undefined ? null : JSON.stringify(v))

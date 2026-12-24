@@ -1,10 +1,9 @@
 /** PGlite: Postgres inside this process, for work on this computer and for tests. One connection, so transactions wait for each other. */
 import 'server-only'
 import type { PGlite, Transaction } from '@electric-sql/pglite'
-import type { Db, Param, Q, Row, Tx } from './types'
+import { isoTime, type Db, type Param, type Q, type Row, type Tx } from './types'
 
-const iso = (v: string) => new Date(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')).toISOString()
-const parsers = { 20: Number, 1700: Number, 1184: iso, 1114: (v: string) => iso(`${v}Z`) }
+const parsers = { 20: Number, 1700: Number, 1184: isoTime, 1114: (v: string) => isoTime(`${v}Z`) }
 
 const wrap = (c: PGlite | Transaction): Q => ({
   query: async <T = Row>(sql: string, params: Param[] = []) => (await c.query<T>(sql, params, { parsers })).rows,

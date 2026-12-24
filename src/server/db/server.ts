@@ -2,15 +2,14 @@
 import 'server-only'
 import pg from 'pg'
 import { databaseTls } from './tls'
-import type { Db, Param, Q, Row, Tx } from './types'
+import { isoTime, type Db, type Param, type Q, type Row, type Tx } from './types'
 
-const iso = (v: string) => { const d = new Date(v.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')); return Number.isNaN(d.getTime()) ? v : d.toISOString() }
 const types: pg.CustomTypesConfig = {
   getTypeParser: ((oid: number, format?: 'text' | 'binary') => {
     if (format !== 'binary') {
       if (oid === 20 || oid === 1700) return Number
-      if (oid === 1184) return iso
-      if (oid === 1114) return (v: string) => iso(`${v}Z`)
+      if (oid === 1184) return isoTime
+      if (oid === 1114) return (v: string) => isoTime(`${v}Z`)
     }
     return pg.types.getTypeParser(oid, format as 'text')
   }) as pg.CustomTypesConfig['getTypeParser'],
