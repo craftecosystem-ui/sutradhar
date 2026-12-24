@@ -157,7 +157,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 | What | How it stands | What it needs |
 |---|---|---|
-| **Sutradhar itself on a server** | Never deployed. Never run against the real database, bucket, Google client or e-mail service; proved in a real Postgres 17.6, with stand-ins for the others | The owner's word; `npm run db:migrate`; the settings in `.env.example`; the bucket's CORS for every door; Google's list of allowed origins |
+| **Sutradhar itself on a server** | Never deployed. Never run against the real database, bucket, Google client or e-mail service; proved in a real Postgres 17.6, with stand-ins for the others | docs/GOING-LIVE.md, step by step. At first every museum can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`) |
 | `/sutradhar`, `?review`, `?preview` and `sd_values` in clay, hand block and stone | Written and tested on each museum's branch `sutradhar/hooks`, not released | Each museum's next release |
 | Metal | Its rooms and plan are there; no kinds of works and no checks of its own, so nothing can be written in it | The museum's own content model, then `scripts/museums` once more |
 | "No room became slower" | Our side takes the measurements and warns; no museum sends any, so the rule cannot be chosen | A few lines in each museum, and a release |
