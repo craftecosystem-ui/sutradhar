@@ -44,7 +44,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 |---|---|
 | `sd_museums` | id, name, craft, state (draft, building, live, closed), address, picture, manifest (null: from the file), sort |
 | `sd_grants` | pattern (address or @domain), museum (id or `*`), role, added by |
-| `sd_roles` | role, rights (json); seeded: owner, curator, editor, translator, viewer |
+| `sd_roles` | role, rights (json); seeded: owner, editor, curator, translator, viewer |
 | `sd_changes` | id, museum, exhibition, collection, item, field path, before, after, op, state (proposed, draft, published, refused, undone), batch, base stamp, by person, by agent, job, at |
 | `sd_batches` | a publication: number, note, by, planned for, at, what it held; put back = a new number |
 | `sd_values` | published settings, rules, pages and types that have no place in the shared tables: museum, scope (`museum`, `room:<id>`, `*`), key, json |
@@ -61,12 +61,12 @@ Publishing one batch is one transaction: lock the museum, check base stamps (409
 
 ## Roles and rights
 
-`read, works, words, settings, types, figures, shop, publish, people`. The owner's addresses come from `MASTER_ADMIN_EMAILS`. The shared `access_list` is read as a floor (admin = curator with publish, curator = editor) and never written.
+`read, works, words, settings, types, figures, shop, publish, people`. The owner's addresses come from `MASTER_ADMIN_EMAILS`. The shared `access_list` is read as a floor (curator there = curator here, admin = editor) and never written.
 At least one owner always remains; nobody can raise themselves.
 Only a proved address (`users.email_verified`) has rights. `users.role` belongs to the museums and is never written here. Accounts and sessions are the shared
 tables; the cookie is Sutradhar's own (`sutradhar_session`). No `sd_` table has a foreign key to a shared one: it would put triggers on their table.
-The rights of the seeded roles are in `src/server/db/migrations.ts`: a curator may also publish, settings and shop; an editor works, words and figures.
-(`design/People.dc.html` shows these two the other way round; the plan holds, because the museums' admins become curators and their curators editors.)
+The seeded roles, each with all of the one before: viewer (read), translator (words), curator (works, figures), editor (settings, shop, publish), owner (types, people).
+What a museum keeps for its admins (stone: lifting a hold) needs editor or owner here, which is the right `publish`; never for an agent.
 
 ## API (all under `/api`, JSON, errors `{ error, message, field? }`)
 

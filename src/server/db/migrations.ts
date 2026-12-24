@@ -65,11 +65,11 @@ const INDEXES = [
   'sd_tokens_person on sd_tokens(person)',
   'sd_batches_planned on sd_batches(state, planned_for)',
 ]
-/** Name, name on the screen, rights (docs/PLAN.md; design/People.dc.html "What each role may do"). */
+/** Name, name on the screen, rights (design/gen5.cjs, "What each role may do"). */
 const ROLES: [string, string, string[]][] = [
   ['owner', 'Owner', ['read', 'works', 'words', 'settings', 'types', 'figures', 'shop', 'publish', 'people']],
-  ['curator', 'Curator', ['read', 'works', 'words', 'settings', 'figures', 'shop', 'publish']],
-  ['editor', 'Editor', ['read', 'works', 'words', 'figures']],
+  ['editor', 'Editor', ['read', 'works', 'words', 'settings', 'figures', 'shop', 'publish']],
+  ['curator', 'Curator', ['read', 'works', 'words', 'figures']],
   ['translator', 'Translator', ['read', 'words']],
   ['viewer', 'Viewer', ['read']],
 ]

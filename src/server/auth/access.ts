@@ -1,7 +1,7 @@
 /**
  * Who may do what in which museum. The sum of: the owners named in the server's settings; grants here, for an address or a
- * whole domain, in one museum or all; and, as a floor, the museums' own access list (read, never written): an admin there
- * is a curator here, a curator there an editor. Only a proved address counts.
+ * whole domain, in one museum or all; and, as a floor, the museums' own access list (read, never written): a curator there
+ * is a curator here, an admin there an editor. Only a proved address counts.
  */
 import 'server-only'
 import { RIGHTS, type Access, type Right, type Role } from '@/shared/types'
@@ -25,7 +25,7 @@ export interface Rights {
   everywhere: Right[]
 }
 interface Hit { museum: string; role: string; rights: Right[]; from: Access['from'][number] }
-const SHARED: Record<string, string> = { admin: 'curator', curator: 'editor' }
+const SHARED: Record<string, string> = { admin: 'editor', curator: 'curator' }
 
 export async function rightsOf(q: Q, who: Pick<SignedIn, 'email' | 'verified'>): Promise<Rights> {
   const list = await roles(q), by = new Map(list.map((r) => [r.id, r])), hits: Hit[] = []

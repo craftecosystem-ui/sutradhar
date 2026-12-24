@@ -97,9 +97,9 @@ test('nobody signed in: 401; no rights: the museum does not exist; the museumsâ€
   assert.equal((await ask('GET', '/museums/clay', nobody)).status, 404)
   assert.deepEqual((await ask('GET', '/museums', nobody)).body.items, [])
   await db.run("INSERT INTO access_list (pattern, role) VALUES ('@museum.example', 'curator'), ('head@museum.example', 'admin')")
-  const editor = (await ask('GET', '/museums/clay', await signIn(db, 'staff@museum.example'))).body.access, head = (await ask('GET', '/museums/clay', await signIn(db, 'head@museum.example'))).body.access
-  assert.equal(editor.role, 'editor'); assert.ok(!editor.rights.includes('publish'))
-  assert.equal(head.role, 'curator'); assert.ok(head.rights.includes('publish') && !head.rights.includes('people'))
+  const staff = (await ask('GET', '/museums/clay', await signIn(db, 'staff@museum.example'))).body.access, head = (await ask('GET', '/museums/clay', await signIn(db, 'head@museum.example'))).body.access
+  assert.equal(staff.role, 'curator'); assert.ok(!staff.rights.includes('publish'))
+  assert.equal(head.role, 'editor'); assert.ok(head.rights.includes('publish') && !head.rights.includes('people'))
   await db.run("UPDATE users SET email_verified = 0 WHERE email = 'head@museum.example'")
   const again = await db.one<{ role: string }>("SELECT role FROM users WHERE email = 'head@museum.example'")
   assert.equal(again?.role, 'visitor', 'the museumsâ€™ own column is never written from here')
