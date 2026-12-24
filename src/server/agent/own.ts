@@ -77,8 +77,8 @@ Nobody answers questions while you work: decide what is reasonable and say what 
 // asked for when it is needed: the tools call the API, and the API is what starts us
 const kit = () => import('./tools')
 type Kit = Awaited<ReturnType<typeof kit>>
-const looks = (k: Kit, name: string) => k.listTools().some((t) => t.name === name && t.annotations.readOnlyHint)
-const tools = ({ listTools, scopeOf }: Kit) => listTools().filter((t) => !['update_job', 'list_jobs'].includes(t.name) && scopeOf(t.name)).map((t) => ({ name: t.name, description: t.description, schema: t.inputSchema as Record<string, unknown> }))
+const looks = (k: Kit, name: string) => k.listTools({ for: 'own' }).some((t) => t.name === name && t.annotations.readOnlyHint)
+const tools = ({ listTools }: Kit) => listTools({ for: 'own' }).map((t) => ({ name: t.name, description: t.description, schema: t.inputSchema as Record<string, unknown> }))
 
 interface Run { job: string; museum: string; person: string; company: AgentCompany; messages: unknown[]; turns: number; tries: number }
 
@@ -159,7 +159,7 @@ async function work(db: Db, id: string): Promise<void> {
         for (const b of calls) done.push(await runTool(b, run.museum, id, { origin: 'http://localhost', token }))
         history.push(...co.results(done))
         await save()
-        await step([...new Set(calls.map((b) => k.listTools().find((t) => t.name === b.name)?.title ?? b.name))].join(', '))
+        await step([...new Set(calls.map((b) => k.listTools({ for: 'own' }).find((t) => t.name === b.name)?.title ?? b.name))].join(', '))
       }
     }
   } catch (e) {

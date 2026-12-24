@@ -1,0 +1,17 @@
+/** Addresses that are there for the connector: what a tool needs and no screen asks. */
+import 'server-only'
+import type { Call, Route } from '../api/call'
+import { HttpError, notFound, notReady } from '../errors'
+import { filesOf } from '../museum/storage'
+
+const MOST = 3 * 1024 * 1024, SEEN = ['image/jpeg', 'image/png', 'image/webp']
+/** A picture of the library as it is, for a program that cannot open the museum's own address. */
+async function picture(c: Call): Promise<Response> {
+  const r = (await c.db.one<{ folder: string; stored_name: string; mime: string; size: number }>('SELECT folder, stored_name, mime, size FROM media WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such file.')
+  if (!SEEN.includes(r.mime) || Number(r.size) > MOST) throw new HttpError(413, 'bad_request', 'Only a picture up to 3 MB can be given here.')
+  const f = filesOf(c.museum.id) ?? notReady('The place for this museum’s files is not set up here.'), b = (await f.read(`${r.folder}/${r.stored_name}`)) ?? notFound('The file is missing.')
+  return new Response(new Uint8Array(b), { headers: { 'content-type': r.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } })
+}
+export const connectorRoutes: Route[] = [
+  { method: 'GET', path: '/museums/:m/files/:id/picture', for: 'read', agents: 'read', writes: null, run: picture },
+]

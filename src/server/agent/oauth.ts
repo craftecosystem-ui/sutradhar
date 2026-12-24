@@ -4,6 +4,7 @@
  * S256), for a token of one hour and one to renew it with. Tokens and codes are kept only as hashes.
  */
 import 'server-only'
+import { connectorRoutes } from './routes'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { BASE } from '@/shared/base'
 import type { AgentScope, ConnectAsk, Connections } from '@/shared/types'
@@ -181,4 +182,5 @@ export const agentRoutes: Route[] = [
   { method: 'POST', path: '/connect/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: answer },
   { method: 'GET', path: '/connections', for: 'signed-in', agents: 'never', writes: null, run: list },
   { method: 'DELETE', path: '/connections/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: end },
+  ...connectorRoutes,
 ]

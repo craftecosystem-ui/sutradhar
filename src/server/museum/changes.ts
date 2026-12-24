@@ -104,7 +104,14 @@ export async function edit(c: Call): Promise<ChangesAnswer> {
   // an agent proposes, unless its person has allowed it to make drafts
   const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
   const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
+  if (b.dryRun === true) return tried(c, edits, { proposed, why, job })
   return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job }) })
+}
+class Tried extends Error { constructor(readonly answer: ChangesAnswer) { super('only tried') } }
+/** Goes the whole way and turns back at the end: the same checks and the same refusals, and nothing is kept or logged. */
+async function tried(c: Call, edits: Edit[], o: Parameters<typeof keep>[3]): Promise<ChangesAnswer> {
+  try { return await c.db.tx(async (q): Promise<ChangesAnswer> => { await lockMuseum(q, c.museum.id); throw new Tried(await keep(q, c, edits, o)) }) }
+  catch (e) { if (e instanceof Tried) return { changes: e.answer.changes.map((x) => ({ ...x, id: 0 })), bases: {}, dryRun: true }; throw e }
 }
 /** Writes edits down as drafts or proposals: all, or none. The museum is locked. */
 export async function keep(q: Tx, c: Call, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null }): Promise<ChangesAnswer> {

@@ -295,7 +295,7 @@ export interface Edit {
   base: string
 }
 /** POST /museums/:m/changes. All of the edits are kept, or none. */
-export interface ChangesBody { edits: Edit[]; /** Someone else is to say yes first. */ proposal?: boolean; why?: string; job?: string }
+export interface ChangesBody { edits: Edit[]; /** Someone else is to say yes first. */ proposal?: boolean; why?: string; job?: string; /** Only try: every check is made, nothing is kept. */ dryRun?: boolean }
 export interface Change {
   id: number
   museum: string
@@ -327,7 +327,7 @@ export interface Change {
   made?: MadeBy
 }
 /** The answer to POST /changes: the changes, and the new stamps by "type/id". */
-export interface ChangesAnswer { changes: Change[]; bases: Record<string, string> }
+export interface ChangesAnswer { changes: Change[]; bases: Record<string, string>; /** It was only tried: the changes have the number 0 and `bases` is empty. */ dryRun?: true }
 /** POST /museums/:m/changes/decide */
 export interface DecideBody { ids: number[]; take: boolean }
 
