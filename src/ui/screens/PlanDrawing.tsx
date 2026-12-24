@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Manifest, Room, Stand } from '../../shared/manifest'
 import type { RecordRow } from '../../shared/types'
 import { labels, parts } from '../lib/label'
-import { closer, held, metres, spread, viewOf, type View } from '../lib/planview'
+import { closer, held, markSize, metres, spread, viewOf, type View } from '../lib/planview'
 import type { Trouble } from '../lib/troubles'
 import { boxOf, outlineOf } from './RoomPlan'
 
@@ -98,7 +98,10 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
   const names = useMemo(() => labels(parts(rooms), letters), [rooms, letters])
   const ids = useMemo(() => new Set(rooms.map((r) => r.id)), [rooms])
   const stands = useMemo(() => m.stands.filter((s) => ids.has(s.room)), [m, ids])
-  const spot = useMemo(() => new Map(spread(stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), px * 19).map((s) => [s.id, s])), [stands, px])
+  const [spot, half] = useMemo(() => {
+    const all = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(all, px)
+    return [new Map(spread(all, px * (r * 2 + 2)).map((s) => [s.id, s])), r] as const
+  }, [stands, px])
   const red = new Set(bad.map((b) => b.stand))
   const colour = (t: Stand) => (red.has(t.id) ? RED : on.get(t.id)?.length ? BROWN : '#fff')
   const said = (t: Stand) => `${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title || r.id).join(', ') || 'empty'}`
@@ -135,9 +138,9 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
                 <g key={t.id} style={{ cursor: 'pointer' }} onClick={() => onStand(t)}>
                   <title>{said(t)}</title>
                   {off ? <line x1={t.at[0]} y1={t.at[2]} x2={at.x} y2={at.y} stroke={INK} strokeWidth={px} /> : null}
-                  <circle cx={at.x} cy={at.y} r={px * 9.5} fill="transparent" />
-                  {t === stand ? <circle cx={at.x} cy={at.y} r={px * 12} fill="#fff" stroke={BLUE} strokeWidth={px * 3} /> : null}
-                  <circle cx={at.x} cy={at.y} r={px * 7.5} fill={colour(t)} stroke={INK} strokeWidth={px * 1.3} />
+                  <circle cx={at.x} cy={at.y} r={px * (half + 2)} fill="transparent" />
+                  {t === stand ? <circle cx={at.x} cy={at.y} r={px * (half + 4.5)} fill="#fff" stroke={BLUE} strokeWidth={px * 3} /> : null}
+                  <circle cx={at.x} cy={at.y} r={px * half} fill={colour(t)} stroke={INK} strokeWidth={px * 1.3} />
                 </g>
               )
             })}
@@ -164,7 +167,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
       <ul className="planwords">
         {free ? <><li><i style={{ background: BROWN }} />A stand with a work on it</li><li><i />An empty stand</li></> : null}
         {walls ? <><li><i className="bar" style={{ background: BROWN }} />A wall with works on it</li><li><i className="bar" style={{ background: '#858b98' }} />An empty wall</li></> : null}
-        {doors.length ? <li><i className="door" />A door</li> : null}
+        {doors.length ? <li><i className="way" />A door</li> : null}
         {red.size ? <li><i style={{ background: RED }} />To look at, see the list below</li> : null}
         {stand ? <li><i className="chosen" />The chosen one</li> : null}
       </ul>

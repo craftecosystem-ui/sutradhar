@@ -16,6 +16,12 @@ export function closer(v: View, all: View, by: number, at: readonly [number, num
   return held({ x: at[0] - (at[0] - v.x) / k, y: at[1] - (at[1] - v.y) / k, w: v.w / k, h: v.h / k }, all)
 }
 export interface Mark { id: string; x: number; y: number }
+/** Half the width of a mark in pixels: smaller from far away, where many stand close together, so that they stay in their rooms. */
+export function markSize(marks: readonly Mark[], px: number): number {
+  if (marks.length < 2 || marks.length > 1500) return marks.length < 2 ? 7.5 : 3.5
+  const near = marks.map((a) => { let d = Infinity; for (const b of marks) if (b !== a) d = Math.min(d, Math.hypot(a.x - b.x, a.y - b.y)); return d }).sort((a, b) => a - b)
+  return Math.min(7.5, Math.max(3.5, near[Math.floor(near.length * 0.3)] / px / 2 - 0.5))
+}
 /** Marks that touch move apart until `gap` lies between their middles; the others stay where they are. */
 export function spread(marks: readonly Mark[], gap: number): Mark[] {
   const out = marks.map((m) => ({ ...m }))

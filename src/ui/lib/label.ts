@@ -28,6 +28,8 @@ export function parts(rooms: readonly Space[]): Space[] {
       left.splice(j, 1)
       j = left.length
     }
+    // many small ones, as nine cells in a row: one name for all
+    if (left.length > 3) return [r]
     return left.map((p, i) => ({ id: i ? `${r.id}/${i}` : r.id, name: r.name, outline: p.rings }))
   })
 }
