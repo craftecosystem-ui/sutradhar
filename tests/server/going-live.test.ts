@@ -30,7 +30,7 @@ test('a museum that can only be looked at: an owner drafts, and nothing of the m
     const draft = await change(me, m, TYPE[m], 'a1', 'title', 'Only a draft'); assert.equal(draft.status, 200, JSON.stringify(draft.body))
     assert.equal((await ask('POST', `/museums/${m}/check`, me, { ids: ids(draft) })).status, 200)
     const was = await shared(), kept = files.all.size
-    const shut = ROUTES.filter((r) => r.path.startsWith('/museums/:m/') && (r.files || ['content', 'files', 'visitors', 'bin'].includes(r.writes ?? '')))
+    const shut = ROUTES.filter((r) => r.path.startsWith('/museums/:m/') && (r.files || ['content', 'files', 'visitors'].includes(r.writes ?? '')))
     assert.ok(shut.length > 10)
     for (const r of shut) {
       const a = await ask(r.method, r.path.replace(':m', m).replace(/:\w+/g, 'a1'), me, r.method === 'GET' ? undefined : { ids: ids(draft), name: 'pot.jpg', size: 5 })
@@ -47,6 +47,33 @@ test('a museum that can only be looked at: an owner drafts, and nothing of the m
   delete env.SUTRADHAR_LOOK_ONLY
   await doWhatIsDue(db)
   assert.equal((await db.one<{ state: string }>("SELECT state FROM sd_batches WHERE museum = 'stone' ORDER BY number DESC LIMIT 1"))!.state, 'published', 'what was planned has waited')
+})
+
+test('the bin of a museum that can only be looked at: what is Sutradhar’s own goes back and goes for good, what is the museum’s stays', async () => {
+  env.SUTRADHAR_LOOK_ONLY = '*'
+  try {
+    const M = '/museums/clay', bin = async () => (await ask('GET', `${M}/bin`, me)).body.items as { id: string; kind: string; item: string; title: string; canRestore: boolean; canRemove: boolean }[]
+    const task = async (title: string) => { const t = (await ask('POST', `${M}/tasks`, me, { title })).body; assert.equal((await ask('DELETE', `${M}/tasks/${t.id}`, me)).status, 200); return t.id as string }
+    const back = await task('To come back'), gone = await task('To go')
+    const theirs = ['file', 'exhibition', 'comment', 'print', 'enquiry']
+    for (const k of theirs) await db.run("INSERT INTO sd_bin (id, museum, kind, item, title, says, by_email, at, holds) VALUES ($1, 'clay', $1, 'x', 'x', '', 'x', now(), '[]')", [k])
+    const was = await shared(), kept = files.all.size
+    for (const b of await bin()) {
+      const ours = !theirs.includes(b.kind)
+      assert.deepEqual([b.kind, b.canRestore, b.canRemove], [b.kind, ours, ours])
+      if (!ours) for (const [what, body] of [['restore', {}], ['gone', { title: 'x' }]] as const) { const r = await ask('POST', `${M}/bin/${b.id}/${what}`, me, body); assert.deepEqual([b.kind, r.status, r.body.error], [b.kind, 409, 'look_only']) }
+    }
+    const of = async (id: string) => (await bin()).find((b) => b.item === id)!
+    assert.equal((await ask('POST', `${M}/bin/${(await of(back)).id}/restore`, me, {})).status, 200)
+    assert.equal((await ask('POST', `${M}/bin/${(await of(gone)).id}/gone`, me, { title: 'To go' })).status, 200)
+    assert.deepEqual((await ask('GET', `${M}/tasks`, me)).body.items.map((t: { title: string }) => t.title).filter((t: string) => /^To /.test(t)), ['To come back'])
+    assert.deepEqual((await bin()).map((b) => b.kind).sort(), [...theirs].sort())
+    // nor does the clock empty it. (The comment here is of nobody who has an account, and those are always forgotten)
+    await db.run("UPDATE sd_bin SET going_at = now() - interval '1 hour' WHERE museum = 'clay'"); await doWhatIsDue(db)
+    assert.equal((await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_bin WHERE museum = 'clay' AND kind <> 'comment'"))!.n, theirs.length - 1)
+    assert.deepEqual(await shared(), was); assert.equal(files.all.size, kept)
+    await db.run("DELETE FROM sd_bin WHERE museum = 'clay'")
+  } finally { delete env.SUTRADHAR_LOOK_ONLY }
 })
 
 test('Vercel’s scheduler: the address in vercel.json is asked with GET and the word, and answers nobody else', async () => {

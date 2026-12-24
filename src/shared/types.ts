@@ -403,6 +403,7 @@ export interface BinItem {
   at: string
   /** Being removed for good: its files did not all go yet, and it is tried again. */
   going: boolean
+  /** These two alone say which buttons to show. In a museum that can only be looked at, only what is Sutradhar's own (tasks, stories, safety copies) can be put back or removed. */
   canRestore: boolean
   canRemove: boolean
 }

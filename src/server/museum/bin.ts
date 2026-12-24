@@ -15,6 +15,7 @@ import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors
 import { lockMuseum } from './drafts'
 import { needleOf, usesOf } from './files'
 import { actorOf, log, studioLog, type Actor } from './log'
+import { lookOnly } from './registry'
 import { filesOf } from './storage'
 import { tilesOf } from './tiles'
 
@@ -29,6 +30,11 @@ const KINDS: Record<BinKind, { tables: string[]; right: Right | 'work'; word: st
   print: { tables: ['visitor_prints'], right: 'publish', word: '' },
   enquiry: { tables: ['market_enquiries'], right: 'shop', word: '' },
 }
+/** Nothing of it lies in a table of the museums or in their files. */
+const isOurs = (k: BinKind) => KINDS[k].tables.every((t) => t.startsWith('sd_'))
+/** Why it must stay where it is; null: it may go. */
+const shut = (c: Call, k: BinKind) => (isOurs(k) ? null : lookOnly(c.museum))
+const open = (c: Call, k: BinKind) => { const why = shut(c, k); if (why) throw new HttpError(409, 'look_only', why) }
 interface Part { table: string; rows: Record<string, unknown>[] }
 export interface BinRow { id: string; museum: string; kind: BinKind; item: string; title: string; says: string; by_email: string; at: string; going_at: string | null; holds: Part[] }
 
@@ -64,7 +70,7 @@ const may = (c: Call, k: BinKind) => { const r = KINDS[k].right; return r === 'w
 const isOwner = (c: Call) => c.access.role === 'owner' && c.access.rights.includes('people')
 async function list(c: Call): Promise<{ items: BinItem[] }> {
   const kinds = (Object.keys(KINDS) as BinKind[]).filter((k) => may(c, k) || isOwner(c)), rows = kinds.length ? await c.db.query<Omit<BinRow, 'holds'>>(`SELECT id, kind, item, title, says, by_email, at, going_at FROM sd_bin WHERE museum = $1 AND kind IN (${kinds.map((_, i) => `$${i + 2}`).join(', ')}) ORDER BY at DESC, id LIMIT 1000`, [c.museum.id, ...kinds]) : []
-  return { items: rows.map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind), canRemove: isOwner(c) })) }
+  return { items: rows.map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind) && !shut(c, r.kind), canRemove: isOwner(c) && !shut(c, r.kind) })) }
 }
 const find = async (q: Q, c: Call, lock = '') => (await q.one<BinRow>(`SELECT * FROM sd_bin WHERE museum = $1 AND id = $2${lock}`, [c.museum.id, c.params.id])) ?? notFound('It is no longer in the bin.')
 const nameOf = (r: Pick<BinRow, 'kind' | 'title'>) => (KINDS[r.kind].word ? `${KINDS[r.kind].word} “${r.title}”` : r.title)
@@ -75,6 +81,7 @@ async function restore(c: Call): Promise<{ ok: true }> {
     await lockMuseum(q, c.museum.id)
     const r = await find(q, c, ' FOR UPDATE'), a = actorOf(c.who, c.museum.id)
     if (!may(c, r.kind)) return notAllowed()
+    open(c, r.kind)
     if (r.going_at) return clash('It is being removed for good.')
     await outOfBin(q, r)
     // visitors do not get it by this: somebody looks, and publishes it
@@ -95,6 +102,7 @@ async function removeForGood(c: Call): Promise<{ ok: true }> {
   await c.db.tx(async (q) => {
     await lockMuseum(q, c.museum.id)
     const r = await find(q, c, ' FOR UPDATE')
+    open(c, r.kind)
     if (b.title !== r.title) return bad('Say which one, by its title: it cannot be brought back afterwards.', 'title')
     if (r.going_at) return
     if (r.kind === 'file') await unused(q, c, r)
@@ -138,7 +146,7 @@ async function empty(db: Db, r: BinRow): Promise<boolean> {
 /** For the scheduler: what an owner removed and whose files did not all go. */
 export async function emptyBin(db: Db): Promise<number> {
   let n = 0
-  for (const r of await db.query<BinRow>("SELECT * FROM sd_bin WHERE going_at < now() - interval '1 minute' ORDER BY going_at LIMIT 20")) if (!config.lookOnly(r.museum) && await empty(db, r)) n++
+  for (const r of await db.query<BinRow>("SELECT * FROM sd_bin WHERE going_at < now() - interval '1 minute' ORDER BY going_at LIMIT 20")) if ((isOurs(r.kind) || !config.lookOnly(r.museum)) && await empty(db, r)) n++
   return n
 }
 

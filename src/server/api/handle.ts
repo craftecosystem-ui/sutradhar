@@ -61,8 +61,8 @@ async function readJson(req: Request, max: number, any = false): Promise<Record<
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : bad('Send an object.')
 }
 
-/** What these write are the museums' own tables and files. Drafts, points, tasks and the like are ours and go on. */
-const THEIRS = new Set<Route['writes']>(['content', 'files', 'visitors', 'bin'])
+/** What these write are the museums' own tables and files. Drafts, points, tasks and the like are ours and go on; the bin holds both, and decides by the kind. */
+const THEIRS = new Set<Route['writes']>(['content', 'files', 'visitors'])
 const covers = (have: AgentScope[], need: 'read' | 'propose' | 'draft') => (need === 'read' ? have.length > 0 : need === 'propose' ? have.includes('propose') || have.includes('draft') : have.includes('draft'))
 const NO_ACCESS: Access = { role: null, rights: [], from: [] }
 
