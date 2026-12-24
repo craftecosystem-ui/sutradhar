@@ -23,3 +23,32 @@ export function deadline(minutes, where) {
   t.unref()
   return { late: () => Date.now() > until }
 }
+
+/**
+ * Waits until nothing is on its way for half a second. Puppeteer's own wait counts for the whole life of a page: one request whose end it
+ * never hears of makes every later wait run to its limit. Here the count begins anew with each document, and what takes longer than
+ * `patience` is named once and no longer waited for.
+ */
+export function idle(page, patience = 4000) {
+  const open = new Map(), told = new Set()
+  let last = Date.now()
+  const gone = (r) => { if (open.delete(r)) last = Date.now() }
+  page.on('request', (r) => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) open.clear()
+    if (!r.url().startsWith('data:')) open.set(r, Date.now())
+    last = Date.now()
+  })
+  page.on('requestfinished', gone); page.on('requestfailed', gone)
+  return async (ms = 500) => {
+    const until = Date.now() + 20000
+    while (Date.now() < until) {
+      for (const [r, at] of open) if (Date.now() - at > patience) {
+        open.delete(r)
+        const what = r.method() + ' ' + r.url().split('?')[0]
+        if (!told.has(what)) { told.add(what); console.log('     no end heard of', what, r.resourceType()) }
+      }
+      if (!open.size && Date.now() - last > ms) return
+      await new Promise((go) => setTimeout(go, 50))
+    }
+  }
+}

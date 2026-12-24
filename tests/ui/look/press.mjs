@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { outside } from './outside.mjs'
-import { deadline, pictures } from './pictures.mjs'
+import { deadline, idle, pictures } from './pictures.mjs'
 
 const [base, out, modules] = process.argv.slice(2)
 const ROOT = base + '/sutradhar'
@@ -30,6 +30,7 @@ const end = deadline(Number(process.env.MINUTES ?? 19), () => stands)
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
 const page = await browser.newPage()
 await pictures(page)
+const still = idle(page)
 await page.setViewport({ width: 1440, height: 900 })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 let asked = 0, answers = [], broke = [], popups = 0
@@ -48,7 +49,7 @@ await page.evaluateOnNewDocument(() => {
   HTMLAnchorElement.prototype.click = function () { if (this.download) window.__did.push('gives a file'); else a.call(this) }
   if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
 })
-const quiet = async (idle = 200) => { await page.waitForNetworkIdle({ idleTime: idle, timeout: 15000 }).catch(() => {}); await wait(80) }
+const quiet = async (ms = 200) => { await still(ms); await wait(80) }
 const api = (method, p, body) => page.evaluate(async (method, p, body) => { const r = await fetch('/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); return { status: r.status, body: await r.json().catch(() => null) } }, method, p, body)
 const signIn = async (email) => { await page.goto(ROOT + '/signin', { waitUntil: 'load', timeout: 120000 }); await quiet(); const r = await api('POST', '/auth/dev', { email }); if (r.status >= 400) throw new Error(`${email} cannot sign in: ${JSON.stringify(r.body)}`) }
 
@@ -68,7 +69,7 @@ const list = () => page.evaluate(() => {
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
-      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${name.split(' ').slice(0, 1)}` : null,
+      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' ? '' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick')),
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
