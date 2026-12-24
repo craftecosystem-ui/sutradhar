@@ -1,7 +1,6 @@
 'use client'
-import { labels } from '../lib/label'
 import { BUILT, moves, onStands } from '../lib/stands'
-import { troubles, type Trouble } from '../lib/troubles'
+import { troubles } from '../lib/troubles'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
@@ -11,6 +10,7 @@ import { Combobox } from '../controls/Combobox'
 import { Segments, SelectField } from '../controls/Field'
 import { Empty, Loaded } from '../controls/State'
 import { Sure } from '../controls/Dialog'
+import { Thumb } from '../controls/Thumb'
 import { useToast } from '../controls/Toast'
 import { ItemField } from '../fields/FieldControl'
 import { api, path, words } from '../lib/api'
@@ -20,10 +20,11 @@ import { may, useDrafts, useMe } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { madeHere, withoutRoom, withoutStand } from '../lib/shape'
 import { useShape } from '../lib/useShape'
+import { safeUrl } from '../lib/safeUrl'
 import { num } from '../lib/value'
 import { count } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
-import { boxOf, outlineOf } from './RoomPlan'
+import { PlanDrawing } from './PlanDrawing'
 import { LevelForm, PlanFile, RoomForm, StandForm } from './shape-forms'
 
 export function Plan() {
@@ -108,7 +109,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       </div>
       <div className="cols">
         <div className="main stack">
-          <Drawing m={m} rooms={rooms} show={show} stand={stand} room={room} bad={bad} on={on} onStand={(s) => go({ stand: s.id })} onRoom={(r) => go({ room: r.id })} />
+          <PlanDrawing m={m} rooms={rooms} show={show} stand={stand} room={room} bad={bad} on={on} onStand={(s) => go({ stand: s.id })} onRoom={(r) => go({ room: r.id })} />
           {bad.length ? (
             <ul className="bad">
               {bad.map((b) => (
@@ -120,7 +121,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         <section aria-label="The chosen place" className="side stack">
           <SelectField label="Room" value={room?.id ?? ''} empty="Choose a room" options={rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => v && go({ room: v })} />
           {room ? <Combobox label="Stand" value={stand?.id ?? ''} none="No stand" options={m.stands.filter((s) => s.room === room.id).map((s) => ({ value: s.id, label: s.name ?? s.id, more: on.get(s.id)?.map((r) => r.title).join(', ') ?? 'Empty' }))} onPick={(v) => go(v ? { stand: v } : { room: room.id })} /> : null}
-          {stand ? <OneStand key={stand.id} own={own} museum={museum} m={m} s={stand} here={on.get(stand.id) ?? []} types={types.filter((t) => stand.fits.includes(t.id))} onChanged={() => setTurn((n) => n + 1)} /> : room ? <OneRoom own={own} m={m} r={room} works={(rows ?? []).filter((r) => r.room === room.id).length} /> : <p>Choose a room or a stand, here or on the plan.</p>}
+          {stand ? <OneStand key={stand.id} own={own} museum={museum} m={m} s={stand} here={on.get(stand.id) ?? []} types={types.filter((t) => stand.fits.includes(t.id))} onChanged={() => setTurn((n) => n + 1)} /> : room ? <OneRoom own={own} m={m} r={room} museum={museum} works={rows ? m.stands.filter((s) => s.room === room.id).flatMap((s) => (on.get(s.id) ?? []).map((w) => [s, w] as const)) : null} /> : <p>Choose a room or a stand, here or on the plan.</p>}
           {!own && onStands(m) ? <p className="mute small">{BUILT}</p> : null}
           {edits && (stand || room) ? (
             <div className="line">
@@ -160,58 +161,6 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     </>
   )
 }
-function Drawing({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: { m: Manifest; rooms: Room[]; show: 'all' | 'stands'; stand: Stand | undefined; room: Room | undefined; bad: Trouble[]; on: Map<string, RecordRow[]>; onStand: (s: Stand) => void; onRoom: (r: Room) => void }) {
-  const names = useMemo(() => { if (!rooms.length) return []; const [a, b, c, d] = boxOf(rooms); return labels(rooms, (Math.max(c - a, d - b) / 100) * 1.9) }, [rooms])
-  if (!rooms.length) return <p>No room is on this level.</p>
-  const [x0, z0, x1, z1] = boxOf(rooms)
-  const s = Math.max(x1 - x0, z1 - z0) / 100
-  const ids = new Set(rooms.map((r) => r.id))
-  const key = show === 'all' ? names.filter((l) => l.number) : []
-  return (
-    <>
-    {/* the same can be done with the two lists beside it, so the drawing itself needs no stops for the keyboard */}
-    <svg viewBox={`${x0} ${z0} ${x1 - x0} ${z1 - z0}`} role="img" aria-label="The plan of this level. Rooms and stands can be chosen in the lists beside it." style={{ width: '100%', maxHeight: '74dvh', background: 'var(--soft)', borderRadius: 8 }}>
-      {rooms.map((r) => (
-        <path key={r.id} d={outlineOf(r)} fill={r === room ? '#e9edfb' : '#fff'} stroke={r === room ? '#2340b8' : '#565c68'} strokeWidth={s * 0.25} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
-          <title>{r.name}</title>
-        </path>
-      ))}
-      {show === 'all'
-        ? m.doors.filter((d) => ids.has(d.between[0]) || ids.has(d.between[1])).map((d, i) => <circle key={i} cx={d.at[0]} cy={d.at[1]} r={s * 0.7} fill="#fff" stroke="#565c68" strokeWidth={s * 0.2} />)
-        : null}
-      {m.stands.filter((t) => ids.has(t.room)).map((t) => {
-        const c = t === stand ? '#2340b8' : bad.some((b) => b.stand === t.id) ? '#b42318' : on.get(t.id)?.length ? '#8a6a3c' : '#fff'
-        return t.wall ? (
-          <g key={t.id} style={{ cursor: 'pointer' }} onClick={() => onStand(t)}>
-            <title>{`${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title).join(', ') || 'empty'}`}</title>
-            <line x1={t.wall.from[0]} y1={t.wall.from[1]} x2={t.wall.to[0]} y2={t.wall.to[1]} stroke="transparent" strokeWidth={s * 3} />
-            <line x1={t.wall.from[0]} y1={t.wall.from[1]} x2={t.wall.to[0]} y2={t.wall.to[1]} stroke={c === '#fff' ? '#858b98' : c} strokeWidth={s * 0.8} />
-          </g>
-        ) : (
-          <circle key={t.id} cx={t.at[0]} cy={t.at[2]} r={s * 1.1} fill={c} stroke="#15171c" strokeWidth={s * 0.18} style={{ cursor: 'pointer' }} onClick={() => onStand(t)}>
-            <title>{`${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title).join(', ') || 'empty'}`}</title>
-          </circle>
-        )
-      })}
-      {show === 'all'
-        ? names.map((l) => {
-            const { x, y } = l
-            return (
-              <text key={l.id} transform={l.upright ? `rotate(-90 ${x} ${y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill="#15171c" stroke="#fff" strokeWidth={s * 0.5} paintOrder="stroke" pointerEvents="none">
-                {l.lines.map((w, i) => (
-                  <tspan key={i} x={x} y={y + (i - (l.lines.length - 1) / 2) * l.size * 1.2}>
-                    {w}
-                  </tspan>
-                ))}
-              </text>
-            )
-          })
-        : null}
-    </svg>
-    {key.length ? <p className="mute small" style={{ marginTop: 8 }}>{key.map((l) => `${l.number} ${roomName(m, l.id)}`).join(', ')}</p> : null}
-    </>
-  )
-}
 const Facts = ({ rows }: { rows: [string, string][] }) => (
   <dl className="rows">
     {rows.map(([k, v]) => (
@@ -224,14 +173,31 @@ const Facts = ({ rows }: { rows: [string, string][] }) => (
     ))}
   </dl>
 )
-function OneRoom({ own, m, r, works }: { own: boolean; m: Manifest; r: Room; works: number }) {
+function OneRoom({ own, m, r, museum, works }: { own: boolean; m: Manifest; r: Room; museum: string; works: (readonly [Stand, RecordRow])[] | null }) {
+  const pic = r.picture?.startsWith('/sutradhar/') ? r.picture : safeUrl(r.picture, 'image', m.address)
   const next = [...new Set(m.doors.filter((d) => d.between.includes(r.id)).map((d) => d.between.find((x) => x !== r.id) as string))]
   return (
     <>
       <h2>{r.name}</h2>
+      {pic ? <img src={pic} alt={`${r.name}, as visitors see it`} className="roompic" width={960} height={540} /> : null}
       {r.line ? <p>{r.line}</p> : null}
-      <Facts rows={[['Level', m.levels.find((l) => l.id === r.level)?.name ?? r.level], ['Floor at', num(r.floor) + ' m'], ['Height', r.height ? num(r.height) + ' m' : r.outdoors ? 'Under the sky' : 'Not one number'], ['Doors to', next.map((x) => roomName(m, x)).join(', ') || 'None'], ['Stands', String(m.stands.filter((s) => s.room === r.id).length)], ['Works on them', String(works)]]} />
+      <Facts rows={[['Level', m.levels.find((l) => l.id === r.level)?.name ?? r.level], ['Floor at', num(r.floor) + ' m'], ['Height', r.height ? num(r.height) + ' m' : r.outdoors ? 'Under the sky' : 'Not one number'], ['Doors to', next.map((x) => roomName(m, x)).join(', ') || 'None'], ['Stands', String(m.stands.filter((s) => s.room === r.id).length)], ['Works on them', works ? String(works.length) : 'Being read']]} />
       {own ? null : <p className="mute small">The rooms are built in the museum’s own program and cannot be moved here.</p>}
+      {works?.length ? (
+        <>
+          <h3>Works in this room</h3>
+          <ul className="plain rows inroom" tabIndex={0} aria-label="Works in this room">
+            {works.map(([s, w]) => (
+              <li key={w.type + w.id}>
+                <Link className="line named" prefetch={false} href={recordHref(museum, w.type, w.id, w.exhibition)}>
+                  {w.picture ? <Thumb src={w.picture} m={m} /> : null}
+                  <span className="grow"><span className="t">{w.title || w.id}</span><span className="mute small">{s.name ?? s.id}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </>
   )
 }

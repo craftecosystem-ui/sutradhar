@@ -192,9 +192,16 @@ await signIn('owner@example.org')
 // something of each kind, so that the screens have rows; all of it in this machine's own throwaway database
 const A = '/museums/hand-block'
 let laid = 0
-const seed = async (role) => { if (role !== 'Owner') return; laid++; const now = (await api('GET', `${A}/records/artworks/${ONE.id}`)).body; for (const [m, p, b] of [
+const seed = async (role) => { if (role !== 'Owner') return; laid++
+  // the work may be marked to be taken away by now, or be gone
+  const its = async () => (await api('GET', `${A}/records/artworks/${ONE.id}`)).body, open = (await api('GET', `${A}/changes?state=draft&limit=200`)).body?.items ?? []
+  for (const c of open.filter((x) => x.item === ONE.id).reverse()) await api('DELETE', `${A}/changes/${c.id}`)
+  const lost = ((await api('GET', `${A}/trash`)).body?.items ?? []).find((x) => x.type === 'artworks' && x.id === ONE.id)
+  if (lost) await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, op: 'restore', path: '', value: lost.rev, base: 'new' }] })
+  const now = await its()
+  for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
-  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value: `${ONE.title}, renamed ${laid}`, base: now?.base }] }],
+  ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'region', value: `${ONE.region}, looked at ${laid} times`, base: now?.base }] }],
   ['POST', `${A}/tasks`, { title: 'Look at the lamps' }],
   ['POST', `${A}/jobs`, { request: 'Make the labels shorter' }],
 ]) { const r = await api(m, p, b); if (r.status >= 400 && laid < 2) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) } }

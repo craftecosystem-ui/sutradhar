@@ -93,6 +93,12 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
     const d = done(l.id)
     return d.of === 0 ? '' : d.has === 0 ? ', English shown' : d.has < d.of ? `, ${d.has} of ${d.of}` : ', written'
   }
+  const reads = useGet<Readings>(id ? path(['museums', museum, 'readings'], { type: type.id, id, exhibition }) : null).data
+  const mark = (l: Language) => (!item || !reads || !done(l.id).has ? '' : reads.items.some((x) => x.lang === l.id && x.holds) ? 'Read and right' : 'Not read yet')
+  const [find, setFind] = useState('')
+  const plain = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const seen = langs.filter((l) => plain(`${l.name} ${l.native} ${l.id}`).includes(plain(find.trim())))
+  const many = langs.length > 6
   const next = langs[(langs.indexOf(lang) + 1) % langs.length]
   return (
     <>
@@ -110,9 +116,12 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
       >
         Languages
       </Title>
-      <div className={langs.length > 6 ? 'cols' : 'stack'}>
-        <div role="group" aria-label="Language" className="langs" style={langs.length > 6 ? { flex: '1 1 300px', maxWidth: 460 } : undefined}>
-          {langs.map((l) => (
+      <div className={many ? 'cols' : 'stack'}>
+        <div className="stack" style={many ? { flex: '1 1 300px', maxWidth: 460, gap: 10 } : undefined}>
+        {many ? <TextField label="Find a language" value={find} onText={setFind} placeholder="Its name, in English or its own" /> : null}
+        {many && item && reads ? <p className="mute small" role="status">{find.trim() ? `${seen.length} of ${langs.length} languages` : `${langs.length} languages. Of this ${type.name.toLowerCase()}: ${langs.filter((l) => done(l.id).has).length} have words, ${langs.filter((l) => mark(l) === 'Not read yet').length} not read yet.`}</p> : null}
+        <div role="group" aria-label="Language" className={many ? 'langs many' : 'langs'}>
+          {seen.map((l) => (
             <button key={l.id} type="button" aria-pressed={l === lang} onClick={() => go({ lang: l.id })}>
               <span className="t" lang={l.id} dir={l.dir}>
                 {l.native}
@@ -121,8 +130,11 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
                 {l.name}
                 {say(l)}
               </span>
+              {mark(l) ? <span className={mark(l) === 'Not read yet' ? 's unread' : 's'}>{mark(l)}</span> : null}
             </button>
           ))}
+        </div>
+        {!seen.length ? <p>No language of this museum is called that.</p> : null}
         </div>
         <section aria-label="Words" className="stack" style={{ flex: '2 1 440px', gap: 20 }}>
           <div className="pair" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}>

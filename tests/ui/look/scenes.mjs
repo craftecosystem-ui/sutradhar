@@ -191,7 +191,39 @@ export const scenes = [
     const room = (await k.api('GET', A + '/manifest')).body.rooms[0].id; for (let i = 0; i < 24; i++) await k.api('POST', '/v1/museums/hand-block/pace', { room, tier: 'high', ms: 16 + (i % 5) })
   }, test: (k) => k.has('Time for one picture, by room') },
   { name: 'plan', museum: 'hand-block', at: M + '/plan', act: async ({ page, choose }) => { await choose('Room', 'Grand Atrium').catch(() => {}); await page.waitForSelector('svg[role=img]') } },
-  { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan' },
+  { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan', test: async (k) => {
+    const seen = () => k.page.$eval('.planframe svg', (e) => e.getAttribute('viewBox').split(' ').map(Number)), shot = (n) => k.page.screenshot({ path: k.out + '/' + n + '-1440.png' })
+    const whole = await seen(); await k.has('An empty stand')
+    await k.choose('Room', 'The White Gallery'); await k.wait(500); const room = await seen(); must(room[2] < whole[2] / 2, 'the room does not fill the plan: ' + room); await k.has('Works in this room'); await shot('plan-stone-room')
+    // no mark lies on another: each can be hit
+    const near = await k.page.$$eval('.planframe svg circle:nth-of-type(2)', (l) => { const p = l.map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width] }); let n = 0; p.forEach((a, i) => p.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < a[2] * 0.95) n++ })); return [p.length, n] })
+    must(near[0] > 20 && near[1] === 0, near + ' marks lie on others')
+    await k.page.focus('.planframe'); await k.page.keyboard.press('+'); await k.wait(100); const nearer = await seen(); must(nearer[2] < room[2], 'plus comes no closer'); await k.page.keyboard.press('ArrowRight'); await k.wait(100); must((await seen())[0] > nearer[0], 'the arrow moves nothing')
+    const box = await (await k.page.$('.planframe')).boundingBox(), x = box.x + box.width / 2, y = box.y + Math.min(box.height, 500) / 2
+    const a = await seen(); await k.page.mouse.move(x, y); await k.page.mouse.down(); await k.page.mouse.move(x + 60, y + 30, { steps: 5 }); await k.page.mouse.up(); await k.wait(100); const b = await seen(); must(b[0] < a[0] && b[2] === a[2], 'it cannot be drawn along by hand')
+    await k.page.mouse.wheel({ deltaY: -200 }); await k.wait(200); must((await seen())[2] < b[2], 'the wheel comes no closer')
+    await k.click('Fit this room'); await k.wait(100); must((await seen()).join() === room.join(), 'the room does not fit again'); await k.click('Whole plan'); await k.wait(100); must((await seen()).join() === whole.join(), 'the whole plan is not back'); await shot('plan-stone-chosen')
+  } },
+  // every language India has a schedule for, in a museum made here: three of them run from right to left
+  { name: 'languages-22', at: '/', test: async (k) => {
+    const L = [['as', 'Assamese', 'অসমীয়া'], ['bn', 'Bengali', 'বাংলা'], ['brx', 'Bodo', 'बर’'], ['doi', 'Dogri', 'डोगरी'], ['gu', 'Gujarati', 'ગુજરાતી'], ['hi', 'Hindi', 'हिन्दी'], ['kn', 'Kannada', 'ಕನ್ನಡ'], ['ks', 'Kashmiri', 'کٲشُر'], ['kok', 'Konkani', 'कोंकणी'], ['mai', 'Maithili', 'मैथिली'], ['ml', 'Malayalam', 'മലയാളം'], ['mni', 'Manipuri', 'ꯃꯩꯇꯩꯂꯣꯟ'], ['mr', 'Marathi', 'मराठी'], ['ne', 'Nepali', 'नेपाली'], ['or', 'Odia', 'ଓଡ଼ିଆ'], ['pa', 'Punjabi', 'ਪੰਜਾਬੀ'], ['sa', 'Sanskrit', 'संस्कृतम्'], ['sat', 'Santali', 'ᱥᱟᱱᱛᱟᱲᱤ'], ['sd', 'Sindhi', 'سنڌي'], ['ta', 'Tamil', 'தமிழ்'], ['te', 'Telugu', 'తెలుగు'], ['ur', 'Urdu', 'اردو']].map(([id, name, native]) => ({ id, name, native, dir: ['ks', 'sd', 'ur'].includes(id) ? 'rtl' : 'ltr', shown: true }))
+    const W = '/museums/all-languages', V = '/m/all-languages', made = await k.api('POST', '/museums', { id: 'all-languages', name: 'Every language', craft: 'weaving', start: 'hand-block' }); must(made.status < 300, 'no museum: ' + JSON.stringify(made.body))
+    const was = (await k.api('GET', W + '/manifest')).body, manifest = structuredClone(was); manifest.languages = [...was.languages.filter((l) => l.id === 'en'), ...L]
+    const kind = manifest.types.find((t) => t.many && t.fields.some((f) => f.path === t.titlePath && f.translations)); must(kind, 'no kind of record has words in other languages')
+    for (const t of manifest.types) for (const f of t.fields) if (f.translations) f.translations.languages = L.map((l) => l.id)
+    const saved = await k.api('PATCH', W, { manifest, was }); must(saved.status < 300, 'the languages were refused: ' + JSON.stringify(saved.body).slice(0, 500))
+    const words = { ur: 'سرخ ساڑی', ks: 'ؤزٕج سٲر', sd: 'ڳاڙهي ساڙي', hi: 'लाल साड़ी', ta: 'சிவப்பு சேலை' }, place = (l) => kind.fields.find((f) => f.path === kind.titlePath).translations.path.replace('{lang}', l)
+    const put = await k.api('POST', W + '/changes', { edits: [{ type: kind.id, id: 'red-sari', path: '', op: 'create', base: 'new', value: { [kind.titlePath]: 'Red sari' } }] }); must(put.status < 300, 'no record: ' + JSON.stringify(put.body).slice(0, 400))
+    await k.go(V + '/languages?type=' + kind.id + '&id=red-sari&lang=ur'); await k.has('Find a language')
+    for (const [l, w] of Object.entries(words)) { await k.fill('Find a language', L.find((x) => x.id === l).name); await k.wait(150); await k.click(L.find((x) => x.id === l).name, '.langs button'); await k.wait(300); await k.fill('Title, ' + L.find((x) => x.id === l).name, w); await k.wait(1200); await k.quiet() }
+    await k.click('Mark as read and right'); await k.wait(600); await k.fill('Find a language', 'اردو'); await k.wait(200); must((await k.page.$$('.langs button')).length === 1, 'a language is not found by its own name')
+    await k.click('Urdu', '.langs button'); await k.wait(400); await k.fill('Find a language', ''); await k.wait(200)
+    const got = await k.page.evaluate((w) => { const e = [...document.querySelectorAll('input, textarea')].find((x) => x.value === w); return e && { dir: getComputedStyle(e).direction, tiles: document.querySelectorAll('.langs button').length, unread: document.querySelectorAll('.langs .unread').length } }, words.ur)
+    must(got?.dir === 'rtl' && got.tiles === 22 && got.unread === 4, 'Urdu does not stand from right to left, or the marks are wrong: ' + JSON.stringify(got))
+    const draft = (await k.api('GET', W + '/records/' + kind.id + '/red-sari')).body.draft; must(JSON.stringify(draft).includes(words.sd) && JSON.stringify(draft).includes(words.ks), 'words are lost')
+    for (const [n, w] of [['1440', 1440], ['390', 390]]) { await k.page.setViewport({ width: w, height: 900 }); await k.wait(300); await k.page.screenshot({ path: k.out + '/languages-22-ur-' + n + '.png', fullPage: true }) }
+    await k.page.setViewport({ width: 1440, height: 900 })
+  } },
   { name: 'films', museum: 'hand-block', at: M + '/films' },
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
@@ -209,6 +241,14 @@ export const scenes = [
     must(at(a.id) === b.stand && at(b.id) === a.stand, 'they did not change places: ' + [at(a.id), at(b.id), a.stand, b.stand].join(', ') + ' ' + (await k.text()).slice(-300))
     const open = (await k.api('GET', S + '/changes?state=draft&limit=200')).body.items, check = await k.api('POST', S + '/check', { ids: open.map((c) => c.id) }); must(check.body.ok, 'the museum refuses it: ' + JSON.stringify(check.body.problems.filter((p) => p.level === 'block')).slice(0, 400))
     for (const c of open.reverse()) await k.api('DELETE', S + '/changes/' + c.id)
+  } },
+  // an invented visitor asks to be forgotten; what another one wrote stays
+  { name: 'erase', museum: 'hand-block', at: M + '/system', test: async (k) => {
+    const all = async () => JSON.stringify((await k.api('GET', A + '/comments')).body) + JSON.stringify((await k.api('GET', A + '/enquiries')).body), other = async () => (await k.api('POST', A + '/visitors/person', { email: 'second.visitor@example.org' })).body.comments.length
+    must((await all()).includes('An invented visitor') && (await other()) === 1, 'the invented visitors are not there')
+    await k.click('Export or erase'); await k.fill('Their address', 'visitor@example.org'); await k.click('Look', 'dialog button'); await k.wait(500); await k.has('2 comments'); await k.has('1 enquiry'); await k.page.screenshot({ path: k.out + '/erase-found-1440.png' })
+    await k.click('Erase it'); await k.wait(200); await k.page.screenshot({ path: k.out + '/erase-sure-1440.png' }); await k.click('Erase for good'); await k.wait(800); await k.quiet(); await k.has('Erased'); await k.page.screenshot({ path: k.out + '/erase-done-1440.png' })
+    must(!(await all()).includes('An invented visitor') && (await other()) === 1, 'something of them is left, or the other one lost something')
   } },
   // a task into the bin, back, and for good
   { name: 'bin', museum: 'hand-block', route: A + '/bin', at: M + '/system', before: async (k) => {

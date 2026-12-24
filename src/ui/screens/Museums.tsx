@@ -142,8 +142,7 @@ function Few({ title, got, none, all }: { title: string; got: { data: unknown; e
         <ul>
           {all.slice(0, 4).map((x) => (
             <li key={x.key}>
-              {x.to ? <Link href={x.to} prefetch={false}>{x.what}</Link> : <span className="wrap">{x.what}</span>}
-              <span className="mute small">{x.small}</span>
+              {x.to ? <Link href={x.to} prefetch={false}><span className="t">{x.what}</span><span className="mute small">{x.small}</span></Link> : <><span className="t">{x.what}</span><span className="mute small">{x.small}</span></>}
             </li>
           ))}
         </ul>
@@ -170,17 +169,14 @@ function Ways({ m }: { m: MuseumCard }) {
       <h3>Go to</h3>
       <ul>
         <li>
-          <Link href={href(m.id, 'content')}>Content</Link>
-          <span className="mute small">{count(m.counts.records, 'record')}</span>
+          <Link href={href(m.id, 'content')}><span className="t">Content</span><span className="mute small">{count(m.counts.records, 'record')}</span></Link>
         </li>
         <li>
-          <Link href={href(m.id, 'languages')}>Languages</Link>
-          {t && title ? <span className="mute small">{t.plural} with a title: {langs.map((l, i) => <Fragment key={l}>{i ? ', ' : ''}<Share museum={m.id} type={t.id} path={inLanguage(title.path, l)} name={man?.languages.find((x) => x.id === l)?.name ?? l} /></Fragment>)}</span> : null}
+          <Link href={href(m.id, 'languages')}><span className="t">Languages</span>{t && title ? <span className="mute small">{t.plural} with a title: {langs.map((l, i) => <Fragment key={l}>{i ? ', ' : ''}<Share museum={m.id} type={t.id} path={inLanguage(title.path, l)} name={man?.languages.find((x) => x.id === l)?.name ?? l} /></Fragment>)}</span> : null}</Link>
         </li>
         {may(me, m.id, 'figures') ? (
           <li>
-            <Link href={href(m.id, 'visitors')}>Visitors</Link>
-            <span className="mute small">Who came, and what they stopped at</span>
+            <Link href={href(m.id, 'visitors')}><span className="t">Visitors</span><span className="mute small">Who came, and what they stopped at</span></Link>
           </li>
         ) : null}
       </ul>

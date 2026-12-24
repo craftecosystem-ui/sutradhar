@@ -49,6 +49,8 @@ jobs:
           SUTRADHAR_DEV_SIGNIN: '1'
           # the museums' real content out of museums/<id>/content.json, in this machine's own database
           SUTRADHAR_LOCAL_CONTENT: real
+          # two invented visitors, so that one can be erased and the other must stay
+          SUTRADHAR_LOCAL_VISITOR: '1'
           MASTER_ADMIN_EMAILS: owner@example.org
           SUTRADHAR_ADDRESS: http://localhost:3400
           # for this run only: so that the dialogs for keys can be opened. No real key is ever here.
