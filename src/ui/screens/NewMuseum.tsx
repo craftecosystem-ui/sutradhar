@@ -41,7 +41,7 @@ export function NewMuseum() {
       const m = await api<Museum>('/museums', { method: 'POST', body: { id, name: name.trim(), craft: craft.trim(), ...(address.trim() ? { address: address.trim() } : {}), start: from === 'copy' ? of : 'empty' } })
       refresh('/museums')
       refresh('/me')
-      router.push(`/m/${encodeURIComponent(m.id)}/content`)
+      router.push(`/m/${encodeURIComponent(m.id)}/${from === 'copy' ? 'content' : 'types'}`)
     } catch (e) {
       setWrong(words(e))
       setBusy(false)
@@ -62,7 +62,7 @@ export function NewMuseum() {
           <section className="stack" aria-labelledby="st">
             <h2 id="st">Start from</h2>
             <div role="group" aria-labelledby="st" className="two">
-              {([['empty', 'Empty', 'Nothing in it yet.'], ['copy', 'A museum you have', 'Takes its kinds of content, rooms and settings. Works stay behind.']] as const).map(([v, t, s]) => (
+              {([['empty', 'Empty', 'Nothing in it yet.'], ['copy', 'A museum you have', 'Takes its kinds of content, rooms, stands and languages. Works and settings stay behind.']] as const).map(([v, t, s]) => (
                 <button key={v} type="button" className={'side-value' + (from === v ? ' on' : '')} aria-pressed={from === v} style={{ textAlign: 'start', cursor: 'pointer', background: from === v ? 'var(--tint)' : 'var(--paper)', color: 'var(--ink)' }} onClick={() => setFrom(v)}>
                   <b>{t}</b>
                   <br />

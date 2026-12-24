@@ -16,7 +16,7 @@ fs.mkdirSync(out, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const MOST = 260, MINUTES = 6, DEEP = 3
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
-const PAGES = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/sample-1', 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content')]
+const PAGES = ['/', '/new', '/account', ...M('hand-block', 'content', 'edit/artworks/sample-1', 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
 
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
 const page = await browser.newPage()
@@ -160,6 +160,10 @@ for (const [m, p, b] of [
   ['POST', `${A}/tasks`, { title: 'Look at the lamps' }],
   ['POST', `${A}/jobs`, { request: 'Make the labels shorter' }],
 ]) { const r = await api(m, p, b); if (r.status >= 400) console.log('SEED', m, p, r.status, JSON.stringify(r.body)) }
+
+// a museum made here, where kinds of record, rooms and stands can be changed
+const made = await api('POST', '/museums', { id: 'made-here', name: 'Made here', craft: 'weaving', start: 'hand-block' })
+if (made.status >= 400) console.log('SEED', '/museums', made.status, JSON.stringify(made.body))
 
 const all = []
 for (const role of ['Translator', 'Owner']) {

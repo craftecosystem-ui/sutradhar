@@ -8,6 +8,7 @@ import type { RecordRow, Records } from '../../shared/types'
 import { Combobox } from '../controls/Combobox'
 import { Segments, SelectField } from '../controls/Field'
 import { Empty, Loaded, NotYet } from '../controls/State'
+import { Sure } from '../controls/Dialog'
 import { useToast } from '../controls/Toast'
 import { ItemField } from '../fields/FieldControl'
 import { api, path, words } from '../lib/api'
@@ -15,21 +16,47 @@ import { change, takeBack } from '../lib/edits'
 import { needs } from '../lib/fields'
 import { may, useDrafts, useMe } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
+import { madeHere, withoutRoom, withoutStand } from '../lib/shape'
+import { useShape } from '../lib/useShape'
 import { num } from '../lib/value'
 import { count } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
+import { LevelForm, RoomForm, StandForm } from './shape-forms'
 
 export function Plan() {
   const museum = useMuseumId()
   const got = useManifest(museum)
   return (
     <Loaded got={got} what="Reading the plan">
-      {(m) => (m.rooms.length ? <Inside key={museum} museum={museum} m={m} /> : <><Title>Rooms and plan</Title><Empty title="This museum has no plan yet"><p>Its rooms come from its own program.</p></Empty></>)}
+      {(m) => (m.rooms.length ? <Inside key={museum} museum={museum} m={m} /> : madeHere(m) ? <NoRooms museum={museum} m={m} /> : <><Title>Rooms and plan</Title><Empty title="This museum has no plan yet"><p>Its rooms come from its own program.</p></Empty></>)}
     </Loaded>
   )
 }
+function NoRooms({ museum, m }: { museum: string; m: Manifest }) {
+  const shape = useShape(museum, m)
+  const edits = may(useMe(), museum, 'types')
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Title>Rooms and plan</Title>
+      <Empty title="No rooms yet">
+        <p>{edits ? 'Begin with one room: its name and its size in metres.' : 'An owner makes the first one.'}</p>
+        {edits ? (
+          <button type="button" className="btn main" onClick={() => setOpen(true)}>
+            Add a room
+          </button>
+        ) : null}
+      </Empty>
+      {open ? <RoomForm shape={shape} m={m} onClose={() => setOpen(false)} /> : null}
+    </>
+  )
+}
 function Inside({ museum, m }: { museum: string; m: Manifest }) {
+  const shape = useShape(museum, m)
+  const own = madeHere(m)
+  const edits = may(useMe(), museum, 'types') && own
+  const [form, setForm] = useState<'room' | 'stand' | 'level' | 'edit' | 'delete' | null>(null)
   const url = useSearchParams()
   const router = useRouter()
   const drafts = useDrafts(museum)
@@ -69,7 +96,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const rooms = m.rooms.filter((r) => r.level === level)
   return (
     <>
-      <Title right={<><SaveState museum={museum} /><NotYet why="A plan cannot be read from a file yet: the rooms come from the museum’s own program.">Import a plan</NotYet><NotYet why="Stands are built in the museum’s own program and cannot be added here yet.">Add a stand</NotYet></>}>Rooms and plan</Title>
+      <Title right={<><SaveState museum={museum} /><NotYet why="A plan cannot be read from a file yet.">Import a plan</NotYet>{edits ? <><button type="button" className="btn" onClick={() => setForm('level')}>Add a level</button><button type="button" className="btn" onClick={() => setForm('room')}>Add a room</button><button type="button" className="btn" onClick={() => setForm('stand')}>Add a stand</button></> : own ? null : <NotYet why="Stands are built in the museum’s own program and can be added only there.">Add a stand</NotYet>}</>}>Rooms and plan</Title>
       <div className="line">
         {m.levels.length > 1 ? <Segments label="Level" value={level} options={m.levels.map((l) => ({ value: l.id, label: l.name }))} onPick={(v) => go({ level: v })} /> : null}
         <Segments label="Show" value={show} options={[{ value: 'all', label: 'Everything' }, { value: 'stands', label: 'Stands only' }]} onPick={setShow} />
@@ -91,9 +118,41 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         <section aria-label="The chosen place" className="side stack">
           <SelectField label="Room" value={room?.id ?? ''} empty="Choose a room" options={rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => v && go({ room: v })} />
           {room ? <Combobox label="Stand" value={stand?.id ?? ''} none="No stand" options={m.stands.filter((s) => s.room === room.id).map((s) => ({ value: s.id, label: s.name ?? s.id, more: on.get(s.id)?.map((r) => r.title).join(', ') ?? 'Empty' }))} onPick={(v) => go(v ? { stand: v } : { room: room.id })} /> : null}
-          {stand ? <OneStand key={stand.id} museum={museum} m={m} s={stand} here={on.get(stand.id) ?? []} types={types.filter((t) => stand.fits.includes(t.id))} onChanged={() => setTurn((n) => n + 1)} /> : room ? <OneRoom m={m} r={room} works={(rows ?? []).filter((r) => r.room === room.id).length} /> : <p>Choose a room or a stand, here or on the plan.</p>}
+          {stand ? <OneStand key={stand.id} own={own} museum={museum} m={m} s={stand} here={on.get(stand.id) ?? []} types={types.filter((t) => stand.fits.includes(t.id))} onChanged={() => setTurn((n) => n + 1)} /> : room ? <OneRoom own={own} m={m} r={room} works={(rows ?? []).filter((r) => r.room === room.id).length} /> : <p>Choose a room or a stand, here or on the plan.</p>}
+          {edits && (stand || room) ? (
+            <div className="line">
+              <button type="button" className="btn" onClick={() => setForm('edit')}>
+                {stand ? 'Move or change this stand' : 'Change this room'}
+              </button>
+              <button type="button" className="btn danger" onClick={() => setForm('delete')}>
+                {stand ? 'Take this stand away' : 'Take this room away'}
+              </button>
+            </div>
+          ) : null}
         </section>
       </div>
+      {form === 'level' ? <LevelForm shape={shape} m={m} onClose={() => setForm(null)} /> : null}
+      {form === 'room' ? <RoomForm shape={shape} m={m} onDone={(r) => go({ room: r })} onClose={() => setForm(null)} /> : null}
+      {form === 'stand' ? <StandForm shape={shape} m={m} room={room?.id ?? rooms[0]?.id ?? m.rooms[0].id} onDone={(s) => go({ stand: s })} onClose={() => setForm(null)} /> : null}
+      {form === 'edit' && stand ? <StandForm shape={shape} m={m} room={stand.room} stand={stand} onClose={() => setForm(null)} /> : form === 'edit' && room ? <RoomForm shape={shape} m={m} room={room} onClose={() => setForm(null)} /> : null}
+      {form === 'delete' && (stand || room) ? (
+        <Sure
+          title={stand ? `Take the stand “${stand.name ?? stand.id}” away?` : `Take ${room?.name ?? 'the room'} away?`}
+          yes="Take away"
+          danger
+          onClose={() => setForm(null)}
+          onYes={async () => {
+            if (stand) {
+              // a record that names a stand which is not there could not be changed any more
+              if (!rows) throw new Error('The works are still being read. Try again in a moment.')
+              const here = on.get(stand.id) ?? []
+              if (here.length) throw new Error(`${here.map((r) => r.title || r.id).join(', ')} ${here.length === 1 ? 'stands' : 'stand'} on it. Move the works first and publish.`)
+              await shape.save((x) => withoutStand(x, stand.id), 'The stand is taken away.')
+            } else if (room) await shape.save((x) => withoutRoom(x, room.id), `“${room.name}” is taken away.`)
+            go({})
+          }}
+        />
+      ) : null}
     </>
   )
 }
@@ -152,18 +211,18 @@ const Facts = ({ rows }: { rows: [string, string][] }) => (
     ))}
   </dl>
 )
-function OneRoom({ m, r, works }: { m: Manifest; r: Room; works: number }) {
+function OneRoom({ own, m, r, works }: { own: boolean; m: Manifest; r: Room; works: number }) {
   const next = [...new Set(m.doors.filter((d) => d.between.includes(r.id)).map((d) => d.between.find((x) => x !== r.id) as string))]
   return (
     <>
       <h2>{r.name}</h2>
       {r.line ? <p>{r.line}</p> : null}
       <Facts rows={[['Level', m.levels.find((l) => l.id === r.level)?.name ?? r.level], ['Floor at', num(r.floor) + ' m'], ['Height', r.height ? num(r.height) + ' m' : r.outdoors ? 'Under the sky' : 'Not one number'], ['Doors to', next.map((x) => roomName(m, x)).join(', ') || 'None'], ['Stands', String(m.stands.filter((s) => s.room === r.id).length)], ['Works on them', String(works)]]} />
-      <p className="mute small">The rooms are built in the museum’s own program and cannot be moved here.</p>
+      {own ? null : <p className="mute small">The rooms are built in the museum’s own program and cannot be moved here.</p>}
     </>
   )
 }
-function OneStand({ museum, m, s, here, types, onChanged }: { museum: string; m: Manifest; s: Stand; here: RecordRow[]; types: ContentType[]; onChanged: () => void }) {
+function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean; museum: string; m: Manifest; s: Stand; here: RecordRow[]; types: ContentType[]; onChanged: () => void }) {
   const me = useMe()
   const toast = useToast()
   const [type, setType] = useState(types[0]?.id ?? '')
@@ -206,7 +265,7 @@ function OneStand({ museum, m, s, here, types, onChanged }: { museum: string; m:
         </>
       ) : null}
       <Facts rows={[['Room', roomName(m, s.room)], ['Across', num(s.at[0]) + ' m'], ['Along', num(s.at[2]) + ' m'], ['Height', num(s.at[1]) + ' m'], ['Turned', num(s.yaw ?? 0) + '°'], ['Kind of stand', m.standKinds.find((k) => k.id === s.kind)?.name ?? s.kind], ...(s.tallest ? ([['Tallest work', num(s.tallest) + ' m']] as [string, string][]) : [])]} />
-      <p className="mute small">Where a stand is, its kind and its lamp are built in the museum’s own program and cannot be changed here yet.</p>
+      {own ? null : <p className="mute small">Where a stand is, its kind and its lamp are built in the museum’s own program and cannot be changed here.</p>}
     </>
   )
 }

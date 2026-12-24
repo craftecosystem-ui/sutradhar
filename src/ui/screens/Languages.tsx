@@ -22,6 +22,9 @@ import { usePages } from '../lib/usePages'
 import { at, inLanguage } from '../lib/value'
 import { count, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
+import { madeHere } from '../lib/shape'
+import { useShape } from '../lib/useShape'
+import { LanguageForm } from './shape-forms'
 import { told } from './content/Bulk'
 
 export function Languages() {
@@ -34,15 +37,28 @@ export function Languages() {
         if (!langs.length || !hasWords(m).length)
           return (
             <>
-              <Title>Languages</Title>
+              <Title right={madeHere(m) ? <Add museum={museum} m={m} /> : null}>Languages</Title>
               <Empty title="This museum keeps no translations yet">
-                <p>{langs.length ? 'None of its kinds of content has a place for words in other languages.' : 'Its manifest names no language besides English.'}</p>
+                <p>{langs.length ? 'None of its kinds of content has a place for words in other languages.' : madeHere(m) ? 'It speaks only English so far.' : 'Its manifest names no language besides English.'}</p>
               </Empty>
             </>
           )
         return <Inside key={museum} museum={museum} m={m} langs={langs} />
       }}
     </Loaded>
+  )
+}
+function Add({ museum, m }: { museum: string; m: Manifest }) {
+  const shape = useShape(museum, m)
+  const [open, setOpen] = useState(false)
+  if (!may(useMe(), museum, 'types')) return null
+  return (
+    <>
+      <button type="button" className="btn" onClick={() => setOpen(true)}>
+        Add a language
+      </button>
+      {open ? <LanguageForm shape={shape} m={m} onClose={() => setOpen(false)} /> : null}
+    </>
   )
 }
 function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Language[] }) {
@@ -83,6 +99,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
         right={
           <>
             <SaveState museum={museum} />
+            {madeHere(m) ? <Add museum={museum} m={m} /> : null}
             {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}>Import a translation</button> : null}
             <button type="button" className="btn" onClick={() => setOpen('out')}>
               Export for a translator

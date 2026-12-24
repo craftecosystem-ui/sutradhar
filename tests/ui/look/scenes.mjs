@@ -120,4 +120,20 @@ export const scenes = [
     await k.api('PATCH', A, { name: was })
   } },
   { name: 'new', at: '/new' },
+  // a museum made here, from its name to a published work: every step through the screens
+  { name: 'made-here', at: '/new', test: async (k) => {
+    await k.fill('Name', 'Weaving, tried'); await k.click('Create as a draft'); await k.wait(1500); await k.quiet()
+    const W = '/museums/weaving-tried', V = '/m/weaving-tried'
+    must((await k.api('GET', W)).status === 200, 'the museum was not made')
+    await k.go(V + '/types'); await k.click('New type'); await k.fill('Name of one', 'Sari'); await k.fill('Name of many', 'Saris'); await k.click('Make it')
+    await k.click('Add a field'); await k.fill('Name', 'Weave'); await k.choose('Kind', 'Choice from a list'); await k.fill('What can be chosen', 'Plain'); await k.click('Add', 'dialog .foot button')
+    let m = (await k.api('GET', W + '/manifest')).body; must(m.types[0]?.fields.some((f) => f.path === 'weave' && f.options[0].value === 'plain'), 'the field is not there: ' + JSON.stringify(m.types))
+    await k.go(V + '/languages'); await k.click('Add a language'); await k.choose('Language', 'Hindi'); await k.click('Add', 'dialog .foot button')
+    await k.go(V + '/plan'); await k.click('Add a room'); await k.fill('Name', 'Hall'); await k.click('Add', 'dialog .foot button')
+    await k.click('Add a stand'); await k.fill('Name', 'By the door'); await k.click('Add', 'dialog .foot button')
+    m = (await k.api('GET', W + '/manifest')).body
+    must(m.stands[0]?.fits[0] === 'sari' && m.languages.length === 2 && m.types[0].fields[0].translations?.languages[0] === 'hi', 'room, stand or language is missing: ' + JSON.stringify([m.stands, m.languages]))
+    await k.go(V + '/content'); await k.click('New: '); await k.fill('Title', 'Red sari'); await k.click('Make it as a draft'); await k.wait(1000); await k.quiet(); await k.has('Red sari')
+    for (const s of ['types', 'plan', 'languages', 'edit/sari/red-sari']) { await k.go(V + '/' + s); await k.page.screenshot({ path: k.out + '/made-here-' + s.replaceAll('/', '-') + '-1440.png', fullPage: true }) }
+  } },
 ]

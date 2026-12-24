@@ -18,6 +18,7 @@ import { cssUrl } from '../lib/safeUrl'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
+import { outcome, settled, wholeCheck } from '../lib/slow'
 import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 
@@ -73,6 +74,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   const [seen, setSeen] = useState<{ ids: string; a: CheckAnswer } | null>(null)
   const [busy, setBusy] = useState<'check' | 'publish' | 'drop' | null>(null)
   const [wrong, setWrong] = useState('')
+  const [slow, setSlow] = useState(false)
   const [later, setLater] = useState(false)
   const [at9, setAt9] = useState(() => local(tonight()))
   const [note, setNote] = useState('')
@@ -88,7 +90,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
 
   const check = async (): Promise<CheckAnswer> => {
     await box.flush()
-    const a = await api<CheckAnswer>(path(['museums', museum, 'check']), { method: 'POST', body: { ids } })
+    const part = (a: CheckAnswer) => (setSeen({ ids: mark, a }), setSlow(true))
+    const a = await wholeCheck(museum, { ids }, part).finally(() => setSlow(false))
     setSeen({ ids: mark, a })
     if (a.conflicts.length) setClash(a.conflicts)
     return a
@@ -108,15 +111,21 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   }
   const publish = () =>
     run('publish', async () => {
-      const a = checked ?? (await check())
+      const a = checked?.whole !== false && checked ? checked : await check()
       if (!a.ok) return setWrong('Not published. The table says what must be put right first.')
+      const warns = a.problems.filter((p) => p.level === 'warn').length
+      if (!checked && warns) return setWrong(`Not published yet. The museum warns of ${count(warns, 'thing')}, named below. Press again to publish all the same.`)
       const at = later ? new Date(at9) : null
       if (at && !(at.getTime() > Date.now())) return setWrong('Choose a time that is still to come.')
-      const b = await api<Batch>(path(['museums', museum, 'publish']), { method: 'POST', body: { ids, digest: a.digest, ...(note.trim() ? { note: note.trim() } : {}), ...(at ? { at: at.toISOString() } : {}) } })
+      const first = await api<Batch>(path(['museums', museum, 'publish']), { method: 'POST', body: { ids, digest: a.digest, ...(note.trim() ? { note: note.trim() } : {}), ...(at ? { at: at.toISOString() } : {}) } })
+      if (first.checking) setSlow(true)
+      const b = await settled(museum, first).finally(() => setSlow(false))
       refresh('/museums')
       setNote('')
       setLater(false)
-      toast(b.state === 'planned' ? `Planned for ${when(b.plannedFor)}.` : `Publication ${b.number} is on show now.`)
+      const end = outcome(b)
+      if (end.bad) setWrong(end.text)
+      else toast(b.state === 'planned' && !b.checking ? `Planned for ${when(b.plannedFor)}.` : end.text)
       again()
     })
   const settle = async (k: 'mine' | 'theirs') => {
@@ -169,6 +178,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       <div role="alert" className="bad bold">
         {wrong}
       </div>
+      <div role="status">{slow ? 'The museum’s whole check goes on. It can take a minute.' : ''}</div>
       {changes.length ? (
         <>
           {later || publishes ? (
@@ -286,13 +296,14 @@ function Past({ museum }: { museum: string }) {
   const drafts = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
   const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), turn + '/' + (drafts.data?.items.length ?? 0))
   const does = async (f: () => Promise<Batch>, text: (b: Batch) => string) => {
-    const b = await f()
+    const b = await settled(museum, await f())
     refresh('/museums')
     setTurn((n) => n + 1)
-    toast(text(b))
+    if (b.checking || b.state === 'failed') toast(outcome(b))
+    else toast(text(b))
   }
   const name = (b: Batch) => `Publication ${b.number}${b.note ? ': ' + b.note : ''}`
-  const more = (b: Batch) => [b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, count(b.records.length, 'record'), b.restored ? `brought back ${b.restored}` : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')
+  const more = (b: Batch) => [b.checking ? 'Being checked, goes out by itself' : b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, count(b.records.length, 'record'), b.restored ? `brought back ${b.restored}` : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')
   return (
     <section aria-labelledby="old">
       <h2 id="old" className="rule">
@@ -308,7 +319,7 @@ function Past({ museum }: { museum: string }) {
                 <br />
                 <span className={b.state === 'failed' ? 'bad small' : 'mute small'}>{more(b)}</span>
               </span>
-              {may(me, museum, 'publish') && b.state === 'planned' ? (
+              {may(me, museum, 'publish') && b.state === 'planned' && !b.checking ? (
                 <button type="button" className="btn" aria-label={'Call off ' + name(b)} onClick={() => void does(() => api<Batch>(path(['museums', museum, 'batches', String(b.number)]), { method: 'DELETE' }), () => 'Called off. The changes are in the draft again.').catch((e: unknown) => toast({ text: words(e), bad: true }))}>
                   Call off
                 </button>

@@ -3,11 +3,12 @@ import { gaps, type Gap } from '../lib/gaps'
 import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Problem } from '../../shared/manifest'
-import type { CheckAnswer, Readings, Records } from '../../shared/types'
+import type { Readings, Records } from '../../shared/types'
 import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
+import { wholeCheck } from '../lib/slow'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
 
@@ -30,7 +31,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     setBusy(true)
     setWrong('')
     try {
-      const check = await api<CheckAnswer>(path(['museums', museum, 'check']), { method: 'POST', body: {} })
+      const check = await wholeCheck(museum, {})
       const out: Found['gaps'] = []
       const all = gaps(m)
       // a few at a time, so that a museum in many languages does not ask the server a hundred things at once
