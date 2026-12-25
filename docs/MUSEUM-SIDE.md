@@ -61,7 +61,7 @@ Clay and hand block read, with `SUTRADHAR_VALUES=1`, one row for each line of th
 
 ## Metal, when it is taken over
 
-Metal is made from stone, so take these from stone: the commit "Sutradhar under /sutradhar of this site …" with `src/museum/office.ts` and `tests/unit/sutradhar-door.test.ts`, then stone's branch `sutradhar/hooks`. Check that metal's own check keeps every field of a work (`tests/unit/stone-keeps.test.ts`). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
+Metal has its own patch: `hooks.patch` with a README that says how to take it, made against the museum's code of 25 December 2026. It holds the way to Sutradhar, what the server reads, and every line that can be set. Take nothing of this from stone. After it is in, read the ledger again at the new commit (`scripts/museums/ledger.mjs`). Check that metal's own check keeps every field of a work (`tests/unit/metal-records.test.ts` in the patch). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
 
 ## Proof
 
