@@ -10,7 +10,7 @@ import { change, takeBack } from '../lib/edits'
 import { useGet } from '../lib/useGet'
 import { typeOf } from '../../shared/manifest'
 import { SelectField } from '../controls/Field'
-import { once } from '../lib/fields'
+import { differences } from '../lib/fields'
 import { useManifest } from '../lib/museum'
 import { at, same, say } from '../lib/value'
 import { when } from '../lib/when'
@@ -80,17 +80,17 @@ function Beside({ museum, type, items }: { museum: string; type: string; items: 
   if (!open) return <div><button type="button" className="btn" onClick={() => setOpen(true)}>Compare two versions</button></div>
   const t = m && typeOf(m, type), one = items.find((v) => String(v.rev) === a), two = items.find((v) => String(v.rev) === b)
   const options = items.map((v) => ({ value: String(v.rev), label: `${when(v.at)}${v.by ? ', ' + v.by : ''}` }))
-  const differ = t ? once(t.fields).filter((f) => !f.path.includes('[]') && !f.path.includes('*') && !same(at(one?.item, f.path), at(two?.item, f.path))) : []
+  const differ = t ? differences(t.fields, one?.item, two?.item) : []
   return (
     <section className="stack beside" aria-label="Compare two versions">
       <div className="pair">
         <SelectField label="This version" value={a} options={options} onPick={(v) => setA(v || a)} />
         <SelectField label="Beside this one" value={b} options={options} onPick={(v) => setB(v || b)} />
       </div>
-      {!t ? null : !differ.length ? <p role="status">{a === b ? 'Choose two different versions.' : 'Both are the same.'}</p> : differ.map((f) => (
+      {!t ? null : !differ.length ? <p role="status">{a === b ? 'Choose two different versions.' : same(one?.item, two?.item) ? 'Both are the same.' : 'They differ only in something this page has no field for.'}</p> : differ.map((f) => (
         <div key={f.path} className="stack tight">
           <span className="name">{f.label}</span>
-          <div className="pair"><div className="wrap side-value">{say(at(one?.item, f.path), f)}</div><div className="wrap side-value">{say(at(two?.item, f.path), f)}</div></div>
+          <div className="pair"><div className="wrap side-value">{say(at(one?.item, f.path), f.field)}</div><div className="wrap side-value">{say(at(two?.item, f.path), f.field)}</div></div>
         </div>
       ))}
     </section>
