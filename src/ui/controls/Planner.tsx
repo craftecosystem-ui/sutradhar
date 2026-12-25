@@ -24,7 +24,7 @@ export function Planner({ label, items, onOpen, begin, view: first = 'month' }: 
   )
   return (
     <section className="planner" aria-label={label} data-view={view}>
-      <div className="line">
+      <div className="line plannertop">
         <span className="bold grow" aria-live="polite">{view === 'month' ? sayMonth(at) : <bdi dir="ltr">{`${sayDay(days[0])} – ${sayDay(days[6])}`}</bdi>}</span>
         <Segments label="Shown" value={view} onPick={setView} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }]} />
         <Button small onClick={() => setAt(now)}>Today</Button>

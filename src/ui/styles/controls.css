@@ -152,7 +152,9 @@ input[type='range']:disabled { cursor: not-allowed; opacity: 0.5; }
 .table thead { position: sticky; top: 0; z-index: 3; }
 .flat .table thead { top: var(--head, 0px); }
 /* sideways: the first column with the names stays */
-.tablebox:not(.flat) .table:has(.go) :is(td, th):has(.go) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--paper); }
+.tablebox:not(.flat) .table:has(.go) :is(td, th):has(.go) { position: sticky; inset-inline-start: 0; z-index: 1; }
+/* weightless, so that a chosen, open or touched line colours this cell as the others */
+:where(.tablebox:not(.flat) .table :is(td, th):has(.go)) { background: var(--paper); }
 /* the whole line is the way in: its button lies over all of it, under the other controls */
 .table tr:has(.go) { position: relative; cursor: pointer; }
 .go { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; scroll-margin-block: calc(var(--head, 0px) + 3.5rem) 6rem; }
@@ -534,6 +536,8 @@ li[aria-expanded='true']:dir(rtl) > .twist .icon { rotate: -90deg; }
 
 /* what is planned */
 .planner { container-type: inline-size; }
+.plannertop { flex-wrap: wrap; }
+.plannertop > .grow { flex: 1 0 auto; max-width: 100%; }
 .plannerhead { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-block-start: 10px; font-size: var(--t1); color: var(--mute); }
 .plannerhead span { padding: 4px 8px; }
 .plannerdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r2); overflow: clip; background: var(--line); gap: 1px; }

@@ -53,6 +53,11 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1440, 900], [390, 
   must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways')
   const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button, .colourdot, .tag button, .tags input, .grip, .planitem, .marks span') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
   must(!small.length, 'too small: ' + small.slice(0, 6).join('; '))
+  // words that leave their own box lie on what stands beside it
+  const out = await page.evaluate(() => [...document.querySelectorAll('main *, body *')].filter((e) => { if (e.closest('.hide, svg, script, style') || !e.getClientRects().length || getComputedStyle(e).display === 'inline' || getComputedStyle(e).overflowX !== 'visible') return false; const b = e.getBoundingClientRect(); return [...e.childNodes].some((n) => { if (n.nodeType !== 3 || !n.data.trim()) return false; const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some((x) => x.width && (x.left < b.left - 1.5 || x.right > b.right + 1.5)) }) }).map((e) => `${e.className} ${e.textContent.slice(0, 24)}`))
+  must(!out.length, 'words outside their box: ' + [...new Set(out)].slice(0, 6).join('; '))
+  const grounds = await page.$$eval('.table:not([data-sheet]) tr[aria-selected=true]', (l) => l.map((r) => new Set([...r.children].map((c) => getComputedStyle(c).backgroundColor)).size))
+  must(grounds.length > 0 && grounds.every((n) => n === 1), 'a chosen line has one ground: ' + grounds)
 })
 await part('select by keyboard', async () => {
   await open()
