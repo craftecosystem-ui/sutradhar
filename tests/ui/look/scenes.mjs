@@ -36,6 +36,8 @@ const asks = async ({ page, quiet }) => {
 
 const less = async ({ page, wait }) => { await page.$eval('details > summary', (e) => e.click()); await page.waitForSelector('details .tick input'); await page.click('details .tick input'); await wait(300) }
 
+// the museum has an agent of its own, as if a key were there
+const OWN_AGENT = () => { const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a); if (!/hand-block\/services$/.test(String(a[0]?.url ?? a[0])) || !r.ok) return r; const b = await r.json(); b.uses = [...b.uses.filter((x) => x.use !== 'agent'), { use: 'agent', name: 'The agent', usable: true, why: null, service: 'anthropic', model: 'example', voices: {}, chosen: true, allowed: null, offers: [] }]; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) } }
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
@@ -328,8 +330,8 @@ export const scenes = [
     await k.click('All tasks'); await k.wait(300); must(await k.page.evaluate(() => !!document.activeElement?.dataset.job), 'the way back does not lead to the line'); await k.page.click('.agent-tasks [data-job]'); await k.wait(300)
   } },
   // the talk with the museum's own agent: no key is here, so its answers are played; what is sent to the server is read
-  { name: 'agents-talk', museum: 'hand-block', route: A + '/jobs', at: M + '/agents', test: async (k) => {
-    const told = await k.page.evaluateOnNewDocument(() => {
+  { name: 'agents-talk', museum: 'hand-block', route: A + '/jobs', at: M + '/agents?job=played', before: async (k) => {
+    await k.play(() => {
       const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
       const job = { id: 'played', museum: 'hand-block', request: 'Make the labels of the first room shorter', where: null, by: 'owner@example.org', agent: null, own: true, kind: null, trial: true, state: 'proposed', steps: [], cost: 1.2, limit: null, at, updated: at }
       const talk = [{ by: 'person', who: 'owner@example.org', at, text: job.request }, { by: 'agent', who: null, at, text: 'I would shorten three labels. Shall I?' }], plan = [{ text: 'Read the labels', done: true }, { text: 'Write shorter ones', done: false }]
@@ -344,28 +346,30 @@ export const scenes = [
         return real(...a)
       }
     })
+  }, test: async (k) => {
     const last = () => k.page.evaluate(() => window.asked.at(-1))
-    try {
-      await k.go(M + '/agents?job=played'); await k.has('Only a trial'); await k.has('Shall I?'); await k.has('Write shorter ones'); await k.page.screenshot({ path: k.out + '/agents-talk-1440.png' })
-      await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); await k.page.screenshot({ path: k.out + '/agents-talk-390.png' }); await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
+      await k.has('Only a trial'); await k.has('Shall I?'); await k.has('Write shorter ones');
       await k.click('Do it for real'); await k.wait(400); must((await last()).body.trial === false, 'the trial did not become a real job')
       await k.click('Pause'); await k.wait(400); must((await last()).body.state === 'paused', 'it was not paused'); await k.click('Go on'); await k.wait(400); must((await last()).body.state === 'waiting', 'it does not go on')
       await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
       await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')
-    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
   } },
   // jobs that begin by themselves: kept by the real server, switched off, taken away and brought back
-  { name: 'agents-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', test: async (k) => {
-    const told = await k.page.evaluateOnNewDocument(() => { const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a); if (!/hand-block\/services$/.test(String(a[0]?.url ?? a[0])) || !r.ok) return r; const b = await r.json(); b.uses = [...b.uses.filter((x) => x.use !== 'agent'), { use: 'agent', name: 'The agent', usable: true, why: null, service: 'anthropic', model: 'example', voices: {}, chosen: true, allowed: null, offers: [] }]; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) } })
+  { name: 'agents-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); for (const r of (await k.api('GET', A + '/routines')).body.items) await k.api('DELETE', A + '/routines/' + r.id) }, act: async (k, w) => {
+    // the list with one of them, and the form
+    if (!(await k.api('GET', A + '/routines')).body.items.length) await k.api('POST', A + '/routines', { name: 'Labels without Hindi', request: 'Say which labels have no Hindi.', when: { every: 'week', day: 1, at: '21:30' }, limit: 20 })
+    await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.has('Every Monday at 9:30 pm')
+  }, test: async (k) => {
     const all = async () => (await k.api('GET', A + '/routines')).body.items
-    try {
+    for (const r of await all()) await k.api('DELETE', A + '/routines/' + r.id)
       await k.go(M + '/agents'); await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300)
-      await k.fill('Name', 'Labels without Hindi'); await k.fill('What should be done', 'Say which labels have no Hindi.'); await k.fill('Time in India', '9:30 pm'); await k.fill('At most, each time', '20'); await k.page.screenshot({ path: k.out + '/agents-planned-new-1440.png' })
+      await k.fill('Name', 'Labels without Hindi'); await k.fill('What should be done', 'Say which labels have no Hindi.'); await k.fill('Time in India', '9:30 pm'); await k.fill('At most, each time', '20');
       await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet(); let l = await all(); must(l.length === 1 && l[0].when.at === '21:30' && l[0].when.day === 1 && l[0].limit === 20, 'it was not kept: ' + JSON.stringify(l))
-      await k.has('Every Monday at 9:30 pm'); await k.page.screenshot({ path: k.out + '/agents-planned-1440.png' }); await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); await k.page.screenshot({ path: k.out + '/agents-planned-390.png' }); await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
+      await k.has('Every Monday at 9:30 pm')
       await k.click('On', 'dialog label'); await k.wait(700); await k.quiet(); must((await all())[0].on === false, 'it is not off'); await k.click('Take away Labels', 'dialog button'); await k.wait(700); must(!(await all()).length, 'it is still there')
-    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier); for (const r of await all()) await k.api('DELETE', A + '/routines/' + r.id) }
   } },
+  { name: 'agents-planned-new', museum: 'hand-block', route: A + '/routines', at: M + '/agents', before: (k) => k.play(OWN_AGENT), act: async (k) => { await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300) } },
+  { name: 'connections-how', route: '/connections', at: M + '/connections', act: async (k) => { await k.click('Connect Claude'); await k.wait(300); await k.has('Address for Claude') } },
   { name: 'connections', route: '/connections', at: M + '/connections' },
   { name: 'connect', route: '/connections', at: M + '/connections', act: asks, test: async (k) => {
     await asks(k); await k.has('a program on this computer'); await k.has('A sample agent')
@@ -465,8 +469,8 @@ export const scenes = [
     const h = (await k.api('GET', A + '/house')).body; must(h.style === 'Plain words.' && h.glossary.length === 2, 'it was not kept: ' + JSON.stringify(h).slice(0, 300))
   } },
   // a service that translates is played; the price is said first, and what is asked for is what was ticked
-  { name: 'translate', museum: 'hand-block', route: A + '/house', at: M + '/languages', test: async (k) => {
-    const told = await k.page.evaluateOnNewDocument(() => {
+  { name: 'translate', museum: 'hand-block', route: A + '/house', at: M + '/languages?type=artworks&lang=hi', before: async (k) => {
+    await k.play(() => {
       const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }); window.asked = []
       window.fetch = async (...a) => {
         const u = String(a[0]?.url ?? a[0]), body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
@@ -475,10 +479,9 @@ export const scenes = [
         return real(...a)
       }
     })
-    try {
-      await k.go(M + '/languages?type=artworks&lang=hi'); await k.wait(600); await k.quiet(); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6'); await k.page.screenshot({ path: k.out + '/translate-many-1440.png' })
+  }, act: async (k) => { await k.wait(400); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6') }, test: async (k) => {
+      await k.wait(400); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6')
       const a = await k.page.evaluate(() => window.asked.at(-1)); must(a.kind === 'translate' && a.langs.join() === 'hi' && a.records.length > 0 && a.records.length <= 100, 'something else was asked for: ' + JSON.stringify(a).slice(0, 300))
-    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
   } },
   { name: 'guide', museum: 'hand-block', route: A + '/guide?type=artworks&id=' + ONE.id, at: M + '/connections', test: async (k) => {
     const told = await k.page.evaluateOnNewDocument(() => {

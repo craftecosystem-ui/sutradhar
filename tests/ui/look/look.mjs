@@ -63,7 +63,10 @@ const choose = async (label, option) => {
 }
 const text = () => page.evaluate(() => document.body.innerText)
 const has = async (t) => { if (!(await text()).includes(t)) throw new Error(`the page does not say "${t}"`) }
-const kit = { out, base, browser, page, go, api, click, fill, choose, text, has, quiet, wait }
+// answers that are played: they hold through every width and the test of one scene
+const played = []
+const play = async (f) => { played.push(await page.evaluateOnNewDocument(f)) }
+const kit = { play, out, base, browser, page, go, api, click, fill, choose, text, has, quiet, wait }
 
 const sideways = () => page.evaluate(() => { const d = document.documentElement; if (d.scrollWidth <= d.clientWidth + 1) return null
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
@@ -158,6 +161,8 @@ for (const s of scenes) {
   } catch (e) {
     note(s.name, 0, 'failed', String(e.message ?? e))
     await page.screenshot({ path: `${out}/${s.name}-failed.png` }).catch(() => {})
+  } finally {
+    for (const x of played.splice(0)) await page.removeScriptToEvaluateOnNewDocument(x.identifier).catch(() => {})
   }
 }
 save()

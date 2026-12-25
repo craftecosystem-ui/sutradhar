@@ -212,6 +212,13 @@ What moved inside a page:
 | Publishing, "What is planned": a small month and a list | One month or week with the entries in their days; a press opens one |
 | (new) | Languages, "How this museum writes": its manner and its words |
 | (new) | Languages, "Translate many" and "Have it translated"; Content, "Have them translated" for chosen records. The proposals are read and taken under Agents |
+| Connections, "Connect your agent": the steps for Claude and ChatGPT, open on the page | Connections, the buttons "Connect Claude" and "Connect ChatGPT": address, steps, the way there |
+| Connections, "What agents may do for you" | In the same two dialogs, under the steps |
+| Everything: a long text was only shown in its line | A field of three lines, typed in there; the whole text in the panel |
+| (new) | Agents, "Try it first"; under a job "Say more", "Pause", "Go on", "Do it for real", "Take back all of this"; the same beside every page with "Talk" |
+| (new) | Agents, "Planned jobs": jobs that begin by themselves |
+| (new) | System, "Who did what": "Person" shows what one of them did |
+| (new) | The letters `n`, `u` and `c` press "New", "Undo" and "Check" where the page has them; the list with `?` |
 
 ## In the plan and not built
 
