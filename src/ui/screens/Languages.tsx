@@ -227,7 +227,7 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
           <Icon name="sound" size={18} />
           Listen
         </button>
-        {r.published ? <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setMake(true)}>Have it translated</MakeButton> : null}
+        <MakeButton quiet told={!r.published} small={false} museum={museum} kind="translate" onClick={() => setMake(true)}>Have it translated</MakeButton>
         {make ? <Make museum={museum} m={m} kind="translate" begin={[lang.id]} records={[{ type: type.id, id: r.id, exhibition }]} onClose={() => setMake(false)} /> : null}
         <button type="button" className="btn" onClick={onNext}>
           Next language: {next.name}

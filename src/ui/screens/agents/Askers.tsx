@@ -36,7 +36,7 @@ export function Askers({ museum }: { museum: string }) {
   return (
     <section className="stack tight" aria-labelledby="askers">
       <h3 id="askers">Who may use what the museum pays for</h3>
-      <p>The museum’s own agent and translations by a machine: owners, editors and curators, and a translator only when you allow it, up to one limit for both. What a translator writes by hand costs nothing and needs no yes.</p>
+      <p>The museum’s own agent, and translations, voices and descriptions of pictures by a machine: owners, editors and curators, and a translator only when you allow it, up to one limit for all of these. What a translator writes by hand costs nothing and needs no yes.</p>
       {got.data.people.length ? (
         <ul className="plain rows">
           {got.data.people.map((a) => (
