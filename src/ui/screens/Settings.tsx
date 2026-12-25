@@ -1,8 +1,10 @@
 'use client'
+import { Seek } from '../shell/Seek'
+import Link from 'next/link'
+import { href } from '../lib/pages'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Setting } from '../../shared/manifest'
-import { TextField } from '../controls/Field'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl } from '../fields/FieldControl'
 import { useRecord } from '../fields/useRecord'
@@ -28,10 +30,10 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const n = shown.reduce((a, h) => a + h.settings.length, 0)
   return (
     <>
-      <Title>Settings</Title>
+      <Title right={<Link className="btn" href={href(museum, 'everything')}>Everything that can be changed</Link>}>Settings</Title>
       <div className="cols">
         <div style={{ flex: '1 1 220px', maxWidth: 300 }} className="stack">
-          <TextField label="Find a setting" type="search" placeholder="For example: light" value={q} onText={setQ} />
+          <div className="filters"><Seek label="Find a setting" hint="For example: light" value={q} onText={setQ} /></div>
           <div role="group" aria-label="Settings" className="pick">
             {all.map((h) => (
               <button key={h.name} type="button" aria-pressed={!w && h === now} onClick={() => { setQ(''); router.replace('?group=' + encodeURIComponent(h.name), { scroll: false }) }}>

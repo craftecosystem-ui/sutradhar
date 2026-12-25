@@ -401,3 +401,6 @@ span.thumb { background-size: cover; background-position: center; }
 
 .whatis { flex-wrap: nowrap; justify-content: space-between; }
 .whatis > span:first-child { display: grid; min-width: 0; }
+/* each room of the bar has its name beside the pointer: the wrapper of that name is no bar itself */
+.page .walked > span { flex: 1 1 24px; display: flex; width: auto; min-width: 24px; max-width: 64px; height: auto; border-radius: 0; background: none; }
+.page .walked > span > button { width: 100%; }

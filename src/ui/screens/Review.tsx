@@ -3,6 +3,7 @@
  * Walk and review. A museum that knows how sends its picture and the visitor's place from its frame (lib/walk.ts); with the
  * others one points on the plan of the room and adds a photograph oneself. What is handed over is the same.
  */
+import { Tip } from '../controls/Tip'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -163,9 +164,9 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         {m.rooms.map((r) => {
           const w = last(r.id)
           return (
-            <button key={r.id} type="button" title={r.name} aria-pressed={r === room} aria-label={`${r.name}, ${w ? (w.verdict === 'right' ? 'right' : 'has faults') : 'not walked yet'}`} onClick={() => go(r)}>
+            <Tip key={r.id} text={r.name}><button type="button" aria-pressed={r === room} aria-label={`${r.name}, ${w ? (w.verdict === 'right' ? 'right' : 'has faults') : 'not walked yet'}`} onClick={() => go(r)}>
               <span className={w ? (w.verdict === 'right' ? 'right-room' : 'faults') : ''} />
-            </button>
+            </button></Tip>
           )
         })}
       </div>
