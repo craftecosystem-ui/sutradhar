@@ -284,4 +284,13 @@ alter table sd_jobs add column if not exists trial boolean not null default fals
 alter table sd_jobs drop constraint if exists sd_jobs_state_check;
 alter table sd_jobs add constraint sd_jobs_state_check check (state in ('waiting', 'running', 'paused', 'proposed', 'done', 'failed', 'stopped'))`,
   },
+  {
+    // jobs that begin by themselves: at a time, or when something has happened
+    name: '016_routines',
+    sql: `create table if not exists sd_routines (
+  id text primary key, museum text not null, name text not null, request text not null, begins jsonb not null, cost_limit numeric not null, is_on boolean not null default true,
+  person text not null, by_email text not null, next timestamptz, upto timestamptz not null, tried timestamptz, last_job text, last_at timestamptz, failed text, at timestamptz not null default now());
+alter table sd_routines enable row level security;
+create index if not exists sd_routines_museum on sd_routines(museum, at)`,
+  },
 ]

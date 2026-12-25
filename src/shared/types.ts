@@ -818,7 +818,7 @@ export interface JobUndone { back: number; left: { title: string; path: string; 
 /** GET /museums/:m/stop, PUT { on, why? } (whoever works here; letting them go on again: an owner, after a fresh sign-in). For all: GET|PUT /stop. It holds at once for every agent, connection and paid job: they may look, and a write answers 409 `stopped`. Work under way waits where it is and goes on by itself afterwards. `all`: the stop for all museums holds. */
 export interface Stop { on: boolean; all: boolean; by: string | null; at: string | null; why: string | null }
 
-/** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. `when.at` is "HH:MM" in India's time. */
+/** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. The work is done with the rights of whoever saved it last. On an event: all that is new together, at most once an hour, and not while the job before still works. `when.day`: 1 is Monday. `when.at` is "HH:MM" in India's time. */
 export type RoutineWhen = { every: 'week'; day: 1 | 2 | 3 | 4 | 5 | 6 | 7; at: string } | { every: 'day'; at: string } | { on: string; at: string } | { event: 'point' | 'comment' | 'published' }
 export interface Routine { id: string; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
 export type RoutineBody = Partial<Pick<Routine, 'name' | 'request' | 'when' | 'limit' | 'on'>>
@@ -1143,6 +1143,9 @@ export interface Api {
   'POST /museums/:m/jobs/:id/undo': JobUndone
   'GET /museums/:m/house': House
   'PUT /museums/:m/house': House
+  'GET /museums/:m/routines': { items: Routine[] }
+  'POST /museums/:m/routines': Routine
+  'PATCH /museums/:m/routines/:id': Routine
   'GET /museums/:m/stop': Stop
   'PUT /museums/:m/stop': Stop
   'GET /stop': Stop

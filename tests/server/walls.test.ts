@@ -113,6 +113,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('POST', '/controls/fill', {}, { museums: [m], values: { [line]: 'x' } })
   // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
+  const plan = await go('POST', '/museums/:m/routines', {}, { name: 'Weekly', request: 'Look', when: { every: 'week', day: 1, at: '09:30' }, limit: 5 })
+  await go('PATCH', '/museums/:m/routines/:id', { id: plan.body.id }, { on: false }); await go('DELETE', '/museums/:m/routines/:id', { id: plan.body.id })
   // a conversation with the museum's own agent, and all of it taken back
   setClaude({ probe: async () => {}, turn: async () => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: 'Yes.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) as never })
   const own = await go('POST', '/museums/:m/jobs', {}, { request: 'Look', own: true }), quiet = async () => { for (let i = 0; i < 400 && !(await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state = 'done' AND r.lease IS NULL", [own.body.id])); i++) await new Promise((r) => setTimeout(r, 25)) }
