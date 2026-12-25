@@ -27,6 +27,7 @@ import { endJob, toJob, type JobRow } from '../museum/work'
 import { hold, letGo, noRoom, round, settle, type Paid } from './money'
 import { join } from './mp3'
 import { keyFor, voiceFor, type Chosen } from './services'
+import { stopped } from './stop'
 import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 /** What the job is shown as, beside its proposals. */
@@ -168,6 +169,8 @@ async function work(db: Db, id: string): Promise<void> {
   const end = (state: 'proposed' | 'done' | 'failed' | 'stopped', text?: string) => db.tx((q) => endJob(q, id, state, text))
   const save = (q: Q = db) => q.run('UPDATE sd_makes SET tasks = $2, tries = $3, lease = $4 WHERE job = $1', [id, json(tasks), run.tries, until()])
   const costs = (q: Q) => q.run('UPDATE sd_jobs SET cost = (SELECT coalesce(sum(rupees), 0) FROM sd_spend WHERE job = $1), updated_at = $2 WHERE id = $1', [id, nowIso()])
+  /** Stopped by a person: it waits where it is, and the scheduler asks again. */
+  const heldBack = async (j: JobRow) => { const why = await stopped(db, museum); if (why && j.steps.at(-1)?.text !== why) await step(why); return !!why }
   try {
     let j = await job()
     if (!j || !['waiting', 'running'].includes(j.state)) return
@@ -184,6 +187,7 @@ async function work(db: Db, id: string): Promise<void> {
         // before every call, since each costs: may it still be, here, and by this person?
         j = await job()
         if (j?.state !== 'running') return
+        if (await heldBack(j)) return
         if (config.lookOnly(museum)) return await end('stopped', 'Stopped: this museum can only be looked at just now.')
         if (!(await mayStillBe(db, run.person, museum))) return await end('stopped', 'Stopped: whoever asked for this has no access here any more.')
         if (run.tries >= TRIES) return await end('failed', `${co.name} did not answer, several times. What was made is kept; let it go on later.`)
@@ -224,6 +228,7 @@ async function work(db: Db, id: string): Promise<void> {
         await step(`${t.title}, ${t.lang}: ${Math.round(all.seconds)} seconds`)
       }
       if (t.file && t.field && !t.asked) {
+        if (await heldBack((await job())!)) return
         const no = await propose(db, run.person, id, m, t)
         t.asked = true
         await save()

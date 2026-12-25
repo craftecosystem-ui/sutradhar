@@ -120,6 +120,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/services/:service', { service: 'sarvam' }, { key: 's'.repeat(40) })
   const say = { service: 'elevenlabs', model: 'eleven_v4', voice: 'v1' }
   await go('PUT', '/museums/:m/services/:service', { service: 'elevenlabs' }, { key: 'e'.repeat(40) })
+  await go('PUT', '/museums/:m/stop', {}, { on: true, why: 'A test' }); await go('PUT', '/museums/:m/stop', {}, { on: false })
   await go('POST', '/museums/:m/voices/hear', {}, { ...say, lang: 'en', text: 'Hello' })
   // the two museums whose stops play a sound
   if (m === 'clay' || m === 'hand-block') {
@@ -281,12 +282,13 @@ test('the key for all museums, and its limit: no row of any museum moves', async
   await go('PUT', '/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/services/money', {}, { limit: 500 })
   await go('DELETE', '/services/:service', { service: 'anthropic' })
+  await go('PUT', '/stop', {}, { on: true }); await go('PUT', '/stop', {}, { on: false })
 })
 
 test('nothing that writes has been left out', () => {
   const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
-    const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : /readings|make$/.test(r.path) ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
+    const k = `${r.method} ${r.path}`, want = /^\/(services|stop)/.test(r.path) ? ['*'] : /readings|make$/.test(r.path) ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)
   }
 })

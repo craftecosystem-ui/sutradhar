@@ -814,7 +814,7 @@ export interface SayBody { text: string }
 /** POST /museums/:m/jobs/:id/undo → what was taken back. What was published or changed by a person since stays, and is named. */
 export interface JobUndone { back: number; left: { title: string; path: string; why: string }[] }
 
-/** GET /museums/:m/stop, PUT { on, why? } (right `works`; letting them go on again: an owner). For all: GET|PUT /stop. It holds at once for every agent, connection and paid job. `all`: the stop for all museums holds. */
+/** GET /museums/:m/stop, PUT { on, why? } (whoever works here; letting them go on again: an owner, after a fresh sign-in). For all: GET|PUT /stop. It holds at once for every agent, connection and paid job: they may look, and a write answers 409 `stopped`. Work under way waits where it is and goes on by itself afterwards. `all`: the stop for all museums holds. */
 export interface Stop { on: boolean; all: boolean; by: string | null; at: string | null; why: string | null }
 
 /** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. `when.at` is "HH:MM" in India's time. */
@@ -1137,6 +1137,10 @@ export interface Api {
   'GET /museums/:m/voices': { items: Voice[] }
   'POST /museums/:m/voices/hear': VoiceSample
   'GET /museums/:m/guide': { items: Guide[] }
+  'GET /museums/:m/stop': Stop
+  'PUT /museums/:m/stop': Stop
+  'GET /stop': Stop
+  'PUT /stop': Stop
   'GET /services': Services
   'PUT /services/:service': Services
   'DELETE /services/:service': Services

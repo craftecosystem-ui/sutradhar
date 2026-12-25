@@ -38,6 +38,7 @@ export const scopeOf = (name: string): AgentScope | undefined => TOOLS.find((t) 
 const NEXT: Record<string, string> = {
   conflict: 'Read the record again, look at what changed, and send the edit with the new `base`.',
   not_found: 'Look it up again: ids come from list_museums, describe_museum, find_records and find_files.',
+  stopped: 'A person has stopped all agents. Looking still works. Do not try again by yourself: tell the person.',
   look_only: 'Nothing can be written to this museum from here for now. Proposals, points and tasks still can.',
   too_many: 'Wait a minute before the next call.',
   person_only: 'Prepare it, and tell the person that they have to do this step in Sutradhar.',

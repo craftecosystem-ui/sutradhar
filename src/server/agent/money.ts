@@ -11,6 +11,8 @@ import { config } from '../config'
 import { nowIso, type Db, type Q } from '../db'
 import { bad, HttpError } from '../errors'
 
+import { stopped } from './stop'
+
 export const ALL = '*'
 export interface Paid { museum: string; job: string; service: Service; model: string; use: Use; /** With the key for all museums. */ shared: boolean }
 
@@ -27,6 +29,8 @@ export async function moneyOf(q: Q, museum: string, shared: boolean): Promise<Mo
 }
 /** Why it may not cost `rupees` more; null: it may. With nothing to add it is only asked whether the limit is reached. */
 export async function noRoom(q: Q, museum: string, shared: boolean, rupees = 0): Promise<string | null> {
+  const held = await stopped(q, museum)
+  if (held) return held
   for (const m of shared ? [museum, ALL] : [museum]) {
     const limit = await limitOf(q, m), whose = m === ALL ? 'all museums' : 'this museum'
     if (limit === null) return `No limit has been set yet for what ${whose} may spend in a month. An owner sets it under Connections.`

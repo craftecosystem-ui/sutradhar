@@ -14,6 +14,7 @@ import { afterAnswer } from '../museum/whole'
 import { COMPANIES, setClaude, setGpt, type AgentService, type Asked, type Company, type Done, type Part } from './companies'
 import { noRoom, spend } from './money'
 import { choose, SERVICES } from './services'
+import { stopped } from './stop'
 
 export { setClaude, setGpt }
 
@@ -87,6 +88,9 @@ async function work(db: Db, id: string): Promise<void> {
     for (;;) {
       j = await job()
       if (j?.state !== 'running') return
+      // held by a person: it stays where it is, and the scheduler asks again
+      const held = await stopped(db, run.museum)
+      if (held) { if (j.steps.at(-1)?.text !== held) await step(held); return }
       const calls = co.waiting(history)
       if (!calls.length) {
         // before each turn, since each costs: may the person who asked still be here?

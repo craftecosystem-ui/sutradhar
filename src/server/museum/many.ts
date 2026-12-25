@@ -6,6 +6,7 @@ import type { Compared, ControlLine, FillAllAnswer, FillAnswer, Json, Preset } f
 import type { Call, Route } from '../api/call'
 import { json, nowIso, type Q } from '../db'
 import { bad, HttpError, notFound } from '../errors'
+import { notStopped } from '../agent/stop'
 import { put, readEdit, type Asker, type Edit } from './changes'
 import { valuesOfMuseum } from './controls'
 import { linesAt } from './everything'
@@ -69,7 +70,7 @@ async function fillAll(c: Call): Promise<FillAllAnswer> {
   const body = { values: b.values, to: b.to ?? ['museum'], why: b.why, proposal: b.proposal, dryRun: b.dryRun }
   for (const m of all) {
     // each museum by itself: what one refuses does not hold up the others, and is said
-    try { items.push({ museum: m.id, problem: null, ...(await fillIn({ db: c.db, who: c.who, museum: m, access: c.who.rights.in(m.id) }, body)) }) }
+    try { if (c.who.agent) await notStopped(c.db, m.id); items.push({ museum: m.id, problem: null, ...(await fillIn({ db: c.db, who: c.who, museum: m, access: c.who.rights.in(m.id) }, body)) }) }
     catch (e) { if (!(e instanceof HttpError) || e.status >= 500) throw e; items.push({ museum: m.id, problem: e.message, changes: [], bases: {}, skipped: [] }) }
   }
   return { items }
