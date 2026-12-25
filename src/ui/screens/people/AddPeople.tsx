@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { AddVerdict, People } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
 import { LongField, SelectField, TextField, Tick } from '../../controls/Field'
@@ -8,6 +8,7 @@ import { api, words } from '../../lib/api'
 import { useDoor } from '../../lib/door'
 import { readList } from '../../lib/roster'
 import { count } from '../../lib/when'
+import { unread, Until } from './Until'
 
 interface Said { lines: AddVerdict[]; done: boolean; letters: number; people?: People }
 const WORD: Record<AddVerdict['verdict'], string> = { new: 'New', more: 'One more role', same: 'Stays', barred: 'Barred', wrong: 'Not possible' }
@@ -20,6 +21,7 @@ export function AddPeople({ d, took, onClose }: { d: People; took: (a: People) =
   const [museum, setMuseum] = useState(d.everywhere && d.museums.length !== 1 ? '*' : (d.museums[0]?.id ?? ''))
   const [role, setRole] = useState(d.roles.find((r) => r.id === 'viewer')?.id ?? d.roles[0]?.id ?? '')
   const [ends, setEnds] = useState('')
+  const until = useRef<HTMLDivElement>(null)
   const [note, setNote] = useState('')
   const [invite, setInvite] = useState(true)
   const [said, setSaid] = useState<Said | null>(null)
@@ -31,6 +33,7 @@ export function AddPeople({ d, took, onClose }: { d: People; took: (a: People) =
     setSaid(null)
   }
   const go = async (dry: boolean) => {
+    if (unread(until)) return
     const entries = readList(text, d.roles).map((l) => ({ pattern: l.pattern, name: l.name, role: l.role ?? role, museum, ends: ends || null, note }))
     if (!entries.length) return setWrong('Write at least one address.')
     setBusy(true)
@@ -105,7 +108,7 @@ export function AddPeople({ d, took, onClose }: { d: People; took: (a: People) =
               <SelectField label="Role" value={role} options={d.roles.map((r) => ({ value: r.id, label: r.name }))} onPick={setRole} />
             </div>
           </div>
-          {d.everywhere ? <TextField label="Until, for guests" type="date" value={ends} onText={setEnds} note="Empty: without an end." /> : null}
+          {d.everywhere ? <Until box={until} label="Until, for guests" value={ends} onText={setEnds} note="Empty: without an end." /> : null}
           <TextField label="A note for the other owners" value={note} maxLength={300} onText={setNote} />
           {mail ? <Tick label="Send each new person an invitation" checked={invite} onFlip={setInvite} note="With a link to choose a password. With Google they need none." /> : <p className="mute">This server sends no e-mail yet. Tell them yourself that they can sign in.</p>}
         </>

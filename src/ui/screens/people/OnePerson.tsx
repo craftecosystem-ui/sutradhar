@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { RIGHTS, type LogEntry, type People, type PersonRow } from '../../../shared/types'
 import { Sure } from '../../controls/Dialog'
 import { SelectField, TextField } from '../../controls/Field'
@@ -13,6 +13,7 @@ import { refresh, useGet } from '../../lib/useGet'
 import { dayOf, when } from '../../lib/when'
 import { useSide } from '../../shell/side'
 import { called, STATE } from '../People'
+import { unread, Until } from './Until'
 
 const LETTER: Record<string, string> = { waiting: 'is on its way', sending: 'is on its way', sent: 'was sent', refused: 'was refused: this address takes no letters', failed: 'could not be sent', late: 'could not be sent in time' }
 
@@ -27,6 +28,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
   const [called_, setCalled] = useState(p.name ?? '')
   const [note, setNote] = useState(p.note)
   const [ends, setEnds] = useState(p.ends?.slice(0, 10) ?? '')
+  const until = useRef<HTMLDivElement>(null)
   const [sure, setSure] = useState<'suspend' | 'remove' | 'link' | 'second' | null>(null)
   const [link, setLink] = useState<{ link: string; until: string | null } | null>(null)
   const domain = p.pattern.startsWith('@'), barred = p.state === 'suspended' || p.state === 'refused'
@@ -94,11 +96,12 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
                 className="stack"
                 onSubmit={(e) => {
                   e.preventDefault()
+                  if (unread(until)) return
                   void run(() => api<People>('/people/person', { method: 'PATCH', body: { pattern: p.pattern, ...(called_ !== (p.name ?? '') ? { name: called_ } : {}), ...(note !== p.note ? { note } : {}), ...(ends !== (p.ends?.slice(0, 10) ?? '') ? { ends: ends || null } : {}) } }), 'Saved.')
                 }}
               >
                 <TextField label="Name" value={called_} maxLength={60} onText={setCalled} />
-                <TextField label="Access until" type="date" value={ends} onText={setEnds} note="Until that day is over in India. Empty: without an end." />
+                <Until box={until} label="Access until" value={ends} onText={setEnds} note="Until that day is over in India. Empty: without an end." />
                 <TextField label="A note for the other owners" value={note} maxLength={300} onText={setNote} />
                 <div>
                   <button type="submit" className="btn" disabled={busy || !changed}>

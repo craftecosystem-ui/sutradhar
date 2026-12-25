@@ -178,7 +178,13 @@ export const scenes = [
     await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
     await k.click('Suspend', '.onperson button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', '.onperson button'); await k.has('can come in again')
   } },
-  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
+  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') }, test: async (k) => {
+    const listed = () => k.page.evaluate(() => !!document.querySelector('dialog .verdicts'))
+    await k.click('Add people', '#page button'); await k.fill('Addresses', 'until@example.org')
+    for (const day of ['sometime', '1 Jan 2020']) { await k.fill('Until, for guests', day); await k.click('Check the list'); await k.wait(700); must(!(await listed()), `with "${day}" as the last day the list went out, without an end`) }
+    await k.fill('Until, for guests', '31 Mar 2031'); await k.click('Check the list'); await k.wait(700); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
+    must(String((await k.api('GET', '/people')).body.people.find((p) => p.pattern === 'until@example.org')?.ends).startsWith('2031-03-31'), 'the last day was not kept')
+  } },
   { name: 'today', museum: 'hand-block', at: M + '/today', fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => { await k.has('Go on where you were'); await k.click(ONE.title, '.today-cols a'); await k.wait(800); must(k.page.url().includes('open=') && (await k.page.$('.sidepanel h3')), 'the work did not open beside the list') } },
   { name: 'today-dark', museum: 'hand-block', at: M + '/today', fold: true, act: dark },
   { name: 'content', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k) }, test: async (k) => {
