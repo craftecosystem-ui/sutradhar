@@ -313,4 +313,10 @@ create index if not exists sd_named_box on sd_named(box, museum)`,
   at timestamptz not null default now(), primary key (museum, type, item, exhibition));
 alter table sd_holds enable row level security`,
   },
+  {
+    // how much the own agent of a museum did on a day
+    name: '019_acts',
+    sql: `create table if not exists sd_acts (museum text not null, day text not null, n integer not null, primary key (museum, day));
+alter table sd_acts enable row level security`,
+  },
 ]

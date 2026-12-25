@@ -125,6 +125,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await quiet(); await go('POST', '/museums/:m/jobs/:id/say', { id: own.body.id }, { text: 'And that?' }); await quiet()
   assert.equal((await ask('GET', `/museums/${m}/jobs/${own.body.id}`, me)).body.talk.length, 4)
   await go('POST', '/museums/:m/jobs/:id/undo', { id: own.body.id })
+  await go('PUT', '/museums/:m/agent/limits', {}, { money: 50, acts: 100, areas: ['sky'] })
   await go('DELETE', '/museums/:m/key')
   await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })

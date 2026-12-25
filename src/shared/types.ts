@@ -829,8 +829,14 @@ export type RoutineBody = Partial<Pick<Routine, 'name' | 'request' | 'when' | 'l
 export interface House { style: string; glossary: Term[]; base: string; by: string | null; at: string | null }
 export interface Term { word: string; about: string; never: boolean; in: Record<string, string> }
 
-/** What an agent or a connection may touch in a museum; null: everything its person may. Beside each connection, and for the museum's own agent. */
-export interface AgentLimits { types: string[] | null; rooms: string[] | null; langs: string[] | null; month: number | null; how: 'propose' | 'draft' }
+/**
+ * What the museum's own agent is kept to; null: no limit of that kind. PUT the whole of it (left out is null), right `people`, after a fresh sign-in; never by an agent.
+ * `money`: rupees a day, beside the month's limit. `acts`: how many changes, points, tasks and the like it writes in a day. `types`: kinds of record, "value" for what the ledger lists.
+ * `langs`: it then changes only words in these languages. `areas`: of the ledger. A day begins at midnight in India.
+ */
+export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }
+/** GET|PUT /museums/:m/agent/limits. When the day's money is used up a job is paused, and goes on where it was with PATCH "waiting". */
+export interface AgentLimits extends Required<AgentLimitsBody> { by: string | null; at: string | null; today: { money: number; acts: number } }
 
 /** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
 export interface Hold { record: RecordRef; title: string; by: string; at: string }
@@ -1005,7 +1011,7 @@ export interface ConnectAsk { id: string; client: string; host: string; here: bo
 /** `limits`: left out or null, everything the person may. */
 export interface ConnectBody { allow: boolean; scopes?: AgentScope[]; limits?: Partial<ConnectionLimits> }
 /** What one connection is kept to, beside its scopes; null: no limit of that kind. `museums`: it sees no other. `types`, `langs`: it changes nothing else, and adds no files; with `langs` only words in those languages. */
-export interface ConnectionLimits { museums: string[] | null; types: string[] | null; langs: string[] | null }
+export interface ConnectionLimits { museums: string[] | null; types: string[] | null; langs: string[] | null; /** Of the ledger; only the museum's own agent has it (AgentLimits). */ areas?: Area[] | null }
 export interface ConnectChoices { museums: { id: string; name: string; types: { id: string; name: string }[] }[]; langs: { id: string; name: string }[] }
 /** GET /museums/:m/helpers (right `people`): programs that work here while nobody is there. POST HelperBody makes one; its word (`secret`) is shown this once, and is null where a public key was given. DELETE …/:id ends it at once. Making and ending: after a fresh sign-in. */
 export interface Helper { id: string; name: string; by: string; at: string; lastUsed: string | null; scopes: AgentScope[]; types: string[] | null; langs: string[] | null; proves: 'key' | 'secret' }
@@ -1161,6 +1167,8 @@ export interface Api {
   'GET /museums/:m/routines': { items: Routine[] }
   'POST /museums/:m/routines': Routine
   'PATCH /museums/:m/routines/:id': Routine
+  'GET /museums/:m/agent/limits': AgentLimits
+  'PUT /museums/:m/agent/limits': AgentLimits
   'GET /museums/:m/holds': { items: Hold[] }
   'PUT /museums/:m/holds/:type/:id': Hold
   'DELETE /museums/:m/holds/:type/:id': { ok: true }

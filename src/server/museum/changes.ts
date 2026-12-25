@@ -4,6 +4,7 @@ import type { Line } from '@/shared/control'
 import type { ContentType } from '@/shared/manifest'
 import { isScope, readScope } from '@/shared/reach'
 import type { Change, ChangeOp, ChangesAnswer, Conflict, Hold, Json, MadeBy, Page, Right } from '@/shared/types'
+import { countActs, isOwn } from '../agent/limits'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Tx } from '../db'
 import { clash, bad, HttpError, notAllowed, notFound } from '../errors'
@@ -36,6 +37,11 @@ export function mayEdit(c: Asker, t: ContentType, path: string, op: ChangeOp, id
   const l = c.who.agent?.limits
   if (l?.types && !l.types.includes(t.id)) notAllowed(`This connection is kept to other kinds of record than “${t.name}”.`)
   if (l?.langs) { const p = path && (op === 'set' || op === 'unset') ? placeOf(t, path) : null; if (!p?.lang || !l.langs.includes(p.lang)) notAllowed(`This connection only changes words in: ${l.langs.join(', ')}.`) }
+  if (l?.areas) {
+    // a line of the ledger, also when it is asked for by the record it lies in
+    const lines = isValue(t) ? [t.lines.get(id)] : [...(valuesOfMuseum(c.museum)?.lines.values() ?? [])].filter((x) => { const r = 'record' in x.by ? (x.by.record as { type: string; path: string }) : null; return r?.type === t.id && path !== '' && overlap(path.replace(/^i18n\.[^.]+\./, ''), r.path) }), out = lines.find((x) => x && !l.areas!.includes(x.area))
+    if (out) notAllowed(`This agent is kept to other areas than “${out.name}”.`)
+  }
   // a price is money, and taking a record away is for a person
   if (c.who.agent && (op === 'delete' || t.store.table === 'market_listings')) throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.')
 }
@@ -50,6 +56,7 @@ export async function readEdit(c: Asker, v: unknown, i: number): Promise<Edit> {
     if (isValue(t)) {
       const l = lineFor(t, e.id, c.museum.name)
       if (c.who.agent && l.people) personOnly()
+      if (c.who.agent?.limits.areas && !c.who.agent.limits.areas.includes(l.area)) return notAllowed(`This agent is kept to other areas than “${l.name}”.`)
       if ('value' in l.by) return readValue(c, t, l, e, i)
       // it lies in a record: that is what is changed
       const r = (l.by as { record: { type: string; path: string; id?: string } }).record, where = readScope(String(e.path ?? '')), of = typeIn(c.museum, r.type), row = of.store.table === 'exhibitions' && of.store.column === '*'
@@ -166,7 +173,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     // what was stopped or taken back stays so, whatever was still under way
     const j = await q.one<{ own: boolean; state: string }>('SELECT own, state FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
     // by its key and not by its name, which any program can give itself
-    if (j?.own && c.who.agent.key !== job && !c.who.agent.key.endsWith(' own')) return clash('This job is with the museum’s own agent.')
+    if (j?.own && c.who.agent.key !== job && !isOwn(c.who.agent)) return clash('This job is with the museum’s own agent.')
     if (j && (j.own ? !['running', 'paused'].includes(j.state) : j.state === 'stopped')) return clash(JOB_OVER)
   }
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
@@ -200,6 +207,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     bases[`${t.id}/${id}`] = baseOf(s, open)
   }
   if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
+  if (changes.length && isOwn(c.who.agent)) await countActs(q, c.museum.id, changes.length)
   for (const proposed of [false, true]) {
     const some = changes.filter((x) => (x.state === 'proposed') === proposed), what = [...new Set(some.map((x) => x.title))]
     if (some.length) await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null }, proposed ? 'propose' : 'edit', `${proposed ? 'Proposed' : 'Made'} ${some.length} ${some.length === 1 ? 'change' : 'changes'} to ${what.length > 3 ? `${what.length} records` : what.map((x) => `“${x}”`).join(', ')}`, some.length === 1 ? { kind: some[0].type, id: some[0].item } : undefined)
