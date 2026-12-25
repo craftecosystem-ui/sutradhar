@@ -844,6 +844,12 @@ export interface Term { word: string; about: string; never: boolean; in: Record<
  * `langs`: it then changes only words in these languages. `areas`: of the ledger; it then changes nothing but the lines of these areas, and in records what is in no area only if `types` names their kind too. A day begins at midnight in India.
  */
 export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }
+/**
+ * GET /museums/:m/agent/people: may you set the museum's own agent to work, and about all museums (`all`)? Owners, editors and curators may; a translator only
+ * when an owner has ticked them, with rupees a month of their own. `people`, for owners alone: the translators here. PUT { address, limit }, null takes it away.
+ */
+export interface AgentAsker { address: string; limit: number | null; spent: number }
+export interface AgentAskers { you: { may: boolean; why: string | null; limit: number | null; spent: number | null; all: boolean }; people: AgentAsker[] }
 /** GET|PUT /museums/:m/agent/limits. When the day's money is used up a job is paused, and goes on where it was with PATCH "waiting". */
 export interface AgentLimits extends Required<AgentLimitsBody> { by: string | null; at: string | null; today: { money: number; acts: number } }
 
@@ -999,6 +1005,8 @@ export interface Job {
   kind?: MakeBody['kind']
   /** It only says what it would do. */
   trial?: boolean
+  /** Over all museums: it only looks and answers, and only owners of every museum see it. POST { own: true, wide: true }. */
+  wide?: true
   id: string
   museum: string
   request: string
@@ -1213,6 +1221,8 @@ export interface Api {
   'GET /museums/:m/routines': { items: Routine[] }
   'POST /museums/:m/routines': Routine
   'PATCH /museums/:m/routines/:id': Routine
+  'GET /museums/:m/agent/people': AgentAskers
+  'PUT /museums/:m/agent/people': AgentAskers
   'GET /museums/:m/agent/limits': AgentLimits
   'PUT /museums/:m/agent/limits': AgentLimits
   'GET /museums/:m/links': { check: LinkCheck | null }

@@ -59,11 +59,10 @@ test('another person goes on with a conversation: what the first one’s rights 
   const asked: P[] = [], turns: ((p: P) => unknown)[] = [], message = (content: unknown[], stop: string) => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } }), says = (text: string) => message([{ type: 'text', text }], 'end_turn')
   setClaude({ probe: async () => {}, turn: async (_k, p) => { asked.push(structuredClone(p) as P); return turns.shift()!(p as P) as never } })
   assert.equal((await ask('PUT', `${M}/key`, me, { key: `sk-ant-${'k'.repeat(40)}wxyz`, limit: 5000 })).status, 200)
-  const SECRET = 'Only stone knows this', other = await as('only-clay@example.org', 'curator')
-  assert.equal((await change(me, 'stone', 'sculpture', 'a1', 'title', SECRET)).status, 200)
-  assert.equal((await ask('GET', '/museums/stone/records/sculpture/a1', other)).status, 404)
+  const SECRET = 'Read for the owner alone', other = await as('only-clay@example.org', 'curator')
+  assert.equal((await change(me, 'clay', 'artwork', 'a1', 'title', SECRET)).status, 200)
   const rest = async (id: string) => { for (let i = 0; i < 300; i++) { if (await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state NOT IN ('waiting', 'running') AND r.lease IS NULL", [id])) return; await new Promise((ok) => setTimeout(ok, 50)) } throw new Error('it did not end') }
-  turns.push(() => message([{ type: 'tool_use', id: 't1', name: 'read_record', input: { museum: 'stone', type: 'sculpture', id: 'a1' } }], 'tool_use'), () => says('I have looked.'), () => says('Again.'), () => says('Yes.'))
+  turns.push(() => message([{ type: 'tool_use', id: 't1', name: 'read_record', input: { museum: 'clay', type: 'artwork', id: 'a1' } }], 'tool_use'), () => says('I have looked.'), () => says('Again.'), () => says('Yes.'))
   const id = (await ask('POST', `${M}/jobs`, me, { request: 'Compare them', own: true })).body.id as string; await rest(id)
   assert.match(JSON.stringify(asked[1].messages), new RegExp(SECRET), 'it had read it with the owner’s rights')
   assert.equal((await ask('POST', `${M}/jobs/${id}/say`, me, { text: 'Go on' })).status, 200); await rest(id)
@@ -113,7 +112,8 @@ test('goods with a photograph from somewhere else, whose address only ends like 
     db = real; const owner = await signIn(real, OWNER), f = await upload('stone', 'Bowl.jpg', JPG, owner), end = f.url.split('/stone/')[1]
     const put = async (id: string, src: string) => change(owner, 'stone', 'listings', id, '', { title: 'A bowl', description: 'Turned from one block.', category: 'vessel', availability: 'ask', photos: [{ src, alt: 'A bowl' }] }, { op: 'create', base: 'new~0' })
     const go = async (id: string, src: string) => { const c = await put(id, src); assert.equal(c.status, 200, JSON.stringify(c.body)); return publish(owner, 'stone', c.body.changes.map((x: { id: number }) => x.id)) }
-    for (const [i, src] of [`https://evil.example/${end}`, `https://files.example.org.evil.example/stone/${end}`, `https://files.example.org/clay/${end}`].entries()) { const r = await go(`foreign-${i}`, src); assert.equal(r.status, 422, `${src} ${JSON.stringify(r.body)}`); assert.match(JSON.stringify(r.body), /this museum’s own files/) }
+    for (const [i, src] of [`https://evil.example/${end}`, `https://files.example.org.evil.example/stone/${end}`, `https://files.example.org/clay/${end}`].entries()) { const r = await go(`foreign-${i}`, src); assert.equal(r.status, 422, `${src} ${JSON.stringify(r.body)}`); for (const w of [`Expected: ${f.url} Here: ${src} `, 'set wrongly']) assert.ok(JSON.stringify(r.body).includes(w), `says which address it expected: ${JSON.stringify(r.body)}`) }
+    const none = await go('foreign-none', 'https://evil.example/other.jpg'); assert.equal(none.status, 422); assert.match(JSON.stringify(none.body), /own files\. Their addresses begin with https:\/\/files\.example\.org\/stone\//)
     const r = await go('own', f.url); assert.equal(r.status, 200, JSON.stringify(r.body))
   } finally { db = mine; setDb(mine); await real.close() }
 })

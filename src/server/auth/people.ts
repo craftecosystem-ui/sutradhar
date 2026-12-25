@@ -7,6 +7,7 @@ import type { Call } from '../api/call'
 import { config } from '../config'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
+import { untick } from '../agent/askers'
 import { log } from '../museum/log'
 import { museums } from '../museum/registry'
 import { lastPost } from '../post'
@@ -116,6 +117,7 @@ export async function grantTo(q: Tx, c: Call, pattern: string, museum: string, r
     await q.run("INSERT INTO sd_people (box, shown, state, added_by, added_at) VALUES ($1, $2, 'active', $3, $4) ON CONFLICT (box) DO UPDATE SET state = 'active', decided_by = CASE WHEN sd_people.state = 'waiting' THEN $3 ELSE sd_people.decided_by END, decided_at = CASE WHEN sd_people.state = 'waiting' THEN $4 ELSE sd_people.decided_at END, added_by = coalesce(sd_people.added_by, $3)", [boxOf(pattern), pattern, c.who.person.email, nowIso()])
   }
   await endAccess(q, isDomain(pattern) ? pattern : boxOf(pattern))
+  if (was !== role) await untick(q, pattern, museum)
   if (was !== role) await log(q, museum === EVERY ? null : museum, actor(c), 'access', role === null ? `Took away the role of ${pattern}` : `Made ${pattern} ${known.get(role)!.name.toLowerCase()}`, { kind: 'person', id: boxOf(pattern) })
   return was
 }

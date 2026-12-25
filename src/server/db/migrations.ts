@@ -368,4 +368,15 @@ alter table sd_stories add column if not exists answer jsonb`,
 alter table sd_site_checks enable row level security;
 create index if not exists sd_site_checks_open on sd_site_checks(museum) where confirmed_at is null`,
   },
+  {
+    // whom an owner lets ask the museum's own agent beside those whose role is enough, and for how much; whose money it was; a job over all
+    // museums stands under '*' and has its home where it was asked. What earlier conversations have read, perhaps elsewhere, is let go: what was said stays
+    name: '024_asking',
+    sql: `create table if not exists sd_agent_people (museum text not null, box text not null, shown text not null, rupees numeric not null, by_email text not null, at timestamptz not null default now(), primary key (museum, box));
+alter table sd_agent_people enable row level security;
+alter table sd_spend add column if not exists person text;
+alter table sd_jobs add column if not exists home text;
+create index if not exists sd_jobs_home on sd_jobs(home, at) where home is not null;
+update sd_runs set messages = '[]', last_read = 0, round = round + 1`,
+  },
 ]

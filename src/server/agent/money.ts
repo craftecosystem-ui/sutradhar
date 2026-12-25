@@ -14,9 +14,9 @@ import { bad, HttpError } from '../errors'
 import { notStopped } from './stop'
 
 export const ALL = '*'
-export interface Paid { museum: string; job: string; service: Service; model: string; use: Use; /** With the key for all museums. */ shared: boolean }
+export interface Paid { museum: string; job: string; service: Service; model: string; use: Use; /** With the key for all museums. */ shared: boolean; /** Who asked, where it is counted by person. */ person?: string }
 
-const MONTH = "at >= date_trunc('month', now())"
+export const MONTH = "at >= date_trunc('month', now())"
 const limitOf = async (q: Q, m: string) => { const r = await q.one<{ month_limit: number | string }>('SELECT month_limit FROM sd_money WHERE museum = $1', [m]); return r ? Number(r.month_limit) : null }
 const sum = async (q: Q, where: string, p: string[]) => { const r = (await q.one<{ all: number | string; held: number | string }>(`SELECT coalesce(sum(rupees), 0) AS all, coalesce(sum(rupees) FILTER (WHERE held), 0) AS held FROM sd_spend WHERE ${where} AND ${MONTH}`, p))!; return { all: Number(r.all), held: Number(r.held) } }
 
@@ -40,11 +40,11 @@ export async function noRoom(q: Q, museum: string, shared: boolean, rupees = 0):
 }
 export const round = (n: number) => (n < 1 ? Math.ceil(n * 100) / 100 : Math.ceil(n * 10) / 10)
 
-const INSERT = 'INSERT INTO sd_spend (museum, job, model, tokens_in, tokens_again, tokens_out, rupees, at, service, what, shared, held, ref) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)'
+const INSERT = 'INSERT INTO sd_spend (museum, job, model, tokens_in, tokens_again, tokens_out, rupees, at, service, what, shared, held, ref, person) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)'
 export interface Tokens { in: number; again: number; out: number }
 const NONE: Tokens = { in: 0, again: 0, out: 0 }
 /** What has been paid. */
-export const spend = (q: Q, p: Paid, rupees: number, t: Tokens = NONE) => q.run(INSERT, [p.museum, p.job, p.model, t.in, t.again, t.out, rupees, nowIso(), p.service, p.use, p.shared, false, null])
+export const spend = (q: Q, p: Paid, rupees: number, t: Tokens = NONE) => q.run(INSERT, [p.museum, p.job, p.model, t.in, t.again, t.out, rupees, nowIso(), p.service, p.use, p.shared, false, null, p.person ?? null])
 /** Before a call whose price is known: kept aside, or 409. Two at once cannot both take the last rupee. */
 export async function hold(db: Db, p: Paid, rupees: number): Promise<string> {
   const ref = randomUUID()
@@ -55,7 +55,7 @@ export async function hold(db: Db, p: Paid, rupees: number): Promise<string> {
     await notStopped(q, p.museum)
     const why = await noRoom(q, p.museum, p.shared, rupees)
     if (why) throw new HttpError(409, 'no_money', why)
-    await q.run(INSERT, [p.museum, p.job, p.model, 0, 0, 0, rupees, nowIso(), p.service, p.use, p.shared, true, ref])
+    await q.run(INSERT, [p.museum, p.job, p.model, 0, 0, 0, rupees, nowIso(), p.service, p.use, p.shared, true, ref, p.person ?? null])
   })
   return ref
 }
@@ -73,6 +73,6 @@ export async function spending(c: Call): Promise<Spending> {
   const W = "s.museum = $1 AND s.at >= $2::timestamptz AND s.at < $2::timestamptz + interval '1 month'", p = [c.museum.id, `${month}-01T00:00:00Z`]
   const by = await c.db.query<{ service: Service; model: string; use: Use; rupees: number | string; calls: number | string }>(
     `SELECT coalesce(s.service, CASE WHEN s.model LIKE 'claude%' THEN 'anthropic' ELSE 'openai' END) AS service, s.model, s.what AS use, sum(s.rupees) AS rupees, count(*) AS calls FROM sd_spend s WHERE ${W} GROUP BY 1, 2, 3 ORDER BY 4 DESC, 2`, p)
-  const jobs = await c.db.query<{ job: string; title: string | null; rupees: number | string }>(`SELECT s.job, left(max(j.request), 200) AS title, sum(s.rupees) AS rupees FROM sd_spend s LEFT JOIN sd_jobs j ON j.id = s.job AND j.museum = s.museum WHERE ${W} GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 100`, p)
+  const jobs = await c.db.query<{ job: string; title: string | null; rupees: number | string }>(`SELECT s.job, max(CASE WHEN j.home IS NULL THEN left(j.request, 200) ELSE 'Asked about all museums' END) AS title, sum(s.rupees) AS rupees FROM sd_spend s LEFT JOIN sd_jobs j ON j.id = s.job AND coalesce(j.home, j.museum) = s.museum WHERE ${W} GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 100`, p)
   return { month, total: by.reduce((n, r) => n + Number(r.rupees), 0), by: by.map((r) => ({ ...r, rupees: Number(r.rupees), calls: Number(r.calls) })), jobs: jobs.map((r) => ({ job: r.job, title: r.title ?? '', rupees: Number(r.rupees) })) }
 }

@@ -23,8 +23,8 @@ const actsToday = async (q: Q, m: string) => Number((await q.one<{ n: number }>(
 
 /** By the key of its token, which only the server gives, not by a name any program can take. */
 export const isOwn = (agent: Who['agent']) => !!agent?.key.endsWith(' own')
-/** For its token: read again before each turn, so that a new limit holds at once. */
-export async function keptTo(q: Q, m: string): Promise<ConnectionLimits> { const { types, langs, areas } = await kept(q, m); return { museums: null, types, langs, ...(areas ? { areas } : {}) } }
+/** For its token: read again before each turn, so that a new limit holds at once. It sees its own museum alone, whoever asked, but in a job over all museums. */
+export async function keptTo(q: Q, m: string, wide: boolean): Promise<ConnectionLimits> { const { types, langs, areas } = await kept(q, m); return { museums: wide ? null : [m], types, langs, ...(areas ? { areas } : {}) } }
 /** Why it may not take another turn today; null: it may. What a turn costs is known only afterwards, so the last one may go over. */
 export async function dayIsPaid(q: Q, m: string): Promise<string | null> {
   const { money } = await kept(q, m)
