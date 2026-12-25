@@ -3,7 +3,8 @@ import { LookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { Fragment, useEffect, useState } from 'react'
 import type { Batch, Change, LogEntry, MuseumCard, Page, Records, Story, Task } from '../../shared/types'
-import { TextField } from '../controls/Field'
+import { Icon } from '../controls/icons'
+import { Seek } from '../shell/Seek'
 import { Empty, Loaded, Wait } from '../controls/State'
 import { path, type ApiError } from '../lib/api'
 import { COLUMNS, columnOf } from '../lib/columns'
@@ -38,11 +39,11 @@ export function Museums() {
             <h1 className="grow">Museums</h1>
             {makes ? (
               <Link href={to('/new')} className="btn">
-                New museum
+                <Icon name="plus" size={18} />New museum
               </Link>
             ) : null}
           </div>
-          <TextField label="Find a museum" type="search" value={q} onText={setQ} placeholder="Name, craft or state" />
+          <div className="filters"><Seek label="Find a museum" hint="Name, craft or state" value={q} onText={setQ} /></div>
           <Loaded got={got} what="Reading the museums">
             {({ items }) => {
               const w = q.trim().toLowerCase()
@@ -106,7 +107,7 @@ function Chosen({ m }: { m: MuseumCard }) {
       <div className="line" style={{ gap: '12px 20px' }}>
         <div style={{ flex: '1 1 260px', minWidth: 0 }} aria-live="polite">
           <h2 style={{ fontSize: '2rem', lineHeight: 1.15 }}>{m.name}</h2>
-          <div className="mute wrap">{address ? <a className="outside" href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}</a> : 'No address yet'}</div>
+          <div className="mute wrap">{address ? <a className="outside" href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}<Icon name="out" size={16} /></a> : 'No address yet'}</div>
         </div>
         <Link href={href(m.id, 'today')} className="btn main">
           Open

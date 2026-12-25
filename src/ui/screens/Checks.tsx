@@ -1,4 +1,6 @@
 'use client'
+import { Icon } from '../controls/icons'
+import { Beginning } from './content/look'
 import { gaps, type Gap } from '../lib/gaps'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -110,7 +112,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       </div>
       <div>
         <section aria-labelledby="ch" className="stack" style={{ maxWidth: 900 }}>
-          <h2 id="ch">Found</h2>
+          <h2 id="ch" className={found ? undefined : 'hide'}>Found</h2>
           {found ? (
             <>
               <p role="status" className="mute">
@@ -118,13 +120,15 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               </p>
               <div className="rows">
                 {byKind(found.problems).map((k) => (
-                  <details key={k.key}>
+                  <details key={k.key} className="fold">
                     <summary>
-                      <span className={k.level === 'block' ? 'bad bold' : 'bold'}>{k.says}</span>
-                      <span className="mute">{k.level === 'block' ? ' It stops publishing.' : ''} {count(k.of.length, 'time')}</span>
+                      <Icon name={k.level === 'block' ? 'warn' : 'info'} size={18} />
+                      <span className="grow wrap"><b className={k.level === 'block' ? 'bad' : undefined}>{k.says}</b>{k.level === 'block' ? ' It stops publishing.' : ''}</span>
+                      <span className="num s">{k.of.length.toLocaleString('en-IN')}</span>
+                      <Icon name="down" size={18} />
                     </summary>
                     {k.of.slice(0, MOST).map((p, i) => (
-                      <div key={i} className="line" style={{ padding: '4px 0 4px 18px' }}>
+                      <div key={i} className="line" style={{ padding: '4px 0 4px 28px' }}>
                         <span className="grow wrap">
                           {(p.type && found.names[p.type + '/' + p.on]) || p.on}
                           <span className="mute small">{p.type ? ', ' + (typeOf(m, p.type)?.name ?? p.type).toLowerCase() : ''}{p.message === k.says ? '' : '. ' + p.message}</span>
@@ -140,33 +144,19 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                   </details>
                 ))}
                 {missing.map((g) => (
-                  <div key={g.type + g.path} className="line" style={{ padding: '12px 0' }}>
-                    <span className="grow wrap">
-                      <span className="bold">{g.name}</span>
-                      <br />
-                      <span className="bad">{g.n}</span>
-                    </span>
-                    <Link className="btn small" aria-label={'Mend: ' + g.name} href={`${href(museum, 'content')}?type=${encodeURIComponent(g.type)}&empty=${encodeURIComponent(g.path)}`}>
-                      Mend
-                    </Link>
-                  </div>
+                  <Link key={g.type + g.path} className="foundrow" prefetch={false} href={`${href(museum, 'content')}?type=${encodeURIComponent(g.type)}&empty=${encodeURIComponent(g.path)}`}>
+                    <Icon name="pencil" size={18} /><b className="grow wrap">{g.name}</b><span className="num s">{g.n.toLocaleString('en-IN')}</span><Icon name="next" size={18} />
+                  </Link>
                 ))}
                 {found.unread.map((u) => (
-                  <div key={u.lang} className="line" style={{ padding: '12px 0' }}>
-                    <span className="grow">
-                      <span className="bold">Words no person has marked as read, in {u.name}</span>
-                      <br />
-                      <span className="bad">{u.n}</span>
-                    </span>
-                    <Link className="btn small" aria-label={'Read the words in ' + u.name} href={`${href(museum, 'languages')}?lang=${encodeURIComponent(u.lang)}`}>
-                      Read
-                    </Link>
-                  </div>
+                  <Link key={u.lang} className="foundrow" prefetch={false} href={`${href(museum, 'languages')}?lang=${encodeURIComponent(u.lang)}`}>
+                    <Icon name="languages" size={18} /><b className="grow wrap">Words no person has marked as read, in {u.name}</b><span className="num s">{u.n.toLocaleString('en-IN')}</span><Icon name="next" size={18} />
+                  </Link>
                 ))}
               </div>
               {good.length ? (
-                <details>
-                  <summary>Nothing missing: {good.length}</summary>
+                <details className="fold">
+                  <summary><Icon name="tick" size={18} /><span className="grow">Complete</span><span className="num s">{good.length}</span><Icon name="down" size={18} /></summary>
                   <ul>
                     {good.map((g) => (
                       <li key={g.type + g.path}>{g.name}</li>
@@ -176,7 +166,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               ) : null}
             </>
           ) : (
-            <p>{before ? `You checked ${when(before.at)} and found ${before.kinds ? count(before.kinds, 'kind') + ' of things to look at' : 'nothing to look at'}. ` : ''}Press “Check everything”: the museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</p>
+            <Beginning title="Check the museum">{before ? `You checked ${when(before.at)} and found ${before.kinds ? count(before.kinds, 'kind') + ' of things to look at' : 'nothing to look at'}. ` : ''}The museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</Beginning>
           )}
         </section>
         <Speed museum={museum} />

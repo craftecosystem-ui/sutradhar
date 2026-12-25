@@ -1,4 +1,6 @@
 'use client'
+import { Icon } from '../controls/icons'
+import { Said } from '../shell/Said'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
@@ -242,26 +244,10 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
           />
           <div className="line">
             <button type="button" className="btn danger" disabled={!mine.length || !!busy} onClick={() => setDrop(true)}>
-              Forget the chosen changes
+              <Icon name="undo" size={18} />Forget the chosen changes
             </button>
           </div>
-          {loose.length ? (
-            <section className="stack tight" aria-label="Also said by the museum’s own check">
-              <h2>Also said by the museum’s own check</h2>
-              <ul>
-                {loose.map((p, i) => (
-                  <li key={i} className={p.level === 'block' ? 'bad' : undefined}>
-                    {p.message}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {far.length ? (
-            <p className="mute">
-              The check also names {count(far.length, 'thing')} about records that are not in this publication. <Link className="btn small" href={href(museum, 'checks')}>See them</Link>
-            </p>
-          ) : null}
+          <Said museum={museum} m={m} near={loose} far={far.length} changes={changes} />
           {c ? <Compare c={c} m={m} /> : null}
         </>
       ) : (

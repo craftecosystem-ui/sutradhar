@@ -138,7 +138,7 @@ export const scenes = [
   // through the museum's own site: its own museum opens, its name is in the header, the list stays one press away
   { name: 'door', at: DOOR + '/sutradhar', test: async (k) => {
     await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/today', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
-    await k.click('Museum: ', '.head-bar button'); await k.click('All museums'); await k.wait(800); await k.has('Find a museum'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
+    await k.click('Museum: ', '.head-bar button'); await k.click('All museums'); await k.wait(800); await k.has('4 of 4.'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
     if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
   { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },

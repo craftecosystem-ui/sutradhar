@@ -270,7 +270,7 @@ function Spot({ m, room, pins, given, sel, onAdd, onPick }: { m: Manifest; room:
         viewBox={`${x0} ${z0} ${x1 - x0} ${z1 - z0}`}
         role="img"
         aria-label={`${room.name} from above, with ${pins.length + given.length} points`}
-        style={{ display: 'block', width: '100%', maxHeight: '60dvh', color: '#fff' }}
+        style={{ display: 'block', width: '100%', maxHeight: '60dvh', color: 'var(--ink)' }}
         onClick={(e) => {
           const t = ref.current?.getScreenCTM()
           if (!t) return
@@ -280,20 +280,20 @@ function Spot({ m, room, pins, given, sel, onAdd, onPick }: { m: Manifest; room:
           else onAdd([Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100])
         }}
       >
-        <path d={outlineOf(room)} fill="#2b2622" stroke="currentColor" strokeWidth={s * 0.4} />
+        <path d={outlineOf(room)} fill="var(--paper)" stroke="var(--edge)" strokeWidth={s * 0.4} />
         {m.stands.filter((t) => t.room === room.id).map((t) => (
-          <rect key={t.id} x={t.at[0] - s * 0.8} y={t.at[2] - s * 0.8} width={s * 1.6} height={s * 1.6} fill="#c9b79a">
+          <rect key={t.id} x={t.at[0] - s * 0.8} y={t.at[2] - s * 0.8} width={s * 1.6} height={s * 1.6} fill="var(--edge)">
             <title>{t.name ?? t.id}</title>
           </rect>
         ))}
         {given.map((p) => {
           const at = xz(p.place)
-          return at ? <circle key={p.id} cx={at[0]} cy={at[1]} r={s} fill={COLOUR[p.verdict] ?? '#fff'} stroke="#fff" strokeWidth={s * 0.2} opacity={p.state === 'done' ? 0.5 : 1} /> : null
+          return at ? <circle key={p.id} cx={at[0]} cy={at[1]} r={s} fill={COLOUR[p.verdict] ?? 'var(--mute)'} stroke="var(--paper)" strokeWidth={s * 0.2} opacity={p.state === 'done' ? 0.5 : 1} /> : null
         })}
         {pins.map((p, i) => (
           <g key={p.key}>
-            <circle cx={p.at[0]} cy={p.at[1]} r={s * 1.7} fill={COLOUR[p.verdict.toLowerCase()]} stroke={p.key === sel ? '#f0b429' : '#fff'} strokeWidth={s * (p.key === sel ? 0.6 : 0.3)} />
-            <text x={p.at[0]} y={p.at[1]} fill="#fff" fontSize={s * 2} fontWeight={600} textAnchor="middle" dominantBaseline="central">
+            <circle cx={p.at[0]} cy={p.at[1]} r={s * 1.7} fill={COLOUR[p.verdict.toLowerCase()]} stroke={p.key === sel ? 'var(--accent)' : 'var(--paper)'} strokeWidth={s * (p.key === sel ? 0.6 : 0.3)} />
+            <text x={p.at[0]} y={p.at[1]} fill="var(--paper)" fontSize={s * 2} fontWeight={600} textAnchor="middle" dominantBaseline="central">
               {i + 1}
             </text>
           </g>
@@ -331,7 +331,7 @@ function One({ pin, busy, put, onHand, onDrop }: { pin: Pin; busy: boolean; put:
         {(['Wrong', 'Right', 'Unsure'] as const).map((v) => {
           const c = COLOUR[v.toLowerCase()]
           return (
-            <button key={v} type="button" className="btn" aria-pressed={pin.verdict === v} style={pin.verdict === v ? { background: c, borderColor: c, color: '#fff' } : { borderColor: c, color: c }} onClick={() => put({ verdict: v })}>
+            <button key={v} type="button" className="btn" aria-pressed={pin.verdict === v} style={pin.verdict === v ? { background: c, borderColor: c, color: 'var(--paper)' } : { borderColor: c, color: c }} onClick={() => put({ verdict: v })}>
               {v}
             </button>
           )

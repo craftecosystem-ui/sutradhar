@@ -305,10 +305,10 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .waits a[data-waits] .icon:first-child { color: var(--accent); }
 .waits .icon:last-child { margin-block: auto; color: var(--mute); }
 .today-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px 40px; align-items: start; padding-top: 10px; }
-.bench .few :is(h2, h3) { display: block; min-height: 0; padding-bottom: 8px; border: 0; font-size: var(--t3); }
-.bench .few li a, .bench .few li:not(:has(> a)) { min-height: 48px; margin-inline: -10px; padding: 6px 10px; border-radius: var(--r2); color: var(--ink); align-content: center; }
-.bench .few li a:hover { background: var(--over); }
-.bench .few li .t { font-weight: 560; text-decoration: none; }
+.page .few :is(h2, h3) { display: block; min-height: 0; padding-bottom: 8px; border: 0; font-size: var(--t3); }
+.page .few li a, .page .few li:not(:has(> a)) { min-height: 48px; margin-inline: -10px; padding: 6px 10px; border-radius: var(--r2); color: var(--ink); align-content: center; }
+.page .few li a:hover { background: var(--over); }
+.page .few li .t { font-weight: 560; text-decoration: none; }
 @media (max-width: 760px) { .waits { grid-template-columns: 1fr; } }
 .search .next-group { margin-top: 5px; box-shadow: 0 -1px var(--line); }
 .today-works { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
@@ -389,3 +389,12 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 span.thumb { background-size: cover; background-position: center; }
 .aboutwork > .large { width: 64px; height: 64px; flex: none; border-radius: var(--r2); background-size: cover; background-position: center; }
 .more > summary { min-height: var(--h); display: flex; align-items: center; color: var(--mute); font-weight: 560; cursor: pointer; }
+
+/* ---- lists of what was found: the whole line is the way in */
+.foundrow, .fold > summary { display: flex; align-items: center; gap: 12px; min-height: calc(var(--h) + 12px); padding: 6px 10px; margin-inline: -10px; border-radius: var(--r2); color: var(--ink); text-decoration: none; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker, .more > summary::-webkit-details-marker { display: none; }
+.foundrow:hover, .fold > summary:hover { background: var(--over); color: var(--ink); }
+.foundrow .icon, .fold > summary .icon { color: var(--mute); }
+.fold[open] > summary .icon:last-child { rotate: 180deg; }
+.page > .tray-checks, .tray-checks.alone { max-width: 900px; }
+.bench .spot { background: var(--soft); }

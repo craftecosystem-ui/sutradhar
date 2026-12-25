@@ -42,8 +42,9 @@ const click = async (text, sel = 'button, a, [role=tab]') => {
 }
 const fill = async (label, value) => {
   const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)
-  if (!id) throw new Error(`no field called "${label}"`)
-  const el = await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id)))
+  // a search box has its name without a visible label
+  const el = id ? await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id))) : (await page.evaluateHandle((l) => [...document.querySelectorAll('input[aria-label]')].find((e) => e.getAttribute('aria-label').startsWith(l) && e.getClientRects().length) ?? null, label)).asElement()
+  if (!el) throw new Error(`no field called "${label}"`)
   await el.evaluate((e) => e.select?.())
   if (value) await el.type(value)
   else await el.press('Backspace')
