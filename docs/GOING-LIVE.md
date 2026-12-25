@@ -14,15 +14,17 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
 
 | | Names |
 |---|---|
-| Made here once, at random | `SUTRADHAR_SEAL` (never changed: every key kept in the database is locked with it), `CRON_SECRET` |
+| Made here once, at random | `SUTRADHAR_SEAL` (never changed: every key kept in the database is locked with it), `CRON_SECRET`, `SUTRADHAR_PREVIEW_SECRET` (the museums have the same one) |
 | From the museums' stores | `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_CA_CERT`, `MASTER_ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT`; `S3_BUCKET_…`, `S3_PREFIX_…`, `S3_PUBLIC_BASE_URL_…` for `STONE`, `CLAY`, `HAND_BLOCK` |
 | Kept beside them, never on the site | `DIRECT_DATABASE_URL`, for the migration |
-| Said by us | `SUTRADHAR_ADDRESS`; `SUTRADHAR_LOOK_ONLY`, at first `*, stone, metal`; `SUTRADHAR_MAIL_FROM` and `SUTRADHAR_MAIL_REGION`, for letters. They stay as they were said when the script runs again |
-| Empty until the museums' releases | `SUTRADHAR_PREVIEW_SECRET`, `SUTRADHAR_DOORS` |
+| Said by us | `SUTRADHAR_ADDRESS`; `SUTRADHAR_LOOK_ONLY`, at first `*, stone, metal`; `SUTRADHAR_DOORS`, each released museum with its own address (`clay=https://…, hand-block=https://…`), all of them each time; `SUTRADHAR_MAIL_FROM` and `SUTRADHAR_MAIL_REGION`, for letters. They stay as they were said when the script runs again |
+| In each museum's own project, for its release | `SUTRADHAR_URL` and `NEXT_PUBLIC_SUTRADHAR_ORIGIN`, both Sutradhar's own address and there before the build; `SUTRADHAR_PREVIEW_SECRET`, the same as here; `SUTRADHAR_VALUES=1`. What each does: docs/MUSEUM-SIDE.md |
 | Empty until wanted | `SUTRADHAR_RUPEES_PER_DOLLAR`, `DATABASE_POOL_MAX` |
 | Never there | `SUTRADHAR_LOCAL`, `SUTRADHAR_DEV_SIGNIN`, `SUTRADHAR_USE_DATABASE` |
 
 `DATABASE_SSL`, `DATABASE_CA_CERT`, `S3_ENDPOINT` and an `S3_PREFIX_…` may be empty; the script says so. An empty prefix is right only if that museum itself runs without one.
+
+When a museum is released with Sutradhar: its address must be an allowed origin of the Google client; its name goes into `SUTRADHAR_DOORS`, deploy Sutradhar again, then its own four names, then the museum. The secret goes over without being shown, from the museum's folder: `aws ssm get-parameter --name /iit/sutradhar/SUTRADHAR_PREVIEW_SECRET --with-decryption --region ap-south-1 --query Parameter.Value --output text | tr -d '\r\n' | npx vercel env add SUTRADHAR_PREVIEW_SECRET production --sensitive` (Git Bash: `MSYS_NO_PATHCONV=1` before `aws`).
 
 ## The day
 

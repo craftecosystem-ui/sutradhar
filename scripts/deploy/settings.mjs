@@ -7,9 +7,11 @@
  *   node scripts/deploy/settings.mjs NAME …                       only these names
  *   node scripts/deploy/settings.mjs "SUTRADHAR_LOOK_ONLY=stone, metal"   opens the museums that are not named
  *   node scripts/deploy/settings.mjs "SUTRADHAR_MAIL_FROM=Sutradhar <no-reply@…>" SUTRADHAR_MAIL_REGION=ap-south-1   e-mails go out
+ *   node scripts/deploy/settings.mjs "SUTRADHAR_DOORS=clay=https://…, hand-block=https://…"   each museum's own address, all of them each time
  *
- * Shared values come from the museums' own .env.local (values.mjs). SUTRADHAR_SEAL and CRON_SECRET are made here once, at
- * random, and never made again: with another seal every key kept in the database would be lost.
+ * Shared values come from the museums' own .env.local (values.mjs). SUTRADHAR_SEAL, CRON_SECRET and
+ * SUTRADHAR_PREVIEW_SECRET are made here once, at random, and never made again: with another seal every key kept in the database
+ * would be lost, and with another preview secret the museums, which have the same one, would show no drafts.
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -21,9 +23,9 @@ import { live } from './values.mjs'
 const PATH = '/iit/sutradhar/', REGION = 'ap-south-1', PROJECT = 'sutradhar', LOOK_ONLY = '*, stone, metal'
 const SHARED = ['DATABASE_URL', 'DATABASE_SSL', 'DATABASE_CA_CERT', 'DIRECT_DATABASE_URL', 'MASTER_ADMIN_EMAILS', 'GOOGLE_CLIENT_ID', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'S3_ENDPOINT']
 const STORES = ['stone', 'clay', 'hand-block'].flatMap((m) => ['S3_BUCKET', 'S3_PREFIX', 'S3_PUBLIC_BASE_URL'].map((n) => ({ name: `${n}_${m.toUpperCase().replace('-', '_')}`, from: m, of: n })))
-const MADE = ['SUTRADHAR_SEAL', 'CRON_SECRET'], SAID = ['SUTRADHAR_ADDRESS', 'SUTRADHAR_LOOK_ONLY', 'SUTRADHAR_MAIL_FROM', 'SUTRADHAR_MAIL_REGION']
+const MADE = ['SUTRADHAR_SEAL', 'CRON_SECRET', 'SUTRADHAR_PREVIEW_SECRET'], SAID = ['SUTRADHAR_ADDRESS', 'SUTRADHAR_LOOK_ONLY', 'SUTRADHAR_DOORS', 'SUTRADHAR_MAIL_FROM', 'SUTRADHAR_MAIL_REGION']
 /** Need not be there. */
-const MAY_LACK = /^(SUTRADHAR_MAIL_FROM|SUTRADHAR_MAIL_REGION|DATABASE_SSL|DATABASE_CA_CERT|S3_ENDPOINT|S3_PREFIX_.*)$/
+const MAY_LACK = /^(SUTRADHAR_DOORS|SUTRADHAR_MAIL_FROM|SUTRADHAR_MAIL_REGION|DATABASE_SSL|DATABASE_CA_CERT|S3_ENDPOINT|S3_PREFIX_.*)$/
 /** For `npm run db:migrate` only: the running site never gets it. */
 const NOT_ON_SITE = new Set(['DIRECT_DATABASE_URL'])
 const ALL = [...SHARED.map((name) => ({ name, from: 'stone', of: name })), ...STORES, ...MADE.map((name) => ({ name, made: true })), ...SAID.map((name) => ({ name, said: true }))]
@@ -35,6 +37,7 @@ for (const n of given.keys()) if (!SAID.includes(n)) stop(`Only ${SAID.join(', '
 for (const n of only) if (!ALL.some((x) => x.name === n)) stop(`There is no setting ${n}.`)
 if (given.has('SUTRADHAR_ADDRESS') && !/^https:\/\/[a-z0-9.-]+$/.test(given.get('SUTRADHAR_ADDRESS'))) stop('SUTRADHAR_ADDRESS is https://… without a path.')
 if (given.has('SUTRADHAR_LOOK_ONLY') && !/^[a-z0-9*, -]+$/.test(given.get('SUTRADHAR_LOOK_ONLY'))) stop('SUTRADHAR_LOOK_ONLY names museums, or *.')
+if (given.get('SUTRADHAR_DOORS') && !given.get('SUTRADHAR_DOORS').split(',').every((d) => /^\s*(stone|clay|hand-block|metal)=https:\/\/[a-z0-9.-]+\s*$/.test(d))) stop('SUTRADHAR_DOORS is museum=https://…, museum=https://…, each address without a path.')
 if (given.get('SUTRADHAR_MAIL_FROM') && !/^([\w .-]+ <[^\s<>@]+@[a-z0-9.-]+>|[^\s<>@]+@[a-z0-9.-]+)$/.test(given.get('SUTRADHAR_MAIL_FROM'))) stop('SUTRADHAR_MAIL_FROM is an address, or “Name <address>”.')
 if (given.get('SUTRADHAR_MAIL_REGION') && !/^[a-z]{2}(-[a-z]+)+-\d$/.test(given.get('SUTRADHAR_MAIL_REGION'))) stop('SUTRADHAR_MAIL_REGION is a region of Amazon, such as ap-south-1.')
 
@@ -62,7 +65,7 @@ if (check) {
     const from = x.from ? live(x.from, x.of) : null, no = [from && !from.as && `${x.from}'s .env.local`, !inStore.has(x.name) && 'Parameter Store', !NOT_ON_SITE.has(x.name) && !onSite.has(x.name) && 'Vercel'].filter(Boolean)
     const free = MAY_LACK.test(x.name) && !from?.as
     if (no.length && !free) lacks++
-    console.log(`${no.length ? (free ? 'empty   ' : 'missing ') : 'ok      '} ${x.name}${from?.as ? ` (${x.from}: ${from.as})` : ''}${no.length ? `: ${free ? (x.said ? 'without a sender no e-mail goes out; without a region AWS_REGION is used' : 'the museum itself has none; right only if it runs without it') : no.join(', ')}` : ''}`)
+    console.log(`${no.length ? (free ? 'empty   ' : 'missing ') : 'ok      '} ${x.name}${from?.as ? ` (${x.from}: ${from.as})` : ''}${no.length ? `: ${free ? (x.name === 'SUTRADHAR_DOORS' ? 'nobody can work here from a museum’s own address' : x.said ? 'without a sender no e-mail goes out; without a region AWS_REGION is used' : 'the museum itself has none; right only if it runs without it') : no.join(', ')}` : ''}`)
   }
   for (const m of ['clay', 'hand-block']) for (const n of ['S3_BUCKET', 'S3_PUBLIC_BASE_URL']) { const a = live('stone', n).value, b = live(m, n).value; if (a && b) console.log(`${a === b ? 'ok      ' : 'LOOK    '} ${m} and stone have ${a === b ? 'the same' : 'another'} ${n} (the museums' docs say: the same)`) }
   process.exit(lacks ? 1 : 0)
@@ -79,7 +82,7 @@ try {
     let value, said = ''
     if (x.made) {
       if (inStore.has(x.name)) { value = stored(x.name); said = 'kept as it was' }
-      else if (onSite.has(x.name)) { console.log(`STOPPED  ${x.name}: it is on Vercel and not in Parameter Store. A new one would lock out what was kept with it.`); failed++; continue }
+      else if (onSite.has(x.name)) { console.log(`STOPPED  ${x.name}: it is on Vercel and not in Parameter Store. A new one would lock out what was made with it.`); failed++; continue }
       // Overwrite false: should somebody make one at the same moment, this ends here
       else { value = randomBytes(48).toString('base64url'); keep(x.name, value, false); said = 'made now' }
     } else if (x.said) {
