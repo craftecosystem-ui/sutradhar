@@ -1,5 +1,6 @@
 'use client'
 /** Stories from makers: ask for one with a link, listen, write it down, and ask the maker before anybody sees it. */
+import { Pill } from '../controls/Select'
 import { Beginning } from './content/look'
 import { Icon } from '../controls/icons'
 import Link from 'next/link'
@@ -49,9 +50,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     <>
       <Title right={<><Bin museum={museum} kinds={['story']} onBack={l.again} /><button type="button" className="btn main" onClick={() => setAsks(true)}>Ask a maker</button></>}>Stories from makers</Title>
       <p>A maker opens your link on a telephone and speaks. Nothing is shown to visitors before the maker has said yes.</p>
-      <div style={{ maxWidth: 260 }}>
-        <SelectField label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={setState} />
-      </div>
+      <div className="filters"><Pill label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={setState} /></div>
       {l.data?.map((s) => <One key={s.id} museum={museum} m={m} s={s} open={s.id === first} again={l.again} />)}
       {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? (state ? <p>No story is in this state.</p> : <Beginning title="No story yet" act={<button type="button" className="btn" onClick={() => setAsks(true)}><Icon name="plus" size={18} />Make a link for a maker</button>}>A maker opens it on a telephone and speaks of a work.</Beginning>) : null}
       {l.next ? (

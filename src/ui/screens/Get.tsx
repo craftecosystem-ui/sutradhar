@@ -1,5 +1,6 @@
 'use client'
 /** Something an agent took out for its person: the file is behind this person's own sign-in. */
+import { Icon } from '../controls/icons'
 import type { Export } from '../../shared/types'
 import { Loaded } from '../controls/State'
 import { path } from '../lib/api'
@@ -23,6 +24,7 @@ export function Get({ id }: { id: string }) {
                 </p>
                 <div>
                   <a className="btn main" href={apiAt(path(['exports', x.id, 'bytes']))} download={x.name}>
+                    <Icon name="take" size={18} />
                     Download
                   </a>
                 </div>

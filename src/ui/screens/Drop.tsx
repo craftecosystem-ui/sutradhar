@@ -41,9 +41,9 @@ function Ask({ d }: { d: Asked }) {
           <p>
             <b>{d.agent || 'Your agent'}</b> asks for a file for {d.museumName}. In its own words:
           </p>
-          <blockquote className="wrap">{d.what}</blockquote>
-          <p>The file goes into the library of {d.museumName}. Visitors see it only when somebody uses it in a record and publishes that.</p>
-          <Uploads museum={d.museum} one accept={d.accept} onDone={(f) => void give(f)} main />
+          <blockquote className="wrap panel" style={{ margin: 0 }}>{d.what}</blockquote>
+          <p>Let the file go anywhere on this page, or choose it from this computer. It goes into the library of {d.museumName}. Visitors see it only when somebody uses it in a record and publishes that.</p>
+          <Uploads drop museum={d.museum} one accept={d.accept} onDone={(f) => void give(f)} main />
           <p className="mute small">Give it only if you have just asked for this. The page ends {when(d.ends)}.</p>
         </>
       ) : now === 'taken' ? (

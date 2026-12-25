@@ -241,6 +241,8 @@ export const scenes = [
     await k.click('Use it here', '.sidepanel button'); await k.wait(2500); await k.quiet(); must((await waits())[0]?.after === 'Clay Traditions', 'the value of the other museum was not taken')
     await clear(k)
   } },
+  // the proposal of the sample agent, as its person opens it from the conversation
+  { name: 'decide', museum: 'hand-block', route: A + '/changes', at: '/', act: async (k) => { const l = (await k.api('GET', A + '/changes?state=proposed')).body.items; must(l.length, 'no proposal among the samples'); await k.go('/decide/hand-block?ids=' + l[0].id); await k.quiet(); await k.has('Take 1 proposal') } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API

@@ -72,7 +72,7 @@ jobs:
   # of all others
   rest:
     strategy: { matrix: { include: [{ part: rest, run: look, port: 3400, only: rest }] } }
-    name: rest
+    name: ${{ matrix.part }}
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-latest
     timeout-minutes: 25

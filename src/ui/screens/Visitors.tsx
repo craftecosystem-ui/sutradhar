@@ -1,4 +1,6 @@
 'use client'
+import { Beginning } from './content/look'
+import { Pill } from '../controls/Select'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -65,13 +67,9 @@ function Numbers({ museum }: { museum: string }) {
   const save = (f: Figures) => download(`${museum}-visitors-${days}-days.csv`, toCsv([['what', 'id', 'name', 'visits or times opened', 'seconds'], ['museum', museum, name(museum), String(f.visits), String(f.usualStay)], ...f.days.map((d) => ['day', d.day, d.day, String(d.visits), '']), ...f.rooms.map((r) => ['room', r.id, r.name, String(r.visits), String(r.stay)]), ...f.works.map((w) => [w.type, w.id, w.title, String(w.opened), String(w.looked)])]))
   return (
     <>
-      <div className="line end">
-        <div style={{ flex: '0 1 200px' }}>
-          <SelectField label="Time" value={days} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: '365', label: 'Last year' }]} onPick={setDays} />
-        </div>
-        <div style={{ flex: '0 1 240px' }}>
-          <SelectField label="Compare with" value={other} empty="Nothing" options={(museums.data?.items ?? []).filter((x) => x.id !== museum && may(me, x.id, 'figures')).map((x) => ({ value: x.id, label: x.name }))} onPick={setOther} />
-        </div>
+      <div className="filters">
+        <Pill label="Time" value={days} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: '365', label: 'Last year' }]} onPick={(v) => setDays(v || '30')} />
+        <Pill label="Beside" value={other} empty="No other museum" options={(museums.data?.items ?? []).filter((x) => x.id !== museum && may(me, x.id, 'figures')).map((x) => ({ value: x.id, label: x.name }))} onPick={setOther} />
         <button type="button" className="btn" disabled={!got.data} onClick={() => got.data && save(got.data)}>
           Export the figures
         </button>
@@ -208,7 +206,7 @@ function useActs(again: () => void) {
 }
 const Foot = ({ l, none }: { l: { data: unknown[] | undefined; next: string | null; busy: boolean; more: () => void; error: import('../lib/api').ApiError | null; again: () => void }; none: string }) => (
   <>
-    {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? <p>{none}</p> : null}
+    {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? <Beginning title={none.replace(/\.$/, '')}>What visitors leave stands here as soon as it comes.</Beginning> : null}
     {l.next ? (
       <div>
         <button type="button" className="btn" disabled={l.busy} onClick={l.more}>
@@ -229,9 +227,7 @@ function Comments({ museum }: { museum: string }) {
   const at = (c: VisitorComment) => path(['museums', museum, 'comments', c.id])
   return (
     <>
-      <div style={{ maxWidth: 240 }}>
-        <SelectField label="Show" value={which} empty="All comments" options={[{ value: '0', label: 'Seen by visitors' }, { value: '1', label: 'Hidden' }]} onPick={setWhich} />
-      </div>
+      <div className="filters"><Pill label="Show" value={which} empty="All comments" options={[{ value: '0', label: 'Seen by visitors' }, { value: '1', label: 'Hidden' }]} onPick={setWhich} /></div>
       <div className="rows">
         {l.data?.map((c) => (
           <article key={c.id} className="line" style={{ padding: '14px 0', alignItems: 'flex-start' }}>
@@ -273,9 +269,7 @@ function Prints({ museum }: { museum: string }) {
   const set = (p: VisitorPrint, status: VisitorPrint['status'], said: string) => act(p.id, () => api(at(p), { method: 'PATCH', body: { status } }), said)
   return (
     <>
-      <div style={{ maxWidth: 240 }}>
-        <SelectField label="Show" value={which} empty="All prints" options={Object.entries(PRINT).map(([value, label]) => ({ value, label }))} onPick={setWhich} />
-      </div>
+      <div className="filters"><Pill label="Show" value={which} empty="All prints" options={Object.entries(PRINT).map(([value, label]) => ({ value, label }))} onPick={setWhich} /></div>
       <div className="cards" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 24 }}>
         {l.data?.map((p) => (
           <article key={p.id} className="stack tight">
@@ -307,9 +301,7 @@ function Enquiries({ museum }: { museum: string }) {
   const l = usePages<Enquiry>(path(['museums', museum, 'enquiries'], { state: which }))
   return (
     <>
-      <div style={{ maxWidth: 240 }}>
-        <SelectField label="Show" value={which} empty="All" options={Object.entries(ENQUIRY).map(([value, label]) => ({ value, label }))} onPick={setWhich} />
-      </div>
+      <div className="filters"><Pill label="Show" value={which} empty="All" options={Object.entries(ENQUIRY).map(([value, label]) => ({ value, label }))} onPick={setWhich} /></div>
       {l.data?.map((e) => <OneEnquiry key={e.id + e.updatedAt} museum={museum} e={e} again={l.again} />)}
       <Foot l={l} none="No orders and no enquiries." />
     </>

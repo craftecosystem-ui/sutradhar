@@ -1,5 +1,6 @@
 'use client'
 /** An agent’s proposals, opened from its conversation: before and after, and the person takes or refuses them with their own right. */
+import { Tick } from '../controls/Field'
 import { useState } from 'react'
 import type { Change } from '../../shared/types'
 import { Loaded } from '../controls/State'
@@ -78,14 +79,9 @@ function Shown({ c, museum, on, waits, onFlip }: { c: Change; museum: string; on
     queueMicrotask(waits)
   }
   return (
-    <section className="stack tight" aria-label={c.title || c.item} style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+    <section className="stack tight" aria-label={c.title || c.item} style={{ borderRadius: 'var(--r3)', border: '1px solid var(--line)', padding: '16px 20px' }}>
       {open ? (
-        <label className="tick">
-          <input type="checkbox" checked={on} onChange={(e) => onFlip(e.target.checked)} />
-          <b>
-            {c.title || c.item}: {c.label || 'the whole record'}
-          </b>
-        </label>
+        <Tick label={<b>{c.title || c.item}: {c.label || 'the whole record'}</b>} checked={on} onFlip={onFlip} />
       ) : (
         <b>
           {c.title || c.item}: {c.label || 'the whole record'}. {STATE[c.state]}
