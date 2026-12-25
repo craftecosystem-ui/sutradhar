@@ -117,7 +117,7 @@ export function Agents() {
         {own ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.`}
+            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}. “Try it first” costs too, and only says what it would do.`}
           </p>
         ) : live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>

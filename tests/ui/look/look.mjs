@@ -69,6 +69,16 @@ const sideways = () => page.evaluate(() => { const d = document.documentElement;
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
   const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
   return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
+// words pressed so narrow that they stand as a column of letters
+const letters = () => page.evaluate(() => {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = []
+  for (let n; (n = w.nextNode()); ) {
+    const t = n.data.trim(), e = n.parentElement; if (t.length < 6 || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || getComputedStyle(e).writingMode !== 'horizontal-tb' || e.closest('svg, .hide')) continue
+    const r = document.createRange(); r.selectNodeContents(n); const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size
+    if (lines >= 4 && t.length / lines < 3) found.push(t.slice(0, 40))
+  }
+  return found.slice(0, 3).join('; ')
+})
 // at the end of a page nothing lies under the tray; what a box of its own hides does not count
 const under = () => page.evaluate(async () => {
   const tray = document.querySelector('.tray'); if (!tray || document.querySelector('dialog[open], .float')) return []
@@ -121,11 +131,12 @@ for (const s of scenes) {
       for (const v of r.violations) note(s.name, w, 'axe ' + v.id, v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? n.failureSummary}`).join(' | ').slice(0, 500))
       report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
+      const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin)
       for (const t of await small(w)) note(s.name, w, 'small target', t)
       for (const t of said.filter((t) => !/status of 4(0[0-9]|10)|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }
     // 200 % of 1440, and the narrowest phone
-    for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over) }
+    for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over); const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin) }
     // by keyboard: every stop is seen and has a ring
     await page.setViewport({ width: 1440, height: 900 }); await go(s.at)
     const seen = new Set()

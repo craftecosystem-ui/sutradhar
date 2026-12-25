@@ -324,6 +324,45 @@ export const scenes = [
     await k.page.click('.agent-tasks [data-job]'); await k.wait(300); must((await seen()) === 'false,true', 'a task that was pressed does not open in place of the list')
     await k.click('All tasks'); await k.wait(300); must(await k.page.evaluate(() => !!document.activeElement?.dataset.job), 'the way back does not lead to the line'); await k.page.click('.agent-tasks [data-job]'); await k.wait(300)
   } },
+  // the talk with the museum's own agent: no key is here, so its answers are played; what is sent to the server is read
+  { name: 'agents-talk', museum: 'hand-block', route: A + '/jobs', at: M + '/agents', test: async (k) => {
+    const told = await k.page.evaluateOnNewDocument(() => {
+      const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
+      const job = { id: 'played', museum: 'hand-block', request: 'Make the labels of the first room shorter', where: null, by: 'owner@example.org', agent: null, own: true, kind: null, trial: true, state: 'proposed', steps: [], cost: 1.2, limit: null, at, updated: at }
+      const talk = [{ by: 'person', who: 'owner@example.org', at, text: job.request }, { by: 'agent', who: null, at, text: 'I would shorten three labels. Shall I?' }], plan = [{ text: 'Read the labels', done: true }, { text: 'Write shorter ones', done: false }]
+      const answer = () => say({ ...job, talk, plan, writing: null, changes: { proposed: 3, draft: 0, published: 0 }, pausedBy: null })
+      window.fetch = async (...a) => {
+        const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+        if (/\/jobs\/played/.test(u) && method !== 'GET') window.asked.push({ u: u.split('/played')[1], method, body })
+        if (/\/played\/say$/.test(u)) { talk.push({ by: 'person', who: 'owner@example.org', at, text: body.text }); if (body.trial === false) job.trial = false; job.state = 'running'; return answer() }
+        if (/\/played\/undo$/.test(u)) { job.state = 'stopped'; return say({ back: 2, left: [{ title: 'Fragment', path: 'title', why: 'It went out with publication 4. Put that back if it shall go.' }] }) }
+        if (/\/jobs\/played$/.test(u)) { if (body) Object.assign(job, body); return answer() }
+        if (/\/hand-block\/jobs(\?|$)/.test(u) && method === 'GET') return say({ items: [job], next: null, total: 1 })
+        return real(...a)
+      }
+    })
+    const last = () => k.page.evaluate(() => window.asked.at(-1))
+    try {
+      await k.go(M + '/agents?job=played'); await k.has('Only a trial'); await k.has('Shall I?'); await k.has('Write shorter ones'); await k.page.screenshot({ path: k.out + '/agents-talk-1440.png' })
+      await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); await k.page.screenshot({ path: k.out + '/agents-talk-390.png' }); await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
+      await k.click('Do it for real'); await k.wait(400); must((await last()).body.trial === false, 'the trial did not become a real job')
+      await k.click('Pause'); await k.wait(400); must((await last()).body.state === 'paused', 'it was not paused'); await k.click('Go on'); await k.wait(400); must((await last()).body.state === 'waiting', 'it does not go on')
+      await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
+      await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')
+    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
+  } },
+  // jobs that begin by themselves: kept by the real server, switched off, taken away and brought back
+  { name: 'agents-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', test: async (k) => {
+    const told = await k.page.evaluateOnNewDocument(() => { const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a); if (!/hand-block\/services$/.test(String(a[0]?.url ?? a[0])) || !r.ok) return r; const b = await r.json(); b.uses = [...b.uses.filter((x) => x.use !== 'agent'), { use: 'agent', name: 'The agent', usable: true, why: null, service: 'anthropic', model: 'example', voices: {}, chosen: true, allowed: null, offers: [] }]; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) } })
+    const all = async () => (await k.api('GET', A + '/routines')).body.items
+    try {
+      await k.go(M + '/agents'); await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300)
+      await k.fill('Name', 'Labels without Hindi'); await k.fill('What should be done', 'Say which labels have no Hindi.'); await k.fill('Time in India', '9:30 pm'); await k.fill('At most, each time', '20'); await k.page.screenshot({ path: k.out + '/agents-planned-new-1440.png' })
+      await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet(); let l = await all(); must(l.length === 1 && l[0].when.at === '21:30' && l[0].when.day === 1 && l[0].limit === 20, 'it was not kept: ' + JSON.stringify(l))
+      await k.has('Every Monday at 9:30 pm'); await k.page.screenshot({ path: k.out + '/agents-planned-1440.png' }); await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); await k.page.screenshot({ path: k.out + '/agents-planned-390.png' }); await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
+      await k.click('On', 'dialog label'); await k.wait(700); await k.quiet(); must((await all())[0].on === false, 'it is not off'); await k.click('Take away Labels', 'dialog button'); await k.wait(700); must(!(await all()).length, 'it is still there')
+    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier); for (const r of await all()) await k.api('DELETE', A + '/routines/' + r.id) }
+  } },
   { name: 'connections', route: '/connections', at: M + '/connections' },
   { name: 'connect', route: '/connections', at: M + '/connections', act: asks, test: async (k) => {
     await asks(k); await k.has('a program on this computer'); await k.has('A sample agent')
