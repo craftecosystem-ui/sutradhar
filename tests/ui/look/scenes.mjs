@@ -426,6 +426,15 @@ export const scenes = [
     const t = Date.now(); await k.click('Show more'); await k.page.waitForFunction((n) => document.querySelectorAll('.vrow').length > n, { timeout: 5000 }, n); console.log(`works everything-more ${n} lines, then ${await lines()}, in ${Date.now() - t} ms`)
     must((await lines()) === n + 100, `not a hundred more: ${n}, then ${await lines()}`); await k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].at(-1)?.scrollIntoView({ block: 'center' })); await k.wait(300); await k.page.screenshot({ path: k.out + '/everything-more-pressed-1440.png' })
   } },
+  // the stone museum's own lines of its parts, as a curator reads them
+  { name: 'everything-stone', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=sky&show=all', test: async (k) => {
+    for (const area of ['sky', 'sound', 'walks', 'rooms']) {
+      await k.go(`/m/stone/everything?area=${area}&show=all`); await k.wait(600)
+      const shut = await k.page.evaluate(() => { const h = [...document.querySelectorAll('.vhead')]; return h.length > 0 && !h.some((b) => b.getAttribute('aria-expanded') === 'true') }); if (shut) { await k.page.click('.vhead'); await k.wait(400) }
+      must((await k.page.evaluate(() => document.querySelectorAll('.vrow').length)) > 0, 'no lines in ' + area); await k.quiet(); await k.page.screenshot({ path: `${k.out}/everything-stone-${area}-1440.png`, fullPage: true })
+    }
+    await k.go('/m/stone/everything?q=lightning&show=all'); await k.wait(600); await k.quiet(); await k.has('Lightning in the storm'); await k.has('Shortest time between two flashes'); await k.page.screenshot({ path: k.out + '/everything-stone-lightning-1440.png', fullPage: true })
+  } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
