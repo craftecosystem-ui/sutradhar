@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: together-${{ github.ref }}
+  group: together-${{ github.ref }}-${{ inputs.run }}
   cancel-in-progress: true
 env:
   NEXT_TELEMETRY_DISABLED: 1
