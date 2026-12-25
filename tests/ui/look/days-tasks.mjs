@@ -79,4 +79,14 @@ export const DAYS = [
     await k.press('Review', 'a'); await k.press('Stories', 'a'); await k.press('the cloth at the river'); if (await k.is('Take back for the maker')) { await k.press('Take back for the maker'); await k.press('Take it back and off') } else { await k.press('More about the story'); await k.press('Take back for the maker'); await k.press('Take it back'); await k.press('Today', 'a'); await k.press('Take it off the site now') } await k.wait(4000)
     k.must(!(await good(k, 'GET', A + '/stories/off')).items.length, 'the words are still on the site')
   } },
+  // not one of the ten: who translates sees the first language beside the other and writes only the other
+  { name: '11-translator-writes', from: '/m/hand-block/edit/artworks/' + works[0].id, before: async (k) => {
+    await clear(k); const e = 'translator.two@example.org'; await good(k, 'POST', '/people/add', { entries: [{ pattern: e, name: 'Meera Sen', role: 'translator', museum: 'hand-block' }] }); await good(k, 'POST', '/auth/dev', { email: e })
+  }, walk: async (k) => {
+    if (await k.is('Words', 'tab')) await k.press('Words', 'tab')
+    const of = () => k.page.evaluate(() => { const [a, b] = ['Description', 'Description, Hindi'].map((w) => window.__find(w, 'textarea')), x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return { first: a.readOnly || a.disabled, other: b.readOnly || b.disabled, beside: y.left >= x.right, lang: b.lang } })
+    const o = await of(); k.must(o.first && !o.other && o.lang === 'hi', 'the wrong one can be written: ' + JSON.stringify(o)); k.must(k.W < 500 || o.beside, 'they do not stand side by side')
+    await k.type('Description, Hindi', 'नील और मजीठ।')
+    const d = await drafts(k); k.must(d.length === 1 && d[0].path === 'i18n.hi.description', 'it is not in the draft: ' + JSON.stringify(d.map((x) => x.path)))
+  } },
 ]
