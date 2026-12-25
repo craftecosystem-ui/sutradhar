@@ -1,11 +1,15 @@
 /** The museum's own agent, with a stand-in for Anthropic and one for OpenAI: what it may do, what it costs, when it stops. Nothing here calls anybody. */
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
 import Anthropic from '@anthropic-ai/sdk'
 import type { Db } from '../../src/server/db'
 import { COMPANIES, GptError, setClaude, setGemini, setGpt, GeminiError, type GeminiParams, type GptParams } from '../../src/server/agent/companies'
 import { ask, OWNER, signIn } from './world'
-import { base, fullWorld, grant } from './museums'
+import { setMuseums } from '../../src/server/museum/registry'
+import { base, FIXTURES, fullWorld, grant } from './museums'
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming
 type Block = Record<string, unknown>
@@ -85,6 +89,21 @@ test('it works through the same door: it proposes, a person decides, and only in
   const t = await db.query<{ revoked_at: string | null }>("SELECT revoked_at FROM sd_tokens WHERE app = 'own'")
   assert.ok(t.length && t.every((x) => x.revoked_at), 'its token ends with it')
   assert.ok(!(await ask('GET', '/connections', me)).body.items.some((x: { client: string }) => x.client === 'Sutradhar’s agent'))
+})
+
+test('settings kept under a name: it proposes them for its own job, whatever job it names, and never for several museums', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'own-ledger-')); fs.cpSync(FIXTURES, dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'clay/control.json'), JSON.stringify({ schema: 1, museum: 'clay', commit: 'a'.repeat(40), hours: [], qualities: [], items: [{ id: 'walk.speed', area: 'walking', name: 'Walking', code: [{ file: 'a.ts', line: 1 }], now: 1, reach: ['museum'], by: { value: true }, since: 'abcdef1', form: { control: 'slider', min: 0, max: 9, step: 0.1, unit: '×' } }] }))
+  setMuseums(dir)
+  try {
+    assert.equal((await ask('PUT', `${M}/presets/slow`, me, { name: 'Slow', values: { 'walk.speed': 0.5 } })).status, 200)
+    turns = [
+      (p) => { const names = p.tools!.flatMap((t) => ('name' in t ? [t.name] : [])); assert.ok(names.includes('use_preset')); assert.ok(!names.includes('propose_everywhere') && !names.includes('save_preset')); return calls(['use_preset', { museum: 'clay', preset: 'slow', why: 'Calmer', job: 'another' }], ['propose_everywhere', { values: [{ id: 'walk.speed', value: 2 }], why: 'x' }]) },
+      (p) => { assert.deepEqual(results(p).map((r) => r.bad), [false, true], JSON.stringify(results(p))); return says('Proposed.') },
+    ]
+    const j = await ended((await start('Calmer, please')).body.id); assert.equal(j.state, 'proposed', JSON.stringify(j))
+    assert.deepEqual((await ask('GET', `${M}/changes?job=${j.id}`, me)).body.items.map((x: { state: string; item: string; after: number }) => [x.state, x.item, x.after]), [['proposed', 'walk.speed', 0.5]])
+  } finally { setMuseums(FIXTURES); fs.rmSync(dir, { recursive: true, force: true }) }
 })
 
 test('it stops at the limit of the job and of the month, and when a person stops it', async () => {

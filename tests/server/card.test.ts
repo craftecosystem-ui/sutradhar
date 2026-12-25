@@ -21,7 +21,7 @@ type Out = { structuredContent: { decideAt?: string; changes: { id: number }[] }
 
 test('the tools that have a card name it, both ages can read it, and it may fetch only pictures of the museums', async () => {
   const c = await today(s.url, all), old = await before(s.url, all), with_ = (await c.listTools()).tools.filter((t) => (t._meta as { ui?: { resourceUri: string } } | undefined)?.ui?.resourceUri === CARD).map((t) => t.name)
-  assert.deepEqual(with_, TOOLS.filter((t) => t.card).map((t) => t.name)); assert.ok(with_.includes('propose_changes') && with_.length === 7)
+  assert.deepEqual(with_, TOOLS.filter((t) => t.card).map((t) => t.name)); assert.ok(with_.includes('propose_changes') && with_.length === 8)
   for (const x of [c, old]) {
     const r = (await x.readResource({ uri: CARD })).contents[0] as unknown as { mimeType: string; text: string; _meta: { ui: { csp: Record<string, string[]>; permissions?: object } } }
     assert.equal(r.mimeType, CARD_TYPE); assert.equal(r.text, cardHtml())

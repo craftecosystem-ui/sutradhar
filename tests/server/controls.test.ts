@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { doWhatIsDue } from '../../src/server/museum/clock'
 import { setMuseums } from '../../src/server/museum/registry'
+import { hashOf } from '../../src/server/auth/session'
 import { nearest } from '../../src/shared/reach'
 import { rank } from '../../src/server/agent/kit/controls'
 import { FIXTURES, fullWorld, HOME, photograph, publish } from './museums'
@@ -239,4 +240,32 @@ test('a value planned for later holds when its time has come, and not before', a
   await doWhatIsDue(db); assert.equal((await look('light.strength', 'room:court')).value, was)
   await db.run("UPDATE sd_batches SET planned_for = '2026-01-01T00:00:00Z' WHERE museum = 'clay' AND number = $1", [p.body.number]); await doWhatIsDue(db); await doWhatIsDue(db)
   assert.equal((await look('light.strength', 'room:court')).value, 0.4); assert.equal((await rows()).filter((r) => r.scope === 'room:court' && r.key === 'light.strength').length, 1)
+})
+
+test('through the connector: values kept under a name, proposed elsewhere; the same in several museums; never more than a proposal', async (t) => {
+  const s = await serve(), closes: (() => Promise<unknown>)[] = [() => s.close()]; t.after(async () => { for (const x of closes) await x() })
+  const open = async (scopes?: string[]) => { const c = await today(s.url, await token(db, OWNER, scopes)); closes.unshift(() => c.close()); return { c, call: async (name: string, a: Record<string, unknown>) => (await c.callTool({ name, arguments: a })) as unknown as Out } }, { call } = await open()
+  await out(await set('light.strength', 'room:hall', 1.1)); const before = await rows()
+  const p = await call('save_preset', { museum: 'clay', id: 'bright', name: 'Bright', from: 'room:hall', ids: ['light.strength'] }); assert.deepEqual([p.isError, p.structuredContent?.values], [undefined, { 'light.strength': 1.1 }], p.content[0].text)
+  assert.deepEqual((await call('list_presets', { museum: 'clay' })).structuredContent.items.map((x: { id: string; name: string }) => [x.id, x.name]), [['bright', 'Bright']])
+  const tried = (await call('use_preset', { museum: 'clay', preset: 'bright', to: ['room:court'], why: 'x', dryRun: true })).structuredContent; assert.deepEqual([tried.dryRun, tried.changes.length, tried.decideAt], [true, 1, undefined])
+  // this connection may write drafts, and still each is a proposal
+  const u = (await call('use_preset', { museum: 'clay', preset: 'bright', to: ['room:court', 'room:hall'], why: 'Alike' })).structuredContent
+  assert.deepEqual(u.changes.map((x: { state: string; path: string; after: number }) => [x.state, x.path, x.after]), [['proposed', 'room:court', 1.1]], 'where it holds already nothing is proposed'); assert.match(u.decideAt, /\/decide\/clay\?ids=/)
+  const all = (await call('propose_everywhere', { values: [{ id: 'walk.speed', value: 3 }, { id: 'no.such', value: 1 }, { id: 'shop.price', value: 1 }], why: 'Slower' })).structuredContent, clay = all.items.find((x: { museum: string }) => x.museum === 'clay')
+  assert.deepEqual([clay.problem, clay.changes.map((x: { state: string; item: string }) => [x.state, x.item]), clay.left.map((x: { id: string }) => x.id).sort()], [null, [['proposed', 'walk.speed']], ['no.such', 'shop.price']], JSON.stringify(clay))
+  assert.deepEqual((await rows()).filter((x) => x.key === 'light.strength'), before.filter((x) => x.key === 'light.strength'), 'nothing went out')
+  for (const v of [{ id: 'walk.speed' }, { id: 'walk.speed', value: null }, { id: 'walk.speed', value: 3, inherit: true }]) assert.match((await call('propose_everywhere', { values: [v], why: 'x' })).content[0].text, /either/, 'taking a value away is said, never guessed'); assert.ok((await call('propose_everywhere', { values: [{ id: 'walk.speed', value: 3 }], museums: ['nowhere'], why: 'x' })).isError)
+  assert.match((await call('use_preset', { museum: 'clay', preset: 'none', why: 'x' })).content[0].text, /no such preset/)
+  // its own it may make anew; a person's, or another agent's, never
+  const mine = async () => (await ask('GET', `${M}/presets`, me)).body.items.find((x: { id: string }) => x.id === 'bright'), keep = { museum: 'clay', id: 'bright', from: 'room:hall', ids: ['light.strength'] }
+  assert.ok(!(await call('save_preset', { ...keep, name: 'Brighter' })).isError); assert.deepEqual([(await mine()).name, (await mine()).agent], ['Brighter', 'Test agent'])
+  assert.match((await (await open()).call('save_preset', { ...keep, name: 'Mine' })).content[0].text, /name_taken.*bright-2/)
+  assert.equal((await ask('PUT', `${M}/presets/bright`, me, { name: 'By a person', values: { 'light.strength': 1.1 } })).status, 200)
+  const no2 = await call('save_preset', { ...keep, name: 'Over it' }); assert.ok(no2.isError); assert.match(no2.content[0].text, /stays as it is/); assert.deepEqual([(await mine()).name, (await mine()).agent], ['By a person', null])
+  const less = await open(['read']); await assert.rejects(less.call('use_preset', { museum: 'clay', preset: 'bright', why: 'x' }), /scope/i, 'a connection that only reads')
+  // kept to another museum: this one is out of reach, by a preset too
+  const word = await token(db, OWNER); await db.run('UPDATE sd_tokens SET limits = $1 WHERE hash = $2', [JSON.stringify({ museums: ['stone'], types: null, langs: null }), hashOf(word)])
+  const far = await today(s.url, word); closes.unshift(() => far.close()); const no = (await far.callTool({ name: 'use_preset', arguments: { museum: 'stone', preset: 'bright', fromMuseum: 'clay', why: 'x' } })) as unknown as Out; assert.ok(no.isError); assert.match(no.content[0].text, /no such museum/)
+  const none = (await far.callTool({ name: 'propose_everywhere', arguments: { values: [{ id: 'walk.speed', value: 3 }], museums: ['clay'], why: 'x' } })) as unknown as Out; assert.ok(none.isError, 'nor for all at once')
 })

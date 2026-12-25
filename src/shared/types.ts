@@ -549,7 +549,7 @@ export interface FillAllAnswer { items: (FillAnswer & { museum: string; problem:
 /** GET /museums/:m/controls/compare?at&with=<museum>&withAt&area: the lines whose value differs between two places. */
 export interface Compared { at: string; with: { museum: string; at: string }; items: { id: string; area: Area; name: string; here: { value: Json; says: string | null; from: string } | null; there: { value: Json; says: string | null; from: string } | null }[] }
 /** GET|PUT|DELETE /museums/:m/presets[/:id]: values under a name, to be set anywhere with `fill`. They change nothing by themselves. */
-export interface Preset { id: string; name: string; values: Record<string, Json>; at: string; by: string | null }
+export interface Preset { id: string; name: string; values: Record<string, Json>; at: string; by: string | null; /** Made by an agent in that person's name. */ agent: string | null }
 /** `values`, or `from` a place: what is set there (with `ids` or `area`, also what is not). */
 export interface PresetBody { name: string; values?: Record<string, Json>; from?: string; ids?: string[]; area?: Area }
 

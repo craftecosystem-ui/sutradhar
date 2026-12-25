@@ -154,7 +154,7 @@ async function runTool(b: Asked, museum: string, job: string, allowed: boolean, 
   if (!looks(await kit(), b.name)) {
     if (input.museum !== museum) return no(`This job is for the museum “${museum}”: you may look at others, but change nothing there.`)
     if (b.name === 'propose_changes') Object.assign(input, { job, proposal: true })
-    if (b.name === 'propose_controls' || b.name === 'copy_controls') input.job = job
+    if (['propose_controls', 'copy_controls', 'use_preset'].includes(b.name)) input.job = job
   }
   const r = await (await kit()).callTool(b.name, input, at)
   if (!r || !('content' in r)) return no('There is no such tool.')

@@ -9,7 +9,8 @@ import type { MuseumInfo } from '../museum/registry'
 export interface Who {
   person: SignedIn
   rights: Rights
-  agent: { id: string; name: string; scopes: AgentScope[]; limits: ConnectionLimits } | null
+  /** `key`: the same program of the same person, also after its token was renewed. */
+  agent: { id: string; key: string; name: string; scopes: AgentScope[]; limits: ConnectionLimits } | null
 }
 export interface Call {
   db: Db

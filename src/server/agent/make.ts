@@ -249,7 +249,7 @@ async function work(db: Db, id: string): Promise<void> {
 async function propose(db: Db, person: string, job: string, m: MuseumInfo, t: Task): Promise<string | null> {
   const u = await db.one<UserRow>('SELECT * FROM users WHERE id = $1', [person]), f = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE site = $1 AND id = $2', [m.id, t.file!])
   if (!u || !f) return 'The sound, or the person who asked for it, is gone.'
-  const who = toSignedIn(u), rights = await rightsOf(db, who), ex = t.record.exhibition, type = typeIn(m, t.record.type), c: Asker = { db, museum: m, access: rights.in(m.id), who: { person: who, rights, agent: { id: job, name: NAME, scopes: ['read', 'propose'], limits: { museums: null, types: null, langs: null } } } }
+  const who = toSignedIn(u), rights = await rightsOf(db, who), ex = t.record.exhibition, type = typeIn(m, t.record.type), c: Asker = { db, museum: m, access: rights.in(m.id), who: { person: who, rights, agent: { id: job, key: job, name: NAME, scopes: ['read', 'propose'], limits: { museums: null, types: null, langs: null } } } }
   try {
     const base = baseOf(await readOne(db, m, type, ex, t.record.id), await openChanges(db, m.id, { type: type.id, exhibition: ex, id: t.record.id }))
     const e = await readEdit(c, { type: type.id, id: t.record.id, ...(ex ? { exhibition: ex } : {}), path: t.field, value: filesOf(m.id)!.urlOf(`${f.folder}/${f.stored_name}`), base }, 0)

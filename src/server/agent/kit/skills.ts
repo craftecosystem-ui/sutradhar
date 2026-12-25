@@ -16,6 +16,7 @@ export const ALL: Skill[] = [
 1. list_museums gives the museums this person may see. describe_museum gives one museum’s exhibitions, rooms, kinds of record, languages and settings.
 2. Every museum has its own kinds of record and its own fields. Look at them with describe_museum and \`type\` before writing. Never carry a field from one museum to another.
 3. search finds a word everywhere; find_records finds records of one kind; find_controls finds a setting from an ordinary sentence.
+   The same setting in several museums goes with propose_everywhere; a group of settings that somebody has kept under a name, with list_presets and use_preset.
 
 ## Change something
 1. Read the record with read_record. Keep its \`base\`: it says which state you have read.

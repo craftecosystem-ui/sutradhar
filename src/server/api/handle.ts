@@ -88,7 +88,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
       if (bearer && !agent) throw new HttpError(401, 'sign_in', 'This connection has ended. Connect again.')
       const person = agent ? agent.person : await personOf(db, req)
       if (!person) throw new HttpError(401, 'sign_in', 'Please sign in.')
-      who = { person, rights: agent ? narrow(await rightsOf(db, person), agent.limits, agent.helper) : await rightsOf(db, person), agent: agent && { id: agent.id, name: agent.name, scopes: agent.scopes, limits: agent.limits } }
+      who = { person, rights: agent ? narrow(await rightsOf(db, person), agent.limits, agent.helper) : await rightsOf(db, person), agent: agent && { id: agent.id, key: agent.key, name: agent.name, scopes: agent.scopes, limits: agent.limits } }
       // taken off the roster, or never on it: the session ends here, whatever was asked. A connection has ended in agentOf
       if (!who.rights.admitted) { await endSession(db, req, headers); if (person.verified) await turnAway(db, person.email, who.rights.standing); return notOnList(person.email) }
       if (who.agent) {

@@ -93,10 +93,15 @@ async function compare(c: Call): Promise<Compared> {
 
 /* ------------------------------------------------------------------ presets */
 const PRESETS = 'presets', NAME = /^[a-z0-9][a-z0-9-]{0,59}$/
-interface Row { key: string; json: { name: string; values: Record<string, Json> }; updated_at: string; updated_by: string | null }
-const toPreset = (r: Row): Preset => ({ id: r.key, name: r.json.name, values: r.json.values, at: r.updated_at, by: r.updated_by })
+interface Row { key: string; json: { name: string; values: Record<string, Json>; agent?: { key: string; name: string } | null }; updated_at: string; updated_by: string | null }
+const toPreset = (r: Row): Preset => ({ id: r.key, name: r.json.name, values: r.json.values, at: r.updated_at, by: r.updated_by, agent: r.json.agent?.name ?? null })
 const presetOf = async (q: Q, m: string, id: string): Promise<Preset> => { const r = await q.one<Row>('SELECT * FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', [m, PRESETS, id]); return r ? toPreset(r) : notFound('There is no such preset.') }
 async function presets(c: Call): Promise<{ items: Preset[] }> { return { items: (await c.db.query<Row>('SELECT * FROM sd_values WHERE museum = $1 AND scope = $2 ORDER BY key', [c.museum.id, PRESETS])).map(toPreset) } }
+/** The first name of its kind that nobody uses. */
+async function freeName(c: Call, id: string) {
+  const used = new Set((await presets(c)).items.map((p) => p.id))
+  for (let n = 2; ; n++) { const x = `${id.slice(0, 50)}-${n}`; if (!used.has(x)) return x }
+}
 async function savePreset(c: Call): Promise<Preset> {
   const b = await c.json(), id = c.params.id, name = typeof b.name === 'string' ? b.name.trim().slice(0, 120) : '', ids = texts(b.ids, 'ids', MOST), area = areaOf(b.area), lines = valuesOfMuseum(c.museum)?.lines
   if (!NAME.test(id)) return bad('The id has small letters, digits and “-”.', 'id')
@@ -108,9 +113,11 @@ async function savePreset(c: Call): Promise<Preset> {
   const keys = Object.keys(values), stray = keys.find((k) => !lines?.has(k))
   if (stray !== undefined) return bad(`${c.museum.name} has nothing called “${stray.slice(0, 120)}”.`, 'values')
   if (!keys.length || keys.length > MOST) return bad(keys.length ? `At most ${MOST} values.` : 'There is nothing to keep: nothing is set there.', 'values')
-  const text = json({ name, values })!
+  const text = json({ name, values, agent: c.who.agent && { key: c.who.agent.key, name: c.who.agent.name } })!
   if (text.length > 512 * 1024) return bad('That is too long.', 'values')
-  await c.db.run('INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at', [c.museum.id, PRESETS, id, text, c.who.person.email, nowIso()])
+  // an agent replaces only what it made itself; a person may replace any
+  const kept = await c.db.run("INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at WHERE $7::text IS NULL OR sd_values.json->'agent'->>'key' = $7", [c.museum.id, PRESETS, id, text, c.who.person.email, nowIso(), c.who.agent?.key ?? null])
+  if (!kept) throw new HttpError(409, 'name_taken', `“${id}” is kept by a person or by another agent, and stays as it is. Keep yours under another name, for example “${await freeName(c, id)}”.`, { field: 'id' })
   await log(c.db, c.museum.id, actorOf(c.who, c.museum.id), 'preset', `Kept the preset “${name}”`, { kind: 'preset', id })
   return presetOf(c.db, c.museum.id, id)
 }
