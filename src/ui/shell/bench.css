@@ -474,3 +474,9 @@ span.thumb { background-size: cover; background-position: center; }
 /* ---- the words of a museum */
 .terms > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 4px 12px; align-items: end; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
 @media (max-width: 800px) { .terms > li { grid-template-columns: minmax(0, 1fr) auto; } .terms > li > .field { grid-column: 1 / -1; } }
+/* ---- the talk about a job */
+.jobplan, .jobsaid { display: flex; flex-direction: column; gap: 8px; }
+.jobplan > li { display: flex; gap: 8px; align-items: flex-start; }
+.jobplan > [data-done] { color: var(--mute); }
+.jobsaid > li { display: flex; flex-direction: column; gap: 2px; max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; }
+.jobsaid > [data-by="person"] { align-self: flex-end; padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: var(--tint); }

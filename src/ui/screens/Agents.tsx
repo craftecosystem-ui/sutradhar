@@ -2,7 +2,7 @@
 import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Change, ChangesAnswer, Connection, Job, JobState, Services } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
 import { Icon } from '../controls/icons'
@@ -20,6 +20,8 @@ import { sayMade } from '../lib/made'
 import { count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
+import { Routines } from './agents/Routines'
+import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
 
 const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', paused: 'paused', stopped: 'stopped' }
@@ -42,6 +44,8 @@ export function Agents() {
   const [ask, setAsk] = useState('')
   const [where, setWhere] = useState(about ? 'record' : '')
   const [busy, setBusy] = useState(false)
+  const [plans, setPlans] = useState(false)
+  const changed = useCallback(() => setTurn((n) => n + 1), [])
   const chosen = l.data?.find((j) => j.id === url.get('job')) ?? l.data?.[0]
   const working = !!l.data?.some((j) => j.state === 'waiting' || j.state === 'running')
   useEffect(() => {
@@ -64,12 +68,12 @@ export function Agents() {
     else n.delete('job')
     router[id && !picked ? 'push' : 'replace']('?' + n.toString(), { scroll: false })
   }
-  const start = async (e: FormEvent) => {
-    e.preventDefault()
+  const start = async (e: FormEvent | null, trial = false) => {
+    e?.preventDefault()
     if (!ask.trim()) return
     setBusy(true)
     try {
-      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, ...(own ? { own: true } : {}) } })
+      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, ...(own ? { own: true, ...(trial ? { trial } : {}) } : {}) } })
       setAsk('')
       setTurn((n) => n + 1)
       pick(j.id)
@@ -84,6 +88,7 @@ export function Agents() {
         right={
           <>
             <StopAll museum={museum} />
+            <button type="button" className="btn" onClick={() => setPlans(true)}><Icon name="clock" size={18} />Planned jobs</button>
             <Link className="btn" href={href(museum, 'connections')}>
               Connections
             </Link>
@@ -93,6 +98,7 @@ export function Agents() {
         Agents
       </Title>
       <Held museum={museum} />
+      {plans ? <Routines museum={museum} able={!!key} onClose={() => setPlans(false)} /> : null}
       <form className="line end panel" onSubmit={(e) => void start(e)}>
         <div style={{ flex: '3 1 320px' }}>
           <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: make the labels in the Nave shorter" onText={setAsk} />
@@ -108,6 +114,7 @@ export function Agents() {
         <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
           {busy ? 'One moment' : 'Start'}
         </button>
+        {own ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.`}
@@ -146,7 +153,7 @@ export function Agents() {
             {chosen ? (
               <div ref={one} tabIndex={-1} className="its-task stack">
                 <div className="back"><button type="button" className="btn" onClick={() => pick('')}><Icon name="back" size={18} />All tasks</button></div>
-                <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={() => setTurn((n) => n + 1)} />
+                <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={changed} />
               </div>
             ) : null}
           </div></div>
@@ -188,8 +195,9 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
   const decide = (take: boolean) => run(async () => {
     await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: on.map((c) => c.id), take } })
     // everything decided: the job ends, or goes back to the agent
-    if (job.state === 'proposed' && on.length === open.length) await set(take || job.kind ? 'done' : 'waiting')
-    return take ? 'In your draft. Visitors see it when you publish.' : job.kind ? 'Refused. Nothing was changed.' : 'Sent back. Say in the field above what to do instead.'
+    // (the museum's own agent waits for a word: it does not begin again, and cost, by itself)
+    if (job.state === 'proposed' && on.length === open.length && (take || !talks(job))) await set(take || job.kind ? 'done' : 'waiting')
+    return take ? 'In your draft. Visitors see it when you publish.' : job.kind ? 'Refused. Nothing was changed.' : talks(job) ? 'Refused. Say below what it should do instead.' : 'Sent back. Say in the field above what to do instead.'
   })
   return (
     <section aria-label="The chosen job" className="stack">
@@ -208,6 +216,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
           ))}
         </ol>
       ) : null}
+      {talks(job) ? <Talk museum={museum} job={job} onChanged={onChanged} /> : null}
       {l.error ? <Refused error={l.error} again={l.again} /> : null}
       {l.data?.length ? (
         <Table

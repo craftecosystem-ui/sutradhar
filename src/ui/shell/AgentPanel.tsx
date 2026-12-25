@@ -1,7 +1,7 @@
 'use client'
 /** The agent beside every page: it knows what is being looked at, and what it proposes is taken or refused here, one by one or all. */
 import Link from 'next/link'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Manifest } from '../../shared/manifest'
 import { typeOf } from '../../shared/manifest'
 import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey } from '../../shared/types'
@@ -14,6 +14,7 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
+import { Talk, talks } from '../screens/agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { askedFor } from './agent'
 import { Held, StopAll } from './Stop'
@@ -34,6 +35,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   const [ask, setAsk] = useState(askedFor)
   const [busy, setBusy] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
+  const changed = useCallback(() => setTurn((n) => n + 1), [])
   const working = (l.data ?? []).filter(live)
   const on = working.length
   useEffect(() => field.current?.focus(), [])
@@ -77,7 +79,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
       <div className="talk" aria-live="polite">
         {l.data ? (
           l.data.length ? (
-            [...l.data].slice(0, 12).reverse().map((j) => <One key={j.id} museum={museum} m={m} job={j} turn={turn} busy={busy} run={run} />)
+            [...l.data].slice(0, 12).reverse().map((j) => <One key={j.id} museum={museum} m={m} job={j} turn={turn} busy={busy} run={run} changed={changed} />)
           ) : (
             <div className="begin">
               <b>It looks, writes and compares, and proposes.</b>
@@ -107,15 +109,16 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
     </aside>
   )
 }
-function One({ museum, m, job, turn, busy, run }: { museum: string; m: Manifest | undefined; job: Job; turn: number; busy: boolean; run: (f: () => Promise<string | void>) => Promise<void> }) {
+function One({ museum, m, job, turn, busy, run, changed }: { changed: () => void; museum: string; m: Manifest | undefined; job: Job; turn: number; busy: boolean; run: (f: () => Promise<string | void>) => Promise<void> }) {
   const l = usePages<Change>(path(['museums', museum, 'changes'], { job: job.id, state: 'proposed,draft', limit: 50 }), turn)
   const open = (l.data ?? []).filter((c) => c.state === 'proposed'), inDraft = (l.data ?? []).filter((c) => c.state === 'draft')
   const set = (state: JobState) => api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state } })
   const decide = (list: Change[], take: boolean) => run(async () => {
     await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: list.map((c) => c.id), take } })
-    if (job.state === 'proposed' && list.length === open.length) await set(take ? 'done' : 'waiting')
-    return take ? `${count(list.length, 'change')} in your draft.` : 'Sent back. Say below what to do instead.'
+    if (job.state === 'proposed' && list.length === open.length && (take || !talks(job))) await set(take || job.kind ? 'done' : 'waiting')
+    return take ? `${count(list.length, 'change')} in your draft.` : job.kind ? 'Refused. Nothing was changed.' : 'Refused. Say below what to do instead.'
   })
+  const [more, setMore] = useState(false)
   return (
     <article className="turn">
       <p className="asked">{job.request}</p>
@@ -149,7 +152,9 @@ function One({ museum, m, job, turn, busy, run }: { museum: string; m: Manifest 
         {inDraft.length ? <button type="button" className="btn quiet" disabled={busy} onClick={() => void run(async () => { await takeBack(museum, inDraft); return `${count(inDraft.length, 'change')} taken back.` })}><Icon name="undo" size={18} />Take back {inDraft.length} in the draft</button> : null}
         {live(job) ? <button type="button" className="btn quiet" disabled={busy} onClick={() => void run(async () => { await set('stopped'); return 'Stopped.' })}>Stop</button> : null}
         {job.state === 'failed' || job.state === 'stopped' ? <button type="button" className="btn quiet" disabled={busy} onClick={() => void run(async () => { await set('waiting') })}>Try again</button> : null}
+        {talks(job) ? <button type="button" className="btn quiet" aria-expanded={more} aria-label={`Talk about: ${job.request}`} onClick={() => setMore(!more)}>Talk</button> : null}
       </div>
+      {more ? <Talk small museum={museum} job={job} onChanged={changed} /> : null}
     </article>
   )
 }
