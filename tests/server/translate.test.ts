@@ -120,13 +120,15 @@ test('a model of the agents’ companies gets the record together, with the muse
 })
 
 test('paused and set going within one call: nothing is paid twice; taken back during a call: nothing comes after it', async () => {
-  let id = '', n = 0
+  let id = '', n = 0, on = () => {}
+  // the pause of the test itself is not the end: the job is looked at only when it goes on
+  const goes = new Promise<void>((r) => { on = r })
   const begin = async () => { const r = await ask('POST', `${M}/make`, me, { ...BODY, most: 100 }); assert.equal(r.status, 201, JSON.stringify(r.body)); id = r.body.id }, state = (s: string) => ask('PATCH', `${M}/jobs/${id}`, me, { state: s }), ready = async () => { while (!id) await new Promise((r) => setTimeout(r, 5)) }
   const words = () => Response.json({ request_id: 'r', translated_text: 'क', source_language_code: 'en-IN' })
   assert.equal((await ask('PUT', `${M}/uses/translate`, me, { service: 'sarvam', model: 'sarvam-translate:v1' })).status, 200)
-  sent = []; fail = async () => { if (!n++) { await ready(); await state('paused'); assert.equal((await state('waiting')).status, 200) } return words() }
+  sent = []; fail = async () => { if (!n++) { await ready(); await state('paused'); assert.equal((await state('waiting')).status, 200); on() } return words() }
   try {
-    await begin(); const j = await settled(id), l = await proposals(id)
+    await begin(); await goes; const j = await settled(id), l = await proposals(id)
     assert.equal(j.state, 'proposed', JSON.stringify(j.steps)); assert.equal(new Set(sent.map((s) => s.body.input)).size, sent.length); assert.equal(l.length, 2); await refuse(l)
     id = ''; n = 0; fail = async () => { if (!n++) { await ready(); assert.equal((await ask('POST', `${M}/jobs/${id}/undo`, me)).status, 200) } return words() }
     await begin(); assert.equal((await settled(id)).state, 'stopped')
