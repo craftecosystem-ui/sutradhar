@@ -33,7 +33,7 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 
 ## How a line is changed
 
-A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: on Behaviour, or on Look; the same route; the tool `propose_controls`; tests/server/controls.test.ts. It is offered once the museum that reads it is released.
+A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: on Everything; the same route; the tool `propose_controls`; tests/server/controls.test.ts. It is offered once the museum that reads it is released.
 
 ## clay
 
