@@ -2,7 +2,7 @@
  * The companies whose models a museum's own agent can work with. Each keeps the conversation in its own form, only adds to it,
  * and says of every answer what it was, what it asks for and what it cost. The loop, the limits and the tools are in own.ts.
  *
- * OpenAI is asked through its Responses API (developers.openai.com/api/docs, read on 25 December 2026) without its package: one address.
+ * Google is asked through its Interactions API (aistudio.google.com/docs, read on 25 December 2026), OpenAI through its Responses API (developers.openai.com/api/docs, read on 25 December 2026) both without their packages: one address each.
  */
 import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
@@ -12,7 +12,7 @@ import { config } from '../config'
 export interface Tool { name: string; description: string; schema: Record<string, unknown> }
 export interface Asked { id: string; name: string; input: unknown }
 export type Part = { text: string } | { image: string; mime: string }
-export interface Done { id: string; bad: boolean; parts: Part[] }
+export interface Done { id: string; name: string; bad: boolean; parts: Part[] }
 export interface Answer {
   model: string
   said: string
@@ -203,5 +203,84 @@ const openai: Company = {
   },
 }
 
-export const COMPANIES: Record<AgentCompany, Company> = { anthropic, openai }
-export const isCompany = (v: unknown): v is AgentCompany => typeof v === 'string' && Object.hasOwn(COMPANIES, v)
+/* ------------------------------------------------------------------ Google */
+/** aistudio.google.com/docs/pricing, the paid tier, standard, on 25 December 2026. Thinking counts as written. */
+const GEMINI: Record<string, Price> = {
+  'gemini-helium': { in: 1.5, again: 0.075, out: 7.5 },
+  'gemini-4-carbon': { in: 4, again: 0.2, out: 20 },
+  'gemini-4-neon': { in: 3, again: 0.15, out: 15 },
+  'gemini-4-hydrogen': { in: 1.5, again: 0.075, out: 7.5 },
+}
+const GEMINI_DEAREST = GEMINI['gemini-4-carbon']
+/** From then on what is kept in the cache costs a quarter more. The answer does not say how much was kept: all of it is counted so. */
+const GEMINI_KEEPING_FROM = Date.parse('2027-01-12T00:00:00Z')
+export interface GeminiParams { model: string; store: false; system_instruction: string; input: unknown[]; tools: unknown[]; generation_config: { thinking_level: 'medium'; max_output_tokens: number }; service_tier: 'standard' }
+interface GeminiStep { type: string; id?: string; call_id?: string; name?: string; arguments?: unknown; content?: { type: string; text?: string }[] }
+export interface GeminiResponse {
+  model?: string
+  status: string
+  steps?: GeminiStep[]
+  error?: { code?: string } | null
+  usage?: { total_input_tokens?: number; total_cached_tokens?: number; total_output_tokens?: number; total_thought_tokens?: number; total_tool_use_tokens?: number } | null
+}
+export class GeminiError extends Error { constructor(readonly status: number, readonly code: string) { super(`Google: ${status} ${code}`) } }
+export async function geminiFetch<T>(key: string, path: string, ms: number, body?: unknown): Promise<T> {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${path}`, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
+  if (r.ok) return (await r.json()) as T
+  // its words may repeat what was asked: only the code is kept. The older addresses (models) say it in two other places
+  const e = ((await r.json().catch(() => null)) as { error?: { code?: string | number; status?: string; details?: { reason?: string }[] } } | null)?.error
+  throw new GeminiError(r.status, String(e?.details?.find((d) => typeof d?.reason === 'string')?.reason ?? (typeof e?.code === 'string' ? e.code : e?.status) ?? '').toLowerCase().slice(0, 80))
+}
+const realGemini = {
+  probe: async (key: string, model: string): Promise<void> => { await geminiFetch(key, `models/${encodeURIComponent(model)}`, 15_000) },
+  list: async (key: string): Promise<{ id: string; name: string }[]> => (await geminiFetch<{ models?: { name: string; displayName?: string }[] }>(key, 'models?pageSize=1000', 15_000)).models?.map((m) => ({ id: m.name.replace(/^models\//, ''), name: m.displayName ?? m.name })) ?? [],
+  turn: (key: string, p: GeminiParams): Promise<GeminiResponse> => geminiFetch(key, 'interactions', TURN_MS, p),
+}
+let gemini = realGemini
+/** Tests speak in its place. */
+export const setGemini = (f?: Partial<typeof realGemini>) => { gemini = { ...realGemini, ...f } }
+/** "Generation blocked codes" of its page on errors. */
+const GEMINI_BLOCKED = /^(safety|recitation|language|prohibited_content|spii|blocklist|content_blocked|image_\w+)$/
+
+const google: Company = {
+  name: 'Google', models: Object.keys(GEMINI), key: /^(?!sk-)[\w.-]{30,300}$/, keyLooks: 'it is one long word, as Google AI Studio shows it',
+  price: (m) => says(GEMINI[m]), list: (key) => gemini.list(key),
+  probe: (key, model) => gemini.probe(key, model),
+  async turn(key, a) {
+    const r = await gemini.turn(key, {
+      model: a.model, system_instruction: a.system, input: a.history, tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema })),
+      // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
+      store: false, generation_config: { thinking_level: 'medium', max_output_tokens: 32_768 }, service_tier: 'standard',
+    })
+    if (['failed', 'cancelled', 'in_progress'].includes(r.status)) { const code = r.error?.code ?? r.status; throw new GeminiError(GEMINI_BLOCKED.test(code) ? 400 : 500, code) }
+    const u = r.usage ?? {}, again = u.total_cached_tokens ?? 0, read = Math.max(0, (u.total_input_tokens ?? 0) + (u.total_tool_use_tokens ?? 0) - again), out = (u.total_output_tokens ?? 0) + (u.total_thought_tokens ?? 0)
+    const steps = r.steps ?? [], model = r.model?.replace(/^models\//, '') ?? a.model, p = GEMINI[model] ?? (r.model ? GEMINI_DEAREST : GEMINI[a.model]), whole = ['completed', 'requires_action'].includes(r.status)
+    return {
+      model, said: steps.flatMap((s) => (s.type === 'model_output' ? (s.content ?? []).flatMap((c) => (c.type === 'text' && c.text ? [c.text] : [])) : [])).join('\n').trim(),
+      stop: !whole ? 'cut' : steps.some((s) => s.type === 'function_call') ? 'tools' : 'end',
+      entries: steps, tokens: { in: read, again, out },
+      rupees: rupees(read * p.in * (Date.now() >= GEMINI_KEEPING_FROM ? KEEPING : 1) + again * p.again + out * p.out),
+    }
+  },
+  begin: (text) => [{ type: 'user_input', content: [{ type: 'text', text }] }],
+  waiting(history) {
+    const steps = history as GeminiStep[], done = new Set(steps.flatMap((s) => (s.type === 'function_result' ? [s.call_id] : [])))
+    return steps.flatMap((s) => (s.type === 'function_call' && !done.has(s.id) ? [{ id: s.id!, name: s.name!, input: s.arguments }] : []))
+  },
+  results: (done) => done.map((d) => ({ type: 'function_result', call_id: d.id, name: d.name, ...(d.bad ? { is_error: true } : {}), result: d.parts.map((p) => ('text' in p ? { type: 'text', text: p.text } : { type: 'image', mime_type: p.mime, data: p.image })) })),
+  trouble(e) {
+    if (!(e instanceof GeminiError)) return null
+    const log = `${e.status} ${e.code}`
+    if (e.status === 401 || e.code === 'api_key_invalid') return { kind: 'key', log }
+    if (e.status === 402 || e.code === 'failed_precondition') return { kind: 'credit', log }
+    if (GEMINI_BLOCKED.test(e.code)) return { kind: 'refused', log }
+    if (e.status === 403) return { kind: 'key', log }
+    if (e.status === 404) return { kind: 'model', log }
+    return { kind: e.status < 500 && ![408, 409, 429].includes(e.status) ? 'no' : 'later', log }
+  },
+}
+
+/** Whose models can be a museum's own agent. */
+export type AgentService = AgentCompany | 'google'
+export const COMPANIES: Record<AgentService, Company> = { anthropic, openai, google }
+export const isCompany = (v: unknown): v is AgentService => typeof v === 'string' && Object.hasOwn(COMPANIES, v)

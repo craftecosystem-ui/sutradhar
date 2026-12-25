@@ -1,18 +1,17 @@
 /**
- * The museum's own agent: a person asks, and it works with the museum's own key from Anthropic or OpenAI (companies.ts), paid by use. It has the same
+ * The museum's own agent: a person asks, and it works with the museum's own key from Anthropic, OpenAI or Google (companies.ts), paid by use. It has the same
  * tools as an agent that is connected from outside, through the same door, with a token of the person who asked: it proposes,
  * people decide. Its conversation is kept after every turn, so that another server can go on when this one has to stop.
  */
 import 'server-only'
 import { randomBytes, randomUUID } from 'node:crypto'
-import type { AgentCompany } from '@/shared/types'
 import { mayStillBe } from '../auth/access'
 import { hashOf } from '../auth/session'
 import { json, nowIso, type Db, type Q } from '../db'
 import { clash, HttpError } from '../errors'
 import { endJob, type JobRow } from '../museum/work'
 import { afterAnswer } from '../museum/whole'
-import { COMPANIES, setClaude, setGpt, type Asked, type Company, type Done, type Part } from './companies'
+import { COMPANIES, setClaude, setGpt, type AgentService, type Asked, type Company, type Done, type Part } from './companies'
 import { noRoom, spend } from './money'
 import { choose, SERVICES } from './services'
 
@@ -42,7 +41,7 @@ const OTHERS_WORDS = ['visitor_comments', 'visitor_prints', 'maker_stories']
 const PEOPLES = ['comment', 'print', 'enquiry', 'story', 'invite']
 const tools = ({ listTools }: Kit, allowed: boolean) => listTools({ for: 'own' }).filter((t) => allowed || !OTHERS_WORDS.includes(t.name)).map((t) => ({ name: t.name, description: t.description, schema: t.inputSchema as Record<string, unknown> }))
 
-interface Run { job: string; museum: string; person: string; company: AgentCompany; messages: unknown[]; turns: number; tries: number }
+interface Run { job: string; museum: string; person: string; company: AgentService; messages: unknown[]; turns: number; tries: number }
 
 /** A job for the museum's own agent. In the transaction that makes it, or that lets it wait again. */
 export async function readyRun(q: Q, museum: string, job: string, person: string): Promise<void> {
@@ -141,7 +140,7 @@ async function work(db: Db, id: string): Promise<void> {
   }
 }
 async function runTool(b: Asked, museum: string, job: string, allowed: boolean, at: { origin: string; token: string }): Promise<Done> {
-  const no = (text: string): Done => ({ id: b.id, bad: true, parts: [{ text }] })
+  const no = (text: string): Done => ({ id: b.id, name: b.name, bad: true, parts: [{ text }] })
   if (typeof b.input !== 'object' || b.input === null || !tools(await kit(), allowed).some((t) => t.name === b.name)) return no('There is no such tool.')
   const input = { ...(b.input as Record<string, unknown>) }
   // and never the words of a maker who has not agreed
@@ -156,7 +155,7 @@ async function runTool(b: Asked, museum: string, job: string, allowed: boolean, 
   // the lines about visitors and makers name them
   if (b.name === 'what_was_done' && !r.isError) {
     const out = r.structuredContent as { items: { record: { kind: string } | null }[] }
-    return { id: b.id, bad: false, parts: [{ text: JSON.stringify({ ...out, items: out.items.filter((x) => !PEOPLES.includes(x.record?.kind ?? '')) }) }] }
+    return { id: b.id, name: b.name, bad: false, parts: [{ text: JSON.stringify({ ...out, items: out.items.filter((x) => !PEOPLES.includes(x.record?.kind ?? '')) }) }] }
   }
-  return { id: b.id, bad: r.isError === true, parts: r.content.map((x): Part => (x.type === 'image' ? { image: x.data!, mime: x.mimeType! } : { text: x.text! })) }
+  return { id: b.id, name: b.name, bad: r.isError === true, parts: r.content.map((x): Part => (x.type === 'image' ? { image: x.data!, mime: x.mimeType! } : { text: x.text! })) }
 }

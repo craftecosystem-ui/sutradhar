@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import Anthropic from '@anthropic-ai/sdk'
 import type { Db } from '../../src/server/db'
-import { COMPANIES, GptError, setClaude, setGpt, type GptParams } from '../../src/server/agent/companies'
+import { COMPANIES, GptError, setClaude, setGemini, setGpt, GeminiError, type GeminiParams, type GptParams } from '../../src/server/agent/companies'
 import { ask, OWNER, signIn } from './world'
 import { base, fullWorld, grant } from './museums'
 
@@ -22,7 +22,7 @@ before(async () => {
     turn: async (key, p) => { keys.push(key); asked.push(structuredClone(p)); const t = turns.shift(); if (!t) throw new Error('nothing more was expected'); return t(p) as never },
   })
 })
-after(async () => { setClaude(); setGpt(); await db.close() })
+after(async () => { setClaude(); setGpt(); setGemini(); await db.close() })
 beforeEach(() => { turns = []; asked = []; keys = [] })
 
 const start = (request: string, more: object = {}) => ask('POST', `${M}/jobs`, me, { request, own: true, ...more })
@@ -212,5 +212,60 @@ test('OpenAI: what really goes over the line: one address, the key in its header
     answer = () => Response.json({ error: { code: 'insufficient_quota', message: 'You said: secret words' } }, { status: 429 })
     const e = await COMPANIES.openai.turn(GPT_KEY, { model: 'gpt-6.2-sol', system: '', tools: [], history: [] }).catch((x: Error) => x) as Error
     assert.ok(!e.message.includes('secret')); assert.equal(COMPANIES.openai.trouble(e)?.kind, 'credit')
+  } finally { globalThis.fetch = real }
+})
+
+/* ------------------------------------------------------------------ Google */
+const G_KEY = `AQ.${'z'.repeat(40)}7777`
+const answerG = (steps: Item[], more: object = {}) => ({ model: 'gemini-helium', status: steps.some((s) => s.type === 'function_call') ? 'requires_action' : 'completed', steps: [{ type: 'thought', signature: 'locked' }, ...steps], usage: { total_input_tokens: 10_000, total_cached_tokens: 4000, total_output_tokens: 1000, total_thought_tokens: 500, total_tool_use_tokens: 0 }, ...more })
+const saysG = (t: string) => ({ type: 'model_output', content: [{ type: 'text', text: t }] }), callG = (n: number, name: string, args: unknown) => ({ type: 'function_call', id: `g${n}`, name, arguments: args })
+let gTurns: ((p: GeminiParams) => unknown)[] = []
+
+test('Gemini: the same tools and the same walls; every step goes back as it came; nothing is stored there; thinking is paid as writing', async () => {
+  const seen: GeminiParams[] = []
+  setGemini({ probe: async (key, model) => { assert.equal(model, 'gemini-helium'); if (key.includes('refused')) throw new GeminiError(400, 'api_key_invalid') }, turn: async (key, p) => { assert.equal(key, G_KEY); seen.push(structuredClone(p)); const t = gTurns.shift(); if (!t) throw new Error('nothing more was expected'); return t(p) as never } })
+  assert.equal((await ask('PUT', `${M}/services/google`, me, { key: `AQ.refused-${'z'.repeat(40)}` })).body.field, 'key')
+  const set = await ask('PUT', `${M}/services/google`, me, { key: G_KEY }); assert.equal(set.status, 200, JSON.stringify(set.body)); assert.match(set.body.items.find((x: { id: string }) => x.id === 'google').sends, /free tier/)
+  assert.equal((await ask('PUT', `${M}/uses/agent`, me, { service: 'google' })).body.uses[0].model, 'gemini-helium')
+  const b = await base(me, 'clay', 'artwork', 'a3'), edit = (museum: string) => ({ museum, why: 'Clearer', edits: [{ type: 'artwork', id: 'a3', path: 'title', value: 'Named by the third', base: b }] })
+  const back = (p: GeminiParams) => (p.input as { type: string; call_id: string; name: string; is_error?: boolean }[]).filter((s) => s.type === 'function_result')
+  gTurns = [
+    () => answerG([callG(0, 'read_record', { museum: 'clay', type: 'artwork', id: 'a3' })]),
+    () => answerG([saysG('Now I propose.'), callG(1, 'propose_changes', edit('stone')), callG(2, 'publish', { museum: 'clay' }), callG(3, 'propose_changes', edit('clay'))]),
+    (p) => { assert.deepEqual(back(p).map((r) => [r.call_id, r.name, r.is_error ?? false]), [['g0', 'read_record', false], ['g1', 'propose_changes', true], ['g2', 'publish', true], ['g3', 'propose_changes', false]]); return answerG([saysG('I proposed a name.')]) },
+  ]
+  const j = await ended((await start('Name it')).body.id)
+  assert.deepEqual([j.state, j.steps.at(-1).text], ['proposed', 'I proposed a name.'], JSON.stringify(j))
+  assert.deepEqual((await ask('GET', `${M}/changes?job=${j.id}`, me)).body.items.map((x: { state: string; after: string }) => [x.state, x.after]), [['proposed', 'Named by the third']])
+  for (const [i, p] of seen.entries()) { assert.deepEqual([p.store, p.model, p.service_tier], [false, 'gemini-helium', 'standard']); if (i) assert.deepEqual(p.input.slice(0, seen[i - 1].input.length), seen[i - 1].input, 'it only grows') }
+  assert.ok(seen[1].input.some((x) => (x as Item).signature === 'locked'))
+  const keep = Date.now() >= Date.parse('2027-01-12') ? 1.25 : 1, one = ((6000 * 1.5 * keep + 4000 * 0.075 + 1500 * 7.5) / 1e6) * 100
+  assert.ok(Math.abs(j.cost - 3 * one) < 1e-9, `${j.cost} ${3 * one}`)
+  assert.equal((await ask('GET', `${M}/spending`, me)).body.by.find((x: { service: string }) => x.service === 'google').calls, 3)
+  assert.equal((await ask('GET', `${M}/key`, me)).body.company, null, 'the old address does not know it')
+})
+
+test('Gemini: a pause goes on where it was; what ends it is said in plain words; what goes over the line', async () => {
+  gTurns = [() => answerG([callG(0, 'list_museums', {})]), () => { throw new GeminiError(503, 'service_unavailable') }]
+  const { id } = (await start('Look')).body
+  for (let i = 0; i < 100 && (gTurns.length || !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id]))); i++) await new Promise((ok) => setTimeout(ok, 50))
+  assert.equal((await job(id)).state, 'running')
+  gTurns = [(p) => { assert.equal(p.input.length, 4); return answerG([saysG('Nothing to do.')]) }]
+  await ask('GET', '/cron', 'Bearer the-word'); assert.equal((await ended(id)).state, 'done')
+  const cases: [() => unknown, RegExp][] = [
+    [() => { throw new GeminiError(402, 'payment_required') }, /no credit left/], [() => { throw new GeminiError(401, 'authentication') }, /Google no longer accepts/], [() => { throw new GeminiError(404, 'model_not_found') }, /use the model/], [() => { throw new GeminiError(400, 'prohibited_content') }, /declined/],
+    [() => { throw new GeminiError(400, 'invalid_request') }, /Google refused/], [() => answerG([], { status: 'failed', error: { code: 'safety' } }), /declined/], [() => answerG([callG(0, 'propose_changes', {})], { status: 'incomplete' }), /too long/],
+  ]
+  for (const [turn, words] of cases) { gTurns = [turn]; const j = await ended((await start('Look')).body.id); assert.equal(j.state, 'failed'); assert.match(j.steps.at(-1).text, words) }
+  setGemini(); const real = globalThis.fetch, sent: { url: string; init: RequestInit }[] = []
+  let answer = () => Response.json({ name: 'models/gemini-helium' })
+  globalThis.fetch = async (url, init) => { sent.push({ url: String(url), init: init! }); return answer() }
+  try {
+    const G = COMPANIES.google; await G.probe(G_KEY, 'gemini-helium')
+    answer = () => Response.json(answerG([saysG('Hello')])); assert.equal((await G.turn(G_KEY, { model: 'gemini-helium', system: 'S', tools: [], history: G.begin('Hi') })).said, 'Hello')
+    assert.deepEqual(sent.map((c) => c.url), ['https://generativelanguage.googleapis.com/v1beta/models/gemini-helium', 'https://generativelanguage.googleapis.com/v1beta/interactions'])
+    for (const c of sent) { assert.equal((c.init.headers as Record<string, string>)['x-goog-api-key'], G_KEY); assert.ok(!c.url.includes(G_KEY) && !String(c.init.body ?? '').includes(G_KEY)) }
+    answer = () => Response.json({ error: { code: 400, message: 'secret words', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }, { status: 400 })
+    const e = await G.probe(G_KEY, 'gemini-helium').catch((x: unknown) => x); assert.equal(G.trouble(e)?.kind, 'key'); assert.ok(!String(e).includes('secret'))
   } finally { globalThis.fetch = real }
 })

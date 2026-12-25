@@ -11,7 +11,7 @@ import { config } from '../config'
 import { json, nowIso, type Q } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { actorOf, log } from '../museum/log'
-import { COMPANIES, isCompany, type Trouble } from './companies'
+import { COMPANIES, isCompany, type AgentService, type Trouble } from './companies'
 import { ALL, moneyOf, readLimit, setLimit, spending } from './money'
 
 interface Def {
@@ -30,7 +30,7 @@ interface Def {
 }
 const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
 const none = { uses: {}, price: () => '', probe: () => Promise.reject(new Error(NOT_YET)), list: () => Promise.reject(new Error(NOT_YET)), trouble: () => null, key: /^$/ }
-const forAgents = (id: AgentCompany, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
+const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = COMPANIES[id]
   return { ...more, name: c.name, key: c.key, uses: { agent: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
 }
@@ -38,7 +38,7 @@ const AGENT_SENDS = (name: string) => `What you ask, and the records and picture
 export const SERVICES: Record<Service, Def> = {
   anthropic: forAgents('anthropic', { sends: AGENT_SENDS('Anthropic'), looks: 'sk-ant-…', from: 'https://platform.claude.com/settings/keys' }),
   openai: forAgents('openai', { sends: AGENT_SENDS('OpenAI'), looks: 'sk-…', from: 'https://platform.openai.com/api-keys' }),
-  google: { ...none, name: 'Google Gemini', sends: '', looks: '', from: 'https://aistudio.google.com/api-keys' },
+  google: forAgents('google', { sends: `${AGENT_SENDS('Google')} Use a key of a project with billing: with Google’s free tier, Google uses what is sent to improve its products, and people there may read it.`, looks: 'one long word', from: 'https://aistudio.google.com/api-keys' }),
   elevenlabs: { ...none, name: 'ElevenLabs', sends: '', looks: '', from: 'https://elevenlabs.io/app/developers/api-keys' },
   sarvam: { ...none, name: 'Sarvam', sends: '', looks: '', from: 'https://indus.sarvam.ai' },
 }
@@ -202,7 +202,7 @@ async function oldShow(q: Q, museum: string): Promise<OwnKey> {
 }
 async function oldPut(c: Call): Promise<OwnKey> {
   const b = await c.json(), m = c.museum.id, was = await oldShow(c.db, m), k = await keysFor(c.db, m)
-  const s = b.company === undefined ? was.company ?? 'anthropic' : isCompany(b.company) ? b.company : bad(`A company is one of ${Object.keys(COMPANIES).join(', ')}.`, 'company'), co = COMPANIES[s], same = was.company === s, have = k.own.get(s)
+  const s = b.company === undefined ? was.company ?? 'anthropic' : b.company === 'anthropic' || b.company === 'openai' ? b.company : bad('A company is one of anthropic, openai.', 'company'), co = COMPANIES[s], same = was.company === s, have = k.own.get(s)
   const mod = b.model === undefined ? ((same && was.model) || co.models[0]) : co.models.includes(b.model as string) ? (b.model as string) : bad(`A model of ${co.name} is one of ${co.models.join(', ')}.`, 'model')
   const limit = b.limit === undefined && was.limit !== null ? was.limit : readLimit(b.limit)
   const key = typeof b.key === 'string' && b.key.trim() ? readKey(s, b.key) : have && same ? '' : bad(was.company ? `Paste a key from ${co.name}.` : 'Paste the key.', 'key')
