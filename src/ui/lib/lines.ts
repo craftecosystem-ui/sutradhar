@@ -8,8 +8,8 @@ import { num, say } from './value'
 
 export const AREA: Record<Area, string> = { works: 'Works', rooms: 'Rooms', sky: 'Sky and weather', walking: 'Walking and camera', quality: 'Quality of the picture', sound: 'Sound', walks: 'Walks and films', games: 'Games and stations', map: 'Map and menu', home: 'Home and loading page', bazaar: 'Bazaar', visitors: 'Visitors', languages: 'Languages', search: 'Search engines and sharing', look: 'Look' }
 export const REACH: Record<Reach, string> = { museum: 'the museum', exhibition: 'an exhibition', room: 'a room', work: 'a work', lang: 'a language', hour: 'an hour of the day', quality: 'a level of quality' }
-/** "Title (artwork)": the name, and whose it is. Under Languages the names are the museum's own words, and what stands in brackets there belongs to them. */
-export const named = (l: Pick<ControlLine, 'name' | 'area'>): [string, string] => { const x = l.area === 'languages' ? null : /^(.+) \(([^()]+)\)$/.exec(l.name); return x ? [x[1], x[2]] : [l.name, ''] }
+/** "Title (artwork)": the name, and whose it is. Under Languages, and in the sentences of the home page, the names are the museum's own words, and what stands in brackets there belongs to them. */
+export const named = (l: Pick<ControlLine, 'name' | 'area'> & { id?: string }): [string, string] => { const x = l.area === 'languages' || l.id?.startsWith('front.') ? null : /^(.+) \(([^()]+)\)$/.exec(l.name); return x ? [x[1], x[2]] : [l.name, ''] }
 /** "hour:night" without a name in the ledger: the id as a word. */
 export const word = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/[-_]/g, ' ')
 

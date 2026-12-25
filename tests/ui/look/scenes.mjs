@@ -436,7 +436,8 @@ export const scenes = [
   // a number is changed in its line; a field of every work leads to the table of the works with this column in it
   { name: 'everything-line', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', before: clear, test: async (k) => {
     // more lines than a page is told at once: the headings stand folded, and a press opens one
-    const under = async (head) => { await k.go(M + '/everything?area=home'); await k.quiet(); await k.page.evaluate((head) => [...document.querySelectorAll('.vhead[aria-expanded=false]')].find((b) => b.innerText.startsWith(head))?.click(), head); await k.wait(400) }
+    const under = async (head) => { await k.go(M + '/everything?area=home'); await k.quiet(); await k.page.evaluate((head) => document.querySelector(`section[aria-label="${head}"] .vhead[aria-expanded=false]`)?.click(), head); await k.wait(400) }
+    must(!(await k.text()).includes('In general'), 'lines without a heading of their own'); await under('How to visit'); await k.has('Plan your visit'); await k.page.screenshot({ path: k.out + '/everything-line-section-1440.png', fullPage: true })
     await under('Exhibition'); await k.page.screenshot({ path: k.out + '/everything-line-unfolded-1440.png', fullPage: true }); await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].type === 'exhibitions' && l[0].after === 3, 'the number is not in the draft: ' + JSON.stringify(l)); must(!(await k.page.$('.sidepanel')), 'the panel opened by itself'); await clear(k)
     await under('Introduction'); await k.fill('Line above the title', 'Typed in its line'); await k.wait(2500); await k.quiet(); await k.has('Changed')
@@ -447,13 +448,13 @@ export const scenes = [
     await k.go(M + '/everything?q=frame'); await k.wait(600); await k.quiet(); await k.page.screenshot({ path: k.out + '/everything-each-1440.png' }); await k.click('In the table: '); await k.wait(800); await k.quiet(); await k.has('Frame')
     must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
   } },
-  // more than a thousand lines under one part: a hundred at a time, each press brings the next hundred, and the open line is there at once
-  { name: 'everything-more', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=languages&show=all', test: async (k) => {
+  // more than a hundred lines under one heading: a hundred at a time, a press brings the next, and the open line is there at once
+  { name: 'everything-more', museum: 'clay', fold: true, route: '/museums/clay/controls', at: '/m/clay/everything?area=languages&show=all', test: async (k) => {
     const lines = () => k.page.evaluate(() => document.querySelectorAll('.vrow').length), more = () => k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].filter((b) => b.checkVisibility()).length)
-    const heads = await k.page.evaluate(() => [...document.querySelectorAll('.vhead')].map((b) => b.getAttribute('aria-expanded'))); if (!heads.includes('true')) { await k.page.click('.vhead'); await k.wait(400) }
-    const n = await lines(); must(n > 0 && (await more()) > 0, `${n} lines and no "Show more"`)
+    await k.page.click('section[aria-label="Experiences"] .vhead[aria-expanded=false]'); await k.wait(400)
+    const n = await lines(), all = await k.page.evaluate(() => Number(document.querySelector('section[aria-label="Experiences"] .vhead .num').textContent)); must(n === 100 && all > n && (await more()) > 0, `${n} lines and no "Show more"`)
     const t = Date.now(); await k.click('Show more'); await k.page.waitForFunction((n) => document.querySelectorAll('.vrow').length > n, { timeout: 5000 }, n); console.log(`works everything-more ${n} lines, then ${await lines()}, in ${Date.now() - t} ms`)
-    must((await lines()) === n + 100, `not a hundred more: ${n}, then ${await lines()}`); await k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].at(-1)?.scrollIntoView({ block: 'center' })); await k.wait(300); await k.page.screenshot({ path: k.out + '/everything-more-pressed-1440.png' })
+    must((await lines()) === Math.min(all, n + 100), `not the next ones: ${n} of ${all}, then ${await lines()}`); await k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].at(-1)?.scrollIntoView({ block: 'center' })); await k.wait(300); await k.page.screenshot({ path: k.out + '/everything-more-pressed-1440.png' })
   } },
   // the stone museum's own lines of its parts, as a curator reads them
   { name: 'everything-stone', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=sky&show=all', test: async (k) => {

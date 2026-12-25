@@ -9,6 +9,7 @@ import { LongField, TextField, Tick } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
 import { NumberField } from '../../controls/NumberField'
 import { Select } from '../../controls/Select'
+import { headingOf, placeOf } from '../../lib/headings'
 import { AREA, eachOwn, holds, named, reaches, sayPlace, sayValue, soon, targetOf, word } from '../../lib/lines'
 import { useKeep } from '../../lib/me'
 import type { Kept } from '../../lib/outbox'
@@ -30,15 +31,15 @@ export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set())
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({})
   const groups = new Map<string, ControlLine[]>()
-  for (const l of lines) { const k = area ? named(l)[1] : l.area; const g = groups.get(k); if (g) g.push(l); else groups.set(k, [l]) }
+  for (const l of lines) { const k = area ? headingOf(l) : l.area; const g = groups.get(k); if (g) g.push(l); else groups.set(k, [l]) }
   // beside another museum the parts in which something can be changed come first
   const first = (k: string) => Number(!!p.beside && groups.get(k)!.some((l) => l.offered))
-  const keys = [...groups.keys()].sort((a, b) => first(b) - first(a) || (area ? 0 : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
+  const keys = [...groups.keys()].sort((a, b) => first(b) - first(a) || (area ? placeOf(area, a) - placeOf(area, b) : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
   const all = lines.length <= FEW || keys.length === 1
   return (
     <div className="vlist">
       {keys.map((k) => {
-        const list = groups.get(k)!, name = area ? (k ? word(k) : 'In general') : AREA[k as Area]
+        const list = groups.get(k)!, name = area ? k : AREA[k as Area]
         const far = upTo(pages[k] ?? 1, list.length, list.findIndex((l) => l.id === p.open))
         const shown = (all || list.some((l) => l.id === p.open)) !== turned.has(k)
         return (
