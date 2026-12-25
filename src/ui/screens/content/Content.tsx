@@ -26,6 +26,7 @@ import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
 import { at, inLanguage, say } from '../../lib/value'
 import { Thumb } from '../../controls/Thumb'
+import { Whereabouts } from './Whereabouts'
 import { IconButton } from '../../controls/Button'
 import { Icon, type IconName } from '../../controls/icons'
 import { Pill, Select } from '../../controls/Select'
@@ -103,11 +104,11 @@ const readView = (museum: string): View | null => {
 
 /** "Lantern, 3 of 10": many works of a museum have the same name. */
 const calls = (r: RecordRow) => (r.title || r.id) + (r.twin ? `, ${r.twin.at} of ${r.twin.of}` : '')
-/** Without a kind in the address it opens on the one with most in it. A link that names a work, or asks for a new one, was written for the first kind. */
+/** Without a kind in the address it opens on the one with most in it. A link that names a work, looks for something or asks for a new one was written for the first kind. */
 function Opens({ museum, m, about }: { museum: string; m: Manifest; about: Museum | undefined }) {
-  const url = useSearchParams(), first = useFullest(museum, m, kinds(m), !url.get('type') && !url.get('open') && !url.get('do'))
+  const url = useSearchParams(), old = ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k)), first = useFullest(museum, m, kinds(m), !url.get('type') && !old)
   const [begun, setBegun] = useState<ContentType | null>(null)
-  if (first && !begun) setBegun(url.get('open') || url.get('do') ? kinds(m)[0] : first)
+  if (first && !begun) setBegun(old ? kinds(m)[0] : first)
   return begun ? <Inside museum={museum} m={m} about={about} first={begun} /> : <Wait what="Reading the museum" />
 }
 function Inside({ museum, m, about, first }: { museum: string; m: Manifest; about: Museum | undefined; first: ContentType }) {
@@ -244,7 +245,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   const called = type.fields.find((f) => f.path === type.titlePath)
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<span className="t">{r.title || r.id}</span>{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span> },
+      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : r.twin ? <Whereabouts m={m} t={type} r={r} /> : null}<span className="t">{r.title || r.id}</span>{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span> },
       ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute">{words}</span> } }] : []),
       ...shown.flatMap((p) => once(type.fields).find((f) => f.path === p) ?? []).map((f) => (write && typed(f) && inCell(f) && may(me, museum, needs(m, type, f.path)) ? { ...field(f), ...writable(type, f) } : field(f))),

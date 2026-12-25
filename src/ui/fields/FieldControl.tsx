@@ -126,7 +126,7 @@ export function ItemField({ museum, type, exhibition, onPick, value, ...rest }: 
   // the same function while the museum and type stay: the box asks again only for new words
   const [load] = useState(() => async (q: string, signal: AbortSignal): Promise<Entry[]> => {
     const r = await api<Records>(path(['museums', museum, 'records'], { type, q, exhibition, limit: 50 }), { signal })
-    return r.items.map((i) => ({ value: i.id, label: i.title || i.id, more: isStandIn(i.item) ? 'Still to be filled' : i.id }))
+    return r.items.map((i) => ({ value: i.id, label: i.title || i.id, more: isStandIn(i.item) ? 'Still to be filled' : i.twin ? `${i.twin.at} of ${i.twin.of}, ${i.id}` : i.id }))
   })
   const of = useGet<RecordAnswer>(value && type ? path(['museums', museum, 'records', type, value], { exhibition }) : null).data
   const kind = useManifest(museum).data?.types.find((t) => t.id === type)?.name.toLowerCase()

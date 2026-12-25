@@ -17,7 +17,7 @@ import { FieldControl } from '../fields/FieldControl'
 import { path, words } from '../lib/api'
 import { needs } from '../lib/fields'
 import { change, takeBack } from '../lib/edits'
-import { may, mayTakeBack, useKeep, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, mayWrite, useKeep, useMe, useOutbox } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
@@ -82,7 +82,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const [later, setLater] = useState(false)
   const item = laidOver(rec.draft ?? rec.published, edits)
   const shownItem = old ? (rec.seen ?? {}) : item
-  const writes = (f: { path: string }) => may(me, museum, needs(m, t, f.path))
+  const writes = (f: { path: string }) => mayWrite(me, museum, m, t, f.path)
   const title = String(at(item, t.titlePath ?? 'title') ?? '') || rec.title || rec.id
   const clash = edits.find((e) => e.state === 'conflict')
   const waiting: Clash[] = clash?.theirs ?? rec.conflicts

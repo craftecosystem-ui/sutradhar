@@ -5,8 +5,7 @@ import type { Change, ChangesAnswer, Json, RecordAnswer } from '../../shared/typ
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
-import { needs } from '../lib/fields'
-import { may, useKeep, useMe, useOutbox } from '../lib/me'
+import { mayWrite, useKeep, useMe, useOutbox } from '../lib/me'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
 import { refresh, useGet } from '../lib/useGet'
 import { at } from '../lib/value'
@@ -26,7 +25,7 @@ export function useRecord(museum: string, m: Manifest, t: ContentType, id: strin
   const of = (f: Field): FieldProps | undefined => {
     if (!rec) return undefined
     const s = seen(f, item, rec.values.find((v) => v.path === f.path), edits)
-    const mine = may(me, museum, needs(m, t, f.path))
+    const mine = mayWrite(me, museum, m, t, f.path)
     return {
       field: f, museum, manifest: m, record: item, exhibition, id: { type: t.id, id }, value: s.value, readOnly: !mine,
       wrong: s.edit?.state === 'refused' ? s.edit.message : s.edit?.state === 'conflict' ? 'Somebody else changed this meanwhile. Open the record to choose.' : rec.problems.find((p) => p.field?.split('[')[0] === f.path && p.level === 'block')?.message,

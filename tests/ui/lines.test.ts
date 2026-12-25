@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { named, sayValue } from '../../src/ui/lib/lines'
+import { mayWrite } from '../../src/ui/lib/me'
+import { whereOf } from '../../src/ui/lib/planpoint'
 import { fullest } from '../../src/ui/lib/fullest'
 import { roomAt, steps } from '../../src/ui/lib/planpoint'
 import { tomorrow } from '../../src/ui/lib/when'
@@ -48,4 +50,15 @@ test('a place on the plan: in which room it lies, and how the arrows move it', (
   const rooms = [{ id: 'a', level: 'g', outline: [[[0, 0], [4, 0], [4, 4], [0, 4]]] }, { id: 'b', level: 'g', outline: [[[4, 0], [8, 0], [8, 4], [4, 4]]] }, { id: 'up', level: 'u', outline: [[[0, 0], [9, 0], [9, 9], [0, 9]]] }] as unknown as Parameters<typeof roomAt>[0]
   assert.equal(roomAt(rooms, 'g', [1, 0, 1])?.id, 'a'); assert.equal(roomAt(rooms, 'g', [5, 0, 1])?.id, 'b'); assert.equal(roomAt(rooms, 'g', [5, 0, 7]), undefined); assert.equal(roomAt(rooms, 'u', [5, 0, 7])?.id, 'up')
   assert.deepEqual(steps('ArrowRight', false, [1, 2, 3]), [1.1, 2, 3]); assert.deepEqual(steps('ArrowUp', true, [1, 2, 3]), [1, 2, 2]); assert.equal(steps('Enter', false, [1, 2, 3]), null)
+})
+
+test('who translates writes the other language and not the first one; who writes works writes both; a viewer neither', () => {
+  const t = { id: 'a', store: { table: 'content_items' }, fields: [{ path: 'title', translations: { path: 'i18n.{lang}.title', languages: ['hi', 'bn'] } }, { path: 'year' }] }, m = { settings: [], types: [t] }
+  const can = (rights: string[], path: string) => mayWrite({ access: { x: { rights } }, everywhere: [] } as unknown as Parameters<typeof mayWrite>[0], 'x', m as unknown as Parameters<typeof mayWrite>[2], t as unknown as Parameters<typeof mayWrite>[3], path)
+  assert.deepEqual(['title', 'i18n.hi.title', 'i18n.ta.title', 'i18n.hi.year', 'year'].map((p) => can(['read', 'words'], p)), [false, true, false, false, false])
+  assert.deepEqual(['title', 'i18n.hi.title'].map((p) => can(['read', 'works'], p)), [true, true]); assert.equal(can(['read'], 'i18n.hi.title'), false)
+})
+test('where a thing without a picture stands: only when its numbers lie in the room it names', () => {
+  const room = { id: 'a', level: 'g', outline: [[[0, 0], [4, 0], [4, 4], [0, 4]]] }, m = { rooms: [room] } as unknown as Parameters<typeof whereOf>[0]
+  assert.deepEqual(whereOf(m, 'a', [1, 0, 2]), { room, at: [1, 2] }); assert.equal(whereOf(m, 'a', [9, 0, 2]), null); assert.equal(whereOf(m, 'b', [1, 0, 2]), null); assert.equal(whereOf(m, 'a', undefined), null)
 })
