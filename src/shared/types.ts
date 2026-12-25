@@ -480,6 +480,8 @@ export interface ControlLine {
   area: Area
   name: string
   help: string | null
+  /** What else a person might call it. */
+  words: string[]
   form: Form | null
   /** What the museum really reads it by, and what was asked for beyond that. */
   reach: Reach[]

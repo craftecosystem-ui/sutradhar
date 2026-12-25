@@ -7,8 +7,9 @@ import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { setMuseums } from '../../src/server/museum/registry'
 import { nearest } from '../../src/shared/reach'
+import { rank } from '../../src/server/agent/kit/controls'
 import { FIXTURES, fullWorld, HOME, photograph, publish } from './museums'
-import { token } from './connector'
+import { serve, today, token } from './connector'
 import { ask, OWNER, signIn } from './world'
 
 let db: Db, me: string
@@ -127,4 +128,46 @@ test('a safety copy holds the values, and going back to it makes drafts', async 
   await out(await set('light.strength', 'museum', 0.3), await set('light.strength', 'room:court', 0.4))
   const b = await ask('POST', `${M}/copies/${c.body.id}/back`, me, {}); assert.deepEqual(b.body.changes?.map((x: { type: string; item: string }) => [x.type, x.item]), [[V, 'light.strength']], JSON.stringify(b.body)); await out(b)
   assert.deepEqual((await rows()).filter((r) => r.key === 'light.strength').map((r) => [r.scope, r.json]), [['museum', 1.5], ['room:hall;hour:night', 0.2]])
+})
+
+/* ------------------------------------------------------------------ the same, through the connector */
+type Out = { isError?: boolean; structuredContent: any; content: { text: string }[] } // eslint-disable-line @typescript-eslint/no-explicit-any
+
+test('through the connector: found by a sentence, read at places, proposed at a place, tried, taken back to the wider value', async () => {
+  const s = await serve(), c = await today(s.url, await token(db, OWNER)), call = async (name: string, a: object) => (await c.callTool({ name, arguments: { museum: 'clay', ...a } })) as unknown as Out
+  const f = (await call('find_controls', { q: 'please make the hall brighter', at: 'room:hall' })).structuredContent
+  assert.equal(f.items[0].id, 'light.strength', JSON.stringify(f.items.map((x: { id: string }) => x.id))); assert.deepEqual(f.hours, ['day', 'night'])
+  const p1 = (await call('find_controls', { limit: 3 })).structuredContent, p2 = (await call('find_controls', { limit: 200, cursor: p1.next })).structuredContent
+  assert.deepEqual([...p1.items, ...p2.items].map((x: { id: string }) => x.id), ledger.items.map((x) => (x as { id: string }).id)); assert.equal(p2.next, null)
+  const by = new Map(p2.items.map((x: { id: string }) => [x.id, x])) as Map<string, { can: boolean; why: string }>
+  assert.deepEqual([by.get('shop.price')!.can, by.get('shop.price')!.why, by.get('sky.baked')!.why], [false, 'Only a person changes this.', 'It needs a new bake.'])
+  const r = (await call('read_control', { id: 'light.strength', at: ['museum', 'room:hall;hour:night'] })).structuredContent; assert.equal(r.places.length, 2)
+  const base = r.control.base, before = await rows(), edit = { id: 'light.strength', at: 'room:court;quality:low', value: 0.7, base }
+  const tried = await call('propose_controls', { why: 'x', dryRun: true, edits: [edit] }); assert.deepEqual([tried.isError, tried.structuredContent.dryRun, tried.structuredContent.changes[0].after], [undefined, true, 0.7], tried.content[0].text)
+  assert.equal((await ask('GET', `${M}/controls?at=${encodeURIComponent('room:court;quality:low')}`, me)).body.items[0].waiting, r.control.waiting, 'a try keeps nothing')
+  // the connection may write drafts, and still it is a proposal
+  const p = (await call('propose_controls', { why: 'Dim for slow computers', edits: [edit] })).structuredContent; assert.equal(p.changes[0].state, 'proposed'); assert.match(p.decideAt, /\/decide\/clay\?ids=\d+$/)
+  assert.deepEqual(await rows(), before)
+  await out(await ask('POST', `${M}/changes/decide`, me, { ids: [p.changes[0].id], take: true })); assert.equal((await look('light.strength', 'room:court;quality:low')).value, 0.7)
+  const now = (await call('read_control', { id: 'light.strength' })).structuredContent.control.base, u = (await call('propose_controls', { why: 'Back', edits: [{ id: 'light.strength', at: 'room:court;quality:low', inherit: true, base: now }] })).structuredContent
+  await out(await ask('POST', `${M}/changes/decide`, me, { ids: [u.changes[0].id], take: true })); assert.equal((await rows()).some((x) => x.scope === 'room:court;quality:low'), false)
+  for (const [e, words] of [[{ id: 'shop.price', value: 1, base: 'x' }, /person/], [{ id: 'sky.future', value: 1, base: 'x' }, /not read/], [{ id: 'walk.speed', at: 'room:hall', value: 1, base: 'x' }, /only by museum/], [{ id: 'walk.speed', base: 'x' }, /either/], [{ id: 'walk.speed', value: 1, inherit: true, base: 'x' }, /either/]] as const) { const no = await call('propose_controls', { why: 'x', edits: [e] }); assert.equal(no.isError, true); assert.match(no.content[0].text, words) }
+  await c.close(); await s.close()
+})
+
+test('through the connector: two places compared, and one copied to the other', async () => {
+  const s = await serve(), c = await today(s.url, await token(db, OWNER)), call = async (name: string, a: object) => (await c.callTool({ name, arguments: { museum: 'clay', ...a } })) as unknown as Out
+  await out(await set('light.strength', 'room:hall', 0.9)); const d = (await call('compare_controls', { at: 'room:hall', otherAt: 'room:court' })).structuredContent
+  assert.deepEqual(d.items.map((x: { id: string; one: { value: number } }) => [x.id, x.one.value]), [['light.strength', 0.9]])
+  const y = (await call('copy_controls', { from: 'room:hall', at: 'room:court', why: 'Alike' })).structuredContent; assert.deepEqual(y.changes.map((x: { state: string; path: string; after: number }) => [x.state, x.path, x.after]), [['proposed', 'room:court', 0.9]])
+  const z = (await call('copy_controls', { from: 'room:hall', at: 'museum', why: 'x', dryRun: true, ids: ['light.strength', 'shop.price', 'walk.speed'] })).structuredContent
+  assert.deepEqual([z.changes.length, z.left.map((x: { id: string }) => x.id), z.alike], [1, ['shop.price'], 1])
+  assert.match((await call('copy_controls', { why: 'x' })).content[0].text, /same/); assert.match((await call('copy_controls', { from: 'room:hall', ids: ['no.such'], why: 'x' })).content[0].text, /no such control/)
+  await c.close(); await s.close()
+})
+
+test('a sentence finds the line it means before others', () => {
+  const l = (id: string, name: string, words: string[] = [], help = '') => ({ id, name, words, help, area: id.split('.')[0] }), all = [l('sound.volume', 'Loudness of the music', ['volume', 'quieter']), l('light.strength', 'Strength of the light', ['brightness', 'darker']), l('walk.speed', 'Walking speed', ['faster', 'slower']), l('sky.moon', 'Size of the moon', [], 'The light at night')]
+  for (const [q, id] of [['the music should be quieter', 'sound.volume'], ['make the room darker', 'light.strength'], ['visitors walk too slowly', 'walk.speed'], ['a larger moon at night', 'sky.moon']]) assert.equal(rank(all, q)[0]?.id, id, q)
+  assert.deepEqual(rank(all, 'elephants'), []); assert.equal(rank(all, 'the of').length, 4)
 })

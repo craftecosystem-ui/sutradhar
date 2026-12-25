@@ -45,7 +45,7 @@ export async function controls(c: Call): Promise<Controls> {
     const by = 'record' in l.by ? 'record' : 'value' in l.by ? 'value' : 'none' in l.by ? 'none' : 'open'
     const mine = plain(ownValue(l, at)), can = offered(l) && !!l.form && rightsFor(l, scope).some((r) => c.access.rights.includes(r)) && !(c.who.agent && l.people)
     const line: ControlLine = {
-      id: l.id, area: l.area, name: l.name, help: l.help ?? null, form: l.form, reach: l.reach, wants: l.wants ?? [], by, why: 'none' in l.by ? l.by.none : by !== 'open' && !offered(l) ? 'This museum does not read it yet.' : null,
+      id: l.id, area: l.area, name: l.name, help: l.help ?? null, words: l.words ?? [], form: l.form, reach: l.reach, wants: l.wants ?? [], by, why: 'none' in l.by ? l.by.none : by !== 'open' && !offered(l) ? 'This museum does not read it yet.' : null,
       offered: offered(l), can, people: l.people === true, value: mine.value, says: mine.says, from: 'museum itself', inherited: null, set: [], draft: null, waiting: 0, base: null, edit: null,
     }
     if ('record' in l.by) {
