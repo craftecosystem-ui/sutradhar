@@ -9,7 +9,7 @@ import '../src/ui/styles/shell.css'
 import '../src/ui/styles/door.css'
 import { COMFORT_SCRIPT } from '../src/ui/shell/comfort'
 
-export const metadata: Metadata = { title: { default: 'Sutradhar', template: '%s, Sutradhar' }, description: 'One place to look after every museum', robots: { index: false, follow: false }, icons: { icon: BASE + '/icon.svg' } }
+export const metadata: Metadata = { title: { default: 'Sutradhar', template: 'Sutradhar' }, description: 'One place to look after every museum', robots: { index: false, follow: false }, icons: { icon: BASE + '/icon.svg' } }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#12163a' }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
