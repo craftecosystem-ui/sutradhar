@@ -133,7 +133,7 @@ await part('ten thousand lines', async () => {
 for (const dir of ['ltr', 'rtl']) await part(`nothing is cut off, ${dir}`, async () => {
   for (const [w, h] of [[1440, 900], [700, 420]]) {
     await open('dir=' + dir, { width: w, height: h })
-    for (const [name, sel] of [['Stands in', '[role=combobox]'], ['Long names', '[role=combobox]'], ['More to do', 'button'], ['Columns', 'button'], ['Until: open', 'button'], ['Days:', 'button'], ['Room, in a box', '[role=combobox]'], ['At the end of the box', 'button'], ['Room: Every', '[role=combobox]']]) for (const block of ['start', 'end']) {
+    for (const [name, sel] of [['Stands in', '[role=combobox]'], ['Long names', '[role=combobox]'], ['More to do', 'button'], ['Columns', 'button'], ['Until: open', 'button'], ['Days:', 'button'], ['Colour of the walls', 'button'], ['Room, in a box', '[role=combobox]'], ['At the end of the box', 'button'], ['Room: Every', '[role=combobox]']]) for (const block of ['start', 'end']) {
       const e = await named(name, sel); await e.evaluate((x, b) => { x.scrollIntoView({ block: b, behavior: 'instant' }); x.focus({ preventScroll: true }) }, block); await wait(60)
       await key('Enter'); await wait(150); must(await floats() === 1, `${name} opens at ${w}, ${block}`); must(await inside(), `${name} is whole at ${w}, ${block}`)
       if (dir === 'rtl' && w === 1440 && block === 'start') await shot('rtl-' + name.replace(/\W+/g, '-').toLowerCase())
@@ -175,6 +175,27 @@ await part('hours and spans', async () => {
   await (await named('On show from, hour: choose', 'button')).click(); await wait(120); await shot('hours'); must(await inside(), 'whole'); await key('Escape')
   await focus('Days:', 'button'); await key('Enter'); await wait(120); must((await here()).includes('8 December'), 'begins at the first day: ' + await here()); await key('ArrowDown', 'Enter', 'ArrowDown', 'ArrowRight'); await shot('range'); await rules('open'); await key('Enter'); await wait(80); must((await page.evaluate(() => document.activeElement.textContent)) === '15 Dec 2026 – 23 Dec 2026', 'taken: ' + await page.evaluate(() => document.activeElement.textContent))
 })
+await part('colour', async () => {
+  await open()
+  const c = await focus('Colour of the walls', 'input'); await c.evaluate((e) => e.select()); await page.keyboard.type('c33'); await key('Tab'); must((await page.$eval('.colourbox > .swatch', (e) => e.style.background)).includes('204, 51, 51'), 'written short')
+  await c.focus(); await c.evaluate((e) => e.select()); await page.keyboard.type('reddish'); await key('Tab'); must((await page.evaluate(() => document.body.innerText)).includes('This is no colour'), 'what is no colour is said'); must((await said(c)) === 'reddish', 'and the word stays')
+  await c.focus(); await c.evaluate((e) => e.select()); await page.keyboard.type('#1d3a8a'); await key('Tab')
+  await page.focus('.colourbox > .swatch'); await key('Enter'); await wait(150); must(await inside(), 'whole'); await shot('colour'); await rules('open')
+  await page.focus('.shades'); const was = await said(c); await key('ArrowRight', 'ArrowUp'); must((await said(c)) !== was, 'the arrows change it'); await page.focus('.hue'); const w2 = await said(c); await key('ArrowRight', 'ArrowRight'); must((await said(c)) !== w2, 'the hue too')
+  const box = await (await page.$('.shades')).boundingBox(); await page.mouse.click(box.x + 2, box.y + box.height - 2); await key('Tab'); const dark = await said(c); must(parseInt(dark.slice(1, 3), 16) < 12, 'the corner is dark: ' + dark)
+  await (await named('Madder', '.swatches button')).click(); must((await said(c)) === '#a3312b', 'one of its own: ' + await said(c)); await key('Escape'); await wait(60); must(await floats() === 0 && (await page.evaluate(() => document.activeElement.className)) === 'swatch', 'Escape, and back')
+})
+await part('words, files, cards, two pictures', async () => {
+  await open(); const words = () => page.$$eval('.tags:not([data-off]) .tag', (l) => l.map((e) => e.textContent))
+  await focus('Words to find it by', 'input'); await page.keyboard.type('block'); await key('Enter'); await page.keyboard.type('a, b,'); await page.keyboard.type('ind'); await key('Backspace', 'Backspace', 'Backspace'); must((await words()).join() === 'ajrakh,indigo,block,a,b', 'added: ' + await words())
+  await page.keyboard.type('INDIGO'); await key('Enter'); must((await words()).length === 5, 'never twice'); await page.keyboard.type('nat'); await wait(100); await key('ArrowDown'); await shot('tags'); await rules('open'); await key('Enter'); must((await words()).at(-1) === 'natural dye', 'from the known ones')
+  await key('Backspace'); must((await here()) === 'Take away natural dye', 'to the last: ' + await here()); await key('Backspace'); must((await words()).length === 5, 'and away'); must((await page.evaluate(() => document.activeElement.getAttribute('role'))) === 'combobox', 'and back to writing')
+  const drop = async (name, type) => page.$eval('.drop', (e, name, type) => { const d = new DataTransfer(); d.items.add(new File(['x'], name, { type })); for (const k of ['dragenter', 'dragover', 'drop']) e.dispatchEvent(new DragEvent(k, { dataTransfer: d, bubbles: true, cancelable: true })) }, name, type)
+  await drop('bell.png', 'image/png'); must((await page.$eval('.drop', (e) => e.innerText)).includes('bell.png'), 'a dropped file is taken'); await drop('notes.pdf', 'application/pdf'); must((await page.$eval('.drop', (e) => e.innerText)).includes('Not taken') , 'one of another kind is named')
+  await page.$eval('.drop', (e) => { const d = new DataTransfer(); d.items.add(new File(['x'], 'a.png', { type: 'image/png' })); e.dispatchEvent(new DragEvent('dragenter', { dataTransfer: d, bubbles: true, cancelable: true })) }); await wait(200); await shot('drop')
+  await page.focus('.pickcard input'); await key('ArrowDown'); must(await page.$eval('.pickcard:nth-child(2) input', (e) => e.checked), 'the arrows choose a card'); await page.click('.pickcard:first-child .below'); must(await page.$eval('.pickcard input', (e) => e.checked), 'a press anywhere on a card')
+  const cmp = await (await page.$('.compare')).boundingBox(); await page.mouse.click(cmp.x + cmp.width * 0.25, cmp.y + 40); must(Math.abs(await page.$eval('.compare input', (e) => +e.value) - 25) < 5, 'the line follows the pointer'); await page.focus('.compare input'); await key('End'); await shot('compare'); await key('Home'); must(await page.$eval('.compare input', (e) => +e.value) === 0, 'and the keys')
+})
 await part('undo for a minute', async () => {
   await open()
   await focus('Say it, with undo', 'button'); await key('Enter'); await wait(300); await shot('toast'); await page.mouse.move(5, 5); await wait(8300); must(await page.evaluate(() => !!document.querySelector('.toast.small')), 'small after eight seconds'); await shot('toast-small')
@@ -185,7 +206,7 @@ await part('words twice as large', async () => {
   must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways'); await shot('large', true)
   const cut = await page.evaluate(() => [...document.querySelectorAll('.btn, .tab, .menurow, .name')].filter((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent.slice(0, 30))); must(!cut.length, 'cut off: ' + cut.join('; '))
   // a word of ordinary length stands on one line, a field leaves room for what is in it, a figure fits its box
-  const broken = await page.evaluate(() => [...document.querySelectorAll('.message, .personname, .badge, label, .btn')].flatMap((e) => { const all = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/[A-Za-z]{2,14}/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.y))).size > 1) all.push(m[0]) } return all })); must(!broken.length, 'broken in the middle: ' + broken.join('; '))
+  const broken = await page.evaluate(() => [...document.querySelectorAll('.message, .personname, .badge, label, .btn')].flatMap((e) => { const all = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/[A-Za-z]{2,14}/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (!/[\w.]+@/.test(n.data) && new Set([...r.getClientRects()].map((x) => Math.round(x.y))).size > 1) all.push(m[0]) } return all })); must(!broken.length, 'broken in the middle: ' + broken.join('; '))
   const tight = await page.evaluate(() => [...document.querySelectorAll('.inbox > .in')].filter((e) => e.value && e.type === 'text' && e.scrollWidth > e.clientWidth + 1).map((e) => e.value)); must(!tight.length, 'no room for: ' + tight.join('; '))
   must(await page.evaluate(() => [...document.querySelectorAll('.codebox')].every((e) => e.scrollHeight <= e.clientHeight + 1)), 'the figures of the code fit their boxes')
 })

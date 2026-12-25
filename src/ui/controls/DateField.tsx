@@ -1,11 +1,11 @@
 'use client'
 /** A day, a day with its hour, or from one day to another: written as people write it, or taken from the calendar beside it. */
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Button, IconButton } from './Button'
 import { Calendar, long, type CalendarProps } from './Calendar'
 import { isDay, readDay, readTime, sayDay, sayTime, today, type Day } from './days'
 import { Field, type FieldText, type Tied } from './Field'
-import { Floating, useFloat } from './float'
+import { Floating, trap, useFloat } from './float'
 import { Icon } from './icons'
 
 type Ends = Pick<CalendarProps, 'min' | 'max' | 'marks'>
@@ -54,7 +54,7 @@ function DayBox({ tied, value, onText, ends, w, disabled, readOnly, empty, name,
       }} />
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <IconButton icon="calendar" label={`${label}: open the calendar`} small aria-haspopup="dialog" aria-expanded={f.open} disabled={disabled || readOnly} onClick={() => (f.open ? f.hide() : f.show())} />
-      <Floating f={f} head={label} role="dialog" aria-label={label} className="calfloat" onKeyDown={(e) => trap(e)}>
+      <Floating f={f} head={label} role="dialog" aria-label={label} className="calfloat" onKeyDown={trap}>
         <Calendar value={isDay(value) ? value : null} onPick={pick} begin {...ends} />
         <div className="calfoot">
           {(ends.min && now < ends.min) || (ends.max && now > ends.max) ? null : <Button quiet small onClick={() => pick(now)}>Today</Button>}
@@ -64,15 +64,6 @@ function DayBox({ tied, value, onText, ends, w, disabled, readOnly, empty, name,
       </Floating>
     </span>
   )
-}
-/** Tab goes round inside what floats: it stands at the end of the page, far from its field. */
-function trap(e: KeyboardEvent<HTMLElement>) {
-  if (e.key !== 'Tab') return
-  const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input')].filter((x) => x.tabIndex >= 0)
-  const last = e.shiftKey ? all[0] : all.at(-1)
-  if (document.activeElement !== last) return
-  e.preventDefault()
-  ;(e.shiftKey ? all.at(-1) : all[0])?.focus()
 }
 type Common = FieldText & { className?: string; disabled?: boolean; readOnly?: boolean; name?: string } & Ends
 const called = (l: ReactNode) => (typeof l === 'string' ? l : 'Date')

@@ -4,6 +4,11 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Button, IconButton } from './Button'
 import { CodeField } from './CodeField'
 import { Combobox } from './Combobox'
+import { ColourField } from './ColourField'
+import { FileDrop, Progress } from './FileDrop'
+import { RadioField } from './Radio'
+import { Compare, Slider } from './Slider'
+import { TagsField } from './TagsField'
 import { DateField, DateTimeField, RangeField, type Range } from './DateField'
 import { months, plus, today } from './days'
 import { Dialog, Sure } from './Dialog'
@@ -52,6 +57,7 @@ export function Gallery() {
   const [n, setN] = useState<number | undefined>(62)
   const [w, setW] = useState('Mihrab Arches')
   const say = useToast()
+  const [ink, setInk] = useState('#1d3a8a'), [tags, setTags] = useState<string[]>(['ajrakh', 'indigo']), [lamp, setLamp] = useState(40), [start, setStart] = useState<'empty' | 'clay' | 'old'>('empty'), [files, setFiles] = useState<string[]>([])
   const [day, setDay] = useState('2026-12-31'), [hour, setHour] = useState('2026-12-25T21:00'), [span, setSpan] = useState<Range>({ from: '2026-12-08', to: '2026-12-19' })
   const [sound, setSound] = useState(true)
   const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
@@ -122,6 +128,27 @@ export function Gallery() {
           <RangeField label="Days" value={span} onRange={setSpan} ready={[{ label: 'The last 7 days', range: () => ({ from: plus(today(), -6), to: today() }) }, { label: 'The last month', range: () => ({ from: months(today(), -1), to: today() }) }]} />
           <DateField label="Closed on" value="" disabled onText={nothing} />
         </div>
+      </Part>
+      <Part name="Colour, words, files">
+        <div className="gallery-grid">
+          <ColourField label="Colour of the walls" value={ink} onColour={setInk} own={[{ name: 'Indigo', value: '#1d3a8a' }, { name: 'Madder', value: '#a3312b' }, { name: 'Turmeric', value: '#d99a1c' }, { name: 'Unbleached cotton', value: '#efe6d2' }]} />
+          <TagsField label="Words to find it by" value={tags} onTags={setTags} known={['ajrakh', 'bagru', 'dabu', 'indigo', 'madder', 'natural dye', 'resist print', 'sanganer', 'கைவினை']} />
+          <Slider label="Brightness of the lamps" value={lamp} onValue={setLamp} say={(v) => v + ' %'} />
+          <TagsField label="Kept words" value={['museum', 'craft']} onTags={nothing} readOnly />
+        </div>
+        <div className="gallery-two">
+          <FileDrop label="Drop pictures here" hint="JPEG, PNG or WebP, up to 20 MB each" accept="image/*" many onFiles={(l) => setFiles(l.map((x) => x.name))}>
+            {files.length ? <div className="small">{files.join(', ')}</div> : null}
+            <Progress label="mihrab-arches.jpg" part={0.62} />
+          </FileDrop>
+          <Compare label="The nave" says={['Now', 'After']} before={<Cloth from="#8a3b2e" to="#d9b48a" />} after={<Cloth from="#1d3a8a" to="#c9d6ee" />} />
+        </div>
+        <RadioField cards label="Begin with" value={start} onPick={setStart} choices={[
+          { value: 'empty', label: 'An empty museum', more: 'Rooms, and nothing in them.', mark: <Icon name="museum" /> },
+          { value: 'clay', label: 'A copy of Clay Traditions', more: 'Its rooms and settings, without its works.', mark: <Icon name="copy" /> },
+          { value: 'old', label: 'A copy kept earlier', more: 'None has been kept yet.', mark: <Icon name="clock" />, off: true },
+        ]} />
+        <Progress label="Reading the museum" />
       </Part>
       <Part name="Choices">
         <div className="gallery-grid">
@@ -214,3 +241,12 @@ export function Gallery() {
     </div>
   )
 }
+/** A printed cloth, drawn here so that the page needs no picture from anywhere. */
+const Cloth = ({ from, to }: { from: string; to: string }) => (
+  <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="320" height="180" fill={to} />
+    {Array.from({ length: 40 }, (_, i) => (
+      <path key={i} transform={`translate(${(i % 8) * 40 + 20} ${Math.floor(i / 8) * 40 + 10})`} d="M0-15L5-5 15 0 5 5 0 15-5 5-15 0-5-5z" fill={from} />
+    ))}
+  </svg>
+)
