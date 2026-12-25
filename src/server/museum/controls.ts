@@ -47,7 +47,7 @@ export function lineFor(t: ValueType, id: unknown, museum: string): Line {
 export function rightsFor(l: Line, scope: string): Right[] {
   if (l.area === 'bazaar') return ['shop']
   if (l.area === 'visitors') return ['settings']
-  if (l.form?.translations || (l.reach.includes('lang') && ['text', 'longtext', 'lines'].includes(l.form?.control ?? ''))) return readScope(scope)?.lang ? ['words', 'works', 'settings'] : ['works', 'settings']
+  if (l.form?.translations || (l.reach.includes('lang') && ['text', 'longtext', 'lines', 'pairs'].includes(l.form?.control ?? ''))) return readScope(scope)?.lang ? ['words', 'works', 'settings'] : ['works', 'settings']
   return l.area === 'works' ? ['works'] : ['settings']
 }
 export const personOnly = (): never => { throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.') }

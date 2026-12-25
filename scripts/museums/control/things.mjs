@@ -44,7 +44,7 @@ export const INSTEAD = {
     [/^makers\.cluster$/, [L], 'For one language: “Where a maker works, in one language”, at the maker.'],
     [/^makers\.craft$/, [L], 'For one language: “The craft of a maker in one language”, at the maker.'],
     [/^makers\.bio$/, [L], 'For one language: “The story of a maker in one language”, at the maker.'],
-    [/^look\.(headings|letters)$/, [L], 'Each script has letters of its own that were chosen with its languages and hold all its signs. Another typeface would leave signs out, so there is no choice for one language.'],
+    [/^look\.(headings|letters)$/, [L], 'This choice is for English. Every other language has letters that were chosen for its script and hold all its signs; the typefaces offered here have only Latin ones.'],
     [/^walks\.makingFilms$/, [W], 'Each demonstration already has a length of its own that fits its steps, and a visitor can move through it by hand. This speed is for all of them together.'],
     [/^(listings|bazaar)\.(category|categories)$/, [L], 'It says which kinds there are. Their names are words with their own languages.'],
     [/^search\.(title|description|picture)$/, [R, W], 'A room or a work has no page of its own that a search engine could list: a link to it opens the museum, with the museum’s own card.'],
