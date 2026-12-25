@@ -10,6 +10,7 @@ import { useRecord, type OneRecord } from '../../fields/useRecord'
 import { useSayAbout } from '../../lib/about'
 import { path } from '../../lib/api'
 import { needs } from '../../lib/fields'
+import { sayMade } from '../../lib/made'
 import { may, useMe } from '../../lib/me'
 import { recordHref, roomName } from '../../lib/museum'
 import { href } from '../../lib/pages'
@@ -108,6 +109,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
                 <div className="s">{c.agent ?? c.by} proposes: {c.label || 'the whole record'}</div>
                 {c.before !== null && c.before !== undefined && c.path ? <del>{say(c.before, f)}</del> : null}
                 <ins>{c.path ? say(c.after, f) : 'See it in the whole editor'}</ins>
+                {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
                 {c.why ? <p className="s">{c.why}</p> : null}
                 {writes ? (
                   <div className="line">

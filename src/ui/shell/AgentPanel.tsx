@@ -10,12 +10,14 @@ import { useToast } from '../controls/Toast'
 import { useAbout } from '../lib/about'
 import { api, path, words } from '../lib/api'
 import { takeBack } from '../lib/edits'
+import { mayTakeBack, useMe } from '../lib/me'
 import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
 import { Talk, talks } from '../screens/agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
+import { sayMade } from '../lib/made'
 import { askedFor } from './agent'
 import { Held, StopAll } from './Stop'
 import { IconButton } from '../controls/Button'
@@ -110,15 +112,17 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   )
 }
 function One({ museum, m, job, turn, busy, run, changed }: { changed: () => void; museum: string; m: Manifest | undefined; job: Job; turn: number; busy: boolean; run: (f: () => Promise<string | void>) => Promise<void> }) {
+  const me = useMe()
+  const [more, setMore] = useState(false)
   const l = usePages<Change>(path(['museums', museum, 'changes'], { job: job.id, state: 'proposed,draft', limit: 50 }), turn)
-  const open = (l.data ?? []).filter((c) => c.state === 'proposed'), inDraft = (l.data ?? []).filter((c) => c.state === 'draft')
+  const open = (l.data ?? []).filter((c) => c.state === 'proposed'), inDraft = (l.data ?? []).filter((c) => c.state === 'draft' && mayTakeBack(me, c))
   const set = (state: JobState) => api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state } })
   const decide = (list: Change[], take: boolean) => run(async () => {
     await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: list.map((c) => c.id), take } })
     if (job.state === 'proposed' && list.length === open.length && (take || !talks(job))) await set(take || job.kind ? 'done' : 'waiting')
-    return take ? `${count(list.length, 'change')} in your draft.` : job.kind ? 'Refused. Nothing was changed.' : 'Refused. Say below what to do instead.'
+    if (!take && talks(job)) setMore(true)
+    return take ? `${count(list.length, 'change')} in your draft.` : job.kind ? 'Refused. Nothing was changed.' : talks(job) ? 'Refused. Under “Say more” you can tell it what to do instead.' : 'Refused. Say below what to do instead.'
   })
-  const [more, setMore] = useState(false)
   return (
     <article className="turn">
       <p className="asked">{job.request}</p>
@@ -134,6 +138,7 @@ function One({ museum, m, job, turn, busy, run, changed }: { changed: () => void
             <div className="f"><b>{c.title || c.item}</b> {c.label}</div>
             <del>{sayBefore(c, f, t)}</del>
             <ins>{sayAfter(c, f, t)}</ins>
+            {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
             {c.why ? <p className="s">{c.why}</p> : null}
             <div className="line">
               <button type="button" className="btn small" disabled={busy} aria-label={`Take: ${c.label} of ${c.title}`} onClick={() => void decide([c], true)}>Take</button>

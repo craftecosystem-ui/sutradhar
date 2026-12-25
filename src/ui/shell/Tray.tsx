@@ -18,6 +18,7 @@ import { sorted } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
 import { count, when } from '../lib/when'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
+import { sayMade } from '../lib/made'
 import { IconButton } from '../controls/Button'
 import { Icon } from '../controls/icons'
 import { useLookOnly } from './LookOnly'
@@ -88,7 +89,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
                   <div key={c.id} className="tray-line">
                     <span className="f">{c.label || 'The whole record'}</span>
                     <span className="v"><del>{sayBefore(c, f, t)}</del> <Icon name="next" size={14} /> <ins>{sayAfter(c, f, t)}</ins></span>
-                    <span className="s">{c.agent ?? (c.by === me.person.email ? 'You' : c.by)}, {when(c.at)}</span>
+                    <span className="s">{c.agent ?? (c.by === me.person.email ? 'You' : c.by)}, {when(c.at)}{c.made ? `. ${sayMade(c.made)}` : ''}</span>
                     {mayTakeBack(me, c) ? (
                       <IconButton icon="undo" disabled={!!busy} label={`Take back ${c.label || 'the change'} of ${c.title || c.item}`} onClick={() => void back(c)} size={18} />
                     ) : null}

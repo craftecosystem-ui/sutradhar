@@ -11,7 +11,7 @@ import { Table } from '../controls/Table'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { takeBack } from '../lib/edits'
-import { useDrafts } from '../lib/me'
+import { mayTakeBack, useDrafts, useMe } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
@@ -171,13 +171,14 @@ export function Agents() {
 function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn: number; onChanged: () => void }) {
   const toast = useToast()
   const m = useManifest(museum).data
+  const me = useMe()
   const drafts = useDrafts(museum)
   const l = usePages<Change>(path(['museums', museum, 'changes'], { job: job.id, state: 'proposed,draft,published,refused', limit: 200 }), turn)
   const [off, setOff] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const open = (l.data ?? []).filter((c) => c.state === 'proposed')
   const on = open.filter((c) => !off.has(c.id))
-  const inDraft = (l.data ?? []).filter((c) => c.state === 'draft')
+  const inDraft = (l.data ?? []).filter((c) => c.state === 'draft' && mayTakeBack(me, c))
   const run = async (f: () => Promise<string>) => {
     setBusy(true)
     try {

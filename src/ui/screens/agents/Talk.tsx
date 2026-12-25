@@ -7,6 +7,7 @@ import { LongField } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
 import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
+import { mayTakeBack, useMe } from '../../lib/me'
 import { refresh, useGet } from '../../lib/useGet'
 import { count, when } from '../../lib/when'
 
@@ -17,6 +18,7 @@ export function Talk({ museum, job, small, onChanged }: { museum: string; job: J
   const toast = useToast()
   const got = useGet<JobAnswer>(path(['museums', museum, 'jobs', job.id])), j = got.data ?? null, again = got.again
   const [text, setText] = useState('')
+  const me = useMe()
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
   const [drop, setDrop] = useState(false)
@@ -80,7 +82,7 @@ export function Talk({ museum, job, small, onChanged }: { museum: string; job: J
           {works ? <button type="button" className={'btn' + (small ? ' small' : '')} disabled={busy} onClick={() => void set('paused')}><Icon name="pause" size={18} />Pause</button> : null}
           {now === 'paused' ? <button type="button" className={'btn' + (small ? ' small' : '')} disabled={busy} onClick={() => void set('waiting')}><Icon name="play" size={18} />Go on</button> : null}
           {job.trial && !works ? <button type="button" className={'btn' + (small ? ' small' : '')} disabled={busy} onClick={() => void say({ text: 'Do it now.', trial: false })}>Do it for real</button> : null}
-          {waits ? <button type="button" className={'btn' + (small ? ' small' : '')} disabled={busy} onClick={() => setDrop(true)}><Icon name="undo" size={18} />Take back all of this</button> : null}
+          {waits && mayTakeBack(me, { by: job.by, museum }) ? <button type="button" className={'btn' + (small ? ' small' : '')} disabled={busy} onClick={() => setDrop(true)}><Icon name="undo" size={18} />Take back all of this</button> : null}
         </div>
       </form>
       <div role="alert" className="bad bold">{wrong}</div>

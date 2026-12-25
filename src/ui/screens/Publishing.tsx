@@ -17,6 +17,7 @@ import { Table } from '../controls/Table'
 import { useToast } from '../controls/Toast'
 import { api, ApiError, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
+import { sayMade } from '../lib/made'
 import { may, mayTakeBack, useMe, useOutbox } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { editOf } from '../lib/record'
@@ -243,7 +244,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
               { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
               { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
               { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
-              { key: 'b', head: 'By', cell: (x) => (x.agent ? `${x.agent}, for ${x.by}` : x.by) },
+              { key: 'b', head: 'By', cell: (x) => <>{x.agent ? `${x.agent}, for ${x.by}` : x.by}{x.made ? <span className="mute small"><br />{sayMade(x.made)}</span> : null}</> },
               { key: 'c', head: 'Checks', cell: says },
             ]}
           />
@@ -286,6 +287,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
       <h2 id="cmp">
         {c.title}: {c.op === 'restore' ? 'an older version put back' : c.label || 'the whole record'}, before and after
       </h2>
+      {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
       {a && b ? (
         <>
           <Beside label={c.title} says={['Now', 'After']} before={<Shown src={a} />} after={<Shown src={b} />} />

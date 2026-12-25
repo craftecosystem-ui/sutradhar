@@ -33,14 +33,15 @@ export function MakeButton({ museum, kind, onClick, children, quiet, small = tru
   if (quiet) return null
   return <p className="s">{SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
 }
-export function Make({ museum, m, kind, records, begin = [], head, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode; onClose: () => void }) {
+export function Make({ museum, m, kind, records: all, pick, begin = [], head, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Which of them it is about, for the languages that are ticked. Absent: all. */ pick?: (langs: string[], again: boolean) => RecordRef[]; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode | ((langs: string[], again: boolean) => ReactNode); onClose: () => void }) {
   const toast = useToast(), says = SAYS[kind]
   const use = useWho(museum, kind)
-  const has = new Set(hasWords(m).filter((t) => records?.some((r) => r.type === t.id)).flatMap((t) => worded(t).flatMap((f) => f.translations?.languages ?? [])))
+  const has = new Set(hasWords(m).filter((t) => all?.some((r) => r.type === t.id)).flatMap((t) => worded(t).flatMap((f) => f.translations?.languages ?? [])))
   const can = m.languages.filter((l) => (kind === 'guide' ? use?.voices[l.id] : l.id !== 'en' && has.has(l.id)))
   const [picked, setLangs] = useState<string[]>(begin)
   const langs = picked.filter((l) => can.some((x) => x.id === l))
   const [again, setAgain] = useState(false)
+  const records = all && pick ? pick(langs, again) : all
   const [seen, setSeen] = useState<{ of: string; e?: Estimate; wrong?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
@@ -67,9 +68,9 @@ export function Make({ museum, m, kind, records, begin = [], head, onClose }: { 
     }
   }
   return (
-    <Dialog title={!records || records.length === 1 ? says.one : says.many(count(records.length, 'record'))} fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n || !e?.room} onClick={() => void go()}>{e && n ? `Begin, for at most ${rupees(e.rupees)}` : 'Begin'}</button>}>
-      {head}
-      {!records ? <Wait what="Reading the records" /> : !records.length ? <p role="status">{says.nothing}</p> : (
+    <Dialog title={!records || records.length === 1 ? says.one : says.many(records.length ? count(records.length, 'record') : 'records')} fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n || !e?.room} onClick={() => void go()}>{e && n ? `Begin, for at most ${rupees(e.rupees)}` : 'Begin'}</button>}>
+      {typeof head === 'function' ? head(langs, again) : head}
+      {!records ? <Wait what="Reading the records" /> : !all?.length ? <p role="status">{says.nothing}</p> : (
         <>
           <fieldset className="stack tight">
             <legend className="name">{kind === 'guide' ? 'In which languages' : 'Into which languages'}</legend>
@@ -78,7 +79,7 @@ export function Make({ museum, m, kind, records, begin = [], head, onClose }: { 
           {kind === 'guide' && can.length < m.languages.length ? <p className="s">Other languages have no voice yet. An owner chooses them under Connections.</p> : null}
           <Tick label={says.again} checked={again} onFlip={setAgain} />
           <div role="status">
-            {!langs.length ? <p className="s">Choose a language. The price is said before anything begins.</p> : now?.wrong ? null : !e ? <Wait what="Working out the price" /> : (
+            {!langs.length ? <p className="s">Choose a language. The price is said before anything begins.</p> : !records.length ? <p><b>{says.nothing}</b></p> : now?.wrong ? null : !e ? <Wait what="Working out the price" /> : (
               <div className="stack tight">
                 <p><b>{n ? `${count(n, says.thing)}, at most ${rupees(e.rupees)} without tax.` : says.nothing}</b></p>
                 {e.why ? <p className="bad bold">{e.why}</p> : null}

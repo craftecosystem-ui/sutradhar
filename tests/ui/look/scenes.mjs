@@ -38,6 +38,41 @@ const less = async ({ page, wait }) => { await page.$eval('details > summary', (
 
 // the museum has an agent of its own, as if a key were there
 const OWN_AGENT = () => { const real = window.fetch; window.fetch = async (...a) => { const r = await real(...a); if (!/hand-block\/services$/.test(String(a[0]?.url ?? a[0])) || !r.ok) return r; const b = await r.json(); b.uses = [...b.uses.filter((x) => x.use !== 'agent'), { use: 'agent', name: 'The agent', usable: true, why: null, service: 'anthropic', model: 'example', voices: {}, chosen: true, allowed: null, offers: [] }]; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) } }
+/** Two services that work, as if their keys were there: one speaks, one translates. What is asked of them is kept in `window.asked`. */
+const SERVICES = () => {
+  const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), offers = [{ service: 'sarvam', name: 'Sarvam', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }]
+  const use = (use, name, voices) => ({ use, name, usable: true, why: null, service: 'sarvam', model: 'example', voices, chosen: true, allowed: null, offers }); window.asked = []
+  window.fetch = async (...a) => {
+    const u = String(a[0]?.url ?? a[0]), body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+    if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'translate' && x.use !== 'guide'), use('translate', 'Translations', {}), use('guide', 'The spoken guide', { hi: { service: 'sarvam', voice: 'one', name: 'An invented voice' } })]; return say(b) }
+    // the first work has all its Hindi words, so that Hindi and Bengali are not lacking in the same works
+    if (/hand-block\/records\?/.test(u) && u.includes('type=artworks')) { const b = await (await real(...a)).json(); for (const r of b.items.slice(0, 1)) { const w = {}; for (const k of ['title', 'tradition', 'artisan', 'region', 'material', 'technique', 'description', 'context', 'alt']) w[k] = 'शब्द'; r.item.i18n = { ...r.item.i18n, hi: w } } return say(b) }
+    if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 12.6, sounds: body.records.length * body.langs.length, records: body.records.length * body.langs.length, pieces: 3, by: [], sends: 'These texts are sent to Sarvam.', skipped: [], room: true, why: null }) }
+    return real(...a)
+  }
+}
+const askedLast = (k) => k.page.evaluate(() => window.asked.at(-1))
+/** Every change that waits was made by a machine, and the first work has a proposal of one: the screens must say so. */
+const MACHINE = () => {
+  const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z', made = { how: 'translation', service: 'sarvam', model: 'example', voice: null, at, taken: null }; window.asked = []
+  const job = { id: 'played', museum: 'hand-block', request: 'Write the Hindi titles', where: null, by: 'owner@example.org', agent: null, own: true, kind: null, trial: false, state: 'proposed', steps: [], cost: 1.2, limit: null, at, updated: at }
+  const offer = (id) => ({ id: 900001, museum: 'hand-block', exhibition: null, type: 'artworks', item: id, title: 'Mihrab Arches', path: 'i18n.hi.title', label: 'Title, Hindi', before: null, after: 'मेहराब', op: 'set', state: 'proposed', why: null, batch: null, stale: false, by: 'owner@example.org', agent: null, job: 'played', at, decidedBy: null, decidedAt: null, made })
+  let open = true
+  window.fetch = async (...a) => {
+    const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null, one = /\/records\/artworks\/([^/?]+)(\?|$)/.exec(u)
+    if (/\/changes\/decide$/.test(u)) { window.asked.push(body); open = false; return say({ changes: [], bases: {} }) }
+    if (/\/jobs\/played/.test(u)) { if (method !== 'GET') { window.asked.push({ u: u.split('/played')[1], method, body }); if (body?.state) job.state = body.state } return say(method === 'PATCH' ? job : { ...job, talk: [{ by: 'agent', who: null, at, text: 'One title is ready.' }], plan: [], writing: null, changes: { proposed: open ? 1 : 0, draft: 0, published: 0 }, pausedBy: null }) }
+    if (/\/hand-block\/jobs(\?|$)/.test(u)) { if (method === 'GET') return say({ items: [job], next: null, total: 1 }); window.asked.push(body); return say({ ...job, trial: !!body.trial }) }
+    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: open ? [offer('x')] : [], next: null, total: open ? 1 : 0 })
+    if (method !== 'GET' || !(one || /\/hand-block\/changes\?/.test(u))) return real(...a)
+    const r = await real(...a); if (!r.ok) return r
+    const b = await r.json()
+    if (one) b.changes = [...b.changes, ...(open ? [offer(decodeURIComponent(one[1]))] : [])]
+    else b.items = b.items.map((c) => ({ ...c, made }))
+    return say(b)
+  }
+}
+const BY_MACHINE = 'Translated by a machine (example)'
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
@@ -362,6 +397,23 @@ export const scenes = [
       await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
       await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')
   } },
+  // the same talk beside a page: what a machine made says so in the panel and on the record; a refusal opens the talk
+  { name: 'agents-panel', museum: 'hand-block', route: A + '/jobs', at: M + '/content?open=%2F' + ONE.id, before: (k) => k.play(MACHINE), act: async (k, w) => {
+    await k.has(BY_MACHINE); await (w > 480 ? k.click('Agent', '.head-bar button') : k.click('Ask the agent', '.sheet button')); await k.wait(400)
+    must(await k.page.evaluate((t) => document.querySelector('aside.agent').innerText.includes(t), BY_MACHINE), 'the panel does not say that a machine made it')
+    await k.click('Talk about', 'aside.agent button'); await k.wait(300); await k.quiet(); await k.has('One title is ready.')
+  }, test: async (k) => {
+      await k.wait(400); await k.click('Agent', '.head-bar button'); await k.wait(400); await k.click('Refuse', 'aside.agent button'); await k.wait(600); await k.quiet()
+      must((await k.page.evaluate(() => window.asked.find((x) => x.ids)))?.take === false, 'it was not refused'); await k.has('Say more')
+      await k.fill('Say more', 'Shorter'); await k.click('Say it', 'aside.agent button'); await k.wait(400); const a = await askedLast(k); must(a.u === '/say' && a.body.text === 'Shorter', 'it was not said: ' + JSON.stringify(a))
+  } },
+  // a trial is asked for as one
+  { name: 'agents-try', museum: 'hand-block', route: A + '/jobs', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); await k.play(MACHINE) }, act: (k) => k.fill('What should be done', 'Shorten the labels'), test: async (k) => {
+      await k.fill('What should be done', 'Shorten the labels'); await k.click('Try it first'); await k.wait(500)
+      const a = await k.page.evaluate(() => window.asked.find((x) => x.request)); must(a?.own === true && a.trial === true && a.request === 'Shorten the labels', 'no trial was asked for: ' + JSON.stringify(a))
+  } },
+  { name: 'publishing-made', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.has(BY_MACHINE) } },
+  { name: 'tray-made', museum: 'hand-block', at: M + '/content', before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.page.click('.tray-face'); await k.wait(300); must(await k.page.evaluate((t) => document.querySelector('.tray').innerText.includes(t), BY_MACHINE), 'the tray does not say that a machine made it') }, test: clear },
   // jobs that begin by themselves: kept by the real server, switched off, taken away and brought back
   { name: 'agents-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); for (const r of (await k.api('GET', A + '/routines')).body.items) await k.api('DELETE', A + '/routines/' + r.id) }, act: async (k, w) => {
     // the list with one of them, and the form
@@ -477,19 +529,21 @@ export const scenes = [
     const h = (await k.api('GET', A + '/house')).body; must(h.style === 'Plain words.' && h.glossary.length === 2, 'it was not kept: ' + JSON.stringify(h).slice(0, 300))
   } },
   // a service that translates is played; the price is said first, and what is asked for is what was ticked
-  { name: 'translate', museum: 'hand-block', route: A + '/house', at: M + '/languages?type=artworks&lang=hi', before: async (k) => {
-    await k.play(() => {
-      const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }); window.asked = []
-      window.fetch = async (...a) => {
-        const u = String(a[0]?.url ?? a[0]), body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
-        if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'translate'), { use: 'translate', name: 'Translations', usable: true, why: null, service: 'sarvam', model: 'example', voices: {}, chosen: true, allowed: null, offers: [{ service: 'sarvam', name: 'Sarvam', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; return say(b) }
-        if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 12.6, sounds: 0, records: body.records.length * body.langs.length, pieces: 3, by: [], sends: 'These texts are sent to Sarvam.', skipped: [], room: true, why: null }) }
-        return real(...a)
-      }
-    })
-  }, act: async (k) => { await k.wait(400); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6') }, test: async (k) => {
+  { name: 'translate', museum: 'hand-block', route: A + '/house', at: M + '/languages?type=artworks&lang=hi', before: (k) => k.play(SERVICES), act: async (k) => { await k.wait(400); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6') }, test: async (k) => {
       await k.wait(400); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6')
-      const a = await k.page.evaluate(() => window.asked.at(-1)); must(a.kind === 'translate' && a.langs.join() === 'hi' && a.records.length > 0 && a.records.length <= 100, 'something else was asked for: ' + JSON.stringify(a).slice(0, 300))
+      const hi = await askedLast(k); must(hi.kind === 'translate' && hi.langs.join() === 'hi' && hi.records.length > 0 && hi.records.length <= 100, 'something else was asked for: ' + JSON.stringify(hi).slice(0, 300)); await k.has('something in Hindi')
+      // another language: the works that lack that one
+      await k.click('Hindi', 'dialog label'); await k.click('Bengali', 'dialog label'); await k.wait(900); await k.quiet(); await k.has('something in Bengali')
+      const bn = await askedLast(k); must(bn.langs.join() === 'bn' && bn.records.length === hi.records.length + 1, `Bengali only: ${bn.langs} and ${bn.records.length} works, Hindi had ${hi.records.length}`)
+      await k.click('Bengali', 'dialog label'); await k.wait(300); await k.has('Choose a language'); await k.click('Close', 'dialog button'); await k.wait(300)
+      // one work, from its own page
+      await k.click('Have it translated'); await k.wait(900); await k.quiet(); const one = await askedLast(k); must(one.records.length === 1 && one.langs.join() === 'hi', 'not this one work: ' + JSON.stringify(one)); await k.click('Close', 'dialog button'); await k.wait(300)
+      // those that are chosen in the table
+      await k.go(M + '/content?type=artworks'); await k.click('Table'); await k.page.click('tbody input[type=checkbox]'); await k.wait(300)
+      for (const [press, kind] of [['Have them translated', 'translate'], ['Have them spoken', 'guide']]) {
+        await k.click(press); await k.wait(300); await k.click('Hindi', 'dialog label'); await k.wait(900); await k.quiet(); const a = await askedLast(k)
+        must(a.kind === kind && a.records.length === 1 && a.langs.join() === 'hi', `${press}: ${JSON.stringify(a)}`); await k.click('Close', 'dialog button'); await k.wait(300)
+      }
   } },
   { name: 'guide', museum: 'hand-block', route: A + '/guide?type=artworks&id=' + ONE.id, at: M + '/connections', test: async (k) => {
     const told = await k.page.evaluateOnNewDocument(() => {

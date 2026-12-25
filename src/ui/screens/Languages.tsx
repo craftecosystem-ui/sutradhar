@@ -267,18 +267,23 @@ function Many({ museum, m, lang, exhibition, first, onClose }: Part & { first: s
     return () => { gone = true }
   }, [museum, type, exhibition])
   const now = read?.of === type ? read : null, t = types.find((x) => x.id === type)
-  const lack = now?.rows && t ? now.rows.filter((r) => wordsOut(t, [r], lang.id, true).length) : null
+  const lacks = (langs: string[], again: boolean) => (!t ? [] : (now?.rows ?? []).filter((r) => langs.some((l) => wordsOut(t, [r], l, !again).length)))
+  const refs = (rows: RecordRow[]) => rows.map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition }))
   return (
     <Make
       key={type} museum={museum} m={m} kind="translate" begin={[lang.id]} onClose={onClose}
-      records={now?.wrong ? [] : (lack?.slice(0, MOST).map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition })) ?? null)}
-      head={
-        <>
-          {types.length > 1 ? <SelectField label="Kind" value={type} options={types.map((x) => ({ value: x.id, label: x.plural }))} onPick={(v) => setType(v || type)} /> : null}
-          {now?.wrong ? <p role="alert" className="bad bold">{now.wrong}</p> : null}
-          {lack?.length ? <p>{lack.length > MOST ? `${count(lack.length, 'record')} lack something in ${lang.name}. These are the first ${MOST}; the others can follow when these are taken.` : `${count(lack.length, 'record')} ${lack.length === 1 ? 'lacks' : 'lack'} something in ${lang.name}.`}</p> : null}
-        </>
-      }
+      records={now?.wrong ? [] : now?.rows ? refs(now.rows) : null}
+      pick={(langs, again) => refs(lacks(langs, again).slice(0, MOST))}
+      head={(langs, again) => {
+        const n = lacks(langs, again).length, into = langs.map((l) => m.languages.find((x) => x.id === l)?.name ?? l).join(' or ')
+        return (
+          <>
+            {types.length > 1 ? <SelectField label="Kind" value={type} options={types.map((x) => ({ value: x.id, label: x.plural }))} onPick={(v) => setType(v || type)} /> : null}
+            {now?.wrong ? <p role="alert" className="bad bold">{now.wrong}</p> : null}
+            {n ? <p>{count(n, 'record')} {again ? (n === 1 ? 'has words' : 'have words') : `${n === 1 ? 'lacks' : 'lack'} something in ${into}`}.{n > MOST ? ` These are the first ${MOST}; the others can follow when these are taken.` : ''}</p> : null}
+          </>
+        )
+      }}
     />
   )
 }
