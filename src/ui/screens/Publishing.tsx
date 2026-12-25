@@ -223,16 +223,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
               {later ? (
                 <>
                   <DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} />
-                  {at9 === local(tonight()) ? null : (
-                    <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
-                      Tonight at 9
+                  {([['Tonight at 9', tonight], ['Tomorrow at 9 am', tomorrow]] as const).map(([name, of]) => (
+                    <button key={name} type="button" className="btn" aria-pressed={at9 === local(of())} onClick={() => setAt9(local(of()))}>
+                      {name}
                     </button>
-                  )}
-                  {at9 === local(tomorrow()) ? null : (
-                    <button type="button" className="btn" onClick={() => setAt9(local(tomorrow()))}>
-                      Tomorrow at 9 am
-                    </button>
-                  )}
+                  ))}
                 </>
               ) : null}
               <TextField className="grow" label="What it is called" note="For the list of earlier publications. May stay empty." placeholder="For example: lamps in the Nave" value={note} maxLength={200} onText={setNote} />
