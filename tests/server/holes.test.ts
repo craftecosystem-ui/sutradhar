@@ -106,3 +106,14 @@ test('the open addresses for programs read no more than they need', async () => 
 })
 
 // the last one: it opens the real museums in place of the small ones
+
+test('goods with a photograph from somewhere else, whose address only ends like one of ours', async () => {
+  const mine = db, real = await realWorld()
+  try {
+    db = real; const owner = await signIn(real, OWNER), f = await upload('stone', 'Bowl.jpg', JPG, owner), end = f.url.split('/stone/')[1]
+    const put = async (id: string, src: string) => change(owner, 'stone', 'listings', id, '', { title: 'A bowl', description: 'Turned from one block.', category: 'vessel', availability: 'ask', photos: [{ src, alt: 'A bowl' }] }, { op: 'create', base: 'new~0' })
+    const go = async (id: string, src: string) => { const c = await put(id, src); assert.equal(c.status, 200, JSON.stringify(c.body)); return publish(owner, 'stone', c.body.changes.map((x: { id: number }) => x.id)) }
+    for (const [i, src] of [`https://evil.example/${end}`, `https://files.example.org.evil.example/stone/${end}`, `https://files.example.org/clay/${end}`].entries()) { const r = await go(`foreign-${i}`, src); assert.equal(r.status, 422, `${src} ${JSON.stringify(r.body)}`); assert.match(JSON.stringify(r.body), /this museum’s own files/) }
+    const r = await go('own', f.url); assert.equal(r.status, 200, JSON.stringify(r.body))
+  } finally { db = mine; setDb(mine); await real.close() }
+})

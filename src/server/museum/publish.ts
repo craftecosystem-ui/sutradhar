@@ -26,6 +26,7 @@ import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
 import { asBefore, goneOf, mustConfirm, settle, type Gone } from './consent'
 import { askRules } from './rules'
+import { filesOf } from './storage'
 import { bumpVersion, exhibitionOf, lockRecord, readAll, readOne, typeIn, write, type Op, type Stored, type Write } from './stores'
 
 interface Target { type: ContentType; exhibition: string | null; id: string; changes: ChangeRow[]; /** Put back: the record as it is to be. */ to?: Item | null }
@@ -124,8 +125,9 @@ async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, look: Look): Prom
 async function files(q: Q, m: MuseumInfo, p: Plan) {
   const urls = p.writes.flatMap((w) => (w.next && w.type.store.table === 'market_listings' && Array.isArray(w.next.photos) ? (w.next.photos as { src?: unknown }[]).map((x, i) => ({ w, i, src: String(x?.src ?? '') })) : []))
   if (!urls.length) return
-  const have = await q.query<{ folder: string; stored_name: string }>("SELECT folder, stored_name FROM media WHERE site = $1 AND mime LIKE 'image/%'", [m.id])
-  for (const u of urls) if (!have.some((h) => u.src.endsWith(`/${h.folder}/${h.stored_name}`))) p.problems.push({ level: 'block', on: u.w.id, type: u.w.type.id, field: `photos[${u.i}]`, message: 'Choose photographs from this museum’s own files.' })
+  const f = filesOf(m.id), have = new Set((await q.query<{ folder: string; stored_name: string }>("SELECT folder, stored_name FROM media WHERE site = $1 AND mime LIKE 'image/%'", [m.id])).map((h) => f?.urlOf(`${h.folder}/${h.stored_name}`)))
+  // the whole address, as the museum's own server asks: one that only ends like ours is somebody else's. What visitors see already may stay
+  for (const u of urls) if (!have.has(u.src) && !JSON.stringify(u.w.stored.live ?? null).includes(JSON.stringify(u.src))) p.problems.push({ level: 'block', on: u.w.id, type: u.w.type.id, field: `photos[${u.i}]`, message: 'Choose photographs from this museum’s own files.' })
 }
 
 const isAdmin = (c: Pick<Call, 'access'>) => c.access.rights.includes('publish')
