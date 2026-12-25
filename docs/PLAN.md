@@ -199,6 +199,16 @@ Six places and the settings stand in the rail; the pages of a place are its tabs
 | Connections | Settings, Connections (agents, helpers, services and their keys) | `connections` |
 | System | Settings, System (copies, visitors' data, other systems, the log) | `system` |
 
+What moved inside a page:
+
+| Before | Now |
+| --- | --- |
+| Content, "More to do", "Columns of the table" | The button "Columns" above the table; the order of the columns is drawn there too, their width at the edge of each heading |
+| Content, "Type in the table": a field in every cell | The same button: a sheet. A press chooses a cell, typing writes in it, Enter and Tab go on, Shift chooses several, copy and paste go to and from a spreadsheet, `Ctrl Z` takes the last back. The way into a record is at the end of its line |
+| Publishing, "What is planned": a small month and a list | One month or week with the entries in their days; a press opens one |
+| (new) | Languages, "How this museum writes": its manner and its words |
+| (new) | Languages, "Translate many" and "Have it translated"; Content, "Have them translated" for chosen records. The proposals are read and taken under Agents |
+
 ## In the plan and not built
 
 One list, for the whole of Sutradhar. Whoever builds or proves one takes it out of here. "Hidden" means that no screen shows it (rule 5).
