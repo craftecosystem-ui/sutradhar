@@ -114,7 +114,7 @@ test('“stop all agents” ends it in the middle too, and it goes on when they 
 })
 
 test('a line that breaks after a whole order: the order is not carried out, it is paid, and asked again', async () => {
-  const order = tool('my_plan', { steps: [{ text: 'Never', done: false }] }); sent = []; net = () => stream(claude(text('I plan'), order), { then: 'break', size: 50 }); const id = await start('Plan it'); await free(id)
+  const order = tool('my_plan', { steps: [{ text: 'Never', done: false }] }); sent = []; net = () => stream(claude(text('I plan'), order), { then: 'break', size: 50 }); const id = await start('Plan it'); await until(async () => (await paid(id)).length, 'the first bill'); await free(id)
   const j = await get(id); assert.deepEqual([j.state, j.plan, j.writing], ['running', [], null]); assert.equal(j.steps.at(-1)!.text, 'No answer just now. It goes on in a few minutes.'); assert.equal((await paid(id)).length, 1); assert.ok(j.cost! > 0)
   let n = 0; net = () => (n++ ? stream([...claude(text('Planned.')), ...claudeEnd('end_turn')]) : stream([...claude(order), ...claudeEnd('tool_use')])); await doWhatIsDue(db); await until(async () => (await get(id)).state === 'done', 'the end')
   const d = await get(id); assert.deepEqual(d.plan, [{ text: 'Never', done: false }]); assert.deepEqual(sent[1].body.messages, sent[0].body.messages); assert.equal((await paid(id)).length, 3)
