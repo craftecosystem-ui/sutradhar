@@ -1,13 +1,15 @@
 'use client'
-/** Google's button, and on a computer for work a plain address. For the page "Sign in" and for signing in again. */
+/** Google's button, address and password, and on a computer for work a plain address. For the page "Sign in" and for signing in again. */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Me } from '../../shared/types'
 import { TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { api, ApiError, words } from '../lib/api'
 import type { Options } from '../lib/door'
-import { refuse, useRefused } from '../lib/refused'
+import { to } from '../lib/base'
+import { refuse, useRefused, type Refused } from '../lib/refused'
 import { useGet } from '../lib/useGet'
+import { Password } from './Password'
 
 interface GoogleId {
   initialize(o: { client_id: string; callback: (r: { credential?: string }) => void }): void
@@ -47,58 +49,122 @@ function GoogleButton({ client, onToken, onWrong }: { client: string; onToken: (
   }, [client])
   return <div ref={box} style={{ minHeight: 44 }} />
 }
+const STANDS = {
+  waiting: 'You have asked for access. An owner has not answered yet.',
+  refused: 'An owner did not give access to this address. They can tell you why.',
+  suspended: 'An owner has suspended the access of this address. They can tell you why.',
+  ended: 'The access of this address was for a time, and that time is over.',
+}
+/** Who was turned away: which address it was, how it stands, another account, and asking for access where that makes sense. */
+function TurnedAway({ who }: { who: Refused }) {
+  const [why, setWhy] = useState('')
+  const [wrong, setWrong] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
+  const other = () => {
+    google()?.disableAutoSelect?.()
+    refuse(null)
+  }
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setWrong('')
+    try {
+      await api('/auth/ask', { method: 'POST', body: { ask: who.ask, why } })
+      setSent(true)
+      refuse({ address: who.address, standing: 'waiting' })
+    } catch (x) {
+      // the word is used up or too old: signing in once more gives another
+      if (x instanceof ApiError && x.status === 410) refuse({ address: who.address, standing: who.standing })
+      setWrong(words(x))
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="stack">
+      <div role="alert" className="stack">
+        <p>
+          You used <b>{who.address}</b>. {sent ? 'Your request was sent.' : who.standing ? STANDS[who.standing] : 'This address is not on the list of people who may come in, so you are not signed in.'}
+        </p>
+        {sent ? <p>An owner of the museum will look at it. When they have said yes, sign in again with this address.</p> : null}
+        {wrong ? <p className="bad bold">{wrong}</p> : null}
+      </div>
+      <form className="stack" onSubmit={(e) => void send(e)}>
+        {who.ask ? <TextField label="Who are you, and what for? In one line" maxLength={300} value={why} onText={setWhy} /> : null}
+        <div className="line">
+          {who.ask ? (
+            <button type="submit" className="btn main" disabled={busy}>
+              {busy ? 'One moment' : 'Ask for access'}
+            </button>
+          ) : null}
+          <button type="button" className={'btn' + (who.ask ? '' : ' main')} disabled={busy} onClick={other}>
+            Use another account
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
 export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
   const o = useGet<Options>('/auth/options')
   const [mail, setMail] = useState('')
+  const [password, setPassword] = useState('')
+  const [dev, setDev] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
   const refused = useRefused()
-  const go = async (way: 'google' | 'dev', body: Record<string, string>) => {
+  const go = async (way: 'google' | 'password' | 'dev', body: Record<string, string>) => {
     setBusy(true)
     setWrong('')
     try {
       onIn(await api<Me>('/auth/' + way, { method: 'POST', body }))
     } catch (e) {
+      setPassword('')
       if (!(e instanceof ApiError && e.code === 'not_on_list')) setWrong(words(e))
       setBusy(false)
     }
   }
-  const dev = (e: FormEvent) => {
-    e.preventDefault()
-    void go('dev', { email: mail.trim() })
-  }
-  if (refused)
-    return (
-      <div className="stack" role="alert">
-        <p>
-          You used <b>{refused}</b>. This address is not on the list of people who may come in, so you are not signed in.
-        </p>
-        <p>An owner of the museum adds people, under “People and access”. Ask them to add this address, or use the one they were given.</p>
-        <div>
-          <button
-            type="button"
-            className="btn main"
-            onClick={() => {
-              google()?.disableAutoSelect?.()
-              refuse(null)
-            }}
-          >
-            Use another account
-          </button>
-        </div>
-      </div>
-    )
+  if (refused) return <TurnedAway who={refused} />
   return (
     <>
       <Loaded got={o}>
         {(x) => (
           <>
-            {x.google ? <GoogleButton client={x.google} onToken={(credential) => void go('google', { credential })} onWrong={setWrong} /> : x.dev ? null : <p>Nobody can sign in here: the server has no Google sign-in (GOOGLE_CLIENT_ID).</p>}
-            {x.dev ? (
-              <form className="stack panel" onSubmit={dev}>
-                <TextField label="Work on this computer: sign in as" type="email" autoComplete="email" value={mail} onText={setMail} />
-                <button type="submit" className="btn main" disabled={busy}>
+            {x.google ? (
+              <>
+                <GoogleButton client={x.google} onToken={(credential) => void go('google', { credential })} onWrong={setWrong} />
+                <div className="or">or</div>
+              </>
+            ) : null}
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void go('password', { email: mail.trim(), password })
+              }}
+            >
+              <TextField label="E-mail address" type="email" name="email" autoComplete="username" value={mail} onText={setMail} />
+              <Password label="Password" value={password} onText={setPassword} />
+              <div className="line">
+                <button type="submit" className="btn main" disabled={busy || !mail.trim() || !password}>
                   Sign in
+                </button>
+                <a href={to('/forgot')} style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>
+                  Forgot password?
+                </a>
+              </div>
+            </form>
+            {x.dev ? (
+              <form
+                className="stack panel"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void go('dev', { email: dev.trim() })
+                }}
+              >
+                <TextField label="Work on this computer: sign in as" type="email" autoComplete="off" value={dev} onText={setDev} />
+                <button type="submit" className="btn" disabled={busy}>
+                  Sign in without a password
                 </button>
               </form>
             ) : null}

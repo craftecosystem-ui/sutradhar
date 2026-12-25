@@ -68,7 +68,7 @@ export async function sendMail(db: Db): Promise<number> {
     }
     // taken first: two schedulers at once, and one letter
     if (!(await db.run('UPDATE sd_mailed SET upto = $2 WHERE person = $1 AND upto = $3', [u.id, until, u.upto])) || !parts.length) continue
-    try { await send({ to: u.email, subject: parts.length === 1 ? `${clean(parts[0].split('\n')[0])}: news from Sutradhar` : 'News from your museums', text: `${parts.join('\n\n')}\n\nYou choose under “Your account” what you are written to about.${config.address ? `\n${config.address}${BASE}/account` : ''}\n` }); n++ }
+    try { await deliver({ to: u.email, subject: parts.length === 1 ? `${clean(parts[0].split('\n')[0])}: news from Sutradhar` : 'News from your museums', text: `${parts.join('\n\n')}\n\nYou choose under “Your account” what you are written to about.${config.address ? `\n${config.address}${BASE}/account` : ''}\n` }); n++ }
     catch (e) { console.error('[sutradhar] an e-mail did not go out:', (e as Error).name); await db.run('UPDATE sd_mailed SET upto = $2, tried_at = $4 WHERE person = $1 AND upto = $3', [u.id, u.upto, until, nowIso()]) }
   }
   return n

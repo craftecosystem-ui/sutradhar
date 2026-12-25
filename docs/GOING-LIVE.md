@@ -17,9 +17,9 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
 | Made here once, at random | `SUTRADHAR_SEAL` (never changed: every key kept in the database is locked with it), `CRON_SECRET` |
 | From the museums' stores | `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_CA_CERT`, `MASTER_ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT`; `S3_BUCKET_…`, `S3_PREFIX_…`, `S3_PUBLIC_BASE_URL_…` for `STONE`, `CLAY`, `HAND_BLOCK` |
 | Kept beside them, never on the site | `DIRECT_DATABASE_URL`, for the migration |
-| Said by us | `SUTRADHAR_ADDRESS`; `SUTRADHAR_LOOK_ONLY`, at first `*, stone, metal` |
+| Said by us | `SUTRADHAR_ADDRESS`; `SUTRADHAR_LOOK_ONLY`, at first `*, stone, metal`; `SUTRADHAR_MAIL_FROM` and `SUTRADHAR_MAIL_REGION`, for letters. They stay as they were said when the script runs again |
 | Empty until the museums' releases | `SUTRADHAR_PREVIEW_SECRET`, `SUTRADHAR_DOORS` |
-| Empty until wanted | `SUTRADHAR_MAIL_FROM`, `SUTRADHAR_MAIL_REGION`, `SUTRADHAR_RUPEES_PER_DOLLAR`, `DATABASE_POOL_MAX` |
+| Empty until wanted | `SUTRADHAR_RUPEES_PER_DOLLAR`, `DATABASE_POOL_MAX` |
 | Never there | `SUTRADHAR_LOCAL`, `SUTRADHAR_DEV_SIGNIN`, `SUTRADHAR_USE_DATABASE` |
 
 `DATABASE_SSL`, `DATABASE_CA_CERT`, `S3_ENDPOINT` and an `S3_PREFIX_…` may be empty; the script says so. An empty prefix is right only if that museum itself runs without one.
@@ -28,7 +28,7 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
 
 1. **A preview without a database.** Deploy with none of the settings. `/` must lead to `/sutradhar`, and the sign-in page must stand and say that signing in is not set up. It shows nothing else: that the packed functions find `museums/` is seen only in step 5. Sutradhar has never run on Vercel before this.
 2. **A copy of the shared database**, made by whoever may.
-3. **The tables:** `node scripts/deploy/with-live.mjs migrate`. By hand, never by the running site. It runs `001_ground`, `002_agents`, `003_checks_stories`, `004_own_agent_system`, `005_bin_companies_pace`, and says so; a second run says "Nothing to do".
+3. **The tables:** `node scripts/deploy/with-live.mjs migrate`. By hand, never by the running site. It runs `001_ground`, `002_agents`, `003_checks_stories`, `004_own_agent_system`, `005_bin_companies_pace` and what has come since, and says so; a second run says "Nothing to do".
    - They make and extend only tables named `sd_…`; `strayStatement` (`src/server/db/migrate.ts`) refuses any other statement before it runs. No foreign key to a museum's table, so no trigger on one.
    - They lie in the schema `public` beside the museums' tables, **not in a schema of their own**. Row security is on with no policy: Supabase's public API gives nothing of them.
    - No museum's table is altered. The running site does write rows in them: `users` and `sessions` at a sign-in; content, makers, exhibitions, files, comments, prints, enquiries, history and audit when somebody publishes or moderates.
@@ -39,7 +39,15 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
 
 ## Who can come in
 
-Only who is on the roster: an owner by the settings, an address or whole domain added under "People and access", or one in the museums' shared access list. Everybody else is told which address they used, gets no session, and leaves no row in `users`. Taken off the roster, their connections end at once and an open session is refused, and removed, at its next request. The first owner is whoever is in `MASTER_ADMIN_EMAILS` and proves that address through Google. Nobody becomes owner by being first; there is no password, and the dev sign-in does not exist in production.
+Only who is on the roster: an owner by the settings, an address or whole domain added under "People and access", or one in the museums' shared access list. Everybody else is told which address they used, gets no session, and leaves no row in `users`. Taken off or suspended, their sessions and connections end at once. The first owner is whoever is in `MASTER_ADMIN_EMAILS` and proves that address through Google or a letter to it. Nobody becomes owner by being first; a password counts only for an address that was proved, and the dev sign-in does not exist in production.
+
+### When the roster and passwords go live (`010_roster`)
+
+1. `with-live.mjs migrate` **before** the deployment. The running version goes on with it; the new version does not stand without it.
+2. Everybody signs in once more: only sessions written down in `sd_sessions` count from then on.
+3. With `SUTRADHAR_MAIL_FROM` set, invitations, new passwords and requests go out, **and so does the hourly news** each person chose under their account. Without it the pages say that no letter is sent, and an owner can copy a link to pass on.
+4. Try: an address that is not on the list asks for access; the owner gets a letter and lets it in; "Forgot password?" for an address of your own; then sign in with that password.
+5. **Going back to an older version** opens the door again to whoever is suspended, refused or past their end but still has a role: the older one does not know these. Take their roles away first.
 
 ## What works on the first day
 
@@ -57,7 +65,7 @@ Whether a museum may be opened: `source.commit` of its manifest is the commit of
 | All writing, at once | `node scripts/deploy/settings.mjs "SUTRADHAR_LOOK_ONLY=*, stone, metal"`, deploy again. Signing in still writes |
 | The site | Vercel's instant rollback, or take the address away. The museums do not need Sutradhar and go on |
 | One publication | "Put back" under Publish, or the history in the museum's own studio |
-| One person | Take the role away under People, or the row in the museums' access list. It counts from the next request |
+| One person | Suspend them under People and access: out at once, also when the museums' list would let them in |
 | Everybody's sign-in | Sessions lie in the museums' `sessions`: do not empty it, that signs people out of the museums too. Take the address away instead |
 | The tables | Leave them: no museum reads `sd_…`. Dropping them loses drafts, the bin and safety copies: only on the owner's word |
 

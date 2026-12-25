@@ -244,7 +244,7 @@ test('stone: a listing is made, published and taken away; a museum without its c
 })
 
 test('nothing that writes has been left out', () => {
-  const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$)/ // of nobody's museum, or of a new one: ground, people, agents, new
+  const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
     const k = `${r.method} ${r.path}`, want = r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)

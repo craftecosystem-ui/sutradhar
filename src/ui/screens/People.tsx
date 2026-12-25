@@ -1,166 +1,207 @@
 'use client'
-import { useState, type FormEvent } from 'react'
+/** People and access: who asks, who may come in, and what for. One person is opened at the side; a list is added in one go. */
+import { useDeferredValue, useState } from 'react'
 import { RIGHTS, type People as Answer, type PersonRow, type Right, type Role } from '../../shared/types'
-import { SelectField, TextField } from '../controls/Field'
-import { Loaded } from '../controls/State'
+import { Segments, SelectField, TextField } from '../controls/Field'
+import { Empty, Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, words } from '../lib/api'
 import { mayAnywhere, useMe } from '../lib/me'
 import { know, refresh, useGet } from '../lib/useGet'
-import { dayOf } from '../lib/when'
+import { rolesOf, shown, toCsv, VIEWS, type View } from '../lib/roster'
+import { count, dayOf } from '../lib/when'
 import { Title } from '../shell/Title'
+import { AddPeople } from './people/AddPeople'
+import { Decide } from './people/Decide'
+import { OnePerson } from './people/OnePerson'
 
 export const RIGHT: Record<Right, string> = { read: 'Read everything', works: 'Edit works', words: 'Edit words', settings: 'Change settings', types: 'Change content types', figures: 'See visitors’ figures', shop: 'Manage the shop', publish: 'Publish', people: 'Give access to others' }
-/** A whole address, or "@example.org" for everybody there. */
-export const isPattern = (s: string) => /^[^\s@]*@[^\s@.]+(\.[^\s@.]+)+$/.test(s)
+export const STATE: Record<PersonRow['state'], string> = { active: 'Active', waiting: 'Waiting', refused: 'Refused', suspended: 'Suspended', ended: 'Time is over' }
+export const called = (p: PersonRow) => (p.pattern.startsWith('@') ? 'Everybody at ' + p.pattern.slice(1) : p.name || p.pattern)
 const STEP = 100
 
 export function People() {
   const gives = mayAnywhere(useMe(), 'people')
   const got = useGet<Answer>(gives ? '/people' : null)
-  return (
+  return gives ? (
+    <Loaded got={got} what="Reading the people">
+      {(d) => <Inside d={d} />}
+    </Loaded>
+  ) : (
     <>
       <Title>People and access</Title>
-      {gives ? (
-        <Loaded got={got} what="Reading the people">
-          {(d) => <Inside d={d} />}
-        </Loaded>
-      ) : (
-        <p>An owner of the museum sees who has access, and gives it.</p>
-      )}
+      <p>An owner of the museum sees who has access, and gives it.</p>
     </>
   )
 }
 function Inside({ d }: { d: Answer }) {
   const me = useMe()
-  const toast = useToast()
-  const [mail, setMail] = useState('')
-  const [where, setWhere] = useState('*')
-  const [role, setRole] = useState(d.roles.find((r) => r.id === 'editor')?.id ?? d.roles[0]?.id ?? '')
-  const [note, setNote] = useState({ text: 'They can sign in as soon as you add them.', bad: false })
-  const [busy, setBusy] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [one, setOne] = useState<string | null>(null)
+  const [ask, setAsk] = useState<{ p: PersonRow; take: boolean } | null>(null)
   const [q, setQ] = useState('')
+  const [view, setView] = useState<View>('all')
+  const [museum, setMuseum] = useState('')
+  const [role, setRole] = useState('')
   const [most, setMost] = useState(STEP)
-  const [only, setOnly] = useState('')
-  const everywhere = me.everywhere.includes('people')
   const name = (id: string) => (id === '*' ? 'every museum' : (d.museums.find((m) => m.id === id)?.name ?? id))
-  const give = async (pattern: string, museum: string, to: string | null, method: 'POST' | 'PATCH') => {
-    setBusy(pattern + museum)
-    try {
-      know('/people', await api<Answer>('/people', { method, body: { pattern, museum, role: to } }))
-      if (pattern === me.person.email) refresh('/me')
-      return true
-    } finally {
-      setBusy('')
-    }
+  const list = shown(d.people, { words: useDeferredValue(q), view, museum, role })
+  const waiting = d.people.filter((p) => p.state === 'waiting').sort((a, b) => (a.askedAt ?? '').localeCompare(b.askedAt ?? ''))
+  const open = d.people.find((p) => p.pattern === one)
+  const roleName = (id: string) => d.roles.find((r) => r.id === id)?.name ?? id
+  const took = (a: Answer) => {
+    know('/people', a)
+    refresh('/me')
   }
-  const add = async (e: FormEvent) => {
-    e.preventDefault()
-    const p = mail.trim().toLowerCase()
-    if (!isPattern(p)) return setNote({ text: 'Please write a whole address, or @example.org for everybody there.', bad: true })
-    try {
-      await give(p, where, role, 'POST')
-      setMail('')
-      setNote({ text: `${p} was added as ${d.roles.find((r) => r.id === role)?.name} in ${name(where)}.`, bad: false })
-    } catch (x) {
-      setNote({ text: words(x), bad: true })
-    }
+  const csv = () => {
+    const url = URL.createObjectURL(new Blob([toCsv(list, d.roles, name)], { type: 'text/csv;charset=utf-8' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `people-${new Date().toISOString().slice(0, 10)}.csv` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
-  const set = (p: PersonRow, museum: string, to: string | null) => {
-    const was = p.grants[museum] ?? null
-    give(p.pattern, museum, to, 'PATCH').then(
-      () => toast({ text: to ? `${p.name || p.pattern} is ${d.roles.find((r) => r.id === to)?.name} in ${name(museum)}.` : `${p.name || p.pattern} has no role of their own in ${name(museum)} any more.`, undo: () => void give(p.pattern, museum, was, 'PATCH').catch((e: unknown) => toast({ text: words(e), bad: true })) }),
-      (e: unknown) => toast({ text: words(e), bad: true }),
-    )
-  }
-  const w = q.trim().toLowerCase()
-  const list = d.people.filter((p) => `${p.name ?? ''} ${p.pattern}`.toLowerCase().includes(w))
-  const cols = [{ id: '*', name: 'Every museum' }, ...(only ? d.museums.filter((m) => m.id === only) : d.museums.slice(0, 6))]
   return (
     <>
-      <section aria-label="Add people" className="panel">
-        <form className="line end" onSubmit={(e) => void add(e)}>
-          <div style={{ flex: '2 1 280px' }}>
-            <TextField label="Add by Google address" type="text" inputMode="email" autoComplete="off" spellCheck={false} placeholder="name@example.org, or @example.org for everybody there" value={mail} onText={setMail} />
+      <Title
+        right={
+          <div className="line">
+            <button type="button" className="btn" disabled={!list.length} onClick={csv}>
+              Download as CSV
+            </button>
+            <button type="button" className="btn main" onClick={() => setAdding(true)}>
+              Add people
+            </button>
           </div>
-          <div style={{ flex: '1 1 170px' }}>
-            <SelectField label="Museum" value={where} options={[...(everywhere ? [{ value: '*', label: 'Every museum' }] : []), ...d.museums.map((m) => ({ value: m.id, label: m.name }))]} onPick={setWhere} />
-          </div>
-          <div style={{ flex: '1 1 140px' }}>
-            <SelectField label="Role" value={role} options={d.roles.map((r) => ({ value: r.id, label: r.name }))} onPick={setRole} />
-          </div>
-          <button type="submit" className="btn main" disabled={!!busy}>
-            Add
-          </button>
-          <div role="status" className={note.bad ? 'bad bold' : 'mute'} style={{ flexBasis: '100%' }}>
-            {note.text}
-          </div>
-        </form>
-      </section>
-      <div className="line end">
-        <div style={{ flex: '1 1 240px', maxWidth: 360 }}>
-          <TextField label="Find a person" type="search" value={q} onText={setQ} />
-        </div>
-        {d.museums.length > 6 ? (
-          <div style={{ flex: '1 1 200px', maxWidth: 300 }}>
-            <SelectField label="Museum in the table" value={only} empty="The first six" options={d.museums.map((m) => ({ value: m.id, label: m.name }))} onPick={setOnly} />
-          </div>
-        ) : null}
-        <div role="status" className="mute" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>
-          {list.length} of {d.people.length}
-        </div>
-      </div>
-      <div className="tablebox" role="region" aria-label="People" tabIndex={0}>
-        <table className="table" style={{ minWidth: 260 + cols.length * 170 }}>
-          <thead>
-            <tr>
-              <th scope="col">Person</th>
-              {cols.map((c) => (
-                <th key={c.id} scope="col">
-                  {c.name}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.slice(0, most).map((p) => (
-              <tr key={p.pattern}>
-                <th scope="row">
-                  <span className="bold">{p.pattern.startsWith('@') ? 'Everybody at ' + p.pattern.slice(1) : p.name || p.pattern}</span>
-                  {p.you ? ' (you)' : ''}
+        }
+      >
+        People and access
+      </Title>
+      {waiting.length ? (
+        <section className="stack" aria-labelledby="asks">
+          <h2 id="asks">{count(waiting.length, 'person asks', 'people ask')} for access</h2>
+          <ul className="asks">
+            {waiting.map((p) => (
+              <li key={p.pattern}>
+                <div>
+                  <b>{p.name || p.pattern}</b>
                   <br />
                   <span className="mute small">
-                    {p.name && !p.pattern.startsWith('@') ? p.pattern + '. ' : ''}
-                    {p.fixed ? 'Owner by the settings of the server. ' : ''}
-                    {p.shared ? `${d.roles.find((r) => r.id === p.shared)?.name ?? p.shared} by the museums’ own list. ` : ''}
-                    {p.pattern.startsWith('@') ? '' : p.lastSeen ? 'Last here ' + dayOf(p.lastSeen) + '.' : p.known ? '' : 'Has not signed in yet.'}
+                    {p.name ? p.pattern + '. ' : ''}Asked {dayOf(p.askedAt)}
+                    {p.asks > 1 ? `, ${p.asks} times` : ''}
                   </span>
-                </th>
-                {cols.map((c) => (
-                  <td key={c.id}>
-                    <select className="in" style={{ minWidth: 140 }} aria-label={`${p.name || p.pattern} in ${c.name}`} disabled={p.fixed || busy === p.pattern + c.id || (c.id === '*' && !everywhere)} value={p.fixed ? 'owner' : (p.grants[c.id] ?? '')} onChange={(e) => set(p, c.id, e.target.value || null)}>
-                      <option value="">{c.id !== '*' && p.grants['*'] ? 'As in every museum' : 'No role here'}</option>
-                      {d.roles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                ))}
-              </tr>
+                </div>
+                {p.why ? <blockquote>“{p.why}”</blockquote> : <span className="mute">They did not say why.</span>}
+                <div className="line">
+                  <button type="button" className="btn main" aria-label={`Let in ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: true })}>
+                    Let them in
+                  </button>
+                  <button type="button" className="btn" aria-label={`Refuse ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: false })}>
+                    Refuse
+                  </button>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
-      {list.length > most ? (
-        <div>
-          <button type="button" className="btn" onClick={() => setMost(most + STEP)}>
-            Show more
-          </button>
-        </div>
+          </ul>
+          {waiting.length >= d.most ? <p className="bad bold">{d.most} requests wait. No more are taken until some are answered.</p> : null}
+        </section>
       ) : null}
-      <Roles roles={d.roles} mayChange={everywhere && mayAnywhere(me, 'people')} />
+      <section className="stack" aria-label="Everybody on the list">
+        <Segments label="Which people" options={VIEWS.filter((v) => v.value === 'all' || v.value === view || shown(d.people, { words: '', view: v.value, museum: '', role: '' }).length)} value={view} onPick={setView} />
+        <div className="line end">
+          <div style={{ flex: '2 1 240px', maxWidth: 380 }}>
+            <TextField label="Find by name, address or note" type="search" value={q} onText={setQ} />
+          </div>
+          {d.museums.length > 1 ? (
+            <div style={{ flex: '1 1 180px', maxWidth: 260 }}>
+              <SelectField label="Museum" value={museum} empty="All" options={d.museums.map((m) => ({ value: m.id, label: m.name }))} onPick={setMuseum} />
+            </div>
+          ) : null}
+          <div style={{ flex: '1 1 150px', maxWidth: 220 }}>
+            <SelectField label="Role" value={role} empty="All" options={d.roles.map((r) => ({ value: r.id, label: r.name }))} onPick={setRole} />
+          </div>
+          <div role="status" className="mute" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>
+            {list.length} of {d.people.length - waiting.length}
+          </div>
+        </div>
+        {list.length ? (
+          <div className="tablebox" role="region" aria-label="People" tabIndex={0}>
+            <table className="table roster">
+              <thead>
+                <tr>
+                  <th scope="col">Person</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Last here</th>
+                  <th scope="col">Added</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.slice(0, most).map((p) => (
+                  <tr key={p.pattern}>
+                    <th scope="row">
+                      <button type="button" className="open" onClick={() => setOne(p.pattern)}>
+                        <span className="t">
+                          {called(p)}
+                          {p.you ? ' (you)' : ''}
+                        </span>
+                        {p.name && !p.pattern.startsWith('@') ? <span className="mute small">{p.pattern}</span> : null}
+                      </button>
+                    </th>
+                    <td>
+                      {rolesOf(p).map(([m, r]) => (
+                        <div key={m + r}>
+                          {roleName(r)} <span className="mute">in {name(m)}</span>
+                        </div>
+                      ))}
+                      {p.through && !rolesOf(p).length ? <span className="mute">Through {p.through}</span> : null}
+                    </td>
+                    <td>
+                      <span className={'mark ' + p.state}>{STATE[p.state]}</span>
+                      {p.ends && p.state === 'active' ? <div className="mute small">until {dayOf(p.ends)}</div> : null}
+                      {p.letter?.state === 'refused' ? <div className="bad small bold">Their address takes no letters</div> : null}
+                    </td>
+                    <td>
+                      {p.pattern.startsWith('@') ? null : (
+                        <>
+                          <span className="brief">Last here: </span>
+                          {p.lastSeen ? dayOf(p.lastSeen) : p.known ? 'Before December 2026' : 'Not yet'}
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      {p.fixed ? (
+                        'By the settings of the server'
+                      ) : p.addedAt ? (
+                        <>
+                          <span className="brief">Added: </span>
+                          {dayOf(p.addedAt)}
+                          {p.addedBy ? <span className="mute small"> by {p.addedBy}</span> : null}
+                        </>
+                      ) : p.shared ? (
+                        'By the museums’ own list'
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty title="Nobody here">
+            <p>Nobody on the list fits what you are looking for.</p>
+          </Empty>
+        )}
+        {list.length > most ? (
+          <div>
+            <button type="button" className="btn" onClick={() => setMost(most + STEP)}>
+              Show more
+            </button>
+          </div>
+        ) : null}
+      </section>
+      <Roles roles={d.roles} mayChange={d.everywhere && me.everywhere.includes('people')} />
+      {adding ? <AddPeople d={d} took={took} onClose={() => setAdding(false)} /> : null}
+      {ask ? <Decide d={d} p={ask.p} take={ask.take} took={took} onClose={() => setAsk(null)} /> : null}
+      {open ? <OnePerson key={open.pattern} d={d} p={open} name={name} took={took} onClose={() => setOne(null)} /> : null}
     </>
   )
 }
@@ -211,7 +252,7 @@ function Roles({ roles, mayChange }: { roles: Role[]; mayChange: boolean }) {
           </tbody>
         </table>
       </div>
-      <p className="mute">The owner’s rights cannot be changed. Everybody signs in with Google.</p>
+      <p className="mute">The owner’s rights cannot be changed. A role is given in one museum or in every one.</p>
     </div>
   )
 }

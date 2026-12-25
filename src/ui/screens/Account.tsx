@@ -10,7 +10,8 @@ import { mayAnywhere, useMe, useOutbox } from '../lib/me'
 import { useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { forget, know, refresh, useGet } from '../lib/useGet'
-import { count, dayOf } from '../lib/when'
+import { count, dayOf, when } from '../lib/when'
+import { AccountPassword } from './AccountPassword'
 import { lastMuseum } from '../shell/last'
 import { Title } from '../shell/Title'
 import { to } from '../lib/base'
@@ -57,7 +58,7 @@ export function Account() {
         <section className="stack">
           <h2>You</h2>
           <TextField label="Name shown to others" value={name} maxLength={60} onText={setName} />
-          <TextField label="Signed in with Google as" readOnly value={me.person.email} />
+          <TextField label="Your address" readOnly value={me.person.email} />
           <p className="mute small">This CMS speaks English for now. The museums’ own words are on Languages.</p>
           <div>
             <button type="button" className="btn main" disabled={!name.trim() || name.trim() === me.person.name} onClick={() => void save({ name: name.trim() }, 'Saved.')}>
@@ -95,6 +96,7 @@ export function Account() {
           ))}
           <p className="mute small">At most one an hour, with everything since the last one.</p>
         </section>}
+        <AccountPassword />
         <section>
           <h2 style={{ paddingBottom: 8 }}>Where you are signed in</h2>
           <Loaded got={sessions}>
@@ -103,11 +105,11 @@ export function Account() {
                 {items.map((s) => (
                   <div key={s.id} className="line" style={{ padding: '9px 0' }}>
                     <span className="grow">
-                      <span className="bold">{s.here ? 'This browser' : 'Another browser'}</span>
+                      <span className="bold">{s.browser || 'A browser'}{s.here ? ' (this one)' : ''}</span>
                       <br />
-                      <span className="mute small">Since {dayOf(s.since)}</span>
+                      <span className="mute small">Since {dayOf(s.since)}{s.here ? '' : `, last used ${when(s.seen)}`}</span>
                     </span>
-                    <button type="button" className="btn" aria-label={s.here ? 'Sign out this browser' : 'Sign out the browser signed in since ' + dayOf(s.since)} onClick={() => (s.here ? void out() : void api(path(['me', 'sessions', s.id]), { method: 'DELETE' }).then(() => refresh('/me/sessions'), (e: unknown) => toast({ text: words(e), bad: true })))}>
+                    <button type="button" className="btn" aria-label={s.here ? 'Sign out this browser' : `Sign out ${s.browser || 'the browser'}, signed in since ${dayOf(s.since)}`} onClick={() => (s.here ? void out() : void api(path(['me', 'sessions', s.id]), { method: 'DELETE' }).then(() => refresh('/me/sessions'), (e: unknown) => toast({ text: words(e), bad: true })))}>
                       Sign out
                     </button>
                   </div>

@@ -1,7 +1,7 @@
 /** The one way to the server: JSON in, JSON out, a refusal as an ApiError with the server's own words. */
 import { again } from './again'
 import { apiAt, to } from './base'
-import { refuse } from './refused'
+import { refuse, type Refused } from './refused'
 
 export class ApiError extends Error {
   readonly status: number
@@ -74,10 +74,10 @@ export async function api<T>(path: string, ask: Ask = {}): Promise<T> {
     return body as T
   }
   if (res.status === 401 && !ask.second && (body as { error?: unknown } | undefined)?.error === 'sign_in_again' && (await again())) return api<T>(path, { ...ask, second: true })
-  const b = (body ?? {}) as { error?: unknown; message?: unknown; field?: unknown; address?: unknown }
+  const b = (body ?? {}) as { error?: unknown; message?: unknown; field?: unknown; address?: unknown; standing?: Refused['standing']; ask?: string }
   // taken off the list while the page was open: to the sign-in page, which says so. What was typed stays in this browser
   if (b.error === 'not_on_list' && typeof b.address === 'string') {
-    refuse(b.address)
+    refuse({ address: b.address, standing: b.standing, ask: b.ask })
     if (typeof window !== 'undefined' && !path.startsWith('/auth/')) window.location.assign(to('/signin'))
   }
   throw new ApiError(

@@ -41,6 +41,7 @@ export async function photograph(db: Db): Promise<Record<string, string[]>> {
     const c = cols.split(','), site = t === 'sd_museums' ? 't.id' : c.includes('site') ? 't.site' : c.includes('museum') ? 't.museum' : c.includes('exhibition_id') ? '(SELECT site FROM exhibitions e WHERE e.id = t.exhibition_id)' : 'NULL'
     for (const r of await db.query<{ site: string | null; row: string }>(`SELECT ${site} AS site, left(t::text, 300) || ' ' || md5(t::text) AS row FROM "${t}" t ORDER BY 2`)) {
       if (t === 'meta' && r.row.startsWith('(version,')) continue // the one number all museums share
+      if (t === 'sd_people') continue // a person's own row, of no museum: that adding makes one is in roster.test.ts
       if (t === 'sd_checks') continue // what a check said of a content, by the content's name: kept so that it is not made twice
       if (t === 'sd_values' && r.row.startsWith('(*,clock,')) continue // which call of the scheduler is at it: of no museum
       if (['sessions', 'users', 'sd_sessions', 'sd_links', 'sd_tries', 'sd_outbox'].includes(t)) continue // signing in; checked in ground.test.ts

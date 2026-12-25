@@ -85,6 +85,20 @@ const publish = async (k) => {
   if ((await k.text()).includes('Press again to publish')) { console.log('     warned, pressed again'); await k.click('Publish now', '#page button'); await k.wait(2500); await k.quiet() }
 }
 
+/** A few people, so that the page is as it will be. */
+async function roster(k) {
+  await k.api('POST', '/people/add', { entries: [['asha@example.org', 'Asha Rao', 'editor'], ['guest@example.org', 'A guest', 'viewer', '2031-03-31'], ['rests@example.org', 'Somebody who rests', 'curator'], ['@school.example.org', '', 'viewer']].map(([pattern, name, role, ends]) => ({ pattern, name, role, ends, museum: '*' })) })
+  await k.api('POST', '/people/suspend', { pattern: 'rests@example.org', on: true, note: 'Until the new contract is signed' })
+}
+/** The page a link in a letter opens; the link is another one each time. */
+const SETS = { name: 'set-password', at: '/set-password', before: async (k) => {
+  await k.go('/account'); await k.api('POST', '/people/add', { entries: [{ pattern: 'new.one@example.org', museum: 'hand-block', role: 'viewer' }] })
+  const r = await k.api('POST', '/people/link', { pattern: 'new.one@example.org' }); must(r.body?.link, 'no link: ' + JSON.stringify(r.body)); SETS.at = '/set-password#' + r.body.link.split('#')[1]
+}, act: async (k) => { await k.fill('New password', 'marble lantern river seven') }, test: async (k) => {
+  await k.fill('New password', 'marble lantern river seven'); await k.click('Keep it and come in'); await k.wait(1500); await k.quiet(); must((await k.api('GET', '/me')).body.person?.email === 'new.one@example.org', 'they did not come in')
+  await k.api('POST', '/auth/signout', {}); await k.go('/signin'); await k.fill('E-mail address', 'new.one@example.org'); await k.fill('Password', 'marble lantern river seven'); await k.click('Sign in', 'form button'); await k.wait(1500); await k.quiet()
+  must((await k.api('GET', '/me')).body.person?.email === 'new.one@example.org', 'the password does not open')
+}, after: async (k) => { await k.go('/signin'); await k.api('POST', '/auth/dev', { email: 'owner@example.org' }) } }
 export const scenes = [
   { name: 'tell', at: '/tell', before: invited, act: toTell },
   { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
@@ -99,6 +113,14 @@ export const scenes = [
   { name: 'tell-no-link', at: '/tell' },
   { name: 'stories', at: M + '/stories' },
   { name: 'signin', at: '/signin' },
+  // turned away with an address that is on no list, and asking for access
+  { name: 'signin-refused', at: '/signin', before: async (k) => {
+    await k.go('/signin'); const r = await k.api('POST', '/auth/dev', { email: 'asks@example.org' }); must(r.status === 403 && r.body.ask, 'it was let in: ' + JSON.stringify(r.body))
+    await k.page.evaluate((v) => sessionStorage.setItem('sutradhar.refused', v), JSON.stringify({ address: r.body.address, ask: r.body.ask }))
+  }, test: async (k) => { await k.fill('Who are you', 'I photograph the cloths of the hand block museum'); await k.click('Ask for access'); await k.has('Your request was sent'); await k.page.screenshot({ path: k.out + '/signin-asked-1440.png' }) }, after: async (k) => { await k.page.evaluate(() => sessionStorage.removeItem('sutradhar.refused')) } },
+  { name: 'forgot', at: '/forgot', test: async (k) => { await k.fill('E-mail address', 'nobody@example.org'); await k.click('Send the link'); await k.has('a letter is on its way'); await k.page.screenshot({ path: k.out + '/forgot-sent-1440.png' }) } },
+  { name: 'set-password-over', at: '/set-password' },
+  SETS,
   // through the museum's own site: its own museum opens, its name is in the header, the list stays one press away
   { name: 'door', at: DOOR + '/sutradhar', test: async (k) => {
     await k.wait(1500); must(k.page.url() === DOOR + '/sutradhar' + M + '/content', 'it did not open the museum: ' + k.page.url()); await k.has('Back to the museum')
@@ -112,10 +134,17 @@ export const scenes = [
     must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
     await k.click('Larger text', 'label')
   } },
-  { name: 'people', route: '/people', at: M + '/people', test: async (k) => {
-    await k.fill('Add by Google address', 'new.person@example.org'); await k.click('Add', 'form button'); await k.has('new.person@example.org was added')
-    must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org'), 'the person was not kept')
+  { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven') } },
+  { name: 'people', route: '/people', at: M + '/people', before: roster, test: async (k) => {
+    await k.click('Add people'); await k.fill('Addresses', 'New Person <new.person@example.org>'); await k.click('Check the list'); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
+    must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')
+    await k.click('Let in asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
   } },
+  { name: 'people-one', route: '/people', at: M + '/people', act: async (k) => { await k.click('Asha Rao', '.roster button') }, test: async (k) => {
+    await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
+    await k.click('Suspend', 'dialog button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', 'dialog button'); await k.has('can come in again')
+  } },
+  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
   { name: 'content', museum: 'hand-block', at: M + '/content', before: clear, test: async (k) => {
     await k.has(ONE.title); await k.fill('Search', TWO.title); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
     must(await k.page.evaluate(() => [...document.querySelectorAll('.thumb img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
@@ -342,6 +371,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'content', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

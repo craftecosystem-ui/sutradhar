@@ -45,6 +45,11 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 |---|---|
 | `sd_museums` | id, name, craft, state (draft, building, live, closed), address, picture, manifest (null: from the file), sort |
 | `sd_grants` | pattern (address or @domain), museum (id or `*`), role, added by |
+| `sd_people` | one row a mailbox (`boxOf`: Gmail's dots and plus are one): shown address, name, state (active, waiting, refused, suspended), their words, note, end, who added and decided |
+| `sd_sessions` | which rows of the shared `sessions` are ours: person, way (google, password, link), browser, last seen, ended |
+| `sd_links` | the hash of a link or word that works once: ask (15 minutes), invite (7 days), reset (30 minutes) |
+| `sd_tries` | limits against guessing, by a hash of what is counted |
+| `sd_outbox` | letters: address, kind, text (sealed, wiped once sent), state (waiting, sending, sent, refused, failed, late) |
 | `sd_roles` | role, rights (json); seeded: owner, editor, curator, translator, viewer |
 | `sd_changes` | id, museum, exhibition, collection, item, field path, before, after, op, state (proposed, draft, published, refused, undone), batch, base stamp, by person, by agent, job, at |
 | `sd_batches` | a publication: number, note, by, planned for, at, what it held; put back = a new number |
@@ -73,6 +78,11 @@ Publishing one batch is one transaction: lock the museum, check base stamps (409
 `read, works, words, settings, types, figures, shop, publish, people`. The owner's addresses come from `MASTER_ADMIN_EMAILS`. The shared `access_list` is read as a floor (curator there = curator here, admin = editor) and never written.
 At least one owner always remains; nobody can raise themselves.
 Nobody comes in who is not on the roster (`rightsOf(…).admitted`: owner by the settings, a grant for the address or its domain, or the shared list): 403 `not_on_list` with the `address`, no session, no row in `users`. The same is asked at every request and for every token.
+A bar goes before every grant: who is refused, suspended or past their end stays out, also when their domain or the shared list would let them in. Only the owners named in the settings cannot be barred. Nobody changes their own access, or that of somebody who may do more; one named owner of every museum always remains. A person who was turned away may ask (`POST /auth/ask`) with a word that only the proved address is given; at most 200 wait.
+
+**Passwords** are the museums' own (`users.password_hash`, scrypt, the same format). At a museum anybody can make an account with any address, so a password counts here only when `email_verified` is 1; proving the address, by Google or by a link, first throws away the password and all sessions made before. Wrong ones wait longer and longer (per connection and address, per address, per connection), nobody is locked out for good, and an unknown address, a wrong password and an unproved account get one answer after the same work. Links stand after the `#`; only their hash is kept. After a change every other session ends, the museums' too, and a letter says so.
+
+**Letters** (`letters.ts`, `post.ts`) are written down and sent in the answer's own time; what fails is tried again for some hours. Only what Amazon says at once is known: an address it refuses is shown on the roster, one that comes back later is not. An owner can also copy a link to pass on, only for somebody without a proved account.
 Only a proved address (`users.email_verified`) has rights. `users.role` belongs to the museums and is never written here. Accounts and sessions are the shared
 tables; the cookie is Sutradhar's own (`sutradhar_session`). No `sd_` table has a foreign key to a shared one: it would put triggers on their table.
 The seeded roles, each with all of the one before: viewer (read), translator (words), curator (works, figures), editor (settings, shop, publish), owner (types, people).
@@ -85,7 +95,7 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`
 `POST /museums/:m/check` · `POST /museums/:m/publish` `{ ids, note, at?, digest }` · `GET /museums/:m/batches` · `POST /museums/:m/batches/:n/back`
 `GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures`. The screen Checks asks `/check` without `ids`; `{ quick: true }` leaves out what takes seconds, publishing never does.
-`GET|POST|PATCH|DELETE /people` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
+`GET|POST|PATCH|DELETE /people` · `POST /people/add|decide|suspend|link` · `PATCH|DELETE /people/person` · `GET /people/history` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
 `POST /agent` is the connector (MCP over streamable HTTP, versions 2026-07-28 and the older ones with `initialize`; OAuth 2.1 with PKCE, a program named by its
 metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /sutradhar/api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).
 `GET /cron` with `Authorization: Bearer <CRON_SECRET>` does what is due, each part for itself and by one caller at a time: publishing, safety copies, deleting visitors' data past its days, telling other systems, e-mails, jobs of a museum's own agent that were cut off. A scheduler has to call it every few minutes. On somebody's own computer, with `SUTRADHAR_LOCAL=1`, the server does it by itself once a minute (`instrumentation.ts`), in its own database in `.data/` only; `npm run start` then never opens a server database. Signing in there is by Google: the dev sign-in stays outside production.
@@ -93,7 +103,7 @@ Stage 4: `GET|PUT|DELETE /museums/:m/key` (the museum's own key for agents, from
 `GET …/bin`, `POST …/bin/:id/restore`, `POST …/bin/:id/gone` (see “The bin”).
 Publishing answers 202 with `checking` when the museum's checks take long; the publication is then followed in `GET …/batches`.
 
-Also: `GET /auth/options`, `POST /auth/google|dev|signout`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries|readings`, `GET|DELETE /connections`.
+Also: `GET /auth/options`, `POST /auth/google|password|forgot|link|link/password|ask|dev|signout`, `GET /me/ways`, `PUT /me/password`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `GET /museums/:m/history|trash|comments|prints|enquiries|readings`, `GET|DELETE /connections`.
 Every answer and body is typed in `src/shared/types.ts`; its last part, `Api`, lists the addresses. Every route is one entry in `src/server/api/routes.ts` that states the right it needs,
 what agents may do with it and which rows it writes; `src/server/api/handle.ts` enforces that in one place.
 `base` is the stamp of a record as it was loaded; an edit gives it back, and "new" makes a record.
@@ -115,11 +125,11 @@ One Sutradhar, one deployment, one database, two kinds of door: its own address,
 
 **What a shared origin means.** A script running on a museum's page has the same origin as Sutradhar there. It can call the API with the cookie of somebody signed in at that address, although it cannot read the cookie; `Path` is no wall. So a hole in a museum's page is a hole into Sutradhar with that person's rights. Against this: the list of fresh sign-ins below; what is published is in the log and can be put back; museums should load no scripts of others and have a tight Content-Security-Policy. Who wants none of this uses Sutradhar's own address, where no museum's script runs.
 
-**Fresh sign-ins.** These need a Google sign-in of the last 12 hours, at every door and at our own address; an older one gets 401 `sign_in_again`, the screen asks, and goes on where it was:
+**Fresh sign-ins.** These need a sign-in of the last 12 hours, with Google or a password, at every door and at our own address; an older one gets 401 `sign_in_again`, the screen asks, and goes on where it was:
 
 | What | Why |
 |---|---|
-| People and roles; answering an agent's question to be connected, ending a connection | gives others power, or takes it |
+| People and roles, one's own password; answering an agent's question to be connected, ending a connection | gives others power, or takes it |
 | The museum's own key for agents, read keys, hooks | keys, and where news goes |
 | Publishing, planning it, putting an older state back | reaches visitors |
 | A job for the museum's own agent, and beginning one again | costs money |
