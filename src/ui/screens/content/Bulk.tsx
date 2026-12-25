@@ -1,6 +1,7 @@
 'use client'
 /** One value for everything chosen. The fields are those of the manifest that make sense for many at once. */
-import { MakeButton, MakeGuide, spoken } from '../guide/GuidePart'
+import { spoken } from '../guide/GuidePart'
+import { Make, MakeButton, type Kind } from '../guide/Make'
 import { useState } from 'react'
 import type { ContentType, Field, Manifest } from '../../../shared/manifest'
 import type { Change, Edit, Json, RecordRow } from '../../../shared/types'
@@ -16,6 +17,7 @@ import { change, takeBack, type Outcome } from '../../lib/edits'
 import { editOf } from '../../lib/record'
 import { inCell, reckon, waysOf, type How } from '../../lib/sheet'
 import { applies, at as valueAt, say as say2 } from '../../lib/value'
+import { worded } from '../../lib/translate'
 import { count } from '../../lib/when'
 
 export function told(o: Outcome): string {
@@ -35,7 +37,7 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
   const [how, setHow] = useState<How>('set')
   const [find, setFind] = useState('')
   const [last, setLast] = useState<Change[]>([])
-  const [speak, setSpeak] = useState(false)
+  const [make, setMake] = useState<Kind | null>(null)
   const [goes, setGoes] = useState(false)
   const field = fields.find((f) => f.key === at)
   const run = async (f: () => Promise<void>) => {
@@ -102,8 +104,9 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
       <button type="button" className="btn" onClick={onClear}>
         Choose none
       </button>
-      {spoken(type) ? <MakeButton quiet museum={museum} onClick={() => setSpeak(true)}>Have them spoken</MakeButton> : null}
-      {speak ? <MakeGuide museum={museum} m={manifest} records={rows.map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition }))} onClose={() => setSpeak(false)} /> : null}
+      {spoken(type) ? <MakeButton quiet small={false} museum={museum} kind="guide" onClick={() => setMake('guide')}>Have them spoken</MakeButton> : null}
+      {worded(type).length ? <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setMake('translate')}>Have them translated</MakeButton> : null}
+      {make ? <Make museum={museum} m={manifest} kind={make} records={rows.map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition }))} onClose={() => setMake(null)} /> : null}
       <button type="button" className="btn danger" disabled={busy} onClick={() => setGoes(true)}>
         Take away
       </button>

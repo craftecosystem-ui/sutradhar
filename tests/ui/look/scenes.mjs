@@ -416,6 +416,28 @@ export const scenes = [
     await k.api('DELETE', A + '/presets/evening-with-lamps'); await clear(k)
   } },
   // the spoken guide. No company is asked here: its voices, the price and the choice are told to the page in the server's place
+  // how the museum writes: kept, and what is written and not saved outlives a reload
+  { name: 'house', museum: 'hand-block', route: A + '/house', at: M + '/languages', before: async (k) => { const h = (await k.api('GET', A + '/house')).body; await k.api('PUT', A + '/house', { style: 'Short sentences. The maker’s name comes before the work.', glossary: [{ word: 'dabu', about: 'A paste of mud that keeps the dye away', never: true, in: {} }, { word: 'block', about: 'The carved wood one prints with', never: false, in: { hi: 'ठप्पा' } }], base: h.base }) }, act: async (k) => { await k.click('How this museum writes'); await k.wait(500); await k.quiet() }, test: async (k) => {
+    await k.click('How this museum writes'); await k.wait(500); await k.quiet(); await k.has('What it means'); await k.fill('Its manner', 'Plain words.'); await k.wait(300)
+    await k.page.reload(); await k.quiet(); await k.click('How this museum writes'); await k.wait(500); await k.quiet(); await k.has('not saved yet'); await k.click('Save', 'dialog button'); await k.wait(800); await k.quiet()
+    const h = (await k.api('GET', A + '/house')).body; must(h.style === 'Plain words.' && h.glossary.length === 2, 'it was not kept: ' + JSON.stringify(h).slice(0, 300))
+  } },
+  // a service that translates is played; the price is said first, and what is asked for is what was ticked
+  { name: 'translate', museum: 'hand-block', route: A + '/house', at: M + '/languages', test: async (k) => {
+    const told = await k.page.evaluateOnNewDocument(() => {
+      const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }); window.asked = []
+      window.fetch = async (...a) => {
+        const u = String(a[0]?.url ?? a[0]), body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+        if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'translate'), { use: 'translate', name: 'Translations', usable: true, why: null, service: 'sarvam', model: 'example', voices: {}, chosen: true, allowed: null, offers: [{ service: 'sarvam', name: 'Sarvam', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; return say(b) }
+        if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 12.6, sounds: 0, records: body.records.length * body.langs.length, pieces: 3, by: [], sends: 'These texts are sent to Sarvam.', skipped: [], room: true, why: null }) }
+        return real(...a)
+      }
+    })
+    try {
+      await k.go(M + '/languages?type=artworks&lang=hi'); await k.wait(600); await k.quiet(); await k.click('Translate many'); await k.wait(1500); await k.quiet(); await k.has('at most ₹12.6'); await k.page.screenshot({ path: k.out + '/translate-many-1440.png' })
+      const a = await k.page.evaluate(() => window.asked.at(-1)); must(a.kind === 'translate' && a.langs.join() === 'hi' && a.records.length > 0 && a.records.length <= 100, 'something else was asked for: ' + JSON.stringify(a).slice(0, 300))
+    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
+  } },
   { name: 'guide', museum: 'hand-block', route: A + '/guide?type=artworks&id=' + ONE.id, at: M + '/connections', test: async (k) => {
     const told = await k.page.evaluateOnNewDocument(() => {
       const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), chosen = {}

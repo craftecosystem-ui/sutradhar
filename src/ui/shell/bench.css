@@ -471,3 +471,6 @@ span.thumb { background-size: cover; background-position: center; }
 .some .line { flex-wrap: nowrap; gap: 4px; }
 .some .line > .num { width: 1.6rem; text-align: end; padding-inline-end: 6px; }
 .some .left { padding-inline-start: 1.9rem; }
+/* ---- the words of a museum */
+.terms > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 4px 12px; align-items: end; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+@media (max-width: 800px) { .terms > li { grid-template-columns: minmax(0, 1fr) auto; } .terms > li > .field { grid-column: 1 / -1; } }

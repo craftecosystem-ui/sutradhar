@@ -2,7 +2,7 @@
 import { Icon } from '../controls/icons'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Language, Manifest } from '../../shared/manifest'
 import type { Readings, RecordAnswer, RecordRow, Records } from '../../shared/types'
 import { Combobox, type Entry } from '../controls/Combobox'
@@ -28,6 +28,8 @@ import { Title } from '../shell/Title'
 import { madeHere } from '../lib/shape'
 import { useShape } from '../lib/useShape'
 import { LanguageForm } from './shape-forms'
+import { Make, MakeButton } from './guide/Make'
+import { House } from './House'
 import { told } from './content/Bulk'
 
 export function Languages() {
@@ -74,7 +76,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
   const lang = langs.find((l) => l.id === url.get('lang')) ?? langs[0]
   const first = usePages<RecordRow>(path(['museums', museum, 'records'], { type: type.id, exhibition, limit: 1 }))
   const id = url.get('id') ?? (first.data?.[0]?.type === type.id ? first.data[0].id : null)
-  const [open, setOpen] = useState<'out' | 'in' | null>(null)
+  const [open, setOpen] = useState<'out' | 'in' | 'many' | 'house' | null>(null)
   const me = useMe()
   const go = (p: Record<string, string | null>) => {
     const n = new URLSearchParams(url)
@@ -109,6 +111,8 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
         right={
           <>
             {madeHere(m) ? <Add museum={museum} m={m} /> : null}
+            <button type="button" className="btn" onClick={() => setOpen('house')}><Icon name="pencil" size={18} />How this museum writes</button>
+            <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setOpen('many')}>Translate many</MakeButton>
             {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}><Icon name="bring" size={18} />Import a translation</button> : null}
             <button type="button" className="btn" onClick={() => setOpen('out')}>
               <Icon name="take" size={18} />
@@ -153,6 +157,8 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
           )}
         </section>
       </div>
+      {open === 'house' ? <House museum={museum} m={m} lang={lang.id} onClose={() => setOpen(null)} /> : null}
+      {open === 'many' ? <Many museum={museum} m={m} lang={lang} exhibition={exhibition} first={type.id} onClose={() => setOpen(null)} /> : null}
       {open === 'out' ? <Out museum={museum} m={m} lang={lang} exhibition={exhibition} onClose={() => setOpen(null)} /> : null}
       {open === 'in' ? <In museum={museum} m={m} lang={lang} exhibition={exhibition} onClose={() => setOpen(null)} /> : null}
     </>
@@ -175,6 +181,7 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
   const old = marked.data?.items.find((x) => x.lang === lang.id)
   const read = old?.holds ? old : undefined
   const [marks, setMarks] = useState(false)
+  const [make, setMake] = useState(false)
   const mark = async () => {
     setMarks(true)
     try {
@@ -220,6 +227,8 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
           <Icon name="sound" size={18} />
           Listen
         </button>
+        {r.published ? <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setMake(true)}>Have it translated</MakeButton> : null}
+        {make ? <Make museum={museum} m={m} kind="translate" begin={[lang.id]} records={[{ type: type.id, id: r.id, exhibition }]} onClose={() => setMake(false)} /> : null}
         <button type="button" className="btn" onClick={onNext}>
           Next language: {next.name}
           <Icon name="next" size={18} />
@@ -245,6 +254,33 @@ async function everyRow(museum: string, types: string[], exhibition: string | nu
     } while (cursor)
   }
   return out
+}
+/** The server takes so many records at once. */
+const MOST = 100
+function Many({ museum, m, lang, exhibition, first, onClose }: Part & { first: string }) {
+  const types = hasWords(m)
+  const [type, setType] = useState(first)
+  const [read, setRead] = useState<{ of: string; rows?: RecordRow[]; wrong?: string } | null>(null)
+  useEffect(() => {
+    let gone = false
+    everyRow(museum, [type], exhibition).then((rows) => !gone && setRead({ of: type, rows }), (e: unknown) => !gone && setRead({ of: type, wrong: words(e) }))
+    return () => { gone = true }
+  }, [museum, type, exhibition])
+  const now = read?.of === type ? read : null, t = types.find((x) => x.id === type)
+  const lack = now?.rows && t ? now.rows.filter((r) => wordsOut(t, [r], lang.id, true).length) : null
+  return (
+    <Make
+      key={type} museum={museum} m={m} kind="translate" begin={[lang.id]} onClose={onClose}
+      records={now?.wrong ? [] : (lack?.slice(0, MOST).map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition })) ?? null)}
+      head={
+        <>
+          {types.length > 1 ? <SelectField label="Kind" value={type} options={types.map((x) => ({ value: x.id, label: x.plural }))} onPick={(v) => setType(v || type)} /> : null}
+          {now?.wrong ? <p role="alert" className="bad bold">{now.wrong}</p> : null}
+          {lack?.length ? <p>{lack.length > MOST ? `${count(lack.length, 'record')} lack something in ${lang.name}. These are the first ${MOST}; the others can follow when these are taken.` : `${count(lack.length, 'record')} ${lack.length === 1 ? 'lacks' : 'lack'} something in ${lang.name}.`}</p> : null}
+        </>
+      }
+    />
+  )
 }
 type Part = { museum: string; m: Manifest; lang: Language; exhibition: string | null; onClose: () => void }
 function Out({ museum, m, lang, exhibition, onClose }: Part) {

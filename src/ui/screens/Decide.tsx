@@ -7,6 +7,7 @@ import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { useManifest } from '../lib/museum'
 import { refresh, useGet } from '../lib/useGet'
+import { sayMade } from '../lib/made'
 import { count } from '../lib/when'
 import { Title } from '../shell/Title'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
@@ -87,7 +88,7 @@ function Shown({ c, museum, on, waits, onFlip }: { c: Change; museum: string; on
           {c.title || c.item}: {c.label || 'the whole record'}. {STATE[c.state]}
         </b>
       )}
-      <span className="mute small wrap">{[c.agent ? `${c.agent}, for ${c.by}` : c.by, c.why ? `“${c.why}”` : ''].filter(Boolean).join(' · ')}</span>
+      <span className="mute small wrap">{[c.agent ? `${c.agent}, for ${c.by}` : c.by, c.made ? sayMade(c.made) : '', c.why ? `“${c.why}”` : ''].filter(Boolean).join(' · ')}</span>
       {c.stale ? <span className="bad">The record was changed after this was proposed. Look at it before you take this.</span> : null}
       <div className="two">
         {([['Now', sayBefore(c, f, t)], ['After', sayAfter(c, f, t)]] as const).map(([k, v]) => (

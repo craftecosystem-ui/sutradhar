@@ -1,0 +1,96 @@
+'use client'
+/** Work that a service does for one record or for many: the spoken guide and translations. The price is said before it begins, and all of it is proposed. */
+import Link from 'next/link'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Manifest } from '../../../shared/manifest'
+import type { Estimate, Job, MakeBody, MakeStart, RecordRef, Services } from '../../../shared/types'
+import { Dialog } from '../../controls/Dialog'
+import { Tick } from '../../controls/Field'
+import { Icon } from '../../controls/icons'
+import { Wait } from '../../controls/State'
+import { useToast } from '../../controls/Toast'
+import { api, path, words } from '../../lib/api'
+import { may, useMe } from '../../lib/me'
+import { href } from '../../lib/pages'
+import { hasWords, worded } from '../../lib/translate'
+import { refresh, useGet } from '../../lib/useGet'
+import { count } from '../../lib/when'
+import { useLookOnly } from '../../shell/LookOnly'
+
+export type Kind = 'guide' | 'translate'
+const rupees = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+const useWho = (museum: string, kind: Kind) => useGet<Services>(path(['museums', museum, 'services'])).data?.uses.find((u) => u.use === kind)
+const SAYS = {
+  guide: { none: 'No voice is chosen for this museum yet.', way: 'Voices', one: 'Have it spoken', many: (n: string) => `Have ${n} spoken`, again: 'Also what has been spoken already', thing: 'sound', nothing: 'There is nothing to speak.', begun: 'It is being spoken. It stands among the jobs, under Agents.', then: 'Each sound says that a machine spoke it. Visitors hear it only after a person has taken it and published.' },
+  translate: { none: 'No service translates for this museum yet.', way: 'Who does what', one: 'Have it translated', many: (n: string) => `Have ${n} translated`, again: 'Also what has a translation already', thing: 'translation', nothing: 'There is nothing to translate.', begun: 'It is being translated. You read it under Agents, and take what is right.', then: 'What visitors see now is translated, not what waits in a draft. Each translation is marked as made by a machine and not read yet; visitors see it only after a person has taken it and published.' },
+}
+/** Offered only where somebody can do it; else the way there. */
+export function MakeButton({ museum, kind, onClick, children, quiet, small = true }: { museum: string; kind: Kind; /** Says nothing where nobody can do it. */ quiet?: boolean; small?: boolean; onClick: () => void; children: string }) {
+  const use = useWho(museum, kind), me = useMe(), held = useLookOnly(museum)
+  // translations are kept beside the museum until they are published, so they may wait even where nothing can be published yet
+  if (!use || (kind === 'guide' ? held || !may(me, museum, 'works') : !may(me, museum, 'words') && !may(me, museum, 'works'))) return null
+  if (use.usable && (kind === 'translate' || Object.keys(use.voices).length)) return <button type="button" className={'btn' + (small ? ' small' : '')} onClick={onClick}><Icon name={kind === 'guide' ? 'sound' : 'languages'} size={18} />{children}</button>
+  if (quiet) return null
+  return <p className="s">{SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
+}
+export function Make({ museum, m, kind, records, begin = [], head, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode; onClose: () => void }) {
+  const toast = useToast(), says = SAYS[kind]
+  const use = useWho(museum, kind)
+  const has = new Set(hasWords(m).filter((t) => records?.some((r) => r.type === t.id)).flatMap((t) => worded(t).flatMap((f) => f.translations?.languages ?? [])))
+  const can = m.languages.filter((l) => (kind === 'guide' ? use?.voices[l.id] : l.id !== 'en' && has.has(l.id)))
+  const [picked, setLangs] = useState<string[]>(begin)
+  const langs = picked.filter((l) => can.some((x) => x.id === l))
+  const [again, setAgain] = useState(false)
+  const [seen, setSeen] = useState<{ of: string; e?: Estimate; wrong?: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
+  const body: MakeBody = { kind, records: records ?? [], langs, ...(again ? { again: true } : {}) }, of = JSON.stringify(body), ready = langs.length > 0 && !!records?.length
+  useEffect(() => {
+    if (!ready) return
+    let gone = false
+    const t = setTimeout(() => api<Estimate>(path(['museums', museum, 'make', 'estimate']), { method: 'POST', body: JSON.parse(of) as MakeBody }).then((e) => !gone && setSeen({ of, e }), (e: unknown) => !gone && setSeen({ of, wrong: words(e) })), 300)
+    return () => { gone = true; clearTimeout(t) }
+  }, [of, museum, ready])
+  const now = seen?.of === of && ready ? seen : null, e = now?.e, n = e ? (kind === 'guide' ? e.sounds : e.records) : 0
+  const go = async () => {
+    if (!e) return
+    setBusy(true)
+    setFailed('')
+    try {
+      await api<Job>(path(['museums', museum, 'make']), { method: 'POST', body: { ...body, most: e.rupees } satisfies MakeStart })
+      refresh(path(['museums', museum]))
+      toast(says.begun)
+      onClose()
+    } catch (x) {
+      setFailed(words(x))
+      setBusy(false)
+    }
+  }
+  return (
+    <Dialog title={!records || records.length === 1 ? says.one : says.many(count(records.length, 'record'))} fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n || !e?.room} onClick={() => void go()}>{e && n ? `Begin, for at most ${rupees(e.rupees)}` : 'Begin'}</button>}>
+      {head}
+      {!records ? <Wait what="Reading the records" /> : !records.length ? <p role="status">{says.nothing}</p> : (
+        <>
+          <fieldset className="stack tight">
+            <legend className="name">{kind === 'guide' ? 'In which languages' : 'Into which languages'}</legend>
+            <div className="ticks">{can.map((l) => <Tick key={l.id} label={l.name} note={kind === 'guide' ? use?.voices[l.id]?.name : undefined} checked={langs.includes(l.id)} onFlip={(on) => setLangs(on ? [...langs, l.id] : langs.filter((x) => x !== l.id))} />)}</div>
+          </fieldset>
+          {kind === 'guide' && can.length < m.languages.length ? <p className="s">Other languages have no voice yet. An owner chooses them under Connections.</p> : null}
+          <Tick label={says.again} checked={again} onFlip={setAgain} />
+          <div role="status">
+            {!langs.length ? <p className="s">Choose a language. The price is said before anything begins.</p> : now?.wrong ? null : !e ? <Wait what="Working out the price" /> : (
+              <div className="stack tight">
+                <p><b>{n ? `${count(n, says.thing)}, at most ${rupees(e.rupees)} without tax.` : says.nothing}</b></p>
+                {e.why ? <p className="bad bold">{e.why}</p> : null}
+                {n ? <p className="s">{e.sends}</p> : null}
+                {e.skipped.length ? <details><summary>{e.skipped.length} left out</summary><ul>{e.skipped.slice(0, 100).map((s, i) => <li key={i}>{s.title}{s.lang ? `, ${m.languages.find((l) => l.id === s.lang)?.name ?? s.lang}` : ''}: {s.why}</li>)}</ul></details> : null}
+              </div>
+            )}
+          </div>
+          <p className="s">{says.then}</p>
+        </>
+      )}
+      <div role="alert" className="bad bold">{failed || now?.wrong}</div>
+    </Dialog>
+  )
+}

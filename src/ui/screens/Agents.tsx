@@ -16,6 +16,7 @@ import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { sayMade } from '../lib/made'
 import { count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
@@ -187,8 +188,8 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
   const decide = (take: boolean) => run(async () => {
     await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: on.map((c) => c.id), take } })
     // everything decided: the job ends, or goes back to the agent
-    if (job.state === 'proposed' && on.length === open.length) await set(take ? 'done' : 'waiting')
-    return take ? 'In your draft. Visitors see it when you publish.' : 'Sent back. Say in the field above what to do instead.'
+    if (job.state === 'proposed' && on.length === open.length) await set(take || job.kind ? 'done' : 'waiting')
+    return take ? 'In your draft. Visitors see it when you publish.' : job.kind ? 'Refused. Nothing was changed.' : 'Sent back. Say in the field above what to do instead.'
   })
   return (
     <section aria-label="The chosen job" className="stack">
@@ -220,9 +221,9 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
           onChosen={(s) => setOff(new Set(open.filter((c) => !s.has(String(c.id))).map((c) => c.id)))}
           columns={[
             { key: 'w', head: 'Where', cell: (c) => <Link className="rowlink" prefetch={false} href={recordHref(museum, c.type, c.item, c.exhibition)}>{c.title || c.item}</Link> },
-            { key: 'f', head: 'What', cell: (c) => <>{c.label || 'The whole record'}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
+            { key: 'f', head: 'What', cell: (c) => <>{c.label || 'The whole record'}{c.made ? <span className="mute small"><br />{sayMade(c.made)}</span> : null}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
             { key: 'n', head: 'Now', cell: (c) => <span className="mute clip">{sayBefore(c, fieldOf(m, c.type, c.path))}</span> },
-            { key: 'p', head: 'Proposal', cell: (c) => <span className="clip">{sayAfter(c, fieldOf(m, c.type, c.path))}</span> },
+            { key: 'p', head: 'Proposal', cell: (c) => <span className={c.made?.how === 'translation' ? 'wrap' : 'clip'}>{sayAfter(c, fieldOf(m, c.type, c.path))}</span> },
             { key: 's', head: 'State', cell: (c) => (c.stale ? 'Overtaken' : { proposed: 'Waits', draft: 'In the draft', published: 'Published', refused: 'Sent back', undone: 'Taken back' }[c.state]) },
           ]}
         />
