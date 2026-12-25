@@ -22,6 +22,9 @@ const MOST = 260, MINUTES = 8, DEEP = 3
 const ONE = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks[0]
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
 const EVERY = ['/', '/new', '/account', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'everything', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
+/** Content opens on the kind somebody last used, and pressing a kind is using it: the address names the first one, so that the same controls are there again. */
+const FIRST = Object.fromEntries(['hand-block', 'clay', 'stone'].map((m) => [m, JSON.parse(fs.readFileSync(`museums/${m}/manifest.json`, 'utf8')).types.find((t) => !t.settingsOnly).id]))
+const address = (route) => { const m = /^\/m\/([^/]+)\/content$/.exec(route)?.[1]; return ROOT + (route === '/' ? '?all=1' : m && FIRST[m] ? `${route}?type=${FIRST[m]}` : route) }
 /** ROLE: one role only. CORE=1: only the screens judged first. */
 const CORE = ['/', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
 /** HALF=1: hand block's screens and the common ones; HALF=2: the other museums'. For who may press the most, 1 is divided: 1a and 1b. */
@@ -141,10 +144,10 @@ let trayAt = null
 async function screen(route, shellToo, role) {
   const r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: [], off: [], left: [] }
   const until = Date.now() + MINUTES * 60_000
-  await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300)
+  await page.goto(address(route), { waitUntil: 'load', timeout: 60000 }); await quiet(300)
   // which museum was looked at last, the columns chosen: as they were, so that the same controls are there again
   const shelf = await page.evaluate(() => JSON.stringify({ ...localStorage })).catch(() => '{}')
-  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(ROOT + (route === '/' ? '?all=1' : route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const [i, k] of chain.entries()) { await list(); const x = await press(k); /* a step that is done for good, as "Keep it", is left out when the next can be taken without it */ if (x.gone && chain[i + 1] && (await list(), await ready(chain[i + 1]))) continue; if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
+  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(address(route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const [i, k] of chain.entries()) { await list(); const x = await press(k); /* a step that is done for good, as "Keep it", is left out when the next can be taken without it */ if (x.gone && chain[i + 1] && (await list(), await ready(chain[i + 1]))) continue; if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
   let stop = ''
   const seen = async () => 'The page said: ' + (await page.evaluate(() => ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.getElementById('page') ?? document.body).innerText.replace(/\s+/g, ' ').slice(0, 260)).catch(() => 'nothing'))
   const queue = [], known = new Set(), groups = {}, did = new Set(), off = new Map(), same = new Set()
