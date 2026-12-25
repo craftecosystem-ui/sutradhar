@@ -24,9 +24,9 @@ const config: NextConfig = {
   // Read from disk by id at run time (src/server/museum/registry.ts), so the tracer cannot see them.
   outputFileTracingIncludes: { '/sutradhar/api/**': ['./museums/**'], '/agent': ['./museums/**'] },
   outputFileTracingExcludes: { '/**': ['./design/**', './tests/**', './node_modules/@electric-sql/**'] },
-  // the addresses an agent's program looks up by rule (RFC 8414, RFC 9728)
+  // the addresses an agent's program looks up by rule (RFC 8414, RFC 9728; the server card and its catalog)
   async rewrites() {
-    return ['oauth-protected-resource', 'oauth-authorization-server'].flatMap((x) => [{ source: `/.well-known/${x}`, destination: `/oauth/${x}` }, { source: `/.well-known/${x}/agent`, destination: `/oauth/${x}` }])
+    return [{ source: '/agent/server-card', destination: '/oauth/server-card' }, { source: '/.well-known/ai-catalog.json', destination: '/oauth/ai-catalog' }, ...['oauth-protected-resource', 'oauth-authorization-server'].flatMap((x) => [{ source: `/.well-known/${x}`, destination: `/oauth/${x}` }, { source: `/.well-known/${x}/agent`, destination: `/oauth/${x}` }])]
   },
   async redirects() {
     return [{ source: '/', destination: BASE, permanent: false }]

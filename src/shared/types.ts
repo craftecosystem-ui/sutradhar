@@ -334,6 +334,8 @@ export interface Change {
   item: string
   /** The record's title, for the screen. */
   title: string
+  /** Only from GET /museums/:m/changes/:id: a proposal that was taken stands as “undone”, and this is the draft that came of it. */
+  takenAs?: number | null
   path: string
   /** The field's name in the manifest. */
   label: string

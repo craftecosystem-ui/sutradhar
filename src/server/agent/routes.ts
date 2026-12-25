@@ -20,7 +20,9 @@ async function picture(c: Call): Promise<Response> {
 async function change(c: Call): Promise<Change> {
   const id = /^\d{1,15}$/.test(c.params.id) ? Number(c.params.id) : 0, r = (await c.db.one<ChangeRow>('SELECT * FROM sd_changes WHERE museum = $1 AND id = $2', [c.museum.id, id])) ?? notFound('There is no such change.')
   const t = c.museum.manifest?.types.find((x) => x.id === r.type), waits = r.state === 'draft' || r.state === 'proposed'
-  return toChange(c.museum, r, waits && (!t || isStale(await readOne(c.db, c.museum, t, r.exhibition, r.item), r)))
+  // who takes a proposal makes a draft of it, a line of its own with the hour of the proposal; the proposal itself is put away
+  const took = r.state === 'undone' ? await c.db.one<{ id: number }>("SELECT n.id FROM sd_changes n JOIN sd_changes o ON o.id = $1 WHERE n.museum = o.museum AND n.id > o.id AND n.at = o.at AND n.by_id = o.by_id AND n.type = o.type AND n.item = o.item AND n.path = o.path AND n.op = o.op AND n.exhibition IS NOT DISTINCT FROM o.exhibition ORDER BY n.id LIMIT 1", [id]) : undefined
+  return { ...toChange(c.museum, r, waits && (!t || isStale(await readOne(c.db, c.museum, t, r.exhibition, r.item), r))), takenAs: took ? Number(took.id) : null }
 }
 export const connectorRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/changes/:id', for: 'read', agents: 'read', writes: null, run: change },

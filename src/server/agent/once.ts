@@ -25,3 +25,23 @@ export async function takeWord<T>(q: Q, word: string, a: Asked): Promise<T | nul
   const r = await q.one<{ holds: T }>('UPDATE sd_once SET used_at = $5 WHERE hash = $1 AND person = $2 AND tool = $3 AND args = $4 AND used_at IS NULL AND ends > $5 RETURNING holds', [hashOf(word), a.person, a.tool, argsOf(a.args), nowIso()])
   return r?.holds ?? null
 }
+
+/* ------------------------------------------------------------------ tasks: a word that is asked about again and again */
+const TASK = 'task:'
+export interface Kept { person: string; tool: string; args: Record<string, unknown> }
+export interface KeptTask { args: Record<string, unknown>; tool: string; at: string; ends: string; /** Once it has ended; it never changes again. */ over?: { status: 'completed' | 'cancelled'; at: string; result?: Record<string, unknown> } }
+export async function giveTask(q: Q, k: Kept, seconds: number): Promise<{ id: string; at: string }> {
+  const id = randomBytes(32).toString('base64url'), at = nowIso()
+  await q.run('INSERT INTO sd_once (hash, person, tool, args, holds, at, ends) VALUES ($1, $2, $3, $4, $5, $6, $7)', [hashOf(id), k.person, TASK + k.tool, '', json({ args: k.args }), at, later(seconds)])
+  return { id, at }
+}
+/** null: there is none for this person. */
+export async function readTask(q: Q, id: string, person: string): Promise<KeptTask | null> {
+  if (!/^[\w-]{43}$/.test(id)) return null
+  const r = await q.one<{ tool: string; holds: Pick<KeptTask, 'args' | 'over'>; at: string; ends: string }>("SELECT tool, holds, at, ends FROM sd_once WHERE hash = $1 AND person = $2 AND tool LIKE 'task:%' AND ends > $3", [hashOf(id), person, nowIso()])
+  return r ? { ...r.holds, tool: r.tool.slice(TASK.length), at: new Date(r.at).toISOString(), ends: new Date(r.ends).toISOString() } : null
+}
+/** The first end is the one that stays. */
+export async function endTask(q: Q, id: string, person: string, over: NonNullable<KeptTask['over']>) {
+  await q.run("UPDATE sd_once SET holds = holds || $3::jsonb, used_at = $4 WHERE hash = $1 AND person = $2 AND tool LIKE 'task:%' AND used_at IS NULL", [hashOf(id), person, json({ over }), nowIso()])
+}

@@ -11,7 +11,12 @@ export interface Caller {
   state?: string
   /** The extensions it declares, by name. */
   extensions: Record<string, Record<string, unknown>>
+  /** It can show the person an address to open, and says so with this question. */
+  links?: boolean
+  /** What the person answered, when it asks again. */
+  answers?: Record<string, unknown>
 }
+export const TASKS = 'io.modelcontextprotocol/tasks'
 export const NOBODY: Caller = { person: '', modern: false, extensions: {} }
 /** What a program can do with files. A `revision` we do not know: nothing. */
 export const filesOfCaller = (c: Caller) => { const x = c.modern ? c.extensions[FILES] : undefined, can = (k: string) => !!x && !('revision' in x) && typeof x[k] === 'object' && x[k] !== null && !Array.isArray(x[k]); return { upload: can('upload'), download: can('download') } }
@@ -23,3 +28,5 @@ export interface Download { name: string; mimeType: string; size: number; url: s
 export class WithDownload { constructor(readonly value: object, readonly file: Download) {} }
 /** The tool has not run yet: the program first sends a file, then asks again with the word. */
 export class SendFirst { constructor(readonly state: string, readonly uploads: { fileId: string; url: string; headers: Record<string, string>; credentials: 'omit'; expiresAt: string }[]) {} }
+/** The tool has done its part, and the person has to open an address before it can answer. The program asks again with the word. */
+export class OpenFirst { constructor(readonly state: string, readonly url: string, readonly message: string) {} }

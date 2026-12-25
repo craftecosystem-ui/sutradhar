@@ -18,7 +18,7 @@ const M = 'sutradhar://museum/clay'
 test('what lies at an address is what the tool says, for the clients of both ages', async () => {
   const [a, b] = [await today(s.url, all), await before(s.url, all)], ch = (await change(me, 'clay', 'artwork', 'a2', 'title', 'A name')).body.changes[0].id as number
   const listed = (await a.listResources()).resources
-  assert.equal(listed[0].uri, 'sutradhar://museums'); assert.deepEqual(listed.slice(1).map((r) => r.uri).sort(), ['clay', 'hand-block', 'stone'].map((m) => `sutradhar://museum/${m}`)); assert.deepEqual((await b.listResources()).resources, listed)
+  assert.equal(listed[0].uri, 'sutradhar://museums'); assert.deepEqual(listed.slice(1).map((r) => r.uri).filter((u) => !u.startsWith('skill:')).sort(), ['clay', 'hand-block', 'stone'].map((m) => `sutradhar://museum/${m}`)); assert.deepEqual((await b.listResources()).resources, listed)
   assert.deepEqual((await a.listResourceTemplates()).resourceTemplates.map((t) => t.uriTemplate), TEMPLATES.map((t) => t.uriTemplate)); assert.equal((await b.listResourceTemplates()).resourceTemplates.length, TEMPLATES.length)
   for (const uri of ['sutradhar://museums', M, `${M}/type/artwork`, `${M}/record/artwork/a1`, `${M}/record/artwork/a1?exhibition=clay-traditions`, `${M}/change/${ch}`]) for (const c of [a, b]) {
     const w = whereIs(uri)!, [r] = (await c.readResource({ uri })).contents as Text[], t = await a.callTool({ name: w.tool, arguments: w.args })
@@ -31,7 +31,7 @@ test('what lies at an address is what the tool says, for the clients of both age
 test('nothing of a museum the person may not see: not listed, not read, not offered while typing', async () => {
   await grant(db, 'clay@example.org', 'clay', 'viewer'); await signIn(db, 'clay@example.org')
   const c = await today(s.url, await token(db, 'clay@example.org')), args = (museum: string) => ({ ref: { type: 'ref/resource' as const, uri: TEMPLATES[3].uriTemplate }, argument: { name: 'id', value: '' }, context: { arguments: { museum, type: museum === 'clay' ? 'artwork' : 'sculpture' } } })
-  assert.deepEqual((await c.listResources()).resources.map((r) => r.uri), ['sutradhar://museums', M])
+  assert.deepEqual((await c.listResources()).resources.map((r) => r.uri).filter((u) => !u.startsWith('skill:')), ['sutradhar://museums', M])
   await assert.rejects(c.readResource({ uri: 'sutradhar://museum/stone' }), (e: { code?: number }) => e.code === -32602)
   assert.deepEqual((await c.complete({ ref: { type: 'ref/prompt', name: 'answer_points' }, argument: { name: 'museum', value: '' } })).completion.values, ['clay'])
   assert.deepEqual([(await c.complete(args('clay'))).completion.values, (await c.complete(args('stone'))).completion.values], [['a1', 'a2', 'a3'], []])

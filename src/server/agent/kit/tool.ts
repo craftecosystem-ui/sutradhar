@@ -33,6 +33,8 @@ export interface Tool {
   outside?: true
   /** It may answer that something must come first, and is then asked again with a word (`requestState`). */
   waits?: true
+  /** Its answer says `decided`; while that is false, a program that can hold tasks gets one. */
+  tasks?: true
   /** Its answer can be shown as a card (card.ts). */
   card?: true
   run(ask: Ask, a: Args, who: Caller): Promise<object>
@@ -70,7 +72,7 @@ export const obj = (p: Record<string, Schema>, description?: string): Schema => 
 export const FREE: Schema = { type: 'object' }
 export const page = (row: Schema, more: Record<string, Schema> = {}) => obj({ items: list(row), next: { ...SN, description: 'Give back as `cursor` for the rest; null: that was all.' }, 'total?': N, ...more })
 export const PROBLEM = obj({ level: S, message: S, 'on?': S, 'type?': S, 'field?': S })
-export const CHANGE = obj({ id: N, type: S, item: S, title: S, path: S, label: S, before: ANY, after: ANY, op: S, state: S, why: SN, stale: B, by: S, agent: SN, job: SN, at: S })
+export const CHANGE = obj({ id: N, type: S, item: S, title: S, path: S, label: S, before: ANY, after: ANY, op: S, state: S, 'takenAs?': { ...N, description: 'The proposal was taken: the draft that came of it.' }, why: SN, stale: B, by: S, agent: SN, job: SN, at: S })
 
 /** What is wrong with a value, in a sentence, or null. Only the words of JSON Schema used above. */
 export function wrong(s: Schema, v: unknown, name: string): string | null {

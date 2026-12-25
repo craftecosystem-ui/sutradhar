@@ -30,7 +30,7 @@ export async function everyRecord(ask: Ask, a: Args, type: string, more: Record<
 const LONG = 400
 /** Long values are cut in lists; `full` gives them whole. */
 const short = (v: Json, full?: unknown): Json => { if (full) return v; const s = typeof v === 'string' ? v : JSON.stringify(v ?? null); return s.length <= LONG ? v : `${s.slice(0, LONG)}… (${s.length} letters)` }
-export const briefChange = (c: Change, full?: unknown) => ({ id: c.id, type: c.type, item: c.item, ...(c.exhibition ? { exhibition: c.exhibition } : {}), title: c.title, path: c.path, label: c.label, before: short(c.before, full), after: short(c.after, full), op: c.op, state: c.state, why: c.why, stale: c.stale, by: c.by, agent: c.agent, job: c.job, at: c.at, ...(c.batch === null ? {} : { publication: c.batch }) })
+export const briefChange = (c: Change, full?: unknown) => ({ id: c.id, type: c.type, item: c.item, ...(c.exhibition ? { exhibition: c.exhibition } : {}), title: c.title, path: c.path, label: c.label, before: short(c.before, full), after: short(c.after, full), op: c.op, state: c.state, ...(c.takenAs ? { takenAs: c.takenAs } : {}), why: c.why, stale: c.stale, by: c.by, agent: c.agent, job: c.job, at: c.at, ...(c.batch === null ? {} : { publication: c.batch }) })
 const ROW = obj({ type: S, id: S, exhibition: SN, title: S, room: SN, stand: SN, state: S, base: S, proposals: N, updatedAt: SN, 'values?': FREE })
 const POINT = obj({ id: S, room: S, kind: S, words: S, verdict: S, mends: S, state: S, hasPicture: B, record: orNull(FREE), job: SN, by: S, agent: SN, at: S, updatedAt: S })
 const whatPoint = ({ picture: _p, museum: _m, ...p }: Point) => p
