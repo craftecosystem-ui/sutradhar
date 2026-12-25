@@ -63,7 +63,9 @@ test('the call goes to the very address that was judged: one look-up for each ca
   setNames((host, _o, done) => { looked.push(host); setTimeout(() => done(null, answers[host]?.shift() ?? [{ address: '127.0.0.1', family: 4 }]), 5) })
   // the real request with the options as they are; it is only watched, and ended at the last address it tries
   const watched = (many: number) => ((url: string, o: object, got: () => void) => { const r = request(url, o, got); r.on('socket', (s) => s.on('connectionAttempt', (ip: string, port: number) => { tried.push(`${ip} ${port}`); if (tried.length === many) setImmediate(() => r.destroy(Object.assign(new Error('seen'), { code: 'ESEEN' }))) })); return r }) as never
-  answers = { 'a.example': [OPEN] }; await assert.rejects(askOnce('https://a.example/', 'HEAD', watched(2)), { code: 'ESEEN' })
+  answers = { 'a.example': [OPEN] }; const failed = await askOnce('https://a.example/', 'HEAD', watched(2)).then(() => null, (e: Error & { errors?: { address: string; port: number }[] }) => e)
+  // a computer without IPv6 gives that attempt up before it is announced; then the error names the address
+  assert.ok(failed); for (const x of failed.errors ?? []) if (!tried.includes(`${x.address} ${x.port}`)) tried.push(`${x.address} ${x.port}`)
   assert.deepEqual(looked, ['a.example']); assert.deepEqual(tried.sort(), ['192.0.2.7 443', '2001:db8::7 443'])
   // one inside address among open ones is enough to call none of them; also written as IPv6
   for (const [address, family] of [['127.0.0.1', 4], ['10.0.0.1', 4], ['169.254.169.254', 4], ['::1', 6], ['fe80::1', 6], ['fe80::1%1', 6], ['fd00::1', 6], ['::ffff:10.0.0.1', 6], ['::ffff:7f00:1', 6], ['0:0:0:0:0:ffff:a00:1', 6], ['::7f00:1', 6], ['64:ff9b::7f00:1', 6], ['2002:7f00:1::', 6]] as const) {
