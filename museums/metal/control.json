@@ -1282,6 +1282,7 @@
    "id": "quality.finest",
    "area": "quality",
    "name": "Ultra can be chosen",
+   "words": ["resolution","pixels","blurry"],
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
@@ -1292,7 +1293,7 @@
    "form": {"control":"switch"},
    "now": {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples":4},"high":{"dpr":2,"samples":4}},
    "reach": [],
-   "wants": ["museum"],
+   "wants": ["museum","quality"],
    "by": {"open":true},
    "since": null
   },
@@ -1340,25 +1341,6 @@
    "words": ["bloom"],
    "code": [{"file":"outbox/9/museum/src/metal/engine/post.ts","line":13,"text":"export const FILM_AT = '/film/evening.00354996.bin'"}],
    "form": {"control":"switch"},
-   "reach": [],
-   "wants": ["quality"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "quality.sharp",
-   "area": "quality",
-   "name": "Sharpness of the picture at each level",
-   "words": ["resolution","pixels","blurry"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 23,
-     "text": "export const TIERS: Record<Tier, { dpr: number; samples: number }> = { low: { dpr: 1, samples: 4 }, medium: { dpr: 1.25, samples: 4 }, high: { dpr: 2, samples: "
-    }
-   ],
-   "form": {"control":"slider","min":0.5,"max":2,"step":0.05},
-   "now": {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples":4},"high":{"dpr":2,"samples":4}},
    "reach": [],
    "wants": ["quality"],
    "by": {"open":true},
@@ -2058,7 +2040,7 @@
    "id": "home.door",
    "area": "home",
    "name": "Words at the door",
-   "words": ["welcome","loading page"],
+   "words": ["name of the museum","welcome","loading page"],
    "code": [
     {
      "file": "outbox/9/museum/src/metal/ui/Threshold.tsx",
@@ -2297,6 +2279,7 @@
    "id": "bazaar.on",
    "area": "bazaar",
    "name": "The bazaar is open",
+   "words": ["hide the bazaar"],
    "code": [{"file":"outbox/9/museum/app/bazaar/page.tsx","line":9,"text":"export default async function BazaarPage() {"}],
    "form": {"control":"switch"},
    "reach": [],
@@ -2569,6 +2552,7 @@
    "id": "languages.list",
    "area": "languages",
    "name": "Languages in the menu",
+   "words": ["languages visitors can choose"],
    "code": [{"file":"outbox/9/museum/src/metal/i18n/core.ts","line":17,"text":"export const LANGS: { id: Lang; native: string; name: string; bcp47: string }[] = ["}],
    "form": {"control":"list"},
    "now": [

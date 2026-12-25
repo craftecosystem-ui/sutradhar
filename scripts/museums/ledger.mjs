@@ -22,21 +22,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as esbuild from 'esbuild'
 import { Control } from '../../src/shared/control.ts'
 import { APART } from './control/apart.mjs'
-import { THINGS } from './control/things.mjs'
+import { FIXED, THINGS } from './control/things.mjs'
 import { print } from './make.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), OUT = join(ROOT, 'museums')
 /** `live`: visitors have a version that reads what the manifest says. `at`: where the museum lies in its repository. */
 const MUSEUMS = {
-  clay: { family: 'p', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
-  'hand-block': { family: 'p', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
+  clay: { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
+  'hand-block': { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
   stone: { family: 'm', own: 'src/stone', live: false, at: '', take: ['src', 'app'], hours: ['day', 'gold', 'night'] },
   metal: { family: 'm', own: 'src/metal', live: false, at: 'outbox/9/museum/', take: ['outbox/9/museum'], hours: ['day', 'gold', 'night'] },
 }
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
 /** A kind of record → where on the owner's list it belongs. */
-const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', visit: 'visitors', ease: 'visitors' }
+const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', visit: 'visitors', ease: 'visitors',
+  rooms: 'rooms', sky: 'sky', walks: 'walks', games: 'games', map: 'map', home: 'home', bazaar: 'bazaar', visitors: 'visitors', languages: 'languages', look: 'look' }
 const git = (repo, ...a) => execFileSync('git', ['-C', repo, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
 /** The code of one commit: lines, and every named value at the top of a file. */
@@ -103,19 +104,29 @@ function codeOf(root, at) {
   }
 }
 
-/** What a museum declares of its own settings, or nothing. */
-async function settingsOf(root, at, tmp) {
-  const entry = join(root, `${at}src/museum/sutradhar/settings.ts`)
-  if (!existsSync(entry)) return {}
+/** What the museum declares: { SETTINGS, REACH }. */
+async function settingsOf(root, dir, tmp) {
+  const entry = join(root, dir, 'sutradhar/settings.ts')
+  if (!existsSync(entry)) return { SETTINGS: {}, REACH: {} }
   const r = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral', logLevel: 'silent' })
   writeFileSync(join(tmp, 'settings.mjs'), r.outputFiles[0].text)
-  return (await import(pathToFileURL(join(tmp, 'settings.mjs')).href)).SETTINGS
+  return import(pathToFileURL(join(tmp, 'settings.mjs')).href)
 }
 const formOf = (f) => ({
   number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
   choice: { control: 'choice', options: f.options?.map(([value, label]) => ({ value, label })) }, text: { control: f.long ? 'longtext' : 'text', maxLength: f.most },
+  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })) }, lines: { control: 'lines', maxLength: f.longest },
+  date: { control: 'date' }, link: { control: 'text', maxLength: 500 }, point: { control: 'point' },
 })[f.kind]
 const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'accept', 'to', 'translations']
+/** A value of the museum's own that lies between two steps gets steps that meet it: else the slider could never come back to it. */
+const meet = (form, now) => {
+  if (typeof now !== 'number' || form?.control !== 'slider') return form
+  let step = form.step ?? 1
+  const on = (s) => { const n = (now - (form.min ?? 0)) / s; return Math.abs(n - Math.round(n)) < 1e-6 }
+  if (!on(step)) step = [0.5, 0.1, 0.05, 0.01, 0.005, 0.001].find((x) => x < step && on(x)) ?? step
+  return { ...form, step }
+}
 const plain = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 const short = (v) => (v === undefined ? undefined : JSON.stringify(v).length <= 240 ? v : { says: 'as the code has it' })
 
@@ -131,7 +142,7 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
     const code = codeOf(root, m.at), manifest = JSON.parse(readFileSync(join(OUT, id, 'manifest.json'), 'utf8'))
     const content = existsSync(join(OUT, id, 'content.json')) ? JSON.parse(readFileSync(join(OUT, id, 'content.json'), 'utf8')) : {}
     const rooms = new Set(manifest.rooms.map((r) => r.id)), items = [], behind = new Set(), ids = new Set()
-    const add = (l) => { ids.add(l.id); items.push(l) }
+    const add = (l) => { ids.add(l.id); items.push({ ...l, form: meet(l.form, l.now) }) }
 
     // 1. the fields of the museum's records
     for (const t of manifest.types) for (const f of t.fields) {
@@ -143,26 +154,31 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
       if (!evidence[0]) { wrong.push(`${name}: no line of the code names it`); continue }
       const kind = f.when?.path === 'kind' ? f.when.in[0] : null
       const one = !t.many ? content[t.id]?.[0] : null, now = f.inherited ? ('value' in f.inherited ? f.inherited.value : { says: f.inherited.says ?? `from its ${f.inherited.from}` }) : one && !/[[{]/.test(f.path) ? f.path.split('.').reduce((o, k) => o?.[k], one) : { says: 'its own in each' }
+      const fixed = FIXED[name]
       add(plain({
         id: name, area: kind === 'atmosphere' ? 'sky' : AREA[t.id] ?? 'works', name: kind ? `${f.label} (${kind.replaceAll('-', ' ')})` : `${f.label} (${t.name.toLowerCase()})`, help: f.help,
         code: evidence, form: plain(Object.fromEntries(FORM.map((k) => [k, f[k]]))), now: short(now),
-        reach: [t.of, ...(t.many && t.id !== 'exhibitions' ? ['work'] : []), ...(f.translations ? ['lang'] : [])], by: { record: { type: t.id, path: f.path } }, since: m.live ? manifest.source.commit : null,
+        ...(fixed ? { form: null, reach: [], by: { none: fixed }, since: null } : { reach: [t.of, ...(t.many && t.id !== 'exhibitions' ? ['work'] : []), ...(f.translations ? ['lang'] : [])], by: { record: { type: t.id, path: f.path } }, since: m.live ? manifest.source.commit : null }),
       }))
     }
     // 2. what the museum declares
-    for (const [g, { fields }] of Object.entries(await settingsOf(root, m.at, tmp))) for (const [k, f] of Object.entries(fields)) {
-      const read = code.files.filter((x) => !x.endsWith('sutradhar/settings.ts')).flatMap((x) => { const i = code.lines(x).findIndex((l) => l.includes(`setting('${g}', '${k}')`) || (g === 'search' && l.includes(`w.${k}`))); return i < 0 ? [] : [code.evidence(x, i + 1)] })
+    const declared = await settingsOf(root, m.own, tmp)
+    for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {
+      const read = code.files.filter((x) => !x.endsWith('sutradhar/settings.ts')).flatMap((x) => { const i = code.lines(x).findIndex((l) => [`setting('${g}', '${k}'`, `settingIn(rows, '${g}', '${k}'`].some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`))); return i < 0 ? [] : [code.evidence(x, i + 1)] })
       if (!read.length) { wrong.push(`${g}.${k}: the museum declares it and reads it nowhere`); continue }
-      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, form: plain(formOf(f)), now: f.says ? { says: f.says } : f.built, reach: ['museum'], by: { value: true }, since: null }))
+      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, form: plain(formOf(f)), now: f.says ? { says: f.says } : f.built, reach: [...(declared.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(declared.REACH?.[`${g}.${k}`] ?? [])], by: { value: true }, since: null }))
     }
     // 3. what is asked for
     for (const thing of THINGS) {
-      const spec = (thing.near?.[id] ?? thing.near?.[m.family])?.replace('$/', `${m.own}/`), has = thing.met ? items.filter((l) => thing.met.test(l.id)) : []
+      const spec = (thing.near?.[id] ?? thing.near?.[m.family])?.replace('$/', `${m.own}/`), none = typeof thing.none === 'object' ? thing.none[id] : thing.none
+      // a setting with the thing's own id is the thing
+      const has = items.filter((l) => l.id === thing.id || thing.met?.test(l.id))
       const found = spec ? code.at(spec) : null
       if (spec && !found) { wrong.push(`${thing.id}: ${spec} is not there`); continue }
       if (found?.name) behind.add(found.name)
       if (has.length) {
         for (const l of has) {
+          if (l.id === thing.id) l.area = thing.area
           if (thing.words) l.words = [...new Set([...(l.words ?? []), ...thing.words])]
           if (thing.people) l.people = true
           const more = (thing.wants ?? []).filter((w) => !l.reach.includes(w) && !(w === 'museum' || (w === 'exhibition' && l.reach.includes('work'))))
@@ -173,9 +189,9 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
       if (!found) continue
       const by = found.now && typeof found.now === 'object' && !Array.isArray(found.now) ? Object.entries(found.now).filter(([k]) => rooms.has(k)) : []
       add(plain({
-        id: thing.id, area: thing.area, name: thing.name, words: thing.words, code: [found.code], form: thing.none ? null : thing.form ?? { control: 'json' },
+        id: thing.id, area: thing.area, name: thing.name, words: thing.words, code: [found.code], form: none ? null : thing.form ?? { control: 'json' },
         now: by.length ? { says: 'its own in each room' } : short(found.now), nowAt: by.length ? by.map(([k, value]) => ({ at: `room:${k}`, value })) : undefined,
-        reach: [], wants: thing.none ? undefined : thing.wants, by: thing.none ? { none: thing.none } : { open: true }, since: null, people: thing.people,
+        reach: [], wants: none ? undefined : thing.wants, by: none ? { none } : { open: true }, since: null, people: thing.people,
       }))
     }
     // and every other named value

@@ -355,10 +355,10 @@
    "name": "Measured size of the model (sculpture)",
    "help": "Width, height and depth in metres, triangles and bytes. Measured by the server from an uploaded file, never typed.",
    "code": [{"file":"src/stone/content/fit.ts","line":15,"text":"type Sized = Pick<StonePiece, 'model' | 'height' | 'turn'> & { dims?: Dims }"}],
-   "form": {"control":"json"},
+   "form": null,
    "now": {"says":"its own in each"},
-   "reach": ["exhibition","work"],
-   "by": {"record":{"type":"sculptures","path":"dims"}},
+   "reach": [],
+   "by": {"none":"It is measured from the file of the model. Its size in the room is set with its scale."},
    "since": null
   },
   {
@@ -469,7 +469,7 @@
    "id": "opening.hour",
    "area": "home",
    "name": "The hour a visit begins in (opening hour)",
-   "words": ["time of day","morning","night","welcome","loading page"],
+   "words": ["time of day","morning","night","name of the museum","welcome","loading page"],
    "code": [
     {
      "file": "src/stone/ui/StoneApp.tsx",
@@ -492,7 +492,7 @@
    "area": "home",
    "name": "Title on the first page (introduction)",
    "help": "In English. Empty: the museum’s name.",
-   "words": ["welcome","loading page"],
+   "words": ["name of the museum","welcome","loading page"],
    "code": [
     {
      "file": "app/page.tsx",
@@ -512,7 +512,7 @@
    "area": "home",
    "name": "Line under the title (introduction)",
    "help": "In English. Empty: the museum’s own line.",
-   "words": ["welcome","loading page"],
+   "words": ["name of the museum","welcome","loading page"],
    "code": [{"file":"app/page.tsx","line":62,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each"},
@@ -526,7 +526,7 @@
    "area": "home",
    "name": "Introduction of the guide (introduction)",
    "help": "In English. Empty: the museum’s own.",
-   "words": ["welcome","loading page"],
+   "words": ["name of the museum","welcome","loading page"],
    "code": [
     {
      "file": "app/guide/page.tsx",
@@ -2016,7 +2016,7 @@
    "id": "sky.rain",
    "area": "sky",
    "name": "Rain",
-   "words": ["weather","monsoon"],
+   "words": ["turn off the rain","raining","weather","monsoon"],
    "code": [
     {
      "file": "src/stone/engine/rain.ts",
@@ -2053,7 +2053,7 @@
    "name": "Chance of a storm in a visit",
    "words": ["thunderstorm"],
    "code": [{"file":"src/stone/sound/storm.ts","line":37,"text":"export const RAIN = 0.36"}],
-   "form": {"control":"slider","min":0,"max":100,"step":5,"unit":"%"},
+   "form": {"control":"slider","min":0,"max":100,"step":0.01,"unit":"%"},
    "now": 0.36,
    "reach": [],
    "wants": ["museum"],
@@ -2411,6 +2411,7 @@
    "id": "quality.finest",
    "area": "quality",
    "name": "Ultra can be chosen",
+   "words": ["resolution","pixels","blurry"],
    "code": [
     {
      "file": "src/stone/engine/engine.ts",
@@ -2421,7 +2422,7 @@
    "form": {"control":"switch"},
    "now": {"says":"as the code has it"},
    "reach": [],
-   "wants": ["museum"],
+   "wants": ["museum","quality"],
    "by": {"open":true},
    "since": null
   },
@@ -2470,25 +2471,6 @@
    "code": [{"file":"src/stone/engine/post.ts","line":9,"text":"const H = `precision highp float;in vec2 v;out vec4 o;`"}],
    "form": {"control":"switch"},
    "now": "precision highp float;in vec2 v;out vec4 o;",
-   "reach": [],
-   "wants": ["quality"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "quality.sharp",
-   "area": "quality",
-   "name": "Sharpness of the picture at each level",
-   "words": ["resolution","pixels","blurry"],
-   "code": [
-    {
-     "file": "src/stone/engine/engine.ts",
-     "line": 76,
-     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
-    }
-   ],
-   "form": {"control":"slider","min":0.5,"max":2,"step":0.05},
-   "now": {"says":"as the code has it"},
    "reach": [],
    "wants": ["quality"],
    "by": {"open":true},
@@ -2595,7 +2577,7 @@
      "text": "const LEVEL: Record<string, number> = { deep: 0.12, body: 0.12, spray: 0.1, plunge: 0.12, thread: 0.08, lap: 0.08, flame: 0.07, wind: 0.12, crickets: 0.05, rain"
     }
    ],
-   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "form": {"control":"slider","min":0,"max":2,"step":0.01},
    "now": 0.12,
    "reach": [],
    "wants": ["museum","hour"],
@@ -2613,7 +2595,7 @@
      "text": "const LEVEL: Record<string, number> = { deep: 0.12, body: 0.12, spray: 0.1, plunge: 0.12, thread: 0.08, lap: 0.08, flame: 0.07, wind: 0.12, crickets: 0.05, rain"
     }
    ],
-   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "form": {"control":"slider","min":0,"max":2,"step":0.01},
    "now": 0.12,
    "reach": [],
    "wants": ["museum","hour"],
@@ -2655,7 +2637,7 @@
    "area": "sound",
    "name": "Rain",
    "code": [{"file":"src/stone/sound/storm.ts","line":37,"text":"export const RAIN = 0.36"}],
-   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "form": {"control":"slider","min":0,"max":2,"step":0.01},
    "now": 0.36,
    "reach": [],
    "wants": ["museum","hour"],
@@ -3405,6 +3387,7 @@
    "id": "bazaar.on",
    "area": "bazaar",
    "name": "The bazaar is open",
+   "words": ["hide the bazaar"],
    "code": [{"file":"app/bazaar/page.tsx","line":12,"text":"export default async function BazaarPage({ searchParams }: Props) {"}],
    "form": {"control":"switch"},
    "reach": [],
@@ -3671,6 +3654,7 @@
    "id": "languages.list",
    "area": "languages",
    "name": "Languages in the menu",
+   "words": ["languages visitors can choose"],
    "code": [{"file":"src/stone/i18n/languages.ts","line":6,"text":"export const LANGUAGES = ["}],
    "form": {"control":"list"},
    "now": {"says":"as the code has it"},

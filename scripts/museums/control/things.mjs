@@ -7,14 +7,22 @@
  *     near   where it stands in the code, for each museum that has it: `p` the pavilions (clay and hand block), `m` the mountain and the
  *            bell (stone and metal), or one by its name. "file#CONST.key" gives the line and the value, "file~words" the line.
  *            In `m`, "$/" is src/stone/ or src/metal/. A museum with no entry does not have the thing.
- *     none   why it cannot be set from here. Without it, and without `met`, the line is open: a gap.
+ *     none   why it cannot be set from here, for all or { museum: reason }. Without it, and without `met`, the line is open: a gap.
+ * A setting that a museum declares (its sutradhar/settings.ts) with the id of a thing is that thing, and needs no `met`.
  */
 const M = 'museum', X = 'exhibition', R = 'room', W = 'work', L = 'lang', H = 'hour', Q = 'quality'
+/** Fields of records that the museum reads and nobody may type. */
+export const FIXED = {
+  'objects.props.layoutEpoch': 'The museum writes it itself, to know a record that was placed in an older building.',
+  'sculptures.dims': 'It is measured from the file of the model. Its size in the room is set with its scale.',
+}
 const areas = {}
 let area = ''
 const thing = (id, name, o = {}) => areas[area].push({ id: `${area}.${id}`, area, name, ...o })
 const under = (a, f) => { area = a; areas[a] = []; f() }
 const BAKE = 'It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop.'
+/** `re`, or the setting with one of these ids. */
+const or = (re, ...ids) => new RegExp([re?.source, ...ids.map((x) => `^${x.replaceAll('.', '\\.')}$`)].filter(Boolean).join('|'))
 const num = (min, max, step, unit) => ({ control: 'slider', min, max, step, ...(unit ? { unit } : {}) })
 const TIMES = num(0, 2, 0.05), YES = { control: 'switch' }, TEXT = { control: 'text' }, LONG = { control: 'longtext' }
 
@@ -35,10 +43,10 @@ under('works', () => {
   thing('height', 'Height at which it hangs or stands', { ...each, met: f('placement\\.center(Y|Height)|placement\\.height|lift|raise'), words: ['higher', 'lower'] })
   thing('size', 'Size', { ...each, met: f('width|height|size.*|scale|real|displayHeight|props\\.scale|dimensions.*'), words: ['bigger', 'smaller'] })
   thing('stand', 'What it stands on or hangs in', { ...each, met: f('frame.*|stand.*|plinth.*|base.*|display.*|mount'), words: ['plinth', 'frame', 'podium', 'table'] })
-  thing('lamp', 'Its lamp: on or off', { near: { p: 'src/museum/lighting/SpotPool.tsx~penumbra', stone: '$/engine/alight.ts#DIM', metal: '$/engine/works.ts#REACH' }, met: f('spotlight|lamp|light\\.on'), form: YES, words: ['spotlight'], wants: [W, H] })
-  thing('lampStrength', 'Strength of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~intensity', stone: '$/engine/alight.ts#DIM', metal: '$/engine/works.ts#REACH' }, met: f('light|light\\.power|spotIntensity|lampPower'), form: TIMES, words: ['brighter', 'darker', 'spotlight'], wants: [W, H] })
-  thing('lampWarmth', 'Warmth of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~color', stone: '$/engine/lamps.ts#WARM', metal: '$/content/check.ts#RANGE' }, met: f('warmth|light\\.warmth|spotColor'), form: num(1800, 9000, 100, 'K'), words: ['colour temperature', 'yellow', 'white'], wants: [W, H] })
-  thing('lampAngle', 'Angle of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~angle', stone: '$/engine/alight.ts#DUSK', metal: '$/engine/works.ts#REACH' }, met: f('spotAngle|light\\.angle|beam'), form: num(5, 60, 1, '°'), words: ['beam', 'cone'], wants: [W] })
+  thing('lamp', 'Its lamp: on or off', { near: { p: 'src/museum/lighting/SpotPool.tsx~penumbra', stone: '$/engine/alight.ts#DIM', metal: '$/engine/works.ts#REACH' }, met: or(f('spotlight|lamp|light\\.on'), 'light.lamps'), form: YES, words: ['spotlight'], wants: [W, H] })
+  thing('lampStrength', 'Strength of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~intensity', stone: '$/engine/alight.ts#DIM', metal: '$/engine/works.ts#REACH' }, met: or(f('light|light\\.power|spotIntensity|lampPower'), 'light.lamps'), form: TIMES, words: ['brighter', 'darker', 'spotlight'], wants: [W, H] })
+  thing('lampWarmth', 'Warmth of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~color', stone: '$/engine/lamps.ts#WARM', metal: '$/content/check.ts#RANGE' }, met: or(f('warmth|light\\.warmth|spotColor'), 'light.warmth'), form: num(1800, 9000, 100, 'K'), words: ['colour temperature', 'yellow', 'white'], wants: [W, H] })
+  thing('lampAngle', 'Angle of its lamp', { near: { p: 'src/museum/lighting/SpotPool.tsx~angle', stone: '$/engine/alight.ts#DUSK', metal: '$/engine/works.ts#REACH' }, met: or(f('spotAngle|light\\.angle|beam'), 'light.width'), form: num(5, 60, 1, '°'), words: ['beam', 'cone'], wants: [W] })
   thing('labelSide', 'Side on which its label stands', { near: { 'hand-block': 'src/museum/exhibits/Artwork.tsx~function WallLabel', clay: 'src/museum/exhibits/WallGraphics.tsx#LABEL_RAIL', stone: '$/engine/panels.ts~export', metal: '$/ui/WorkLabel.tsx~export function WorkLabel' }, met: f('label(Side|\\.side|Offset)'), form: { control: 'choice', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }, { value: 'none', label: 'No label' }] }, wants: [W] })
   thing('labelSize', 'Size of its label', { near: { 'hand-block': 'src/museum/exhibits/Artwork.tsx~function WallLabel', clay: 'src/museum/exhibits/WallGraphics.tsx#LABEL_RAIL.width', stone: '$/engine/panels.ts~export', metal: '$/ui/WorkLabel.tsx~export function WorkLabel' }, met: f('label(Size|\\.size)'), form: num(0.7, 1.6, 0.05), wants: [W, R] })
   thing('press', 'What a press on it does', { ...each, met: f('interaction|interactive|onPress|inspect.*|action'), form: { control: 'choice', options: [{ value: 'panel', label: 'Opens its text' }, { value: 'closer', label: 'Opens it to turn and come closer' }, { value: 'none', label: 'Nothing' }] }, words: ['click', 'tap', 'open'], wants: [W] })
@@ -61,8 +69,8 @@ under('rooms', () => {
   thing('about', 'What is told about a room', { near: { stone: '$/i18n/core.ts#ABOUT', metal: '$/i18n/en.ts#ROOMS' }, form: LONG, words: ['description', 'words'], wants: [R, L] })
   thing('open', 'Open or closed', { near: lay, form: YES, words: ['shut', 'closed for work'], wants: [R] })
   thing('light', 'Brightness of a room', { near: { clay: 'src/museum/config/lighting.ts#ZONE_LIGHT', 'hand-block': 'src/museum/config/lighting.ts~intensity', stone: '$/engine/engine.ts#EXPO', metal: '$/engine/engine.ts#EXPO' }, met: /^light\.brightness$/, form: TIMES, words: ['too dark', 'too bright', 'exposure'], wants: [R, H] })
-  thing('exposure', 'Exposure of the picture', { near: { p: 'src/museum/config/lighting.ts~exposure', stone: '$/engine/engine.ts#EXPO', metal: '$/engine/engine.ts#EXPO' }, form: TIMES, wants: [R, H, Q] })
-  thing('colour', 'Colour of the light in a room', { near: { clay: 'src/museum/config/lighting.ts#ZONE_LIGHT', 'hand-block': 'src/museum/config/lighting.ts~colorK', stone: '$/engine/engine.ts#WHITE', metal: '$/engine/plain.ts#HUE' }, form: num(1800, 9000, 100, 'K'), words: ['warm', 'cold', 'white balance'], wants: [R, H] })
+  thing('exposure', 'Exposure of the picture', { near: { p: 'src/museum/config/lighting.ts~exposure', stone: '$/engine/engine.ts#EXPO', metal: '$/engine/engine.ts#EXPO' }, form: TIMES, wants: [R, H, Q], met: or(null, 'light.brightness') })
+  thing('colour', 'Colour of the light in a room', { near: { clay: 'src/museum/config/lighting.ts#ZONE_LIGHT', 'hand-block': 'src/museum/config/lighting.ts~colorK', stone: '$/engine/engine.ts#WHITE', metal: '$/engine/plain.ts#HUE' }, form: num(1800, 9000, 100, 'K'), words: ['warm', 'cold', 'white balance'], wants: [R, H], met: or(null, 'light.warmth') })
   thing('haze', 'Haze', { near: { clay: 'src/museum/lighting/atmosphere/Motes.tsx#MAX', stone: '$/engine/shaders.ts~haze' }, met: /props\.(fog|haze|motes|shafts?).*$/, form: TIMES, words: ['fog', 'mist', 'dust'], wants: [R, H] })
   thing('lamps', 'Lamps of a room, by group', { near: { clay: 'src/museum/config/accents.ts#GALLERY_K', 'hand-block': 'src/museum/lighting/tracks.ts~export', stone: '$/engine/lamps.ts#LAMP', metal: '$/engine/beams.ts#FLAME_POWER' }, met: /^light\.lamps$/, form: TIMES, words: ['spotlights', 'bowls', 'chandelier'], wants: [R, H] })
   thing('lampsWarmth', 'Warmth of the lamps of a room', { near: { clay: 'src/museum/config/accents.ts#GALLERY_K', stone: '$/engine/lamps.ts#WARM', metal: '$/engine/beams.ts#FLAME', 'hand-block': 'src/museum/lighting/SpotPool.tsx~color' }, met: /^light\.warmth$/, form: num(1800, 6500, 100, 'K'), wants: [R] })
@@ -99,7 +107,7 @@ under('sky', () => {
   thing('moon', 'Size of the moon', { near: { p: 'src/museum/lighting/nightSky.ts~moon', stone: '$/engine/moon.ts#MOON' }, form: num(0, 3, 0.1), words: ['bigger moon'], wants: [M] })
   thing('moonPhase', 'Phase of the moon', { near: { p: 'src/museum/lighting/nightSky.ts~moon', stone: '$/engine/moon.ts~export' }, form: { control: 'choice', options: [{ value: 'real', label: 'As it is tonight' }, { value: 'full', label: 'Always full' }] }, wants: [M] })
   thing('night', 'How dark the night is', { near: { clay: 'src/museum/config/lighting.ts~nightFloor', 'hand-block': 'src/museum/lighting/NightLights.tsx~night', stone: '$/engine/engine.ts#MOONLIT' }, met: /^light\.night$/, form: TIMES, wants: [R] })
-  thing('rain', 'Rain', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_IN_PER_S', stone: '$/engine/rain.ts~uRain' }, met: /props\.(weather(\.atmosphere)?|rain)$/, form: YES, words: ['weather', 'monsoon'], wants: [M] })
+  thing('rain', 'Rain', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_IN_PER_S', stone: '$/engine/rain.ts~uRain' }, met: /props\.(weather(\.atmosphere)?|rain)$/, form: YES, words: ['turn off the rain', 'raining', 'weather', 'monsoon'], wants: [M] })
   thing('rainStrength', 'Strength of the rain', { near: { clay: 'src/museum/lighting/weather/Monsoon.tsx~count', stone: '$/engine/rain.ts~uRain' }, form: TIMES, wants: [M] })
   thing('stormChance', 'Chance of a storm in a visit', { near: { clay: 'src/museum/lighting/weather/weatherState.ts~rain', stone: '$/sound/storm.ts#RAIN' }, met: /props\.monsoonChance$/, form: num(0, 100, 5, '%'), words: ['thunderstorm'], wants: [M] })
   thing('stormLength', 'Length of a storm', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_OUT_PER_S', stone: '$/sound/storm.ts#PACE' }, met: /props\.monsoonSec$/, form: num(1, 20, 1, 'min'), wants: [M] })
@@ -143,7 +151,7 @@ under('quality', () => {
   thing('shadows', 'Shadows of the sun', { near: q, met: /^quality\.shadows$/, form: YES, wants: [Q] })
   thing('mirrors', 'Reflections', { near: q, met: /^quality\.mirrors$/, form: YES, words: ['mirror', 'water', 'floor'], wants: [Q] })
   thing('glow', 'Glow of bright things', { near: { p: 'src/museum/effects/PostFX.tsx~Bloom', stone: '$/engine/post.ts#H', metal: '$/engine/post.ts~export' }, met: /^quality\.glow$/, form: YES, words: ['bloom'], wants: [Q] })
-  thing('sharp', 'Sharpness of the picture at each level', { near: q, form: num(0.5, 2, 0.05), words: ['resolution', 'pixels', 'blurry'], wants: [Q] })
+  thing('sharp', 'Sharpness of the picture at each level', { near: q, form: num(0.5, 2, 0.05), words: ['resolution', 'pixels', 'blurry'], wants: [Q], met: or(null, 'quality.finest') })
   thing('levels', 'What else each level holds', { near: q, none: 'Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone.' })
   thing('grade', 'Tone and contrast of the whole picture', { near: { clay: 'src/museum/effects/ClayGrade.ts#SPLIT', 'hand-block': 'src/museum/effects/PostFX.tsx~export', stone: '$/engine/post.ts~export', metal: '$/engine/post.ts#FILM_AT' }, met: /props\.grade.*$/, form: TIMES, words: ['contrast', 'grading', 'saturation'], wants: [M] })
   thing('pause', 'Rest while nobody moves', { near: { stone: '$/engine/engine.ts#REST' }, none: 'A safety limit of the engine: it saves the battery and is not seen.' })
@@ -232,7 +240,7 @@ under('home', () => {
   thing('sections', 'Sections: which are shown and in what order', { near: { clay: 'app/page.tsx#NAV', 'hand-block': 'app/page.tsx~NAV', ...words }, form: { control: 'list' }, wants: [M] })
   thing('steps', 'How to visit, in steps', { near: { clay: 'app/page.tsx#STEPS', 'hand-block': 'app/page.tsx~STEPS', ...words }, form: { control: 'list' }, wants: [L] })
   thing('news', 'Announcements, with dates', { near: { p: 'app/page.tsx~export default', m: 'app/page.tsx~export default' }, form: { control: 'list' }, words: ['notice', 'news', 'closed'], wants: [M, L] })
-  thing('door', 'Words at the door', { near: { p: 'src/museum/config/infographics.ts#EXHIBITION_TITLE', m: '$/ui/Threshold.tsx~export' }, met: /^(introduction|welcome|opening)\./, words: ['welcome', 'loading page'], wants: [X, L] })
+  thing('door', 'Words at the door', { near: { p: 'src/museum/config/infographics.ts#EXHIBITION_TITLE', m: '$/ui/Threshold.tsx~export' }, met: /^(introduction|welcome|opening)\./, words: ['name of the museum', 'welcome', 'loading page'], wants: [X, L] })
   thing('tips', 'Tips while the museum loads', { near: { p: 'src/museum/ui/EntryScreen.tsx#TIPS_DESKTOP', m: '$/ui/Threshold.tsx#STEPS' }, form: { control: 'list' }, words: ['loading'], wants: [M, L] })
   thing('about', 'Page about the museum', { near: { metal: 'app/about/page.tsx#PARTS' }, form: LONG, wants: [L] })
   thing('credits', 'Page of credits', { near: { clay: 'app/credits/page.tsx#LICENCE_NAME', m: 'app/credits/page.tsx~export default' }, none: 'It is made from the sources and licences of the works; those are set at each work.' })
@@ -253,7 +261,7 @@ under('bazaar', () => {
   thing('delivery', 'Words on delivery and return', { near: { stone: '$/i18n/more/market.ts#market', metal: '$/market/types.ts#PROMISE' }, form: LONG, words: ['shipping', 'returns'], wants: [M, L] })
   thing('orders', 'What can be ordered: kinds, stones, finishes, sizes', { near: { stone: '$/market/types.ts#TALL', metal: '$/market/types.ts#KINDS' }, form: { control: 'list' }, words: ['commission'], wants: [M] })
   thing('paying', 'Paying', { near: { m: '$/market/pay.ts#LINES' }, none: 'Money is for people: no payment is started or changed from here.', people: true })
-  thing('on', 'The bazaar is open', { near: { m: 'app/bazaar/page.tsx~export default' }, form: YES, wants: [M] })
+  thing('on', 'The bazaar is open', { near: { m: 'app/bazaar/page.tsx~export default' }, form: YES, wants: [M], words: ['hide the bazaar'] })
 })
 
 under('visitors', () => {
@@ -274,7 +282,7 @@ under('visitors', () => {
 })
 
 under('languages', () => {
-  thing('list', 'Languages in the menu', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#LANGS' }, form: { control: 'list' }, wants: [M] })
+  thing('list', 'Languages in the menu', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#LANGS' }, form: { control: 'list' }, wants: [M], words: ['languages visitors can choose'] })
   thing('start', 'Language at the start', { near: { p: 'src/museum/i18n/index.ts#KEY', m: '$/i18n/index.ts#asked' }, form: { control: 'choice', options: [{ value: 'visitor', label: 'The visitor’s own' }, { value: 'en', label: 'English' }] }, wants: [X] })
   thing('state', 'State of each text: draft, or read by a person', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#DRAFTS' }, form: { control: 'choice', options: [{ value: 'draft', label: 'Draft' }, { value: 'read', label: 'Read by a person' }] }, words: ['translation', 'proofread'], wants: [L] })
   thing('words', 'Words of the buttons, menus and hints', { near: { p: 'src/museum/i18n/en.ts#en', m: '$/i18n/en.ts#en' }, form: { control: 'pairs' }, words: ['interface', 'translate', 'button text'], wants: [L] })
