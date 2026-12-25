@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Bin } from './Bin'
 import type { LogEntry, Museum, Records, MuseumState } from '../../shared/types'
 import { SelectField, TextField, Tick } from '../controls/Field'
+import { Pill } from '../controls/Select'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
@@ -10,7 +11,7 @@ import { download } from '../lib/csv'
 import { may, useMe } from '../lib/me'
 import { STATE, useManifest, useMuseum, useMuseumId } from '../lib/museum'
 import { safeUrl } from '../lib/safeUrl'
-import { know, refresh } from '../lib/useGet'
+import { know, refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
@@ -113,11 +114,17 @@ function Inside({ m }: { m: Museum }) {
 }
 function Log({ museum }: { museum: string }) {
   const [agents, setAgents] = useState(false)
-  const l = usePages<LogEntry>(path(['log'], { museum, agent: agents ? '1' : '' }))
+  const [by, setBy] = useState('')
+  const l = usePages<LogEntry>(path(['log'], { museum, by, agent: agents ? '1' : '' }))
+  // whoever did one of the last two hundred things can be chosen
+  const people = [...new Set((useGet<{ items: LogEntry[] }>(path(['log'], { museum, limit: 200 })).data?.items ?? []).flatMap((e) => e.by ?? []))].sort()
   return (
     <section aria-labelledby="lo" className="stack">
       <h2 id="lo">Who did what</h2>
-      <Tick label="Only what agents did" checked={agents} onFlip={setAgents} />
+      <div className="line">
+        <Pill label="Person" empty="Everybody" value={by} options={people.map((x) => ({ value: x, label: x }))} onPick={setBy} />
+        <Tick label="Only what agents did" checked={agents} onFlip={setAgents} />
+      </div>
       {l.data ? (
         l.data.length ? (
           <ol className="rows" style={{ listStyle: 'none', padding: 0 }}>
