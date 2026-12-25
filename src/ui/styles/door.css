@@ -48,3 +48,6 @@ dialog.dialog:has(> .body > .onperson) { width: min(520px, 100vw); max-width: 10
 .qr { width: min(220px, 100%); height: auto; border-radius: 8px; border: 1px solid var(--line); }
 .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; font-family: ui-monospace, Consolas, monospace; font-size: 1.05em; }
 .codes li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; user-select: all; }
+/* on a computer the link would lead nowhere */
+.onphone { display: none; }
+@media (pointer: coarse) { .onphone { display: block; } }
