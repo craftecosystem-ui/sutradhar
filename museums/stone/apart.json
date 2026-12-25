@@ -141,6 +141,7 @@
    "src/stone/ui/desk.ts#KEY",
    "src/stone/ui/passport.ts#KEY",
    "src/stone/ui/prefs.ts#KEY",
+   "src/stone/ui/regain.ts#KEY",
    "src/stone/visits.ts#KEY",
    "src/stone/xr/rig.ts#FS",
    "src/stone/xr/rig.ts#VS"
@@ -215,6 +216,7 @@
    "src/stone/tour/guide.ts#turned",
    "src/stone/trail/trail.ts#read",
    "src/stone/ui/StoneApp.tsx#lampAt",
+   "src/stone/ui/StoneApp.tsx#returning",
    "src/stone/ui/daylight.ts#tick",
    "src/stone/ui/desk.ts#begun",
    "src/stone/ui/framed.ts#on",
@@ -672,7 +674,8 @@
    "src/stone/world/way.ts#ROUND",
    "src/stone/world/way.ts#SMALL",
    "src/stone/world/way.ts#STOREY",
-   "src/stone/world/way.ts#VAIN"
+   "src/stone/world/way.ts#VAIN",
+   "src/stone/world/wayin.ts#WAY"
   ]
  },
  {
@@ -692,6 +695,7 @@
    "src/stone/content/glb.ts#IDENTITY",
    "src/stone/content/glb.ts#RANGE",
    "src/stone/content/types.ts#LICENSES",
+   "src/stone/i18n/core.ts#KIND",
    "src/stone/i18n/core.ts#UNIT",
    "src/stone/i18n/more/notes.ts#NOTES",
    "src/stone/i18n/page.ts#LENT",
@@ -763,7 +767,12 @@
    "src/stone/engine/alight.ts#TALL",
    "src/stone/engine/behind.ts#INLAY",
    "src/stone/engine/carved.ts#AGAIN",
+   "src/stone/engine/carved.ts#FINE",
    "src/stone/engine/carved.ts#STEP",
+   "src/stone/engine/charted.ts#BY",
+   "src/stone/engine/charted.ts#FACES",
+   "src/stone/engine/charted.ts#PICTURES",
+   "src/stone/engine/charted.ts#POINTS",
    "src/stone/engine/cloth.ts#BAMBOO",
    "src/stone/engine/cloth.ts#BAYS",
    "src/stone/engine/cloth.ts#DYES",
@@ -794,6 +803,9 @@
    "src/stone/engine/life.ts#WIDE",
    "src/stone/engine/marks.ts#MAX",
    "src/stone/engine/pace.ts#BIT",
+   "src/stone/engine/pace.ts#HANDS",
+   "src/stone/engine/pace.ts#LUMP",
+   "src/stone/engine/pace.ts#PIECE",
    "src/stone/engine/panels.ts#BLUE",
    "src/stone/engine/panels.ts#GROUND",
    "src/stone/engine/panels.ts#INK",
@@ -907,6 +919,8 @@
    "src/stone/ui/planNames.ts#LEAD",
    "src/stone/ui/planNames.ts#WIDE",
    "src/stone/ui/prefs.ts#RANK",
+   "src/stone/ui/regain.ts#PATIENCE",
+   "src/stone/ui/regain.ts#SOON",
    "src/stone/ui/session.ts#ARRIVED",
    "src/stone/ui/session.ts#REACH"
   ]

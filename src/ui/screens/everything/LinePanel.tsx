@@ -115,6 +115,7 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
         </section>
       ) : null}
       {l.wants.length ? <p className="s">Wished for, and not read by the museum yet: a value of its own for {l.wants.map((r) => REACH[r]).join(', ')}.</p> : null}
+      {l.instead ? <p className="s">{l.instead}</p> : null}
       {l.people ? <p className="s">Only a person changes this, never an agent.</p> : null}
     </>
   )

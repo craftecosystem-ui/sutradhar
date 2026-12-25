@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as esbuild from 'esbuild'
 import { Control } from '../../src/shared/control.ts'
 import { APART } from './control/apart.mjs'
-import { FIXED, THINGS } from './control/things.mjs'
+import { FIXED, INSTEAD, THINGS } from './control/things.mjs'
 import { print } from './make.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
@@ -226,6 +226,12 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
       const why = APART.find(([f, name]) => f.test(`/${n.name.split('#')[0]}`) && name.test(n.name.split('#')[1]))?.[2]
       if (why) sorted.set(why, [...(sorted.get(why) ?? []), n.name])
       if (!known.has(n.name)) add({ id: `unsorted.${n.name.replace(/\.tsx?#/, '.').replace(/[^\w.-]+/g, '_').replace(/\.{2,}/g, '')}`.slice(0, 120), area: 'look', name: `A value nobody has looked at: ${n.name.split('#')[1]}`, code: [code.evidence(n.file, n.line)], form: null, reach: [], by: { open: true }, since: null })
+    }
+    if (wrong.length) throw new Error(`things.mjs no longer fits ${id}:\n  ${wrong.join('\n  ')}`)
+    for (const [re, wants, why] of INSTEAD[id] ?? []) {
+      const those = items.filter((l) => re.test(l.id) && l.wants?.some((w) => wants.includes(w)))
+      if (!those.length) { wrong.push(`INSTEAD: ${re} settles nothing`); continue }
+      for (const l of those) { l.wants = l.wants.filter((w) => !wants.includes(w)); if (!l.wants.length) delete l.wants; l.instead = [l.instead, why].filter(Boolean).join(' ') }
     }
     if (wrong.length) throw new Error(`things.mjs no longer fits ${id}:\n  ${wrong.join('\n  ')}`)
     const control = Control.parse({ schema: 1, museum: id, commit, hours: m.hours, qualities: QUALITIES, items })

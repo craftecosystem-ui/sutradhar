@@ -499,6 +499,8 @@ export interface ControlLine {
   /** What the museum really reads it by, and what was asked for beyond that. */
   reach: Reach[]
   wants: Reach[]
+  /** What does the work where it does not reach. */
+  instead: string | null
   /** Where it lies: a field of a record, a value of its own; "none": it cannot be set, `why` says the reason; "open": not made yet. */
   by: 'record' | 'value' | 'none' | 'open'
   why: string | null

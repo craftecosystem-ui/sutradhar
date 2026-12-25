@@ -54,6 +54,8 @@ export const Line = z
     nowAt: z.array(z.strictObject({ at: Text, value: Json })).optional(),
     reach: z.array(z.enum(REACHES)),
     wants: z.array(z.enum(REACHES)).optional(),
+    /** What does the work where this line does not reach, or why nothing has to. Written by a person, in scripts/museums/control. */
+    instead: Text.optional(),
     by: By,
     /** The commit from which a released version of the museum reads it. Null: none does yet, so it is shown and not offered. */
     since: z.string().regex(/^[0-9a-f]{7,40}$/).nullable(),
