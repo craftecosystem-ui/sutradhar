@@ -125,7 +125,10 @@ for (const s of scenes) {
       await go(s.at); if (s.act) { await s.act(kit, w); await quiet() }
       // pictures further down load when one comes near: in a photograph of the whole page all of them
       await page.evaluate(async () => { const l = [...document.querySelectorAll('img[loading=lazy]')]; for (const i of l) i.loading = 'eager'; await Promise.race([Promise.all(l.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]) })
+      // a photograph of the whole page makes the window 1 x 1 for a moment, and that scrolls: afterwards the page stands where it stood
+      const stood = await page.evaluate(() => scrollY)
       await page.screenshot({ path: `${out}/${s.name}-${w}.png`, fullPage: !s.fold && !(await page.$('dialog[open], .float')) })
+      await page.evaluate((y) => new Promise((r) => { scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(r)) }), stood)
       for (const t of await under()) note(s.name, w, 'under the tray at the end', t)
       // the tray stands over the page as one scrolls; what lies under it now is free a moment later
       await page.addStyleTag({ content: '.tray { position: static !important }' })
