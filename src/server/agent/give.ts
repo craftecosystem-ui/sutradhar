@@ -10,6 +10,7 @@ import { BASE } from '@/shared/base'
 import type { ContentType, Item } from '@/shared/manifest'
 import type { Drop, Export, ExportBody, FileRow, RecordRow } from '@/shared/types'
 import type { Call, Route } from '../api/call'
+import { mayStillBe } from '../auth/access'
 import { hashOf } from '../auth/session'
 import { config } from '../config'
 import { nowIso, type Db } from '../db'
@@ -66,7 +67,7 @@ async function dropped(c: Call): Promise<Drop> {
 }
 
 /* ------------------------------------------------------------------ exports */
-const MOST = 20 * 1024 * 1024
+const MOST = 20 * 1024 * 1024, KEPT = 200 * 1024 * 1024
 interface ExportRow { id: string; museum: string; person: string; name: string; mime: string; size: number; digest: string | null; key: string | null; ends: string; word_ends: string }
 const COLS = 'id, museum, person, name, mime, size, digest, key, ends, word_ends'
 const show = (c: Call, r: ExportRow): Export => ({ id: r.id, museum: r.museum, name: r.name, mime: r.mime, size: Number(r.size), ends: r.ends, state: Date.parse(r.ends) < Date.now() ? 'ended' : 'ready', link: `${homeOf(c)}/get/${r.id}` })
@@ -89,6 +90,9 @@ async function make(c: Call): Promise<Export & { digest: string | null; given: s
   const b = (await c.json()) as unknown as ExportBody, man = c.museum.manifest ?? notFound('This museum has nothing to export yet.')
   if (!['records', 'texts', 'file'].includes(b.what)) return bad('“what” is one of records, texts, file.', 'what')
   await few(c, 'sd_exports', 60)
+  // each lies for a day in the database all museums share; a file of the library lies in its store
+  const kept = Number((await c.db.one<{ n: number }>('SELECT coalesce(sum(size), 0) AS n FROM sd_exports WHERE person = $1 AND key IS NULL AND ends > $2', [c.who.person.id, nowIso()]))!.n)
+  if (kept >= KEPT) throw new HttpError(429, 'too_many', 'You have taken out 200 MB within a day, and that is still kept for you. Take it from there, or wait until tomorrow.')
   const day = nowIso().slice(0, 10), word = randomBytes(32).toString('base64url'), row: ExportRow & { bytes: Buffer | null } = { id: randomUUID(), museum: c.museum.id, person: c.who.person.id, name: '', mime: '', size: 0, digest: null, key: null, ends: later(24 * HOUR), word_ends: later(75 * 60), bytes: null }
   if (b.what === 'file') {
     const f = (await c.db.one<{ folder: string; stored_name: string; filename: string; mime: string }>('SELECT folder, stored_name, filename, mime FROM media WHERE site = $1 AND id = $2', [c.museum.id, text(b.id, 'id', 100) ?? bad('Which file?', 'id')])) ?? notFound('There is no such file.')
@@ -153,7 +157,8 @@ async function bytes(c: Call): Promise<Response> {
 }
 async function given(c: Call): Promise<Response> {
   const r = await c.db.one<ExportRow>(`SELECT ${COLS} FROM sd_exports WHERE word = $1 AND word_ends > $2`, [hashOf(c.params.word), nowIso()])
-  return r ? send(c, r) : notFound('This address has ended.')
+  // the word is enough only as long as its person may read that museum
+  return r && (await mayStillBe(c.db, r.person, r.museum)) ? send(c, r) : notFound('This address has ended.')
 }
 
 /* ------------------------------------------------------------------ a small file inside the question */

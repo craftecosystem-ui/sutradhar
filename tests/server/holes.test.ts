@@ -1,0 +1,45 @@
+/** What a look at every address and every act before the opening found: each of these went through, or gave something away, before it was mended. */
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { oauth } from '../../src/server/agent/oauth'
+import { setClaude } from '../../src/server/agent/companies'
+import { setDb, type Db } from '../../src/server/db'
+import { setFiles } from '../../src/server/museum/storage'
+import { ask, OWNER, signIn } from './world'
+import { change, fullWorld, grant, memoryFiles, publish, realWorld } from './museums'
+
+let db: Db, me: string
+const M = '/museums/clay', files = memoryFiles(), JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8])
+before(async () => { process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'; process.env.SUTRADHAR_RUPEES_PER_DOLLAR = '100'; db = await fullWorld(); me = await signIn(db, OWNER); setFiles(files.of) })
+after(async () => { setFiles(undefined); setClaude(); await db.close() })
+const as = async (who: string, role: string, museum = 'clay') => { await grant(db, who, museum, role); return signIn(db, who) }
+async function upload(m: string, name: string, bytes = JPG, who = me) {
+  const t = await ask('POST', `/museums/${m}/files`, who, { name, size: bytes.length })
+  files.all.set(`${m}/${t.body.key}`, bytes)
+  const r = await ask('POST', `/museums/${m}/files/done`, who, { key: t.body.key, name })
+  assert.equal(r.status, 201, JSON.stringify(r.body))
+  return r.body as { id: string; url: string }
+}
+
+test('the open address of something taken out ends with its person: off the list, or without that museum', async () => {
+  const who = 'leaver@example.org', leaver = await as(who, 'curator')
+  const out = async () => { const r = await ask('POST', `${M}/exports`, leaver, { what: 'records', type: 'artwork' }); assert.equal(r.status, 201, JSON.stringify(r.body)); return `/given/${r.body.given.split('/').at(-1)}` }
+  const address = await out()
+  assert.equal((await ask('GET', address)).status, 200)
+  // still somebody here, in another museum
+  await grant(db, who, 'stone', 'curator'); await db.run("DELETE FROM sd_grants WHERE pattern = $1 AND museum = 'clay'", [who])
+  assert.equal((await ask('GET', address)).status, 404, 'without this museum')
+  await grant(db, who, 'clay', 'curator'); assert.equal((await ask('GET', address)).status, 200)
+  await db.run('DELETE FROM sd_grants WHERE pattern = $1', [who])
+  assert.equal((await ask('GET', address)).status, 404, 'and off the list')
+})
+
+test('what one person takes out does not fill the database all museums share', async () => {
+  const taker = await as('taker@example.org', 'viewer'), out = () => ask('POST', `${M}/exports`, taker, { what: 'records', type: 'artwork' }), first = await out()
+  assert.equal(first.status, 201)
+  await db.run('UPDATE sd_exports SET size = $2 WHERE id = $1', [first.body.id, 200 * 1024 * 1024])
+  const r = await out(); assert.deepEqual([r.status, r.body.error], [429, 'too_many'], JSON.stringify(r.body))
+  assert.equal((await ask('POST', `${M}/exports`, me, { what: 'records', type: 'artwork' })).status, 201, 'nobody else is held up')
+  await db.run("UPDATE sd_exports SET ends = now() - interval '1 second' WHERE id = $1", [first.body.id])
+  assert.equal((await out()).status, 201, 'what is over does not count')
+})
