@@ -43,3 +43,13 @@ test('what one person takes out does not fill the database all museums share', a
   await db.run("UPDATE sd_exports SET ends = now() - interval '1 second' WHERE id = $1", [first.body.id])
   assert.equal((await out()).status, 201, 'what is over does not count')
 })
+
+test('a file in the bin cannot be claimed as a new one: it comes back whole', async () => {
+  const curator = await as('curator@example.org', 'curator'), f = await upload('clay', 'Bowl.jpg'), key = f.url.split('/clay/')[1]
+  assert.equal((await ask('DELETE', `${M}/files/${f.id}`, me)).status, 200)
+  const r = await ask('POST', `${M}/files/done`, curator, { key, name: 'Mine.jpg' })
+  assert.equal(r.status, 409, JSON.stringify(r.body)); assert.ok(files.all.has(`clay/${key}`), 'its bytes are where they were')
+  const bin = (await ask('GET', `${M}/bin`, me)).body.items.find((x: { item: string }) => x.item === f.id)
+  assert.equal((await ask('POST', `${M}/bin/${bin.id}/restore`, me, {})).status, 200)
+  assert.equal((await ask('GET', `${M}/files/${f.id}`, me)).status, 200); assert.deepEqual(files.all.get(`clay/${key}`), JPG)
+})

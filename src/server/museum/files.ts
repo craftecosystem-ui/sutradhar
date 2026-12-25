@@ -144,15 +144,18 @@ export async function done(c: Call): Promise<FileRow> {
   const b = await c.json(), key = String(b.key ?? ''), m = KEY.exec(key), name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 255) : bad('What is it called?', 'name')
   if (!m) return bad('That is not a place for a file.', 'key')
   if (await c.db.one('SELECT 1 FROM media WHERE folder = $1 AND stored_name = $2 AND site = $3', [m[1], m[2], c.museum.id])) return clash('That file is here already.')
+  // its bytes lie where they were until an owner removes it for good
+  if (await c.db.one(`SELECT 1 FROM sd_bin WHERE museum = $1 AND kind = 'file' AND holds->0->'rows'->0->>'folder' = $2 AND holds->0->'rows'->0->>'stored_name' = $3`, [c.museum.id, m[1], m[2]])) return clash('That file lies in the bin. Put it back from there.')
   // whoever uploaded it may still send other bytes to the same place for a while: it is looked at where nobody else can write
   const f = store(c.museum.id), last = m[2].replace(/[0-9a-f]{8}(\.\w+)$/, `${randomBytes(4).toString('hex')}$1`), at = `${m[1]}/${last}`
   if (!(await f.move(key, at))) return bad('The file did not arrive. Please try again.', 'key')
   const size = (await f.size(at)) ?? bad('The file did not arrive. Please try again.', 'key')
+  // before anything reads it
+  if (size > MAX) { await f.remove(at); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
   // what an agent's program said of it beforehand: another file is not taken in its place
   if (b.size !== undefined && b.size !== size) { await f.remove(at); return bad(`${size} bytes arrived and not ${String(b.size)}. Please send it again.`, 'size') }
   if (b.sha256 !== undefined && b.sha256 !== (await digestOf(f, at, size))) { await f.remove(at); return bad('Other bytes arrived than were announced. Please send it again.', 'sha256') }
   if (!(await isWhatItSays(f, at, m[3], size))) { await f.remove(at); throw new HttpError(415, 'bad_request', `This is not a ${m[3].slice(1).toUpperCase()} file, although its name says so. Save it again in that format.`, { field: 'name' }) }
-  if (size > MAX) { await f.remove(at); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
   const row: Row = { id: randomUUID(), folder: m[1], stored_name: last, filename: name, mime: TYPES[m[3]][0], size, created_at: nowIso() }, a = actorOf(c.who, c.museum.id)
   await c.db.tx(async (q) => {
     await q.run('INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [row.id, row.folder, row.stored_name, row.filename, row.mime, row.size, row.created_at, c.museum.id])
