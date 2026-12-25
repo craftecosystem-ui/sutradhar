@@ -4,10 +4,13 @@ import { setDb, type Db } from '../../src/server/db'
 import { migrate } from '../../src/server/db/migrate'
 import { makeSharedTables } from '../../src/server/dev/prepare'
 import { handle } from '../../src/server/api/handle'
+import { setReader } from '../../src/server/museum/site'
 import { accountOf, startSession } from '../../src/server/auth/session'
 
 export const OWNER = 'owner@example.org'
 process.env.MASTER_ADMIN_EMAILS = OWNER
+// no test ever asks the site of a real museum
+setReader(async () => { throw new Error('no net in tests') })
 
 export async function emptyWorld(): Promise<Db> {
   const db = await openTest()

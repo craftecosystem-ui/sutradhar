@@ -119,8 +119,10 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const kinds = (await findMuseum(db, m)).manifest!.types.filter((x) => x.many && x.store.table === 'content_items'), spot = kinds.flatMap((x) => { const w = x.fields.find((y) => y.control === 'longtext' && !y.required && !/[.[]/.test(y.path)), l = ownContent(m)[x.id] ?? [], r = l.length > 2 ? l[1] : undefined; return w && r ? [{ type: x.id, id: r.id, path: w.path }] : [] })[0]; assert.ok(spot)
   const there = async () => (await ask('GET', `/museums/${m}/records/${spot.type}/${spot.id}`, me)).body, asked = { ...spot, base: (await there()).base }
   const pw = await go('POST', '/museums/:m/stories/:id/put', { id: st3 }, asked), pc = await ask('POST', `/museums/${m}/check`, me, { ids: ids(pw) }); await go('POST', '/museums/:m/publish', {}, { ids: ids(pw), digest: pc.body.digest }); assert.equal((await there()).published[spot.path], tale)
+  // as in a museum that can only be looked at: there a person has to say that the words are gone
+  process.env.SUTRADHAR_LOOK_ONLY = m
   await go('DELETE', '/museums/:m/stories/:id/consent', { id: st3 }); await go('POST', '/museums/:m/stories/:id/places', { id: st3 }, { ...spot, kind: 'copy', from: true })
-  const away = await go('POST', '/museums/:m/stories/off'); await settled(me, m, { ...away, status: 202, body: away.body.batches[0] }); assert.ok(!JSON.stringify((await there()).published).includes('my uncle sang')); await go('DELETE', '/tell/consent', {}, undefined, { extra })
+  const away = await go('POST', '/museums/:m/stories/off'); await settled(me, m, { ...away, status: 202, body: away.body.batches[0] }); assert.ok(!JSON.stringify((await there()).published).includes('my uncle sang')); await go('POST', '/museums/:m/stories/:id/look', { id: st3 }); await go('POST', '/museums/:m/stories/:id/confirm', { id: st3 }); delete process.env.SUTRADHAR_LOOK_ONLY; await go('DELETE', '/tell/consent', {}, undefined, { extra })
   await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id }); await go('DELETE', '/museums/:m/tell-words/:lang', { lang: 'hi' })
   await go('POST', '/v1/museums/:id/pace', { id: m }, { room, tier: 'high', ms: 16.7 }, { status: 204 })
   assert.equal((await ask('GET', `/museums/${m}/pace`, me)).body.rooms[0].now, 17)

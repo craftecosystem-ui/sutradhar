@@ -7,6 +7,8 @@ import type { Db } from '../../src/server/db'
 import { publishDue } from '../../src/server/museum/publish'
 import { barred, printsOf } from '../../src/server/museum/consent'
 import { findMuseum } from '../../src/server/museum/registry'
+import { setReader } from '../../src/server/museum/site'
+import { doWhatIsDue } from '../../src/server/museum/clock'
 import { filesOf } from '../../src/server/museum/storage'
 import type { Change, ConsentUse, MuseumCard, RecordAnswer, StoriesOff, Story } from '../../src/shared/types'
 import { allowPage, base, grant, HOME, photograph, publish, realWorld, saidYes, settled, theirs } from './museums'
@@ -182,16 +184,28 @@ test('under the lock: the one press passes, takes nothing else along, says so in
   const wait = await ask('POST', `${S}/changes`, me, { edits: [{ type, id: b, path, value: 'A new value', base: await base(me, 'stone', type, b) }] }); assert.equal(wait.status, 200); const [rowA, rowB] = [await row(a), await row(b)]
   process.env.SUTRADHAR_LOOK_ONLY = 'stone, metal'
   try {
-    assert.equal((await ask('DELETE', `${S}/stories/${id}/consent`, me)).status, 200); assert.equal((await ask<MuseumCard>('GET', S, me)).body.takeOff, 1); const before = await photograph(db)
+    assert.equal((await ask('DELETE', `${S}/stories/${id}/consent`, me)).status, 200); assert.equal((await ask<MuseumCard>('GET', S, me)).body.takeOff, 1); assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 409, 'not before the press'); const before = await photograph(db)
     for (const x of [{ ids: [wait.body.changes[0].id] }, { type, id: a, path, value: 'Something new' }, { places: [{ type, id: b, path }] }, { note: 'x' }]) assert.equal((await ask('POST', `${S}/stories/off`, me, x)).status, 400, JSON.stringify(x))
     assert.equal((await agent('POST', `${S}/stories/off`)).status, 403); assert.equal((await publish(me, 'stone', [wait.body.changes[0].id])).body.error, 'look_only'); assert.deepEqual(await photograph(db), before)
     const r = await ask('POST', `${S}/stories/off`, me); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.match(r.body.look, /please look there whether the words are gone/); await settled(me, 'stone', { ...r, status: 202, body: r.body.batches[0] })
     // to the letter what was on show, without the words
     const strip = (x: Record<string, unknown>) => { const { [path]: _, ...rest } = x; return rest }, now = await live(); assert.deepEqual({ ...now, pieces: now.pieces.map((x) => (x.id === a ? strip(x) : x)) }, { ...was, pieces: was.pieces.map((x) => (x.id === a ? strip(x) : x)) }); assert.equal(now.pieces.find((x) => x.id === a)![path], undefined)
-    assert.deepEqual(await row(a), strip(rowA)); assert.deepEqual(await row(b), rowB); assert.equal((await ask<MuseumCard>('GET', S, me)).body.takeOff, 0)
+    assert.deepEqual(await row(a), strip(rowA)); assert.deepEqual(await row(b), rowB)
     const after = await photograph(db); for (const m of ['clay', 'hand-block', 'metal']) assert.deepEqual(after[m], before[m], m); assert.equal((await db.one<{ state: string }>('SELECT state FROM sd_changes WHERE id = $1', [wait.body.changes[0].id]))!.state, 'draft')
     const line = (await ask('GET', '/log?museum=stone', me)).body.items.map((x: { line: string }) => x.line).find((x: string) => /Passed the lock/.test(x)); assert.ok(line && /because a maker took back a story/.test(line) && !line.includes('temple tank at night'), line)
-  } finally { delete process.env.SUTRADHAR_LOOK_ONLY }
+    // it does not close by itself: a person looks at the site and says so, and Sutradhar's own look stands beside that
+    const card = async () => (await ask<MuseumCard>('GET', S, me)).body.takeOff, it = async () => (await ask<StoriesOff>('GET', `${S}/stories/off`, me)).body.items.find((x) => x.story === id), look = async () => (await ask('POST', `${S}/stories/${id}/look`, me)).body
+    assert.deepEqual([(await it())!.confirm, (await it())!.look, (await it())!.places, await card()], [true, null, [], 1])
+    let asked: string[] = [], site: unknown = was; setReader(async (u) => { asked.push(u); if (site instanceof Error) throw site; return site })
+    await doWhatIsDue(db); const found = (await it())!.look!; assert.equal(asked.length, 1); assert.match(asked[0], /^https:\/\/[^/]+\/api\/stone\/content\?exhibition=stone-mountain$/)
+    assert.equal(found.state, 'found'); assert.deepEqual(found.found, [{ url: asked[0], path: `pieces[${was.pieces.findIndex((x) => x.id === a)}].${path}` }]); assert.ok(!has(found, T)); assert.equal(await card(), 1)
+    asked = []; await doWhatIsDue(db); assert.equal(asked.length, 0, 'once an hour'); site = new Error('no answer'); assert.equal((await look()).state, 'unread')
+    site = { pieces: now.pieces.filter((x) => x.id !== a) }; const part = await look(); assert.equal(part.state, 'unread', 'a work that is not in it was not looked at'); assert.match(part.said, /Not everything could be read/)
+    site = now; assert.deepEqual([(await look()).state, (await it())!.look!.state, await card()], ['gone', 'gone', 1]); await db.run("UPDATE sd_site_checks SET looked = jsonb_set(looked, '{at}', '\"2026-01-01T00:00:00.000Z\"')"); await doWhatIsDue(db); assert.deepEqual([(await it())!.confirm, await card()], [true, 1])
+    site = was; assert.equal((await look()).state, 'found'); assert.equal((await agent('POST', `${S}/stories/${id}/confirm`)).status, 403); assert.equal((await agent('POST', `${S}/stories/${id}/look`)).status, 403); assert.ok(await it())
+    assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 200); assert.deepEqual([await it(), await card()], [undefined, 0]); assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 409)
+    const said = (await ask('GET', '/log?museum=stone', me)).body.items.find((x: { line: string }) => /confirmed that what came from the story “The tank” is gone/.test(x.line)); assert.ok(said && /still found at https:/.test(said.line) && !has(said, T), JSON.stringify(said)); assert.ok(JSON.stringify(said).includes(OWNER) && said.at)
+  } finally { delete process.env.SUTRADHAR_LOOK_ONLY; setReader(async () => { throw new Error('no net in tests') }) }
 })
 
 test('a thing for sale: what is on show loses the words, what the studio has begun stays a draft, and a text it needs is the one from before', async () => {
@@ -202,4 +216,16 @@ test('a thing for sale: what is on show loses the words, what the studio has beg
   await db.run("UPDATE market_listings SET draft = jsonb_set(draft::jsonb, '{title}', '\"Begun in the studio\"') WHERE site = 'stone' AND id = 'old'"); await ask('DELETE', `${S}/stories/${id}/consent`, me)
   const o = await ask('POST', `${S}/stories/off`, me); assert.equal(o.status, 200, JSON.stringify(o.body)); assert.equal(o.body.look, null); await settled(me, 'stone', { ...o, status: 202, body: o.body.batches[0] })
   const now = await both(); assert.deepEqual(now.live, { ...was.live, description: old }); assert.deepEqual(now.draft, { ...was.draft, title: 'Begun in the studio', description: old })
+})
+
+test('under the lock: what the museum has emptied itself still waits for a person; what was only a draft does not; an open museum asks nobody', async () => {
+  await allowPage(me, 'stone', 'en')
+  const S = '/museums/stone', at = { type: 'listings', id: 'old' }, link = async (title: string, T: string) => { const i = (await ask('POST', `${S}/invites`, me, { title, maker: 'Asha', lang: 'en', days: 7, ask: 'Asha' })).body, extra = { 'x-tell': i.secret }; await ask('POST', '/tell/consent', null, saidYes((await ask('GET', '/tell', null, undefined, extra)).body, ['site']), extra); const id = (await ask('POST', `${S}/invites/${i.invite.id}/stories?key=${title}-0001`, me, { text: T })).body.id; assert.equal((await ask('POST', `${S}/stories/${id}/answer`, me, { yes: true, text: T, how: 'told', said: 'Yes' })).status, 200); const p = await ask('POST', `${S}/stories/${id}/put`, me, { ...at, path: 'description', base: await base(me, 'stone', 'listings', 'old') }); assert.equal(p.status, 200, JSON.stringify(p.body)); return { id, extra, ids: p.body.changes.map((c: Change) => c.id) as string[] } }
+  const items = async () => (await ask<StoriesOff>('GET', `${S}/stories/off`, me)).body.items.map((x) => [x.story, x.confirm, x.places.length])
+  for (const [title, shown, shut, words] of [['draft', false, true, 'My aunt turned this bowl in the winter when the river froze and nobody could fetch clay.'], ['open', true, false, 'Seven neighbours carried the kiln door up the hill because the cart had lost a wheel.'], ['shown', true, true, 'Rain came through the roof that night, so we glazed under umbrellas and laughed until morning.']] as const) {
+    const x = await link(title, words)
+    if (shown) { assert.equal((await publish(me, 'stone', x.ids as never)).status, 200); await db.run("UPDATE market_listings SET draft = jsonb_set(draft::jsonb, '{description}', '\"Written anew\"'), live = jsonb_set(live::jsonb, '{description}', '\"Written anew\"') WHERE site = 'stone' AND id = 'old'") }
+    if (shut) process.env.SUTRADHAR_LOOK_ONLY = 'stone, metal'
+    try { const r = await ask('DELETE', '/tell/consent', null, undefined, x.extra); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual((await items()).filter((i) => i[0] === x.id), shown && shut ? [[x.id, true, 0]] : [], title) } finally { delete process.env.SUTRADHAR_LOOK_ONLY }
+  }
 })

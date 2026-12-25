@@ -360,4 +360,12 @@ alter table sd_invites add column if not exists ask text not null default '';
 alter table sd_invites add column if not exists link boolean not null default true;
 alter table sd_stories add column if not exists answer jsonb`,
   },
+  {
+    // a story taken back in a museum that can only be looked at: the task stays until a person has looked at the site; and what Sutradhar itself found there
+    name: '023_site_checks',
+    sql: `create table if not exists sd_site_checks (
+  story text primary key, museum text not null, since timestamptz not null default now(), looked jsonb, confirmed_by text, confirmed_at timestamptz);
+alter table sd_site_checks enable row level security;
+create index if not exists sd_site_checks_open on sd_site_checks(museum) where confirmed_at is null`,
+  },
 ]

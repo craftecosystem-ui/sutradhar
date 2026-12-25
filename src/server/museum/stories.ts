@@ -23,6 +23,7 @@ import { labelOf, placeOf, titleOf } from './paths'
 import { placeIn } from './records'
 import { readAll, readOne, typesOf } from './stores'
 import { takeOff } from './publish'
+import { confirm, lookNow, openChecks } from './site'
 import { filesOf } from './storage'
 import { actorOf, log, type Actor } from './log'
 import { findMuseum, type MuseumInfo } from './registry'
@@ -300,9 +301,9 @@ async function off(c: Call): Promise<StoriesOff> {
   const m = c.museum, gone = await goneOf(c.db, m.id)
   if (!gone) return { items: [] }
   const at = (p: PlaceRow): StoryPlace & { kind: string } => { const t = m.manifest?.types.find((x) => x.id === p.type); return { type: p.type, id: p.item, exhibition: p.exhibition, path: p.path, label: t ? labelOf(t, p.path) : p.path, title: p.title, kind: p.kind } }
-  const maybe = await mayBe(c, m, gone), files = await c.db.query<{ id: string; filename: string; url: string }>("SELECT f.id, f.filename, f.folder || '/' || f.stored_name AS url FROM media f WHERE f.site = $1", [m.id])
+  const checks = await openChecks(c.db, m.id), maybe = await mayBe(c, m, gone), files = await c.db.query<{ id: string; filename: string; url: string }>("SELECT f.id, f.filename, f.folder || '/' || f.stored_name AS url FROM media f WHERE f.site = $1", [m.id])
   const drops = (e: EndRow) => files.filter((f) => gone.of(filesOf(m.id)?.urlOf(f.url) ?? '', false, e.story)).map((f) => ({ file: f.id, name: f.filename }))
-  return { items: gone.ends.map((e) => ({ story: e.story, title: e.title, at: new Date(e.at).toISOString(), by: e.by_email || null, places: gone.open.filter((p) => p.story === e.story).map(at), drops: drops(e), maybe: maybe.get(e.story) ?? [] })).filter((x) => x.places.length || x.drops.length || x.maybe.length).sort((a, b) => b.at.localeCompare(a.at)) }
+  return { items: gone.ends.map((e) => ({ story: e.story, title: e.title, at: new Date(e.at).toISOString(), by: e.by_email || null, places: gone.open.filter((p) => p.story === e.story).map(at), drops: drops(e), maybe: maybe.get(e.story) ?? [], confirm: checks.has(e.story), look: checks.get(e.story) ?? null })).filter((x) => x.confirm || x.places.length || x.drops.length || x.maybe.length).sort((a, b) => b.at.localeCompare(a.at)) }
 }
 /** Longer runs of the same words, wherever nobody has said yet where they are from: published, or in a draft of a person. */
 async function mayBe(c: Call, m: MuseumInfo, gone: NonNullable<Awaited<ReturnType<typeof goneOf>>>): Promise<Map<string, StoryPlace[]>> {
@@ -318,6 +319,8 @@ const M = '/museums/:m'
 export const storyRoutes: Route[] = [
   { method: 'GET', path: `${M}/stories/off`, for: 'read', agents: 'never', writes: null, run: off },
   { method: 'POST', path: `${M}/stories/off`, for: 'publish', agents: 'never', fresh: true, writes: 'content', locked: true, run: takeOff },
+  { method: 'POST', path: `${M}/stories/:id/look`, for: 'publish', agents: 'never', writes: 'stories', run: lookNow },
+  { method: 'POST', path: `${M}/stories/:id/confirm`, for: 'publish', agents: 'never', writes: 'stories', run: confirm },
   { method: 'POST', path: `${M}/stories/:id/put`, for: 'read', agents: 'never', writes: 'changes', run: putWords },
   { method: 'POST', path: `${M}/stories/:id/places`, for: 'works', agents: 'never', writes: 'stories', run: placeOfStory },
   { method: 'DELETE', path: `${M}/stories/:id/consent`, for: 'works', agents: 'never', writes: 'stories', run: endFor },

@@ -9,6 +9,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { ContentType, Item } from '@/shared/manifest'
 import { CONSENT_USES } from '@/shared/tell-words'
 import { STORY_GONE, type ConsentUse, type Json, type StoryConsent } from '@/shared/types'
+import { config } from '../config'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { bad, clash, HttpError } from '../errors'
 import { getAt, overlap, placeOf, setAt, unsetAt } from './paths'
@@ -159,12 +160,19 @@ export async function endStory(q: Tx, m: MuseumInfo, id: string, by: string): Pr
   const places = await q.query<PlaceRow>("SELECT * FROM sd_story_places WHERE museum = $1 AND story = $2 AND answer = 'yes'", [m.id, id]), texts = [s.text]
   for (const p of places) texts.push(...(await comeFrom(q, m, p, s.text)))
   const row = (await q.one<EndRow>('INSERT INTO sd_story_ends (story, museum, invite, title, by_email, at, prints) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *', [id, m.id, s.invite, s.title, by, nowIso(), json([...new Set(texts.flatMap(printsOf))])]))!
+  // what visitors of such a museum read is not only what we keep. Words that only waited, as a draft, were never there
+  const shut = config.lookOnly(m.id), stood = shut && places.length > 0 && (places.some((p) => p.kind === 'copy') || !!(await q.one("SELECT 1 FROM sd_story_places p JOIN sd_changes c ON c.museum = p.museum AND c.type = p.type AND c.item = p.item AND c.exhibition IS NOT DISTINCT FROM p.exhibition AND c.path = p.path WHERE p.museum = $1 AND p.story = $2 AND p.answer = 'yes' AND c.state = 'published' AND c.decided_at >= p.at LIMIT 1", [m.id, id])))
   await q.run('DELETE FROM sd_stories WHERE museum = $1 AND id = $2', [m.id, id])
   await q.run("DELETE FROM sd_bin WHERE museum = $1 AND kind = 'story' AND item = $2", [m.id, id])
   await dropWaiting(q, m.id, row)
   await forget(q, m.id, row)
   await settle(q, m)
+  if (stood || (shut && (await q.one("SELECT 1 FROM sd_story_places WHERE museum = $1 AND story = $2 AND answer = 'yes' AND cleared_at IS NULL LIMIT 1", [m.id, id])))) await mustConfirm(q, m.id, [id])
   return row
+}
+/** The task stays, until a person has looked at the site and says that the words are gone. */
+export async function mustConfirm(q: Tx, museum: string, stories: string[]) {
+  for (const s of new Set(stories)) await q.run('INSERT INTO sd_site_checks (story, museum, since) VALUES ($1, $2, $3) ON CONFLICT (story) DO UPDATE SET since = excluded.since, looked = NULL, confirmed_by = NULL, confirmed_at = NULL', [s, museum, nowIso()])
 }
 /** Places where nothing of a story stands any more are done with. */
 export async function settle(q: Tx, m: MuseumInfo) {

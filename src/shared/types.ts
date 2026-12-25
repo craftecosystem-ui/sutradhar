@@ -216,7 +216,7 @@ export interface MuseumCard {
   why: string | null
   /** The sentence to show when drafts can be written and nothing goes to visitors from here; every such request answers 409 `look_only`. null: open. */
   lookOnly: string | null
-  /** Stories that makers took back and whose words are still on the site. Urgent, for everyone who may publish: GET /museums/:m/stories/off. */
+  /** Stories that makers took back and whose words are still on the site, or nobody has confirmed yet that they are gone. Urgent, for everyone who may publish: GET /museums/:m/stories/off. */
   takeOff: number
   counts: { records: number; drafts: number; proposals: number; points: number; tasks: number; /** From makers, waiting for somebody here. */ stories: number }
 }
@@ -917,7 +917,9 @@ export interface StoryPut { type: string; id: string; exhibition?: string; path:
 export interface StoryPlaceBody { type: string; id: string; exhibition?: string; path: string; kind: 'translation' | 'voice' | 'summary' | 'picture' | 'copy'; from: boolean }
 export interface StoryPlace { type: string; id: string; exhibition: string | null; path: string; label: string; title: string }
 /** GET /museums/:m/stories/off (right `works` or `publish`): stories taken back whose words are still on the site, or may be. Never the words. `places`: these go with POST …/stories/off (right `publish`, fresh sign-in; → { batches }), which publishes only that. `drops`: files that were made from it, or that a person tied to it; they can still be opened by their address until they are put in the bin and deleted from there. `maybe`: longer runs of the same words where nobody has said they came from it: answer with POST …/:id/places. */
-export interface StoriesOff { items: { story: string; title: string; at: string; /** null: the maker. */ by: string | null; places: (StoryPlace & { kind: string })[]; drops: { file: string; name: string }[]; maybe: StoryPlace[] }[] }
+export interface StoriesOff { items: { story: string; title: string; at: string; /** null: the maker. */ by: string | null; places: (StoryPlace & { kind: string })[]; drops: { file: string; name: string }[]; maybe: StoryPlace[]; /** Only a museum that can only be looked at: the task stays until a person has looked at its site and pressed POST …/stories/:id/confirm (right `publish`; 409 while `places` is not empty). */ confirm: boolean; /** What Sutradhar found there itself, beside that; it closes nothing. null: it has not looked. POST …/stories/:id/look → StoryLook looks now (some seconds); by itself it looks once an hour. */ look: StoryLook | null }[] }
+/** found: “still found at …”. gone: “not found any more”. unread: the site, or a part of it, could not be read, and `said` says which. What the site gives out may be a minute old. `path`: where in the answer of `url`. Never the words. */
+export interface StoryLook { at: string; state: 'found' | 'gone' | 'unread'; found: { url: string; path: string }[]; said: string | null }
 /** POST …/stories/off, without a body. It also works while the museum can only be looked at, and `look` then says what the person has to look at themselves: show it, and do not say “done”. A batch may still be `checking`. 501 not_ready: there is no way to this museum; the message says whom to ask. */
 export interface StoriesOffDone { batches: Batch[]; look: string | null }
 /** `ends`: when it ended, once it has. */
