@@ -71,7 +71,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
   const { near, far } = sorted(checked?.problems ?? [], list)
   const blocks = near.filter((p) => p.level === 'block').length
   const warns = near.length - blocks
-  const said = !checked ? '' : checked.conflicts.length ? 'Somebody else changed something' : blocks ? `${count(blocks, 'thing')} to put right` : warns ? `May go out, ${count(warns, 'thing')} to look at` : 'Nothing stands in the way'
+  const said = !checked ? '' : checked.conflicts.length ? 'Somebody else changed something' : blocks ? `${count(blocks, 'thing')} to put right` : warns ? `May go out, ${warns} to look at` : 'Nothing stands in the way'
   const groups = [...Map.groupBy(list, (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()]
   return (
     <section className={'tray' + (open ? ' open' : '')} aria-label="Changes not yet published">

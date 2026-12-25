@@ -101,7 +101,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const problems = rec.problems
   return (
     <>
-      <div className="bar">
+      <section className="bar" aria-label="This record">
         <Link href={href(museum, 'content') + '?type=' + encodeURIComponent(t.id)} className="btn quiet">
           <Icon name="back" size={18} />
           {t.plural}
@@ -110,7 +110,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
         <button type="button" className="btn" disabled={!n} onClick={() => setOpen('undo')}>
           Undo all
         </button>
-      </div>
+      </section>
       {waiting.length ? (
         <div className="line-off line" role="alert">
           <span className="grow">Somebody else changed this meanwhile. Your changes wait until you choose.</span>

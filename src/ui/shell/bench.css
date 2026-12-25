@@ -205,7 +205,7 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .tray-state.bad { color: var(--red); font-weight: 560; white-space: normal; }
 .tray-bar .btn { flex: none; }
 .tray-list { max-height: min(46dvh, 30rem); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 6px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
-.tray-one .t { color: var(--ink); font-weight: 620; text-decoration: none; display: inline-flex; align-items: center; min-height: var(--hs); }
+.tray-one .t { color: var(--ink); font-weight: 620; text-decoration: none; display: inline-flex; align-items: center; min-height: var(--h); }
 .tray-one .t:hover { color: var(--accent); }
 .tray-line { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto var(--h); gap: 4px 12px; align-items: center; min-height: var(--h); }
 .tray-line .f { color: var(--mute); overflow-wrap: anywhere; }

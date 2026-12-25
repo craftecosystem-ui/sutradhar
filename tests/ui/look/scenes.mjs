@@ -166,6 +166,7 @@ export const scenes = [
   } },
   { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: dark },
   { name: 'content-tray', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, act: async (k) => { await k.page.click('.tray-face'); await k.click('Check', '.tray button') } },
+  { name: 'content-tray-dark', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, act: async (k) => { await dark(k); await k.page.click('.tray-face') } },
   { name: 'content-agent', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: async (k, w) => (w > 480 ? k.click('Agent', '.head-bar button') : k.click('Ask the agent', '.sheet button')) },
   { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New ', 'button.new') },
   { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: clear, test: async (k) => {
@@ -388,6 +389,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-agent', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')
