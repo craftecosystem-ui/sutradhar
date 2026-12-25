@@ -292,6 +292,14 @@ export const scenes = [
     await k.fill('What should be done', 'Make the labels shorter'); await k.click('Start', 'form button')
     must((await k.api('GET', A + '/jobs')).body.items.some((j) => j.request === 'Make the labels shorter'), 'the request was not kept')
   } },
+  // which of a few, and in what order: a line that moves keeps the focus, and at the end it has the other way
+  { name: 'everything-some', museum: 'hand-block', at: M + '/everything?area=sky&id=sky.hours', before: clear, test: async (k) => {
+    const order = () => k.page.evaluate(() => [...document.querySelectorAll('.some ol li')].map((x) => x.dataset.some).join()), at = () => k.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
+    must((await order()) === 'morning,midday,golden,dusk,night', 'the order at first: ' + (await order()))
+    await k.click('Move Dusk down', '.some button'); await k.wait(400); must((await order()) === 'morning,midday,golden,night,dusk', 'it did not move: ' + (await order())); must((await at()) === 'Move Dusk up', 'the focus is at ' + (await at()))
+    await k.click('Midday', '.some label'); await k.wait(1500); await k.quiet(); must((await order()) === 'morning,golden,night,dusk', 'it was not left out: ' + (await order()))
+    const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && JSON.stringify(l[0].after) === '["morning","golden","night","dusk"]', 'the draft: ' + JSON.stringify(l)); await k.page.screenshot({ path: k.out + '/everything-some-moved-1440.png' }); await clear(k)
+  } },
   // where it is narrow, the list or one task, never both; the way back brings the focus to its line
   { name: 'agents-one', route: A + '/jobs', at: M + '/agents', before: async (k) => { if (!(await k.api('GET', A + '/jobs')).body.items.length) await k.api('POST', A + '/jobs', { request: 'Make the labels shorter', where: null }) }, act: async (k, w) => {
     const seen = () => k.page.evaluate(() => ['.jobs > .pick', '.jobs > .its-task'].map((x) => !!document.querySelector(x)?.offsetParent).join())
