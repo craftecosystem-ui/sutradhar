@@ -229,4 +229,16 @@ alter table sd_outbox enable row level security;
 create index if not exists sd_outbox_due on sd_outbox(state, next_at);
 create index if not exists sd_outbox_address on sd_outbox(address, at)`,
   },
+  {
+    // what a connection is kept to, and programs that work while nobody is there
+    name: '012_helpers',
+    sql: `alter table sd_tokens add column if not exists limits jsonb;
+alter table sd_asks add column if not exists limits jsonb;
+create table if not exists sd_helpers (
+  id text primary key, museum text not null, name text not null, person text not null, email text not null, scopes jsonb not null, limits jsonb not null,
+  secret text unique, jwk jsonb, at timestamptz not null default now(), last_used timestamptz, ended_at timestamptz, ended_by text);
+alter table sd_helpers enable row level security;
+create index if not exists sd_helpers_museum on sd_helpers(museum, ended_at);
+create index if not exists sd_tokens_app on sd_tokens(app)`,
+  },
 ]

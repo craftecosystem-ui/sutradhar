@@ -30,6 +30,9 @@ export function rightFor(c: Pick<Call, 'museum'>, t: ContentType, path: string, 
 export function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp, id = '') {
   if (!rightFor(c, t, path, op, id).some((r) => c.access.rights.includes(r))) notAllowed('Your role does not include changing this.')
   if (c.who.agent && isValue(t) && t.lines.get(id)?.people) personOnly()
+  const l = c.who.agent?.limits
+  if (l?.types && !l.types.includes(t.id)) notAllowed(`This connection is kept to other kinds of record than “${t.name}”.`)
+  if (l?.langs) { const p = path && (op === 'set' || op === 'unset') ? placeOf(t, path) : null; if (!p?.lang || !l.langs.includes(p.lang)) notAllowed(`This connection only changes words in: ${l.langs.join(', ')}.`) }
   // a price is money, and taking a record away is for a person
   if (c.who.agent && (op === 'delete' || t.store.table === 'market_listings')) throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.')
 }

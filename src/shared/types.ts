@@ -120,7 +120,7 @@ export interface Me {
   /** Rights in every museum, also those still to come. "New museum" needs `types` here. */
   everywhere: Right[]
   /** An agent is asking, for this person. */
-  agent: { name: string; scopes: AgentScope[] } | null
+  agent: { name: string; scopes: AgentScope[]; limits: ConnectionLimits } | null
   /** Requests for access that wait; only for who decides them. */
   asking?: number
 }
@@ -944,10 +944,20 @@ export type AgentScope = 'read' | 'propose' | 'draft'
  * goes on to the screen /connect/<id>. There: GET /connect/:id, then POST /connect/:id { allow, scopes } → { to }, and the
  * browser goes to `to`. The screen must show `host` (where the answer goes) and, when `here` is true, say that the program runs on this computer.
  */
-export interface ConnectAsk { id: string; client: string; host: string; here: boolean; scopes: AgentScope[]; until: string }
-export interface ConnectBody { allow: boolean; scopes?: AgentScope[] }
+export interface ConnectAsk { id: string; client: string; host: string; here: boolean; scopes: AgentScope[]; until: string; choices: ConnectChoices }
+/** `limits`: left out or null, everything the person may. */
+export interface ConnectBody { allow: boolean; scopes?: AgentScope[]; limits?: Partial<ConnectionLimits> }
+/** What one connection is kept to, beside its scopes; null: no limit of that kind. `museums`: it sees no other. `types`, `langs`: it changes nothing else, and adds no files; with `langs` only words in those languages. */
+export interface ConnectionLimits { museums: string[] | null; types: string[] | null; langs: string[] | null }
+export interface ConnectChoices { museums: { id: string; name: string; types: { id: string; name: string }[] }[]; langs: { id: string; name: string }[] }
+/** GET /museums/:m/helpers (right `people`): programs that work here while nobody is there. POST HelperBody makes one; its word (`secret`) is shown this once, and is null where a public key was given. DELETE …/:id ends it at once. Making and ending: after a fresh sign-in. */
+export interface Helper { id: string; name: string; by: string; at: string; lastUsed: string | null; scopes: AgentScope[]; types: string[] | null; langs: string[] | null; proves: 'key' | 'secret' }
+export interface Helpers { items: Helper[] }
+export interface HelperMade extends Helper { secret: string | null }
+/** `key`: the public half, as PEM or JWK. */
+export interface HelperBody { name: string; how: 'read' | 'propose'; types?: string[] | null; langs?: string[] | null; key?: string | null }
 /** GET /connections: one's own. DELETE /connections/:id ends one at once. */
-export interface Connection { id: string; client: string; scopes: AgentScope[]; since: string; lastUsed: string | null; revoked: boolean }
+export interface Connection { id: string; client: string; scopes: AgentScope[]; limits: ConnectionLimits; since: string; lastUsed: string | null; revoked: boolean }
 
 /* ------------------------------------------------------------------ which answer belongs to which address */
 
@@ -997,6 +1007,9 @@ export interface Api {
   'POST /museums/:m/batches/:n/back': Batch
   'DELETE /museums/:m/batches/:n': Batch
   'GET /museums/:m/history': { items: Version[] }
+  'GET /museums/:m/helpers': Helpers
+  'POST /museums/:m/helpers': HelperMade
+  'DELETE /museums/:m/helpers/:id': { ok: true }
   'GET /museums/:m/trash': { items: TrashItem[] }
   'GET /museums/:m/bin': { items: BinItem[] }
   'POST /museums/:m/bin/:id/restore': { ok: true }

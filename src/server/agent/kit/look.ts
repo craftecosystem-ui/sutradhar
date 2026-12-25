@@ -43,10 +43,10 @@ const DIFF = list(obj({ path: S, label: S, before: ANY, after: ANY }))
 
 export const LOOK: Tool[] = [
   { name: 'who_am_i', title: 'This connection', description: 'For whom this connection works, what it may do, and what that person may do in each museum.', input: {}, scope: 'read', outside: true, routes: ['GET /me', 'GET /roles'],
-    output: obj({ person: S, connection: S, scopes: list(S), museums: list(obj({ id: S, role: SN, rights: list(S) })), roles: list(obj({ id: S, name: S, rights: list(S) })), onlyForPeople: S }),
+    output: obj({ person: S, connection: S, scopes: list(S), keptTo: { ...FREE, description: 'Beside its scopes: museums, kinds of record (types) and languages (langs) it is kept to. null: no limit of that kind.' }, museums: list(obj({ id: S, role: SN, rights: list(S) })), roles: list(obj({ id: S, name: S, rights: list(S) })), onlyForPeople: S }),
     run: async (ask) => {
       const [me, roles] = await Promise.all([ask<Me>('GET', '/me'), ask<{ items: Role[] }>('GET', '/roles')])
-      return { person: me.person.name, connection: me.agent?.name ?? '', scopes: me.agent?.scopes ?? [], museums: Object.entries(me.access).map(([id, x]) => ({ id, role: x.role, rights: x.rights })), roles: roles.items.map((r) => ({ id: r.id, name: r.name, rights: r.rights })), onlyForPeople: 'Publishing, deleting for good, money, and who has access.' }
+      return { person: me.person.name, connection: me.agent?.name ?? '', scopes: me.agent?.scopes ?? [], keptTo: me.agent?.limits ?? {}, museums: Object.entries(me.access).map(([id, x]) => ({ id, role: x.role, rights: x.rights })), roles: roles.items.map((r) => ({ id: r.id, name: r.name, rights: r.rights })), onlyForPeople: 'Publishing, deleting for good, money, and who has access.' }
     } },
   { name: 'list_museums', title: 'Museums', description: 'The museums this person may see, what they may do in each, and how much waits there.', input: {}, scope: 'read', routes: ['GET /museums'],
     output: obj({ items: list(obj({ id: S, name: S, craft: S, state: S, address: SN, ready: B, why: SN, lookOnly: SN, rights: list(S), counts: FREE })) }),

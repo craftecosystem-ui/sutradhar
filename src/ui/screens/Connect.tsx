@@ -1,7 +1,7 @@
 'use client'
 /** An agent’s program asks to be connected. The person sees who asks and where the answer goes, and chooses how much it may do. */
 import { useState } from 'react'
-import type { AgentScope, ConnectAsk } from '../../shared/types'
+import type { AgentScope, ConnectAsk, ConnectionLimits } from '../../shared/types'
 import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { levels } from '../lib/connect'
@@ -10,6 +10,7 @@ import { safeUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
+import { ALL, LimitsPart } from './LimitsPart'
 
 export function Connect({ id }: { id: string }) {
   const got = useGet<ConnectAsk>(path(['connect', id]))
@@ -26,6 +27,7 @@ function Ask({ a }: { a: ConnectAsk }) {
   const can = levels(a.scopes)
   // the widest one is never chosen for the person
   const [level, setLevel] = useState<AgentScope>(can.some((l) => l.id === 'propose') ? 'propose' : 'read')
+  const [limits, setLimits] = useState<ConnectionLimits>(ALL)
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
   const where = a.here ? 'a program on this computer' : a.host
@@ -33,7 +35,7 @@ function Ask({ a }: { a: ConnectAsk }) {
     setBusy(true)
     setWrong('')
     try {
-      const { to } = await api<{ to: string }>(path(['connect', a.id]), { method: 'POST', body: allow ? { allow, scopes: can.find((l) => l.id === level)?.scopes ?? ['read'] } : { allow } })
+      const { to } = await api<{ to: string }>(path(['connect', a.id]), { method: 'POST', body: allow ? { allow, scopes: can.find((l) => l.id === level)?.scopes ?? ['read'], limits } : { allow } })
       const url = safeUrl(to, 'link')
       if (!url) throw new Error('The program gave no address to return to. Nothing more happens here; close this page.')
       window.location.assign(url)
@@ -69,6 +71,12 @@ function Ask({ a }: { a: ConnectAsk }) {
           </label>
         ))}
       </fieldset>
+      <details>
+        <summary>Keep it to less: some museums, records or languages</summary>
+        <div className="stack" style={{ paddingTop: 12 }}>
+          <LimitsPart choices={a.choices} value={limits} busy={busy} onChange={setLimits} />
+        </div>
+      </details>
       <p>
         <b>Always left to a person:</b> publishing, deleting for good, money, and who has access. It never gets more than your own role allows.
       </p>

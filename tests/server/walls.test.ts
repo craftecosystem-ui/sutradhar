@@ -43,6 +43,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const d = await go('POST', '/museums/:m/drops', {}, { what: 'The pot from the side' })
   await go('POST', '/museums/:m/drops/:id/file', { id: d.body.id }, { file: f.body.id })
   await go('POST', '/museums/:m/exports', {}, { what: 'file', id: f.body.id })
+  await go('DELETE', '/museums/:m/helpers/:id', { id: (await go('POST', '/museums/:m/helpers', {}, { name: 'At night', how: 'read' })).body.id })
   const seen = await ask('GET', `/museums/${m}/files/${f.body.id}`, me)
   assert.deepEqual([seen.body.note.licence, seen.body.uses, seen.body.shown], ['CC0', [], false])
   assert.equal((await ask('GET', `/museums/${m}/files?q=fine&kind=image`, me)).body.total, 1)

@@ -4,6 +4,8 @@
  * S256), for a token of one hour and one to renew it with. Tokens and codes are kept only as hashes.
  */
 import 'server-only'
+import { ALGS, helperRoutes, helperToken } from './helpers'
+import { choicesOf, isNarrow, limitsOf, readLimits } from '../auth/limits'
 import { connectorRoutes } from './routes'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { BASE } from '@/shared/base'
@@ -44,7 +46,7 @@ export async function oauth(req: Request, path: string): Promise<Response> {
     if (req.method === 'GET' && path === 'oauth-protected-resource') return say({ resource: resourceOf(req), authorization_servers: [me], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'Sutradhar' })
     if (req.method === 'GET' && path === 'oauth-authorization-server') return say({
       issuer: me, authorization_endpoint: `${me}/oauth/authorize`, token_endpoint: `${me}/oauth/token`, registration_endpoint: `${me}/oauth/register`, revocation_endpoint: `${me}/oauth/revoke`,
-      response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], revocation_endpoint_auth_methods_supported: ['none'],
+      response_types_supported: ['code'], grant_types_supported: ['authorization_code', 'refresh_token', 'client_credentials'], code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none', 'private_key_jwt', 'client_secret_basic', 'client_secret_post'], token_endpoint_auth_signing_alg_values_supported: ALGS, revocation_endpoint_auth_methods_supported: ['none'],
       scopes_supported: SCOPES, client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true,
     })
     if (req.method === 'GET' && path === 'server-card') return serverCard(me)
@@ -52,7 +54,7 @@ export async function oauth(req: Request, path: string): Promise<Response> {
     const db = await getDb()
     if (req.method === 'GET' && path === 'authorize') return await authorize(req, db, me)
     if (req.method === 'POST' && path === 'register') return await register(req, db)
-    if (req.method === 'POST' && path === 'token') return await token(req, db)
+    if (req.method === 'POST' && path === 'token') return await token(req, db, me)
     if (req.method === 'POST' && path === 'revoke') return await revoke(req, db)
     return no('invalid_request', 'There is nothing at this address.', 404)
   } catch (e) {
@@ -69,7 +71,7 @@ async function register(req: Request, db: Db): Promise<Response> {
   if (typeof b !== 'object' || b === null) return no('invalid_client_metadata', 'Send the description of the program as JSON.')
   const r = b.redirect_uris
   if (!Array.isArray(r) || !r.length || r.length > 20 || !r.every(goodRedirect)) return no('invalid_redirect_uri', 'Addresses to return to are https, or http on localhost.')
-  if (b.token_endpoint_auth_method !== undefined && b.token_endpoint_auth_method !== 'none') return no('invalid_client_metadata', 'Only programs without a secret (token_endpoint_auth_method "none").')
+  // whatever way it asked for, it is told that it has no secret (RFC 7591, 3.2.1): those are for helpers, which an owner makes
   const id = randomUUID(), name = nameOf(b.client_name, 'An agent')
   // those nobody ever connected do not pile up
   await db.run("DELETE FROM sd_clients c WHERE c.created_at < now() - interval '30 days' AND NOT EXISTS (SELECT 1 FROM sd_tokens t WHERE t.app = c.id)")
@@ -98,10 +100,10 @@ async function authorize(req: Request, db: Db, me: string): Promise<Response> {
 }
 const sameResource = (v: string, req: Request) => URL.canParse(v) && [resourceOf(req), origin(req)].includes(new URL(v).href.replace(/\/$/, ''))
 
-interface Ask { id: string; client: string; name: string; redirect: string; state: string | null; challenge: string; scopes: AgentScope[]; person: string | null; granted: AgentScope[] | null; code: string | null; expires_at: string; used_at: string | null; token: string | null }
+interface Ask { id: string; client: string; name: string; redirect: string; state: string | null; challenge: string; scopes: AgentScope[]; person: string | null; granted: AgentScope[] | null; limits: unknown; code: string | null; expires_at: string; used_at: string | null; token: string | null }
 interface TokenRow { id: string; person: string; app: string; scopes: AgentScope[]; revoked_at: string | null; renew_until: string }
 
-async function token(req: Request, db: Db): Promise<Response> {
+async function token(req: Request, db: Db, me: string): Promise<Response> {
   if (!exchanging(ip(req))) return no('temporarily_unavailable', 'Too many at once. Please wait a minute.', 429)
   const b = new URLSearchParams((await req.text()).slice(0, 20_000)), client = b.get('client_id') ?? '', resource = b.get('resource')
   if (resource && !sameResource(resource, req)) return no('invalid_target', 'This server has only one resource: its /agent.')
@@ -119,7 +121,7 @@ async function token(req: Request, db: Db): Promise<Response> {
     if (createHash('sha256').update(b.get('code_verifier') ?? '').digest('base64url') !== a.challenge) return no('invalid_grant', 'The word kept by the program does not fit.')
     const u = await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [a.person]), x = pair(), id = randomUUID()
     if (!u || !(await onList(q, u))) return no('invalid_grant', 'That person is not here any more.')
-    await q.run('INSERT INTO sd_tokens (id, person, email, client, app, hash, scopes, expires_at, renew, renew_until) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [id, a.person, u.email, a.name, a.client, hashOf(x.access), json(a.granted), later(TOKEN), hashOf(x.renew), later(RENEW)])
+    await q.run('INSERT INTO sd_tokens (id, person, email, client, app, hash, scopes, expires_at, renew, renew_until, limits) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)', [id, a.person, u.email, a.name, a.client, hashOf(x.access), json(a.granted), later(TOKEN), hashOf(x.renew), later(RENEW), a.limits ? json(a.limits) : null])
     await q.run('UPDATE sd_asks SET used_at = $2, token = $3, expires_at = $4 WHERE id = $1', [a.id, nowIso(), id, later(ASK)])
     await log(q, null, { id: a.person, email: u.email, agent: a.name }, 'connect', `Connected ${a.name}: ${a.granted.join(', ')}`, { kind: 'connection', id })
     return give(x, a.granted)
@@ -144,7 +146,12 @@ async function token(req: Request, db: Db): Promise<Response> {
     await q.run('UPDATE sd_tokens SET hash = $2, expires_at = $3, spent = renew, renew = $4, renew_until = $5 WHERE id = $1', [t.id, hashOf(x.access), later(TOKEN), hashOf(x.renew), later(RENEW)])
     return give(x, t.scopes)
   })
-  return no('unsupported_grant_type', 'Only "authorization_code" and "refresh_token".')
+  if (b.get('grant_type') === 'client_credentials') {
+    const access = word(), g = await helperToken(db, req, b, me, access, later(TOKEN))
+    if (!g.ok) { const r = no(g.error, g.says, g.status); if (g.status === 401) r.headers.set('www-authenticate', 'Basic realm="Sutradhar"'); return r }
+    return say({ access_token: access, token_type: 'Bearer', expires_in: TOKEN / 1000, scope: g.scopes.join(' ') })
+  }
+  return no('unsupported_grant_type', 'Only "authorization_code", "refresh_token" and, for a helper, "client_credentials".')
 }
 async function revoke(req: Request, db: Db): Promise<Response> {
   const h = hashOf(new URLSearchParams((await req.text()).slice(0, 20_000)).get('token') ?? '')
@@ -156,7 +163,7 @@ async function revoke(req: Request, db: Db): Promise<Response> {
 const askOf = async (c: Call) => (await c.db.one<Ask>('SELECT * FROM sd_asks WHERE id = $1 AND person IS NULL AND expires_at > $2', [c.params.id, nowIso()])) ?? notFound('This question is too old or has been answered. Start again in the agent’s program.')
 async function see(c: Call): Promise<ConnectAsk> {
   const a = await askOf(c), u = new URL(a.redirect)
-  return { id: a.id, client: a.name, host: u.host, here: isLocal(u), scopes: a.scopes, until: a.expires_at }
+  return { id: a.id, client: a.name, host: u.host, here: isLocal(u), scopes: a.scopes, until: a.expires_at, choices: await choicesOf(c.db, c.who.rights) }
 }
 async function answer(c: Call): Promise<{ to: string }> {
   const b = await c.json(), a = await askOf(c), me = origin(c.req)
@@ -164,15 +171,16 @@ async function answer(c: Call): Promise<{ to: string }> {
   if (!b.allow) { await c.db.run('DELETE FROM sd_asks WHERE id = $1', [a.id]); return { to: back(a.redirect, me, a.state, { error: 'access_denied', error_description: 'The person said no.' }) } }
   const asked = b.scopes === undefined ? a.scopes : Array.isArray(b.scopes) ? b.scopes : bad('What may it do?', 'scopes')
   if (asked.some((s) => !a.scopes.includes(s as AgentScope))) return bad('It did not ask for that.', 'scopes')
+  const limits = readLimits(b.limits, await choicesOf(c.db, c.who.rights))
   const granted = SCOPES.filter((s) => s === 'read' || asked.includes(s)), code = word()
-  if ((await c.db.run('UPDATE sd_asks SET person = $2, granted = $3, code = $4, expires_at = $5 WHERE id = $1 AND person IS NULL', [a.id, c.who.person.id, json(granted), hashOf(code), later(CODE)])) !== 1) return clash('This question has been answered.')
+  if ((await c.db.run('UPDATE sd_asks SET person = $2, granted = $3, code = $4, expires_at = $5, limits = $6 WHERE id = $1 AND person IS NULL', [a.id, c.who.person.id, json(granted), hashOf(code), later(CODE), isNarrow(limits) ? json(limits) : null])) !== 1) return clash('This question has been answered.')
   return { to: back(a.redirect, me, a.state, { code }) }
 }
 async function list(c: Call): Promise<Connections> {
-  const rows = await c.db.query<{ id: string; client: string; scopes: AgentScope[]; created_at: string; last_used: string | null; ended: boolean }>('SELECT id, client, scopes, created_at, last_used, (revoked_at IS NOT NULL OR coalesce(renew_until, expires_at) < $2) AS ended FROM sd_tokens WHERE person = $1 AND app IS DISTINCT FROM \'own\' ORDER BY created_at DESC LIMIT 200', [c.who.person.id, nowIso()])
+  const rows = await c.db.query<{ id: string; client: string; scopes: AgentScope[]; limits: unknown; created_at: string; last_used: string | null; ended: boolean }>('SELECT id, client, scopes, limits, created_at, last_used, (revoked_at IS NOT NULL OR coalesce(renew_until, expires_at) < $2) AS ended FROM sd_tokens WHERE person = $1 AND app IS DISTINCT FROM \'own\' AND coalesce(app, \'\') NOT LIKE \'helper:%\' ORDER BY created_at DESC LIMIT 200', [c.who.person.id, nowIso()])
   const me = origin(c.req)
   // through a museum's address it is still ours: agents come in there only
-  return { address: me && resourceOf(c.req), items: rows.map((r) => ({ id: r.id, client: r.client, scopes: r.scopes, since: r.created_at, lastUsed: r.last_used, revoked: r.ended })) }
+  return { address: me && resourceOf(c.req), items: rows.map((r) => ({ id: r.id, client: r.client, scopes: r.scopes, limits: limitsOf(r.limits), since: r.created_at, lastUsed: r.last_used, revoked: r.ended })) }
 }
 async function end(c: Call) {
   const r = await c.db.one<{ client: string }>('UPDATE sd_tokens SET revoked_at = coalesce(revoked_at, $3) WHERE id = $1 AND person = $2 RETURNING client', [c.params.id, c.who.person.id, nowIso()])
@@ -186,4 +194,5 @@ export const agentRoutes: Route[] = [
   { method: 'GET', path: '/connections', for: 'signed-in', agents: 'never', writes: null, run: list },
   { method: 'DELETE', path: '/connections/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: end },
   ...connectorRoutes,
+  ...helperRoutes,
 ]

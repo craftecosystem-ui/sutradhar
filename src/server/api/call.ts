@@ -1,5 +1,5 @@
 import 'server-only'
-import type { Access, AgentScope, Right } from '@/shared/types'
+import type { Access, AgentScope, ConnectionLimits, Right } from '@/shared/types'
 import type { Rights } from '../auth/access'
 import type { SignedIn } from '../auth/session'
 import type { Db } from '../db'
@@ -9,7 +9,7 @@ import type { MuseumInfo } from '../museum/registry'
 export interface Who {
   person: SignedIn
   rights: Rights
-  agent: { id: string; name: string; scopes: AgentScope[] } | null
+  agent: { id: string; name: string; scopes: AgentScope[]; limits: ConnectionLimits } | null
 }
 export interface Call {
   db: Db

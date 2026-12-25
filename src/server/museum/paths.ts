@@ -72,13 +72,13 @@ function pattern(path: string): RegExp {
   }
   return r
 }
-export interface Place { field: Field; /** It is the text in another language. */ translation: boolean }
+export interface Place { field: Field; /** It is the text in another language. */ translation: boolean; /** Which, where that is known. */ lang?: string }
 /** The field a path belongs to. A list or point is one field, and so are its entries; a group is found by its own fields. */
 export function placeOf(type: ContentType, path: string): Place | null {
   for (const f of type.fields) if (pattern(f.path).test(path)) return { field: f, translation: false }
   for (const f of type.fields) if (f.translations && pattern(f.translations.path).test(path)) {
     const lang = f.translations.path.includes('{lang}') ? new RegExp(pattern(f.translations.path).source.replace('[a-z]{2,3}(?:-[A-Za-z]{2,4})?', '([a-z]{2,3}(?:-[A-Za-z]{2,4})?)')).exec(path)?.[1] : undefined
-    return !lang || f.translations.languages.includes(lang) ? { field: f, translation: true } : null
+    return !lang || f.translations.languages.includes(lang) ? { field: f, translation: true, lang: lang ?? (f.translations.languages.length === 1 ? f.translations.languages[0] : undefined) } : null
   }
   // an entry of a list ("stops[2]"), a part of a point or of something kept as JSON
   const up = path.replace(/(\[\d+\]|\.[^.[\]]+)$/, '')

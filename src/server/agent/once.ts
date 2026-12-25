@@ -45,3 +45,7 @@ export async function readTask(q: Q, id: string, person: string): Promise<KeptTa
 export async function endTask(q: Q, id: string, person: string, over: NonNullable<KeptTask['over']>) {
   await q.run("UPDATE sd_once SET holds = holds || $3::jsonb, used_at = $4 WHERE hash = $1 AND person = $2 AND tool LIKE 'task:%' AND used_at IS NULL", [hashOf(id), person, json({ over }), nowIso()])
 }
+
+/** Whether this word comes for the first time. For words others make, which may count once only. */
+export const firstTime = async (q: Q, k: { person: string; tool: string; word: string }, seconds: number): Promise<boolean> =>
+  (await q.run("INSERT INTO sd_once (hash, person, tool, args, holds, at, ends) VALUES ($1, $2, $3, '', '{}', $4, $5) ON CONFLICT (hash) DO NOTHING", [hashOf(`${k.tool} ${k.word}`), k.person, k.tool, nowIso(), later(seconds)])) === 1

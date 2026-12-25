@@ -10,6 +10,8 @@ import { refresh, useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
 import { useMuseumId } from '../lib/museum'
 import { Title } from '../shell/Title'
+import { HelpersPart } from './HelpersPart'
+import { keptTo } from './LimitsPart'
 import { OwnKeyPart } from './OwnKeyPart'
 
 const MAY: Record<AgentScope, string> = { read: 'reads the museum', propose: 'proposes changes', draft: 'writes into your draft without asking' }
@@ -90,7 +92,7 @@ export function Connections() {
                       <span className="bold">{c.client}</span>
                       <br />
                       <span className="mute small">
-                        {c.scopes.map((s) => MAY[s]).join(', ')}. Since {dayOf(c.since)}. {c.lastUsed ? 'Last used ' + when(c.lastUsed) : 'Never used'}.
+                        {[...c.scopes.map((s) => MAY[s]), keptTo(c.limits, (m) => m)].filter(Boolean).join(', ')}. Since {dayOf(c.since)}. {c.lastUsed ? 'Last used ' + when(c.lastUsed) : 'Never used'}.
                       </span>
                     </span>
                     <button type="button" className="btn" aria-label={'Disconnect ' + c.client} onClick={() => setAsk(c)}>
@@ -114,6 +116,7 @@ export function Connections() {
           </p>
         </section>
         <OwnKeyPart museum={museum} />
+        <HelpersPart museum={museum} address={address} />
       </div>
       {ask ? (
         <Sure title={`Disconnect ${ask.client}?`} yes="Disconnect" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['connections', ask.id]), { method: 'DELETE' }); refresh('/connections'); toast(`${ask.client} is disconnected.`) }}>

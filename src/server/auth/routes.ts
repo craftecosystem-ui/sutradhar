@@ -8,7 +8,7 @@ import { getDb, json, nowIso, type Db } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { museums } from '../museum/registry'
 import { doors } from '../doors'
-import { mustBeOnList, rightsOf, roles } from './access'
+import { mustBeOnList, rightsOf, roles, type Rights } from './access'
 import { give, patchRole, people, take } from './people'
 import { addMany, change, decide, history, linkFor, remove, suspend } from './roster'
 import { checkGoogle, onlyOnce } from './google'
@@ -29,8 +29,8 @@ const tries = limiter(20, 60_000)
 /** The sign-in page stands even when the database does not: only the dev sign-in asks which one it is. */
 const options = async (req: Request): Promise<SignInOptions> => ({ google: config.googleClientId || null, dev: config.devSignIn && devSignIn({ req, db: await getDb() }), doors: doors(), mail: canMail(), address: config.address && config.address + BASE })
 
-async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['agent']): Promise<Me> {
-  const [rights, all, prefs] = await Promise.all([rightsOf(db, person), museums(db), prefsOf(db, person.id)])
+async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['agent'], narrowed?: Rights): Promise<Me> {
+  const [rights, all, prefs] = await Promise.all([narrowed ?? rightsOf(db, person), museums(db), prefsOf(db, person.id)])
   const access = Object.fromEntries(all.map((m) => [m.id, rights.in(m.id)] as const).filter(([, a]) => a.rights.includes('read')))
   return { person: { id: person.id, email: person.email, name: person.name }, prefs, access, everywhere: rights.everywhere, agent, ...(agent || !rights.everywhere.includes('people') ? {} : { asking: (await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_people WHERE state = 'waiting'"))?.n ?? 0 }) }
 }
@@ -83,7 +83,7 @@ export const authRoutes: Route[] = [
   { method: 'GET', path: '/me/ways', for: 'signed-in', agents: 'never', writes: null, run: myWays },
   { method: 'PUT', path: '/me/password', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: changePassword },
   { method: 'POST', path: '/auth/signout', for: 'open', agents: 'never', writes: 'session', run: async (c) => { await endSession(c.db, c.req, c.headers); return { ok: true } } },
-  { method: 'GET', path: '/me', for: 'signed-in', agents: 'read', writes: null, run: (c) => meOf(c.db, c.who.person, c.who.agent && { name: c.who.agent.name, scopes: c.who.agent.scopes }) },
+  { method: 'GET', path: '/me', for: 'signed-in', agents: 'read', writes: null, run: (c) => meOf(c.db, c.who.person, c.who.agent && { name: c.who.agent.name, scopes: c.who.agent.scopes, limits: c.who.agent.limits }, c.who.rights) },
   { method: 'PATCH', path: '/me', for: 'signed-in', agents: 'never', writes: 'prefs', run: async (c) => {
     const b = await c.json(), { person } = c.who
     let name = person.name
