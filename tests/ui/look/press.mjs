@@ -75,7 +75,8 @@ const list = () => page.evaluate(() => {
       // the same control in line after line
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || e.className === 'word' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
-      twin: `${kind}|${name}`,
+      // in the tray a name holds the work or the number that is waiting just now: the control is the same without it
+      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : `${kind}|${name}`,
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
@@ -145,7 +146,7 @@ async function screen(route, shellToo, role) {
       same.delete(id)
       off.delete(id); known.add(id)
       if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
-      queue.push({ key: x.key, chain, via, id, group: x.group, twin: `${chain.length}|${x.twin}` })
+      queue.push({ key: x.key, chain, via, id, group: x.group, tray: x.tray, twin: x.tray ? x.twin : `${chain.length}|${x.twin}` })
     }
     return all
   }
@@ -157,11 +158,13 @@ async function screen(route, shellToo, role) {
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
   // what uses up the page comes last
-  const last = (k) => /sign out|delete|take away|take back|undo|disconnect|publish|forget|suspend|take off|refuse/i.test(k) ? 1 : 0
+  // (an "Undo" that stands there only just after its act is pressed while it is there; the tray's stays)
+  const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
+  const gone = []
   while (queue.length) {
-    queue.sort((a, b) => last(a.key) - last(b.key))
+    queue.sort((a, b) => last(a) - last(b))
     // stay where we are as long as there is something to press here
-    let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q.key) === last(queue[0].key)); if (i < 0) i = 0
+    let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q) === last(queue[0])); if (i < 0) i = 0
     const [q] = queue.splice(i, 1)
     if (r.pressed >= MOST || Date.now() > until || end.late()) { r.left.push(q.key); continue }
     if (q.chain.join('>') !== at.join('>') || !(await ready(q.key))) {
@@ -180,7 +183,7 @@ async function screen(route, shellToo, role) {
     if (x.gone && (await again(q))) continue
     // the same control was pressed in another line, or in a scene of its own; this one is used up
     if (x.gone && used(q)) { r.repeated++; at = ['?']; continue }
-    if (x.gone) { r.left.push(`${q.key} (was there only once, by ${[...q.via].join(' > ') || 'the page itself'}). ${await seen()}`); at = ['?']; continue }
+    if (x.gone) { gone.push({ q, says: `${q.key} (was there only once, by ${[...q.via].join(' > ') || 'the page itself'}). ${await seen()}` }); at = ['?']; continue }
     r.pressed++; if (x.did) { did.add(q.twin); if (q.group) did.add(q.group) }
     const name = [...q.via, q.key].join(' > ')
     if (x.covered) { r.covered.push(`${name}: under ${x.covered}`); continue }
@@ -198,6 +201,9 @@ async function screen(route, shellToo, role) {
       if (/^(checkbox|radio|select)/.test(q.key) || was?.toggles) at = ['?']
     }
   }
+  // only now is it known whether the same control was pressed under another name after all
+  for (const g of gone) if (used(g.q)) r.repeated++
+  else r.left.push(g.says)
   r.already += same.size
   r.off = [...off.values()].map((x) => x.key + (x.why ? `: ${x.why}` : ''))
   return r
