@@ -162,10 +162,13 @@ async function screen(route, shellToo, role) {
   // (an "Undo" that stands there only just after its act is pressed while it is there; the tray's stays)
   const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
   const gone = []
+  let latest = ''
   while (queue.length) {
     queue.sort((a, b) => last(a) - last(b))
     // stay where we are as long as there is something to press here
-    let i = queue.findIndex((q) => q.chain.join('>') === at.join('>') && last(q) === last(queue[0])); if (i < 0) i = 0
+    const stays = (q) => q.chain.join('>') === at.join('>')
+    // first what the last press brought: it may be there only now
+    let i = queue.findIndex((q) => stays(q) && !last(q) && latest && q.via.at(-1) === latest); if (i < 0) i = queue.findIndex((q) => stays(q) && last(q) === last(queue[0])); if (i < 0) i = 0
     const [q] = queue.splice(i, 1)
     if (r.pressed >= MOST || Date.now() > until || end.late()) { r.left.push(q.key); continue }
     if (q.chain.join('>') !== at.join('>') || !(await ready(q.key))) {
@@ -179,8 +182,9 @@ async function screen(route, shellToo, role) {
     const was = (await list()).find((y) => y.key === q.key)
     if (was?.here) { r.already++; continue }
     let x
+    latest = q.key
     stands = `${role} ${route} ${q.key}`
-    try { x = await press(q.key) } catch (e) { x = /detached/.test(e.message) ? { gone: true } : { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
+    try { x = await press(q.key) } catch (e) { x = /detached|not clickable/.test(e.message) ? { gone: true } : { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone && (await again(q))) continue
     // the same control was pressed in another line, or in a scene of its own; this one is used up
     if (x.gone && used(q)) { r.repeated++; at = ['?']; continue }
