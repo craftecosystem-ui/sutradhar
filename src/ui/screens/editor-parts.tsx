@@ -8,11 +8,12 @@ import { useToast } from '../controls/Toast'
 import { path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { useGet } from '../lib/useGet'
-import { typeOf } from '../../shared/manifest'
+import { typeOf, type Field } from '../../shared/manifest'
+import { Icon } from '../controls/icons'
 import { SelectField } from '../controls/Field'
 import { differences } from '../lib/fields'
 import { useManifest } from '../lib/museum'
-import { at, same, say } from '../lib/value'
+import { at, isGone, same, say } from '../lib/value'
 import { when } from '../lib/when'
 
 const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back', before: 'As it was before Sutradhar' }
@@ -57,7 +58,7 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
                   {v.changed.filter((c) => c.path === '').length ? <div className="mute">The whole record as it was then{v.item ? '' : ', before it was taken away'}.</div> : null}
                   {v.changed.filter((c) => c.path !== '').map((c) => (
                     <div key={c.path} className="wrap">
-                      {c.label}: <span className="mute">{say(c.before)}</span> became {say(c.after)}
+                      {c.label}: <span className="mute"><Was v={c.before} /></span> became <Was v={c.after} />
                     </div>
                   ))}
                 </li>
@@ -71,6 +72,10 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
       </Loaded>
     </Dialog>
   )
+}
+/** A value of an older version. Where a maker took their words back there is only a note that they stood here, and nothing to copy. */
+function Was({ v, f }: { v: unknown; f?: Field }) {
+  return isGone(v) ? <em className="gone"><Icon name="lock" size={14} /> {v}</em> : <>{say(v, f)}</>
 }
 /** Two versions side by side: only the fields that differ. */
 function Beside({ museum, type, items }: { museum: string; type: string; items: Version[] }) {
@@ -90,7 +95,7 @@ function Beside({ museum, type, items }: { museum: string; type: string; items: 
       {!t ? null : !differ.length ? <p role="status">{a === b ? 'Choose two different versions.' : same(one?.item, two?.item) ? 'Both are the same.' : 'They differ only in something this page has no field for.'}</p> : differ.map((f) => (
         <div key={f.path} className="stack tight">
           <span className="name">{f.label}</span>
-          <div className="pair"><div className="wrap side-value">{say(at(one?.item, f.path), f.field)}</div><div className="wrap side-value">{say(at(two?.item, f.path), f.field)}</div></div>
+          <div className="pair"><div className="wrap side-value"><Was v={at(one?.item, f.path)} f={f.field} /></div><div className="wrap side-value"><Was v={at(two?.item, f.path)} f={f.field} /></div></div>
         </div>
       ))}
     </section>

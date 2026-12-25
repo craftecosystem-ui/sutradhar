@@ -117,6 +117,7 @@ function Chosen({ m }: { m: MuseumCard }) {
         </Link>
       </div>
       {m.why ? <p className="mute">{m.why}</p> : null}
+      {m.takeOff > 0 ? <div className="urgent line"><Icon name="warn" /><b className="grow">Words that a maker took back are still on the site.</b><Link href={href(m.id, 'today')} className="btn danger main">Take them off</Link></div> : null}
       <LookOnly museum={m.id} />
       {jobs.some(([n]) => n) ? (
         <div className="jobs">

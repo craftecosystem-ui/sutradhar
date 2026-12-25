@@ -18,6 +18,7 @@ import { count, dayOf, when } from '../lib/when'
 import { Icon, type IconName } from '../controls/icons'
 import { LookOnly } from '../shell/LookOnly'
 import { StateChip } from './content/look'
+import { TakeOff } from './stories/TakeOff'
 import { jobsOf, Latest, Who, Yes } from './Museums'
 import { to } from '../lib/base'
 
@@ -106,7 +107,7 @@ function YouNamed({ museum }: { museum: string }) {
           <li key={n.id}>
             <Link prefetch={false} href={placeOf(n)}>
               <span className="t">{n.title}{n.read ? null : <span className="badge">New</span>}</span>
-              <span className="s">{n.by}, {when(n.at)}</span>
+              <span className="s">{n.byName ?? n.by}, {when(n.at)}</span>
             </Link>
           </li>
         ))}
@@ -140,6 +141,7 @@ function Inside({ m }: { m: MuseumCard }) {
           </div>
         </div>
       </header>
+      {m.takeOff > 0 ? <TakeOff museum={m.id} /> : null}
       <LookOnly museum={m.id} />
       {m.why ? <p className="s">{m.why}</p> : null}
       <ul className="waits" aria-label="What waits">

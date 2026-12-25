@@ -32,6 +32,7 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
   const got = useGet<{ items: Remark[] }>(key)
   const mine = useGet<Named>('/me/named').data
   const gives = may(me, museum, 'people')
+  // only to offer addresses while one writes; the names of who wrote come with the remarks
   const people = useGet<People>(gives ? '/people' : null).data?.people
   const draft = KEPT + key
   const [text, setText] = useState(() => read(draft))
@@ -46,7 +47,6 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
     if (fresh) void api<Named>('/me/named', { method: 'PATCH', body: { read: fresh.split(',') } }).then((n) => know('/me/named', n), () => undefined)
   }, [fresh])
   const writes = mayWork(me, museum)
-  const called = (address: string) => people?.find((p) => p.pattern === address)?.name
   const known = [...new Set([...(items ?? []).flatMap((r) => [r.by, ...r.people.map((p) => p.address)]), ...(people ?? []).map((p) => p.pattern)])].filter((a) => a.includes('@') && !a.startsWith('@') && a !== me.person.email).sort()
   const send = async () => {
     if (!text.trim()) return setWrong({ field: 'text', says: 'Write something first.' })
@@ -71,13 +71,13 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
         <ol className="plain" aria-live="polite">
           {items.map((r) => (
             <li key={r.id}>
-              <Face name={called(r.by) || r.by} size={28} />
+              <Face name={r.byName ?? r.by} size={28} />
               <div className="grow">
-                <div className="s wrap"><b>{r.mine ? 'You' : <Who address={r.by} name={called(r.by)} />}</b>, {when(r.at)}</div>
+                <div className="s wrap"><b>{r.mine ? 'You' : <Who address={r.by} name={r.byName} />}</b>, {when(r.at)}</div>
                 <p className="wrap" dir="auto">{r.text}</p>
-                {r.people.length ? <div className="s wrap">For {r.people.map((p, i) => <Fragment key={p.address}>{i ? ', ' : ''}{p.address === me.person.email ? 'you' : <Who address={p.address} name={p.name || called(p.address)} />}</Fragment>)}</div> : null}
+                {r.people.length ? <div className="s wrap">For {r.people.map((p, i) => <Fragment key={p.address}>{i ? ', ' : ''}{p.address === me.person.email ? 'you' : <Who address={p.address} name={p.name} />}</Fragment>)}</div> : null}
               </div>
-              {r.mine || gives ? <IconButton icon="bin" size={18} label={`Delete the remark of ${r.mine ? 'your own' : r.by}, ${when(r.at)}`} onClick={() => setAway(r)} /> : null}
+              {r.mine || gives ? <IconButton icon="bin" size={18} label={`Delete the remark of ${r.mine ? 'your own' : (r.byName ?? r.by)}, ${when(r.at)}`} onClick={() => setAway(r)} /> : null}
             </li>
           ))}
         </ol>

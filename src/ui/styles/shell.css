@@ -119,4 +119,6 @@ audio:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; bord
 .tell .press { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
 .tell .press .btn { min-height: 56px; }
 .tell .press .btn.big { min-height: 64px; font-size: 1.3125rem; }
+.tell .agree .tick { align-items: flex-start; padding: 6px 0; }
+.tell .agreed { font-size: 1rem; }
 .tell blockquote { margin: 0; font-size: 1.125rem; white-space: pre-wrap; }

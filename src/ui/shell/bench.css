@@ -511,3 +511,10 @@ dialog .remarks { padding-top: 14px; border-top: 1px solid var(--line); }
 .bone.pictured { height: 150px; }
 td .pictured { width: 180px; margin-bottom: 8px; }
 .tray-line .pictured { grid-column: 1 / -1; order: 1; }
+.urgent { padding: 16px 20px; border: 1px solid var(--red); border-radius: var(--r3); background: var(--red-soft); }
+.urgent > .line > .icon, .urgent.line > .icon { color: var(--red); }
+.urgent .s { color: var(--ink); }
+.allowed blockquote { margin: 8px 0; white-space: pre-wrap; }
+.pagewords { white-space: normal; }
+.pagewords > p, .pagewords li { overflow-wrap: anywhere; }
+.gone { font-style: normal; color: var(--mute); user-select: none; }

@@ -1,5 +1,6 @@
 /** Reading a record at a path of the manifest ("placement.at", "i18n.{lang}.title") and saying a value in words. */
 import type { Field } from '../../shared/manifest'
+import { STORY_GONE } from '../../shared/types'
 
 export const inLanguage = (p: string, lang: string) => p.replaceAll('{lang}', lang)
 
@@ -46,6 +47,9 @@ export function say(v: unknown, f?: Pick<Field, 'options' | 'unit' | 'control'>)
   if (Array.isArray(v)) return v.length === 1 ? '1 entry' : v.length + ' entries'
   return JSON.stringify(v)
 }
+
+/** The note in place of a maker's words that were taken back. */
+export const isGone = (v: unknown): v is string => typeof v === 'string' && v.trimStart().startsWith(STORY_GONE)
 
 /** Is this field asked for, with what the record holds now? */
 export const applies = (f: Pick<Field, 'when'>, record: unknown) => !f.when || (f.when.in as unknown[]).includes(at(record, f.when.path))

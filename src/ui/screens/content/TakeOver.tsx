@@ -42,7 +42,7 @@ export function HeldBy({ museum, type, id, exhibition, hold }: At & { hold: Hold
   return (
     <div className="line panel takenover" role="status">
       <Icon name="lock" size={18} />
-      <span className="grow wrap">{mine ? 'You have taken this over' : `${hold.by} has taken this over`}, {when(hold.at)}. What an agent sends for it waits as a proposal.</span>
+      <span className="grow wrap">{mine ? 'You have taken this over' : `${hold.byName ?? hold.by} has taken this over`}, {when(hold.at)}. What an agent sends for it waits as a proposal.</span>
       {mine || may(me, museum, 'publish') ? <button type="button" className="btn small" disabled={busy} onClick={() => void put({ type, id, exhibition }, false)}>Let it go</button> : null}
     </div>
   )
@@ -59,7 +59,7 @@ export function AllHeld({ museum }: { museum: string }) {
       <ul className="plain rows">
         {items.map((h) => (
           <li key={`${h.record.type}/${h.record.exhibition ?? ''}/${h.record.id}`} className="line">
-            <span className="grow wrap"><Link className="rowlink" prefetch={false} href={recordHref(museum, h.record.type, h.record.id, h.record.exhibition ?? null)}>{h.title}</Link><br /><span className="s">{h.by === me.person.email ? 'You' : h.by}, {when(h.at)}</span></span>
+            <span className="grow wrap"><Link className="rowlink" prefetch={false} href={recordHref(museum, h.record.type, h.record.id, h.record.exhibition ?? null)}>{h.title}</Link><br /><span className="s">{h.by === me.person.email ? 'You' : (h.byName ?? h.by)}, {when(h.at)}</span></span>
             {h.by === me.person.email || may(me, museum, 'publish') ? <button type="button" className="btn small" disabled={busy} aria-label={`Let it go: ${h.title}`} onClick={() => void put({ type: h.record.type, id: h.record.id, exhibition: h.record.exhibition ?? null }, false)}>Let it go</button> : null}
           </li>
         ))}

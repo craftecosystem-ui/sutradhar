@@ -45,7 +45,7 @@ export async function tell<T>(secret: string, p: string, ask: { method?: string;
   }
   if (!res.ok) {
     const b = (await res.json().catch(() => null)) as { error?: string; message?: string } | null
-    throw new ApiError(res.status, b?.error ?? 'unknown', b?.message ?? '')
+    throw new ApiError(res.status, b?.error ?? 'unknown', b?.message ?? '', undefined, b)
   }
   const kind = res.headers.get('content-type') ?? ''
   return (kind.includes('json') ? await res.json() : await res.blob()) as T

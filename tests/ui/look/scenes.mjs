@@ -115,9 +115,33 @@ const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.qu
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
-const invited = async (k) => { const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30 }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
+/** What a person does right after signing in. */
+const fresh = async (k) => must((await k.api('POST', '/auth/dev', { email: 'owner@example.org' })).status < 300, 'the owner cannot sign in')
+/** An owner has read the English words of the maker's page, or shuts it again. */
+const pageOpen = async (k, on = true, lang = 'en') => {
+  await fresh(k)
+  const { sum } = (await k.api('GET', A + '/tell-words')).body.items.find((x) => x.lang === lang), r = await k.api(on ? 'PUT' : 'DELETE', `${A}/tell-words/${lang}`, on ? { sum } : undefined)
+  must(r.status < 300, 'the words were not allowed: ' + JSON.stringify(r))
+}
+const invited = async (k) => { await pageOpen(k); const r = await k.api('POST', A + '/invites', { title: 'this cloth', maker: 'A maker', lang: 'en', days: 30, ask: 'Asha, at the museum' }); must(r.status < 300, 'no link was made: ' + JSON.stringify(r)); secret = r.body.secret }
 const toTell = async (k) => { if (!k.page.url().includes('/tell')) await k.go('/tell'); await k.page.evaluate((s) => { location.hash = s }, secret); await k.page.reload({ waitUntil: 'load' }); await k.quiet() }
-const speaks = async (k) => { await toTell(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }
+const agrees = async (k) => { if ((await k.text()).includes('Before you speak')) { await k.click('My words may be shown', 'label'); await k.click('I agree'); await k.wait(500); await k.quiet() } }
+const speaks = async (k) => { await toTell(k); await agrees(k); if (!(await k.text()).includes('Is this right?')) { await k.click('Speak'); await k.wait(1500); await k.click('Stop') } await k.has('Is this right?') }
+/** The last work has no context yet: a story is put there, published, and taken back. */
+const LAST = works.at(-1), WORDS = 'My grandmother printed this cloth beside the river, and she taught me to wait for the colour.'
+const inContext = async (k) => { const b = (await k.api('GET', `${A}/records/artworks/${LAST.id}`)).body; return (b.draft ?? b.published).context }
+const standing = async (k) => {
+  await fresh(k); await clear(k)
+  const good = async (...a) => { const r = await k.api(...a); must(r.status < 300, a.slice(0, 2).join(' ') + ': ' + JSON.stringify(r)); return r.body }
+  const { invite } = await good('POST', A + '/invites', { title: 'the cloth at the river', maker: 'A maker', lang: 'en', link: false })
+  await good('POST', `${A}/invites/${invite.id}/consent`, { uses: ['site'], how: 'told', said: 'Said so at the table, on Friday.' })
+  const { id } = await good('POST', `${A}/invites/${invite.id}/stories?key=${crypto.randomUUID()}`, { text: WORDS })
+  await good('POST', `${A}/stories/${id}/answer`, { yes: true, text: WORDS, how: 'told', said: 'Yes, on Friday.' })
+  const { base } = await good('GET', `${A}/records/artworks/${LAST.id}`)
+  await good('POST', `${A}/stories/${id}/put`, { type: 'artworks', id: LAST.id, path: 'context', base })
+  await publish(k); must((await inContext(k)) === WORDS, 'the words are not on the site')
+  await good('DELETE', `${A}/stories/${id}/consent`)
+}
 /** Opens the museum on Review, points once from the page and once from inside the museum: both must arrive with their true place. */
 const walks = async (k, from) => {
   await k.go(from); await k.click('Walk in the museum'); await k.wait(1500); await k.has('The museum is connected')
@@ -192,7 +216,16 @@ const codeNow = (key) => {
 }
 const toCode = async (k) => { await k.fill('Work on this computer', PHONE.who); await k.click('Sign in without a password', 'form button'); await k.wait(800); await k.quiet(); await k.has('One more step') }
 export const scenes = [
-  { name: 'tell', at: '/tell', before: invited, act: toTell },
+  // what a maker reads before anything is recorded; what is kept is exactly what stood there
+  { name: 'tell-before', at: '/tell', before: invited, act: async (k) => { await toTell(k); await k.has('Before you speak'); await k.has('Asha, at the museum') }, test: async (k) => {
+    await toTell(k); await k.click('My words may be shown', 'label'); await k.click('My words may be read aloud', 'label'); await k.click('I agree'); await k.wait(700); await k.quiet(); await k.has('Tell us about this cloth')
+    const c = (await k.api('GET', A + '/invites')).body.items[0].consent; must(c?.uses.join() === 'site,voice' && c.said.includes('☑ My words may be shown') && c.said.includes('☐ My words may be translated'), 'something else was kept: ' + JSON.stringify(c))
+    await k.page.click('details > summary'); await k.wait(200); await k.has('☑ My words may be shown'); await k.page.screenshot({ path: k.out + '/tell-agreed-1440.png', fullPage: true })
+    await k.click('Take everything back'); await k.click('Take everything back', '[role=group] button'); await k.wait(700); await k.quiet(); await k.has('Before you speak'); must(!(await k.api('GET', A + '/invites')).body.items[0].consent, 'the consent still stands')
+    // shut again: nothing is asked, and nobody is led to another language
+    await pageOpen(k, false); await toTell(k); await k.has('This page is closed just now'); must(!(await k.text()).includes('Before you speak'), 'a shut page asks for a consent')
+  } },
+  { name: 'tell', at: '/tell', before: async (k) => { await invited(k); await toTell(k); await agrees(k) }, act: async (k) => { await toTell(k); await k.has('Tell us about this cloth') } },
   { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
     await speaks(k); await k.page.setOfflineMode(true); await k.click('Send to the museum'); await k.wait(800); await k.has('There is no connection'); await k.page.setOfflineMode(false)
     await toTell(k); await k.has('Is this right?') // still there after a reload
@@ -201,9 +234,39 @@ export const scenes = [
     await k.api('PATCH', A + '/stories/' + st.id, { text: 'I print this cloth by hand.', state: 'shown' })
     await toTell(k); await k.has('I print this cloth by hand.'); await k.page.screenshot({ path: k.out + '/tell-answer-1440.png', fullPage: true })
     await k.click('Yes'); await k.wait(800); must((await k.api('GET', A + '/stories')).body.items.find((x) => x.id === st.id).state === 'yes', 'the yes did not arrive')
+    // the link has ended, and what was told can still be taken back
+    await k.api('DELETE', A + '/invites/' + st.invite); await toTell(k); await k.has('This link has ended'); await k.has('You can still take back what you told'); await k.page.screenshot({ path: k.out + '/tell-ended-1440.png', fullPage: true })
+    await k.click('Take it back'); await k.click('Take it back', '[role=group] button'); await k.wait(700); await k.quiet(); must(!(await k.api('GET', A + '/stories')).body.items.some((x) => x.id === st.id), 'the story is still there')
   } },
   { name: 'tell-no-link', at: '/tell' },
   { name: 'stories', at: M + '/stories' },
+  // an owner reads all of the page's words, and only then it opens
+  { name: 'stories-words', museum: 'hand-block', at: M + '/stories', before: (k) => pageOpen(k, false, 'hi'), act: async (k) => { await k.click('Read the words in Hindi'); await k.has('बोलने से पहले') }, test: async (k) => {
+    await k.click('Ask a maker'); await k.choose('Language', 'Hindi'); await k.has('An owner has not allowed the words of the maker’s page in Hindi yet'); await k.choose('Language', 'Tamil').then(() => k.has('There is no page in Tamil yet'), () => {}); await k.page.screenshot({ path: k.out + '/stories-ask-shut-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(300)
+    await fresh(k); await k.click('Read the words in Hindi'); await k.click('These words may be used'); await k.wait(700); await k.quiet(); must((await k.api('GET', A + '/tell-words')).body.items.find((x) => x.lang === 'hi').allowed?.by === 'owner@example.org', 'the page is still shut')
+    await k.click('Ask a maker'); await k.choose('Language', 'Hindi'); await k.has('Whom the maker can ask'); await k.page.screenshot({ path: k.out + '/stories-ask-1440.png' })
+  } },
+  // told in person, from the asking to the draft, without any link
+  { name: 'stories-person', museum: 'hand-block', at: M + '/stories', act: async (k) => { await k.click('Ask a maker'); await k.wait(200); await k.click('In person', 'dialog label') }, test: async (k) => {
+    await clear(k); await k.click('Ask a maker'); await k.fill('About', 'the blue border'); await k.fill('Who is asked', 'Somebody at the table'); await k.click('In person', 'dialog label'); await k.click('Go on'); await k.wait(600); await k.quiet()
+    await k.has('What Somebody at the table allows'); await k.click('Shown on the website', 'dialog label'); await k.fill('What they said, when', 'Yes, on Friday, at the table'); await k.page.screenshot({ path: k.out + '/stories-consent-1440.png' }); await k.click('Write it down', 'dialog button'); await k.wait(600); await k.quiet()
+    await k.fill('In words', 'The blue border comes last, when the river is low and the cloth is dry.'); await k.page.screenshot({ path: k.out + '/stories-told-1440.png' }); await k.click('Keep the story', 'dialog button'); await k.wait(800); await k.quiet()
+    await k.click('the blue border', 'summary'); await k.wait(300); await k.page.screenshot({ path: k.out + '/stories-open-1440.png', fullPage: true })
+    await k.click('Note the answer'); await k.click('The maker said yes', 'dialog label'); await k.fill('What they said, when', 'Yes, read aloud to them'); await k.page.screenshot({ path: k.out + '/stories-answer-1440.png' }); await k.click('Write it down', 'dialog button'); await k.wait(800); await k.quiet()
+    await k.click('Put it into a work'); await k.fill('Work', LAST.title); await k.wait(700); await k.click(LAST.title, '[role=option]'); await k.wait(500); await k.choose('Where', 'Context'); await k.page.screenshot({ path: k.out + '/stories-put-1440.png' }); await k.click('Put them there', 'dialog button'); await k.wait(900); await k.quiet()
+    const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].path === 'context' && l[0].after.startsWith('The blue border comes last'), 'the words are not in the draft: ' + JSON.stringify(l.map((c) => [c.item, c.path])))
+    await k.click('More about the story the blue border'); await k.wait(200); await k.click('Take back for the maker', '[role^=menuitem]'); await k.wait(200); await k.page.screenshot({ path: k.out + '/stories-back-1440.png' }); await k.click('Take it back for good'); await k.wait(900); await k.quiet()
+    must(!(await k.api('GET', A + '/changes?state=draft')).body.items.length, 'the draft still has the words')
+  } },
+  // on the site already, and taken back: first on Today, one press, and the site is empty there
+  { name: 'takeoff', museum: 'hand-block', at: M + '/today', before: standing, act: async (k) => { await k.has('Words that a maker took back are still on the site'); await k.has(LAST.title) }, test: async (k) => {
+    await k.go('/'); await k.quiet(); await k.has('Words that a maker took back are still on the site'); await k.page.screenshot({ path: k.out + '/takeoff-museums-1440.png' })
+    await k.go(M + '/today'); await fresh(k); await k.click('Take it off the site now'); await k.wait(4000); await k.quiet()
+    must((await inContext(k)) !== WORDS, 'the words are still there'); must(!(await k.text()).includes('are still on the site'), 'Today still asks for it'); await k.page.screenshot({ path: k.out + '/takeoff-done-1440.png' })
+    must(!(await k.api('GET', A + '/stories/off')).body.items.some((x) => x.places.length), 'the server still knows a place')
+    // an older version says to somebody who is no owner only that a story stood here; an owner sees the words there, and nobody can bring them back
+    await k.go(M + '/edit/artworks/' + LAST.id); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/takeoff-history-1440.png' })
+  } },
   { name: 'signin', at: '/signin' },
   // turned away with an address that is on no list, and asking for access
   { name: 'signin-refused', at: '/signin', before: async (k) => {

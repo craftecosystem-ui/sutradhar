@@ -39,6 +39,8 @@ const PLAIN: Record<number, string> = {
 export interface Ask {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
+  /** Bytes in place of JSON: a recording. */
+  sound?: Blob
   signal?: AbortSignal
   /** The second try after signing in again. */
   second?: boolean
@@ -51,8 +53,8 @@ export async function api<T>(path: string, ask: Ask = {}): Promise<T> {
   try {
     res = await fetch(apiAt(path), {
       method: ask.method ?? 'GET',
-      headers: ask.body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
-      body: ask.body === undefined ? undefined : JSON.stringify(ask.body),
+      headers: ask.sound ? { accept: 'application/json', 'content-type': ask.sound.type.split(';')[0] } : ask.body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
+      body: ask.sound ?? (ask.body === undefined ? undefined : JSON.stringify(ask.body)),
       signal: ask.signal,
       keepalive: ask.keepalive,
       credentials: 'same-origin',
