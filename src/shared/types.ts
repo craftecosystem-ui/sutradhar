@@ -413,6 +413,8 @@ export interface Batch {
   state: 'planned' | 'published' | 'failed' | 'cancelled'
   /** `planned`, and due: it is being checked, and goes out by itself. Ask /batches every few seconds until this is false, then read `state` and `failure`. */
   checking: boolean
+  /** Only in the list, of one that is planned: something in it was changed or taken back afterwards, so it will not go out. Call it off and plan it again. */
+  overtaken?: true
   note: string
   by: string
   /** When it is or was to go out. */

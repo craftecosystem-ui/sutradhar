@@ -332,8 +332,8 @@ function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
   return ahead.length ? (
     <ul className="plain" aria-label="Planned">
       {ahead.map((b) => (
-        <li key={b.number} className="notice">
-          <span className="grow wrap"><b>Goes out {when(b.plannedFor)}</b>{b.note ? `: ${b.note}` : ''}. {b.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{b.records.length > 3 ? ` and ${b.records.length - 3} more` : ''}. Nobody has to do anything more.</span>
+        <li key={b.number} className="notice" role={b.overtaken ? 'alert' : undefined}>
+          <span className="grow wrap"><b>{b.overtaken ? 'Will not go out as planned' : `Goes out ${when(b.plannedFor)}`}</b>{b.note ? `: ${b.note}` : ''}. {b.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{b.records.length > 3 ? ` and ${b.records.length - 3} more` : ''}. {b.overtaken ? `Something in it was changed after it was planned for ${when(b.plannedFor)}. Call it off and plan it again.` : 'Nobody has to do anything more.'}</span>
           {may(me, museum, 'publish') ? <button type="button" className="btn" disabled={busy} aria-label={`Call off Publication ${b.number}`} onClick={() => void off(b)}>Call off</button> : null}
         </li>
       ))}

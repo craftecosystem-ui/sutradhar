@@ -180,6 +180,15 @@ for (const m of ['clay', 'stone']) test(`${m}: a proposal, a planned publication
   assert.ok((await visitors(m)).some((y) => y.title === 'Proposed'))
 })
 
+test('a planned publication says at once that it cannot go out, when something in it was changed afterwards', async () => {
+  const c = await change(me, 'clay', 'artwork', 'a2', 'title', 'For tomorrow'), p = await publish(me, 'clay', [c.body.changes[0].id], { at: new Date(Date.now() + 3600_000).toISOString() }), n = p.body.number
+  const one = async () => (await ask('GET', '/museums/clay/batches', me)).body.items.find((b: { number: number }) => b.number === n)
+  assert.equal((await one()).overtaken, undefined)
+  await change(me, 'clay', 'artwork', 'a2', 'title', 'Another thought'); assert.equal((await one()).overtaken, true)
+  const off = await ask('DELETE', `/museums/clay/batches/${n}`, me); assert.equal(off.body.state, 'cancelled'); assert.equal((await one()).overtaken, undefined)
+  for (const x of (await ask('GET', '/museums/clay/changes?state=draft', me)).body.items) await ask('DELETE', `/museums/clay/changes/${x.id}`, me)
+})
+
 test('a planned publication fails, and says why, when its person may no longer publish', async () => {
   const editor = await signIn(db, 'leaver@example.org')
   await grant(db, 'leaver@example.org', 'clay', 'editor')

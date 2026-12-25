@@ -368,7 +368,9 @@ export async function batches(c: Call): Promise<Batches> {
     c.db.query<BatchRow>('SELECT * FROM sd_batches WHERE museum = $1 AND number < $2 ORDER BY number DESC LIMIT 51', [c.museum.id, before]),
     c.db.one<{ n: number | null }>("SELECT max(number) AS n FROM sd_batches WHERE museum = $1 AND state = 'published'", [c.museum.id]),
   ])
-  return { items: rows.slice(0, 50).map((b) => toBatch(b, last?.n ?? null)), next: rows.length > 50 ? String(rows[49].number) : null }
+  // something in it was changed or taken back since: it would only fail when its hour comes
+  const ids = rows.flatMap((b) => (b.state === 'planned' ? b.change_ids : [])), waits = new Set(ids.length ? (await c.db.query<{ id: number }>("SELECT id FROM sd_changes WHERE museum = $1 AND state = 'draft'", [c.museum.id])).map((x) => Number(x.id)) : [])
+  return { items: rows.slice(0, 50).map((b) => ({ ...toBatch(b, last?.n ?? null), ...(b.state === 'planned' && b.change_ids.some((i) => !waits.has(Number(i))) ? { overtaken: true as const } : {}) })), next: rows.length > 50 ? String(rows[49].number) : null }
 }
 /** Takes back one that is planned. The changes go on waiting. */
 export function cancel(c: Call): Promise<Batch> {
