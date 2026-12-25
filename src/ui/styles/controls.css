@@ -333,7 +333,7 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .cal { width: 19rem; max-width: 100%; }
 .sheet .cal { width: 100%; }
 .calhead { display: flex; align-items: center; gap: 2px; margin-block-end: 6px; }
-.calhead .btn { padding-inline: 8px; font-weight: 600; min-height: var(--hs); }
+.calhead .btn { padding-inline: 8px; font-weight: 600; }
 .cal table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .cal th { padding: 4px 0; font-size: var(--t1); font-weight: 500; color: var(--mute); }
 .cal td { padding: 1px 0; text-align: center; }
