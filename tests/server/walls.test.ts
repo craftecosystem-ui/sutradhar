@@ -111,7 +111,11 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('DELETE', '/museums/:m/services/:service', { service: 'anthropic' })
   // metal has no kinds of record yet, so nothing can be asked of them
   if (m === 'metal') await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }, { status: 400 })
-  else await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
+  else {
+    const p = await go('POST', '/museums/:m/prepared', {}, { kind: 'rules', on: ['second'], why: 'Two pairs of eyes' })
+    await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
+    await go('PATCH', '/museums/:m/prepared/:id', { id: p.body.id }, { state: 'done' })
+  }
   await go('PUT', '/museums/:m/rules', {}, { on: [] })
   const copy = await go('POST', '/museums/:m/copies'), cid = copy.body.id
   await go('PUT', '/museums/:m/copies', {}, { every: 'off', keep: 7, before: false })
@@ -260,7 +264,7 @@ test('the key for all museums, and its limit: no row of any museum moves', async
 })
 
 test('nothing that writes has been left out', () => {
-  const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
+  const content = /changes|prepared|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
     const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)

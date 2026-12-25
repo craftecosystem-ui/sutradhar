@@ -377,6 +377,15 @@ export interface CheckAnswer {
   records: { type: string; id: string; title: string; exhibition: string | null; before: Item | null; after: Item | null; changes: number[] }[]
 }
 /** POST /museums/:m/publish. 200: it is out. 202: the museum's whole check takes longer; the answer is `checking` (also of `/back`). */
+/**
+ * Made ready by an agent (or a person), waiting for somebody's press; it has no effect by itself. publication: open the publishing
+ * screen with `ids`, `note` and `wished` filled in, show `changed`, and publish as always; then PATCH { state: 'done' }.
+ * rules: show `adds` and `takesAway`; an owner presses PUT /rules { on: rules }, then PATCH { state: 'done' }. Not wanted: { state: 'set_aside' }.
+ */
+export interface Prepared { id: string; museum: string; kind: 'publication' | 'rules'; by: string; agent: string | null; why: string; note: string; /** When it should go out, if that was said. */ wished: string | null; ids: number[]; rules: string[] | null; at: string; state: 'waiting' | 'done' | 'set_aside'; /** How many of its changes still wait, and how many of those nobody has taken yet: they must be taken before they can be published. */ waiting: number; untaken: number }
+/** Something that is not as it was when it was prepared. */
+export interface PreparedDifference { what: 'gone' | 'value' | 'record' | 'check' | 'rules'; change: number | null; title: string; message: string }
+export interface PreparedNow extends Prepared { changed: PreparedDifference[]; /** The checks as they are now, of the changes that still wait. */ check: CheckAnswer | null; adds: string[]; takesAway: string[] }
 export interface PublishBody { ids: number[]; note?: string; /** Later: an ISO time. */ at?: string; digest: string }
 export interface Batch {
   number: number
@@ -1007,6 +1016,10 @@ export interface Api {
   'GET /museums/:m/drops/:id': Drop & { row: FileRow | null }
   'POST /museums/:m/drops/:id/file': Drop
   'GET /drops/:id': Drop
+  'GET /museums/:m/prepared': { items: Prepared[] }
+  'POST /museums/:m/prepared': PreparedNow
+  'GET /museums/:m/prepared/:id': PreparedNow
+  'PATCH /museums/:m/prepared/:id': Prepared
   'POST /museums/:m/exports': Export
   'GET /exports/:id': Export
   'GET /museums/:m/figures': Figures

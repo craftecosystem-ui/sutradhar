@@ -24,6 +24,7 @@ import { outcome, settled, wholeCheck } from '../lib/slow'
 import { count, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { href } from '../lib/pages'
+import { endPrepared, PreparedPart } from './PreparedPart'
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
@@ -85,6 +86,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   const [clash, setClash] = useState<Clash[] | null>(null)
   const [look, setLook] = useState<number | null>(null)
   const [drop, setDrop] = useState(false)
+  // what an agent made ready and this person has opened: it is done when these changes go out
+  const [ready, setReady] = useState<string | null>(null)
   const on = useMemo(() => changes.filter((c) => !off.has(c.id)), [changes, off])
   const ids = on.map((c) => c.id)
   const mine = on.filter((c) => mayTakeBack(me, c))
@@ -130,6 +133,8 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       setNote('')
       setLater(false)
       const end = outcome(b)
+      if (ready && !end.bad) await endPrepared(museum, ready, 'done').catch(() => undefined)
+      setReady(null)
       if (end.bad) setWrong(end.text)
       else toast(b.state === 'planned' && !b.checking ? `Planned for ${when(b.plannedFor)}.` : end.text)
       again()
@@ -181,6 +186,19 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
         {changes.length ? `${count(on.length, 'change')} to publish` : 'Publishing'}
       </Title>
       <LookOnly museum={museum} />
+      <PreparedPart
+        museum={museum}
+        kind="publication"
+        opens="Choose these changes"
+        onOpen={(p) => {
+          setOff(new Set(changes.filter((x) => !p.ids.includes(x.id)).map((x) => x.id)))
+          setNote(p.note)
+          const at = p.wished ? new Date(p.wished) : null
+          setLater(!!at && at.getTime() > Date.now())
+          if (at) setAt9(local(at))
+          setReady(p.id)
+        }}
+      />
       {!publishes && !held && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
       {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
       <div role="alert" className="bad bold">

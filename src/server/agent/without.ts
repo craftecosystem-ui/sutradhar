@@ -5,3 +5,11 @@ export const WITHOUT: Record<string, string> = {
   'GET /museums/:m/controls': 'New. Its tools (find_controls and what belongs to it) come next.',
   'GET /v1/museums/:id': 'Open to everybody, and holds no more than describe_museum and find_records.',
 }
+/** Shut to every agent though a museum's work needs them, with the reason; an agent does the step before. The test holds them shut. */
+export const FOR_PEOPLE: Record<string, string> = {
+  'POST /museums/:m/publish': 'A person decides what visitors see. An agent makes it ready with prepare_publication.',
+  'POST /museums/:m/batches/:n/back': 'It changes what visitors see at once.',
+  'DELETE /museums/:m/batches/:n': 'A person planned it, and a person calls it off.',
+  'PUT /museums/:m/rules': 'These rules guard what agents make. An agent proposes others with wish_rules.',
+  'PUT /museums/:m/readings/:type/:id/:lang': '“Read and right” is a person’s word that they have read it. From an agent it would mean nothing. reading_marks shows what is still to be read.',
+}

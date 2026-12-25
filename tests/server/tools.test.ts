@@ -4,7 +4,7 @@ import { after, before as first, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { ROUTES } from '../../src/server/api/routes'
 import { listTools, TOOLS } from '../../src/server/agent/tools'
-import { WITHOUT } from '../../src/server/agent/without'
+import { FOR_PEOPLE, WITHOUT } from '../../src/server/agent/without'
 import { before, serve, today, token, type Served } from './connector'
 import { fullWorld, grant, photograph } from './museums'
 import { ask, OWNER, signIn } from './world'
@@ -19,6 +19,8 @@ test('whatever an agent may ask has a tool, or a reason why not', () => {
   assert.deepEqual(open.filter((r) => !named.has(r) && !WITHOUT[r]), [], 'without a tool: make one, or write down why not in src/server/agent/without.ts')
   assert.deepEqual([...named, ...Object.keys(WITHOUT)].filter((r) => !open.includes(r)), [], 'named, and no such address is open to agents')
   assert.deepEqual(Object.keys(WITHOUT).filter((r) => named.has(r)), [], 'has a tool after all')
+  const by = new Map(ROUTES.map((r) => [`${r.method} ${r.path}`, r.agents]))
+  for (const r of Object.keys(FOR_PEOPLE)) assert.equal(by.get(r), 'never', r)
 })
 
 test('what a tool says of itself is what its addresses are', () => {
@@ -40,11 +42,11 @@ test('what a tool says of itself is what its addresses are', () => {
 const LOOKS: Record<string, (m: string, type: string) => object[]> = {
 who_am_i: () => [{}], list_museums: () => [{}], describe_museum: (museum, type) => [{ museum }, { museum, type }], find_records: (museum, type) => [{ museum }, { museum, type, limit: 1, fields: ['title', 'description'], sort: 'title' }],
   read_record: (museum, type) => [{ museum, type, id: 'a1' }], record_history: (museum, type) => [{ museum, type, id: 'a1' }], compare_versions: (museum, type) => [{ museum, type, id: 'a1' }], list_changes: (museum) => [{ museum }, { museum, state: 'undone', full: true }],
-  check_changes: (museum) => [{ museum, quick: true }], publishing_rules: (museum) => [{ museum }], list_publications: (museum) => [{ museum }], list_trash: (museum) => [{ museum }], list_bin: (museum) => [{ museum }], read_values: (museum) => [{ museum }, { museum, scope: 'museum', key: 'note' }],
+  check_changes: (museum) => [{ museum, quick: true }], publishing_rules: (museum) => [{ museum }], list_publications: (museum) => [{ museum }], list_prepared: (museum) => [{ museum }], list_trash: (museum) => [{ museum }], list_bin: (museum) => [{ museum }], read_values: (museum) => [{ museum }, { museum, scope: 'museum', key: 'note' }],
   translations: (museum) => [{ museum }], reading_marks: (museum) => [{ museum }], list_jobs: (museum) => [{ museum }], list_points: (museum) => [{ museum }], list_walks: (museum) => [{ museum }], list_tasks: (museum) => [{ museum }], find_files: (museum) => [{ museum }, { museum, unused: true, kind: 'image' }],
   visitor_figures: (museum) => [{ museum }, { museum, days: 7 }], room_speed: (museum) => [{ museum }], visitor_comments: (museum) => [{ museum }], visitor_prints: (museum) => [{ museum }], maker_stories: (museum) => [{ museum }], search: () => [{ q: 'clay' }], what_was_done: (museum) => [{}, { museum, agents: true }],
 }
-const ELSEWHERE = ['room_plan', 'read_point', 'read_file', 'see_asked_file']
+const ELSEWHERE = ['room_plan', 'read_point', 'read_file', 'see_asked_file', 'read_prepared']
 test('every tool that looks answers as it says, to the clients of both ages', async () => {
   const [a, b] = [await today(s.url, all), await before(s.url, all)]
   assert.equal(a.getNegotiatedProtocolVersion(), '2026-07-28')

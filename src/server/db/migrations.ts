@@ -193,6 +193,15 @@ alter table sd_exports enable row level security;
 create index if not exists sd_exports_person on sd_exports(person, at)`,
   },
   {
+    // what an agent makes ready and a person presses; it has no effect by itself
+    name: '009_prepared',
+    sql: `create table if not exists sd_prepared (
+  id text primary key, museum text not null, kind text not null, person text not null, email text not null, agent text, why text not null, note text not null default '', wished timestamptz,
+  ids jsonb not null default '[]', rules jsonb, seen jsonb not null, state text not null default 'waiting', at timestamptz not null default now(), ended_by text, ended_at timestamptz);
+alter table sd_prepared enable row level security;
+create index if not exists sd_prepared_museum on sd_prepared(museum, state, at)`,
+  },
+  {
     // the roster, our own list of sessions, links that are used once, limits against guessing, letters that are tried again
     name: '010_roster',
     sql: `create table if not exists sd_people (

@@ -27,14 +27,21 @@ const RULES: Rule[] = [
 const SPEED = { id: 'speed', name: 'No room became slower' }
 
 const chosen = async (q: Q, m: string): Promise<string[]> => { const v = (await q.one<{ json: unknown }>("SELECT json FROM sd_values WHERE museum = $1 AND scope = 'rules' AND key = 'publish'", [m]))?.json; return Array.isArray(v) ? (v as string[]) : [] }
+/** For who only wishes for other rules (agent/prepare.ts). */
+export const rulesNow = chosen
 const can = (m: MuseumInfo, r: Rule) => !!m.manifest?.types.some((t) => r.applies(t))
 async function show(q: Q, m: MuseumInfo): Promise<PublishRules> {
   const on = await chosen(q, m.id), sent = await hasPace(q, m.id)
   return { items: [...RULES.map((r) => ({ id: r.id, name: r.name, help: r.help, on: on.includes(r.id), can: can(m, r) })), { ...SPEED, on: on.includes('speed'), can: sent, help: sent ? 'Compares the last week with the four before it, as visitors’ browsers measured them. It warns and does not stop you.' : 'This museum does not send its measurements here yet.' }] }
 }
+/** Which rules are asked for: only ones this museum can have. */
+export async function readRules(q: Q, m: MuseumInfo, v: unknown): Promise<string[]> {
+  const on = Array.isArray(v) ? [...new Set(v as unknown[])] : bad('Send { on: […] }.', 'on')
+  for (const x of on) { if (x === 'speed' && (await hasPace(q, m.id))) continue; const r = RULES.find((y) => y.id === x); if (!r || !can(m, r)) return bad(`“${String(x)}” cannot be asked for in this museum.`, 'on') }
+  return on as string[]
+}
 async function put(c: Call): Promise<PublishRules> {
-  const b = await c.json(), m = c.museum, on = Array.isArray(b.on) ? [...new Set(b.on as unknown[])] : bad('Send { on: […] }.', 'on')
-  for (const x of on) { if (x === 'speed' && (await hasPace(c.db, m.id))) continue; const r = RULES.find((y) => y.id === x); if (!r || !can(m, r)) return bad(`“${String(x)}” cannot be asked for in this museum.`, 'on') }
+  const m = c.museum, on = await readRules(c.db, m, (await c.json()).on)
   await c.db.tx(async (q) => {
     await q.run("INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, 'rules', 'publish', $2, $3, $4) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at", [m.id, json(on), c.who.person.email, nowIso()])
     await log(q, m.id, actorOf(c.who, m.id), 'rules', on.length ? `Before publishing: ${on.map((x) => [...RULES, SPEED].find((r) => r.id === x)!.name.toLowerCase()).join('; ')}` : 'Took away the rules before publishing')
