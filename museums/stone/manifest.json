@@ -8,9 +8,9 @@
  "address": "https://carved-mountain.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
-  "ref": "join/next",
-  "commit": "62d6236345a909a741e263509560f5fd90ad6cc8",
-  "digest": "728ea578c3e1f0f9efa30e2c66bad1b03319fbebb73b3091b2349f6ccd0f89ce"
+  "ref": "main",
+  "commit": "5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0",
+  "digest": "05e998a084d28ccda2a6a82d055d59e1d562b665f4e252c80fd9d2d6947e43c5"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -99,7 +99,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 699,
+        "line": 845,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
        }
       ]
@@ -120,8 +120,8 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1300,
-        "text": "for (const q of this.placed.values()) { const z = q.slot.zone, own = q.piece.warmth ? kelvin(q.piece.warmth) : null, k = ((q.piece.light ?? 1) * LAMP[z] * (this.inspect?.piece === q ? 1 + 2.4 * this.i"
+        "line": 1702,
+        "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
      }
@@ -141,8 +141,8 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1300,
-        "text": "for (const q of this.placed.values()) { const z = q.slot.zone, own = q.piece.warmth ? kelvin(q.piece.warmth) : null, k = ((q.piece.light ?? 1) * LAMP[z] * (this.inspect?.piece === q ? 1 + 2.4 * this.i"
+        "line": 1702,
+        "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
      }
@@ -155,7 +155,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":706,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
+     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":852,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
     },
     {
      "path": "tint",
@@ -169,7 +169,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 705,
+        "line": 851,
         "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
        }
       ]
@@ -210,7 +210,11 @@
     }
    ],
    "blank": {"kind":"stone-piece","title":"","place":"","date":"","material":"","text":"","slot":"","height":1.4,"model":"","credit":"","confirmed":false,"visible":true},
-   "kept": [{"path":"kind","why":"Says that the row is a sculpture of this museum."}],
+   "kept": [
+    {"path":"kind","why":"Says that the row is a sculpture of this museum."},
+    {"path":"grey","why":"Says that its scan came without colour. The build sets it with the model."},
+    {"path":"mount","why":"The width of the bronze cup that holds it. The build sets it with the model."}
+   ],
    "bundled": 186
   },
   {
@@ -233,7 +237,7 @@
      "readBy": [
       {
        "file": "src/stone/engine/film.ts",
-       "line": 26,
+       "line": 27,
        "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
       }
      ]
@@ -243,12 +247,28 @@
     {"path":"stops[].l","label":"Looks at","control":"point","group":"Place","required":true,"min":-400,"max":400,"unit":"m"},
     {"path":"stops[].say","label":"Spoken line","control":"text","group":"Words","maxLength":240},
     {
+     "path": "stops[].id",
+     "label": "Lasting name of the line",
+     "control": "text",
+     "group": "Words",
+     "help": "Its translations are kept under this name, wherever the line stands.",
+     "maxLength": 40,
+     "readOnly": true,
+     "readBy": [
+      {
+       "file": "src/stone/i18n/core.ts",
+       "line": 171,
+       "text": "export const filmIn = (stops: readonly FilmStop[], w: Tongue): FilmStop[] => stops.map((k) => (k.say ? { ...k, say: w.sayAs(k.id, k.say) } : k))"
+      }
+     ]
+    },
+    {
      "path": "stops[].hour",
      "label": "Hour turns to",
      "control": "choice",
      "group": "Light",
      "options": [{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}],
-     "readBy": [{"file":"src/stone/engine/film.ts","line":41,"text":"let hr: Hour = 'day'; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"}]
+     "readBy": [{"file":"src/stone/engine/film.ts","line":42,"text":"let hr: Hour = 'day'; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"}]
     }
    ],
    "kept": [{"path":"title","why":"What the studio calls the record."}],
@@ -275,7 +295,7 @@
      "readBy": [
       {
        "file": "src/stone/ui/StoneApp.tsx",
-       "line": 87,
+       "line": 117,
        "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
       }
      ]
@@ -304,7 +324,7 @@
      "readBy": [
       {
        "file": "app/page.tsx",
-       "line": 48,
+       "line": 51,
        "text": "const ours = lang === 'en' ? texts : undefined, title = w.title ?? (ours?.title || h('site.name')), fresh = works.filter((p) => NEW.has(p.id)).length, value: Partial<Record<string, string>> = lang ==="
       }
      ]
@@ -315,7 +335,7 @@
      "control": "text",
      "group": "Words",
      "help": "In English. Empty: the museum’s own line.",
-     "readBy": [{"file":"app/page.tsx","line":62,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}]
+     "readBy": [{"file":"app/page.tsx","line":162,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}]
     },
     {
      "path": "intro",
@@ -326,7 +346,7 @@
      "readBy": [
       {
        "file": "app/guide/page.tsx",
-       "line": 23,
+       "line": 25,
        "text": "<header><h1>{t('guide.title')}</h1><p className=\"pg-lead\">{(lang === 'en' && texts?.intro) || t('guide.lead')} {t('guide.count', { works: pieces.length, rooms: ZONES.filter((z) => z.id !== 'rim').leng"
       }
      ]
@@ -3900,7 +3920,7 @@
      "looksAt": [0,3,-84],
      "hour": "day"
     },
-    {"id":"film-61","title":"Stop 61","room":"hall","t":249,"eye":[0.7,1.9,-70.2],"looksAt":[0,3.4,-84]},
+    {"id":"film-61","title":"Stop 61","room":"hall","t":249,"eye":[0.9,1.9,-70.2],"looksAt":[0,3.4,-84]},
     {"id":"film-62","title":"Stop 62","room":"hall","t":255,"eye":[0.4,2,-74.8],"looksAt":[-1,7,-84]},
     {
      "id": "film-63",
@@ -3913,7 +3933,7 @@
     },
     {"id":"film-64","title":"Stop 64","room":"hall","t":263,"eye":[3.2,2,-84.4],"looksAt":[-3,5,-96]},
     {"id":"film-65","title":"Stop 65","room":"hall","t":266.5,"eye":[0.4,1.95,-91.2],"looksAt":[-1,2.2,-108]},
-    {"id":"film-66","title":"Stop 66","room":"hall","t":268.5,"eye":[0.5,1.9,-95.2],"looksAt":[0,2,-112]},
+    {"id":"film-66","title":"Stop 66","room":"hall","t":268.5,"eye":[0.9,1.9,-95.2],"looksAt":[0,2,-112]},
     {"id":"film-67","title":"Stop 67","room":"hall","t":273,"eye":[0,1.9,-106],"looksAt":[0,1.6,-136],"hour":"night"},
     {
      "id": "film-68",
@@ -3964,7 +3984,7 @@
    "readBy": [
     {
      "file": "src/stone/engine/film.ts",
-     "line": 26,
+     "line": 27,
      "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
     }
    ]
@@ -4002,9 +4022,9 @@
     {
      "id": "stop-4",
      "title": "The Sanctum",
-     "text": "The one room inside the tower, a little over seven metres square, reached by a bridge over the moat. It is lit by a single flame.",
+     "text": "The one room inside the tower, a little over seven metres square, reached by a bridge over the moat. It is lit by a few small flames.",
      "room": "sanctum",
-     "stays": 14.923,
+     "stays": 15.231,
      "stand": {"x":0,"z":0.6,"yaw":0,"pitch":0}
     },
     {
@@ -4068,9 +4088,9 @@
     {
      "id": "stop-12",
      "title": "The Nave",
-     "text": "A long vaulted room with two rows of columns and a stone stupa at the far end, beside which a door leads out to the Quarry. In the evening the sun comes in through a round window over the door and runs the length of the floor. The works come from the lands round India, from Gandhara to Java and China.",
+     "text": "A long vaulted room with two rows of columns and a stone stupa at the far end, beside which a door leads out to the Quarry. The floor is polished black stone. In the evening the sun comes in through a round window over the door, crosses the whole length of the room and lights the stupa. The works come from the lands round India, from Gandhara to Java and China.",
      "room": "nave",
-     "stays": 28.231,
+     "stays": 32.923,
      "stand": {"x":55,"z":-20.07,"yaw":90,"pitch":0}
     },
     {
@@ -4280,7 +4300,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/StoneApp.tsx",
-     "line": 87,
+     "line": 117,
      "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
     }
    ],
@@ -4297,7 +4317,7 @@
    "readBy": [
     {
      "file": "app/page.tsx",
-     "line": 48,
+     "line": 51,
      "text": "const ours = lang === 'en' ? texts : undefined, title = w.title ?? (ours?.title || h('site.name')), fresh = works.filter((p) => NEW.has(p.id)).length, value: Partial<Record<string, string>> = lang ==="
     }
    ],
@@ -4311,7 +4331,7 @@
    "control": "text",
    "group": "Words",
    "help": "In English. Empty: the museum’s own line.",
-   "readBy": [{"file":"app/page.tsx","line":62,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
+   "readBy": [{"file":"app/page.tsx","line":162,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
    "id": "introduction-subtitle",
    "heading": "Words at the door",
    "type": "introduction"
@@ -4325,7 +4345,7 @@
    "readBy": [
     {
      "file": "app/guide/page.tsx",
-     "line": 23,
+     "line": 25,
      "text": "<header><h1>{t('guide.title')}</h1><p className=\"pg-lead\">{(lang === 'en' && texts?.intro) || t('guide.lead')} {t('guide.count', { works: pieces.length, rooms: ZONES.filter((z) => z.id !== 'rim').leng"
     }
    ],
@@ -4342,7 +4362,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 128,
+     "line": 169,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -4353,7 +4373,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 128,
+     "line": 169,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -4364,7 +4384,7 @@
    "readBy": [
     {
      "file": "app/bazaar/[id]/page.tsx",
-     "line": 15,
+     "line": 16,
      "text": "const l = listingIn(w, found), picture = l.photos[0]?.src ?? (l.model && STILLS[l.model.src]?.src), description = l.description.replace(/\\s+/g, ' ').slice(0, 200) || undefined"
     }
    ]
@@ -4372,22 +4392,17 @@
   {"opens":"makers","pattern":"/makers/{id}"}
  ],
  "leftOver": [
-  {"what":"sculptures: grey","why":"The build sets it for high-cross, but the museum's own check drops it when one of them is saved."},
-  {
-   "what": "sculptures: mount",
-   "why": "The build sets it for shiva-tribhanga, stone-inkwell, taino-cemi, bull-sundial, corbridge-sol, harihara-guimet, monster-patera, gandhara-buddha-head, xiangtangshan-buddha, scythian-stela, sekijin, bodhisattva-marble, maitreya-563, but the museum's own check drops it when one of them is saved, so the bronze cup that holds it goes."
-  },
   {
    "what": "Translations of sculptures, rooms and film",
-   "why": "They are files in the museum’s code (src/stone/i18n), not in its records. A change to an English text leaves its translations as they were."
+   "why": "They are files in the museum’s code (src/stone/i18n), not in its records. Another text for one language is a setting of its own (docs/CONTROL.md)."
   },
-  {"what":"The guided walk","why":"Its stops are written in the museum’s code (src/stone/tour/stops.ts); they are listed here to be looked at."},
-  {"what":"A second stand for the same work","why":"Which works stand twice is written in the museum’s code (src/stone/world/twins.ts)."},
   {
-   "what": "A place off the middle of its stand, a period on show, a visitor’s lamp, looking closely",
-   "why": "The museum reads no such field of a sculpture: a work stands in the middle, is shown or not, and every work can be looked at closely with a lamp."
+   "what": "The guided walk",
+   "why": "Its stops are written in the museum’s code (src/stone/tour/stops.ts); they are listed here to be looked at. More walks are settings."
   },
-  {"what":"Accent colour","why":"The museum does not read the exhibition’s colours."},
+  {"what":"A second stand for the same work","why":"Which works stand twice is written in the museum’s code (src/stone/world/twins.ts)."},
+  {"what":"A place off the middle of its stand","why":"The museum reads no such field of a sculpture: a work stands in the middle."},
+  {"what":"The accent colour of the exhibition","why":"The museum does not read it there: “Colour of buttons and links” is a setting."},
   {"what":"How long visits are counted","why":"It is kept in the shared table “meta”, with the museum’s own studio, and does not change what visitors see."}
  ]
 }

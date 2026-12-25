@@ -56,7 +56,7 @@ Clay and hand block read, with `SUTRADHAR_VALUES=1`, one row for each line of th
 
 ## When stone's release is out
 
-- Stone keeps `mount` and `grey`. Its adapter still says that they are lost: `leftOver` and `stripped` in `scripts/museums/adapters/facts-stone.mjs`. Make stone again after its release.
+- It is out since 25 December 2026, and `museums/stone` is made from that commit. Its own check keeps `mount` and `grey`, and the spoken lines of its film have lasting names.
 - Works and tours saved in a museum's studio before the mend stay without these fields until they are saved again from the build's version.
 
 ## Metal, when it is taken over

@@ -30,7 +30,7 @@ export const OUT = resolve(HERE, '../../museums')
 const MUSEUMS = {
   'hand-block': { ref: 'main', take: ['src', 'app'], gate: true },
   clay: { ref: 'main', take: ['src', 'app'], gate: true },
-  stone: { ref: 'join/next', take: ['src', 'app'], gate: true },
+  stone: { ref: 'main', take: ['src', 'app'], gate: true },
   metal: { ref: 'rooms/9', at: 'outbox/9/museum/', take: ['src', 'app'], gate: true },
 }
 /** A gate must answer the same in a browser and on a server, so its code finds neither page nor address. */

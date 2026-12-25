@@ -61,7 +61,7 @@ Only who is on the roster: an owner by the settings, an address or whole domain 
 ## What works on the first day
 
 - **Clay, hand block,** once opened: works, words, makers, exhibitions, translations, files, drafts, proposals, checks, publishing, putting back, the bin, comments and prints. What is published is in the **live museum at once**: both read these rows already, and our copies of their checks are made from the commits that are live (`source.commit` in `museums/<id>/manifest.json`).
-- **Stone:** look and draft. Our plan and checks come from its next release (branch `join/next`), not from what is live, so a release made here could name stands the live museum does not have. Opened after that release, once `source.commit` is the commit that is live.
+- **Stone:** the same as clay and hand block, once opened: `museums/stone` is made from the commit that is live since 25 December 2026. Works, film, opening hour and introduction go out as a numbered release; settings go out by themselves and make no release.
 - **Metal:** its rooms and plan.
 - **Waits for each museum's next release:** drafts shown in its rooms, walking in it from "Walk and review", `/sutradhar` on its own site, the times of its rooms.
 

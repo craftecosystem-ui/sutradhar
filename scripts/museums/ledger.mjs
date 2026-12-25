@@ -32,7 +32,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), OUT = jo
 const MUSEUMS = {
   clay: { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
   'hand-block': { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
-  stone: { family: 'm', own: 'src/stone', live: false, at: '', take: ['src', 'app'], hours: ['day', 'gold', 'night'] },
+  stone: { family: 'm', own: 'src/stone', live: true, at: '', take: ['src', 'app'], hours: ['day', 'gold', 'night'] },
   metal: { family: 'm', own: 'src/metal', live: false, at: 'outbox/9/museum/', take: ['outbox/9/museum'], hours: ['day', 'gold', 'night'] },
 }
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
@@ -207,7 +207,7 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
           if (thing.words) l.words = [...new Set([...(l.words ?? []), ...thing.words])]
           if (thing.people) l.people = true
           const more = (thing.wants ?? []).filter((w) => !l.reach.includes(w) && !(w === 'museum' || (w === 'exhibition' && l.reach.includes('work'))))
-          if (more.length) l.wants = [...new Set([...(l.wants ?? []), ...more])]
+          if (more.length && !l.by.none) l.wants = [...new Set([...(l.wants ?? []), ...more])]
         }
         continue
       }
