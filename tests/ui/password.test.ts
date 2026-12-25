@@ -9,6 +9,7 @@ test('long enough and not one of those that are tried first; no rules about sign
   assert.equal(strengthOf('kavyaexample12', ['kavya@example.org', 'Kavya']).ok, false, 'their own address')
 })
 test('one mailbox, however it is spelled, only where that is true', () => {
+  // three letters: Gmail gives no name under six, so nobody has it
   assert.equal(boxOf(' A.b.C+news@GoogleMail.com '), 'abc@gmail.com')
   assert.equal(boxOf('a.b+c@example.org'), 'a.b+c@example.org')
   assert.ok(isAddress('a.b+c@example.org') && !isAddress('a@b') && !isAddress('a b@example.org') && !isAddress('@example.org'))

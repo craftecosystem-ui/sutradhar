@@ -13,7 +13,7 @@ let db: Db, me: string, asha: string, viewer: string, task: string
 const M = '/museums/clay', on = (kind: string, id: string, more = '') => `${M}/remarks?kind=${kind}&id=${id}${more}`
 before(async () => {
   db = await fullWorld(); me = await signIn(db, OWNER)
-  await grant(db, 'asha@gmail.com', 'clay', 'translator'); asha = await signIn(db, 'asha@gmail.com'); await grant(db, 'looks@example.org', 'clay', 'viewer'); viewer = await signIn(db, 'looks@example.org')
+  await grant(db, 'asha@example.org', 'clay', 'translator'); asha = await signIn(db, 'asha@example.org'); await grant(db, 'looks@example.org', 'clay', 'viewer'); viewer = await signIn(db, 'looks@example.org')
   await grant(db, 'stone@example.org', 'stone', 'editor'); await signIn(db, 'stone@example.org')
   task = (await ask('POST', `${M}/tasks`, me, { title: 'Mend the lamp' })).body.id
 })
@@ -24,9 +24,9 @@ const named = async (as = asha) => (await ask<Named>('GET', '/me/named', as)).bo
 
 test('on a record, a task and a point; the newest last; each at its own place', async () => {
   const point = (await ask('POST', `${M}/points`, me, { room: '', kind: 'light', words: 'Too dark' })).body.id, record = on('record', 'a1', '&type=artwork')
-  await write(on('task', task), 'First'); await write(on('task', task), ' Second ', [], asha); await write(on('point', point), 'Here'); const r = await write(record, 'This title?', ['Asha@gmail.com', 'as.ha+x@gmail.com', 'looks@example.org'])
-  assert.deepEqual(r.people.map((p) => p.address), ['asha@gmail.com', 'looks@example.org'], 'one mailbox once'); assert.ok(r.people.every((p) => p.name)); assert.equal(r.mine, true)
-  assert.deepEqual((await read(on('task', task), viewer)).map((x) => [x.text, x.by, x.mine]), [['First', OWNER, false], ['Second', 'asha@gmail.com', false]])
+  await write(on('task', task), 'First'); await write(on('task', task), ' Second ', [], asha); await write(on('point', point), 'Here'); const r = await write(record, 'This title?', ['Asha@example.org', 'asha@example.org', 'looks@example.org'])
+  assert.deepEqual(r.people.map((p) => p.address), ['asha@example.org', 'looks@example.org'], 'one mailbox once'); assert.ok(r.people.every((p) => p.name)); assert.equal(r.mine, true)
+  assert.deepEqual((await read(on('task', task), viewer)).map((x) => [x.text, x.by, x.mine]), [['First', OWNER, false], ['Second', 'asha@example.org', false]])
   assert.deepEqual([(await read(on('point', point))).length, (await read(record)).length, (await read(on('record', 'a2', '&type=artwork'))).length], [1, 1, 0])
   // the default exhibition and its own name are the same place; a new record that is only a draft has remarks too
   const ex = (await ask('GET', '/me/named', asha)).body.items[0].exhibition; assert.ok(ex); assert.equal((await read(`${record}&exhibition=${ex}`)).length, 1)
@@ -53,10 +53,10 @@ test('only one’s own is deleted, or anybody’s by an owner; never through ano
 
 test('what names me: not my own, read when I say so, and gone with my access', async () => {
   await db.run('DELETE FROM sd_remarks')
-  const x = await write(on('task', task), 'Can you?', ['asha@gmail.com']), y = await write(on('task', task), 'And this?', ['asha@gmail.com', OWNER])
+  const x = await write(on('task', task), 'Can you?', ['asha@example.org']), y = await write(on('task', task), 'And this?', ['asha@example.org', OWNER])
   assert.deepEqual((await named(me)).items, [], 'one’s own is no news'); assert.equal((await named(viewer)).unread, 0)
   const all = await named(); assert.deepEqual([all.unread, all.items.map((i) => i.id)], [2, [y.id, x.id]]); assert.deepEqual([all.items[1].kind, all.items[1].id_of, all.items[1].title, all.items[1].type, all.items[1].museum], ['task', task, 'Mend the lamp', null, 'clay']); assert.deepEqual(all.items.map((i) => i.text), ['And this?', 'Can you?'])
-  const long = await write(on('task', task), 'w'.repeat(900), ['asha@gmail.com']); assert.equal((await named()).items[0].text.length, 200); await ask('DELETE', `${M}/remarks/${long.id}`, me); assert.ok(!JSON.stringify(await named()).includes('www'), 'nothing of a deleted one')
+  const long = await write(on('task', task), 'w'.repeat(900), ['asha@example.org']); assert.equal((await named()).items[0].text.length, 200); await ask('DELETE', `${M}/remarks/${long.id}`, me); assert.ok(!JSON.stringify(await named()).includes('www'), 'nothing of a deleted one')
   // another cannot mark it for her
   await ask('PATCH', '/me/named', viewer, { read: [x.id] }); assert.equal((await named()).unread, 2)
   const one = (await ask<Named>('PATCH', '/me/named', asha, { read: [x.id] })).body; assert.deepEqual([one.unread, one.items.map((i) => i.read)], [1, [false, true]])
@@ -73,15 +73,15 @@ test('what names me: not my own, read when I say so, and gone with my access', a
 
 test('agents have no way to them, and the log does not say what was written', async () => {
   const l = ROUTES.filter((r) => /remarks|me\/named/.test(r.path)); assert.equal(l.length, 5); assert.ok(l.every((r) => r.agents === 'never'))
-  await write(on('record', 'a1', '&type=artwork'), 'SECRET WORDS', ['asha@gmail.com']); const log = JSON.stringify((await ask('GET', '/log?museum=clay', me)).body); assert.match(log, /Wrote a remark on/); assert.ok(!log.includes('SECRET'))
+  await write(on('record', 'a1', '&type=artwork'), 'SECRET WORDS', ['asha@example.org']); const log = JSON.stringify((await ask('GET', '/log?museum=clay', me)).body); assert.match(log, /Wrote a remark on/); assert.ok(!log.includes('SECRET'))
 })
 
 test('an e-mail only for who has turned it on, without the words, and not for what is read already', async () => {
   const sent: Letter[] = [], of = (to: string) => sent.filter((l) => l.to === to); setMail(async (l) => { sent.push(l) })
   const round = async () => { await db.run("UPDATE sd_mailed SET upto = now() - interval '2 hours'"); await db.run("UPDATE sd_remarks SET at = now() - interval '1 minute'"); await doWhatIsDue(db) }
   await ask('PATCH', '/me', asha, { prefs: { emails: { waiting: false, visitor: false, trouble: false } } }); await doWhatIsDue(db); sent.length = 0
-  await round(); assert.equal(of('asha@gmail.com').length, 0, 'off until she turns it on')
+  await round(); assert.equal(of('asha@example.org').length, 0, 'off until she turns it on')
   assert.equal((await ask('PATCH', '/me', asha, { prefs: { emails: { named: true } } })).body.prefs.emails.named, true); await round()
-  assert.equal(of('asha@gmail.com').length, 1); assert.match(of('asha@gmail.com')[0].text, /owner@example\.org has named you in a remark on “/); assert.ok(!JSON.stringify(sent).includes('SECRET'))
-  await ask('PATCH', '/me/named', asha, { read: 'all' }); await round(); assert.equal(of('asha@gmail.com').length, 1)
+  assert.equal(of('asha@example.org').length, 1); assert.match(of('asha@example.org')[0].text, /owner@example\.org has named you in a remark on “/); assert.ok(!JSON.stringify(sent).includes('SECRET'))
+  await ask('PATCH', '/me/named', asha, { read: 'all' }); await round(); assert.equal(of('asha@example.org').length, 1)
 })

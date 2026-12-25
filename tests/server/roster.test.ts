@@ -46,11 +46,12 @@ test('asking: once with one word, seen by the owners, who get a letter; yes lets
   assert.equal((await ask('POST', '/people/decide', me, { pattern: 'asks@example.org', take: false })).status, 409, 'answered already')
 })
 test('refused stays refused: asked again, by another spelling, by their domain, by adding once more', async () => {
-  await request('no.one@gmail.com')
-  assert.equal((await ask('POST', '/people/decide', me, { pattern: 'no.one@gmail.com', take: false, note: 'not ours' })).status, 200)
-  for (const email of ['no.one@gmail.com', 'noone@gmail.com', 'n.o.one+x@googlemail.com']) assert.equal(await word(email), undefined, email)
-  assert.equal((await add(me, [{ pattern: 'noone+y@gmail.com', museum: 'clay', role: 'viewer' }])).body.lines[0].verdict, 'barred')
-  assert.equal((await ask('POST', '/people', me, { pattern: 'noone@gmail.com', museum: 'clay', role: 'viewer' })).status, 409)
+  // Gmail's rule needs Gmail: names of 35 letters, and it gives none over 30, so that nobody has them
+  await request('nobody.has.a.name.longer.than.gmail.allows@gmail.com')
+  assert.equal((await ask('POST', '/people/decide', me, { pattern: 'nobody.has.a.name.longer.than.gmail.allows@gmail.com', take: false, note: 'not ours' })).status, 200)
+  for (const email of ['nobody.has.a.name.longer.than.gmail.allows@gmail.com', 'nobodyhasanamelongerthangmailallows@gmail.com', 'n.o.body.has.a.name.longer.than.gmail.allows+x@googlemail.com']) assert.equal(await word(email), undefined, email)
+  assert.equal((await add(me, [{ pattern: 'nobodyhasanamelongerthangmailallows+y@gmail.com', museum: 'clay', role: 'viewer' }])).body.lines[0].verdict, 'barred')
+  assert.equal((await ask('POST', '/people', me, { pattern: 'nobodyhasanamelongerthangmailallows@gmail.com', museum: 'clay', role: 'viewer' })).status, 409)
   await request('pupil@school.example.org'); await ask('POST', '/people/decide', me, { pattern: 'pupil@school.example.org', take: false })
   await grant(db, '@school.example.org', 'clay', 'viewer')
   assert.equal(await word('pupil@school.example.org'), undefined, 'barred although the whole school may')
