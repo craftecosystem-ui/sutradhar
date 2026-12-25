@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "metal",
- "commit": "dc036df55ce349eea2d871b3c2fabd02610048f3",
+ "commit": "45a4138982b24f07ec78f45351302b2e5f4c089e",
  "hours": ["day","gold","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -1002,7 +1002,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 171,
+     "line": 176,
      "text": "const target = (this.house.exposure(zone) ?? EXPO[zone] ?? INSIDE) * setting('rooms', 'exposure'); this.expo *= Math.pow(target / this.expo, step === 0 ? 1 : 1 "
     }
    ],
@@ -1105,7 +1105,7 @@
     },
     {
      "file": "outbox/9/museum/tests/unit/sutradhar-settings.test.ts",
-     "line": 92,
+     "line": 103,
      "text": "hold([row('rooms.echo', 0.5, 'room:b')]); const b = settingsTurn(); stand({ room: 'a' }); assert.equal(settingsTurn(), b); stand({ room: 'b' }); assert.notEqual"
     }
    ],
@@ -1322,7 +1322,7 @@
   {
    "id": "sky.sun",
    "area": "sky",
-   "name": "Brightness of the sun’s disc",
+   "name": "Brightness round the sun",
    "help": "As one sees it in the sky. Its light on the great bell was made with the building. Of what the museum was made with, which is 1.",
    "words": ["sunlight"],
    "code": [
@@ -1342,8 +1342,8 @@
   {
    "id": "sky.sunset",
    "area": "sky",
-   "name": "Glow of the evening round the sun",
-   "help": "0: none. Of what the museum was made with, which is 1.",
+   "name": "Glow of the evening",
+   "help": "The side of the sky where the sun goes down. 0: dark. Of what the museum was made with, which is 1.",
    "words": ["dusk","dawn","golden hour"],
    "code": [
     {
@@ -1363,7 +1363,7 @@
    "id": "sky.clouds",
    "area": "sky",
    "name": "Veil of cloud over the sky",
-   "help": "0: the clear sky as made, with cloud below only.",
+   "help": "0: the sky as made.",
    "code": [
     {
      "file": "outbox/9/museum/src/metal/sutradhar/light.ts",
@@ -1382,7 +1382,7 @@
    "id": "sky.wind",
    "area": "sky",
    "name": "Speed of the clouds below",
-   "help": "0: they stand. Of what the museum was made with, which is 1.",
+   "help": "0: they stand. Where a room brings its own picture of the sky, its clouds stand always. Of what the museum was made with, which is 1.",
    "code": [
     {
      "file": "outbox/9/museum/src/metal/sutradhar/light.ts",
@@ -1452,7 +1452,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 168,
+     "line": 173,
      "text": "const c = this.camera, zone = this.inspect ? this.inspect.piece.slot.zone : this.flight ? this.flight : P.zoneIn(c.position.x, c.position.y - (s.phase === 'walk"
     },
     {"file":"outbox/9/museum/src/metal/engine/visitor.ts","line":49,"text":"private eye = setting('walking', 'eyes')"}
@@ -1615,7 +1615,7 @@
    "name": "Speed of the gong that carries visitors",
    "help": "Of what the museum was made with, which is 1.",
    "words": ["lift","elevator"],
-   "code": [{"file":"outbox/9/museum/src/metal/engine/engine.ts","line":165,"text":"this.gong.pace = setting('walking', 'gong')"}],
+   "code": [{"file":"outbox/9/museum/src/metal/engine/engine.ts","line":170,"text":"this.gong.pace = setting('walking', 'gong')"}],
    "form": {"control":"slider","min":0.4,"max":1.6,"step":0.05},
    "now": 1,
    "reach": ["museum","exhibition"],
@@ -3197,7 +3197,7 @@
     {
      "file": "outbox/9/museum/src/metal/live-visitors/lights.ts",
      "line": 31,
-     "text": "this.last = now; const eye = this.e.camera.position, zone = get().zone, sees = SEES[zone], still = get().still, here = new Set<string>(), most = setting('visito"
+     "text": "this.last = now; const eye = this.e.camera.position, zone = get().zone, sees = this.e.sees(zone), still = get().still, here = new Set<string>(), most = setting("
     }
    ],
    "form": {"control":"slider","min":1,"max":40,"step":1},
@@ -16459,7 +16459,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/works.ts",
-     "line": 19,
+     "line": 21,
      "text": "export const REACH: Record<Tier, { full: number; keepFull: number; keepNear: number }> = { low: { full: 1.6, keepFull: 1, keepNear: 9 }, medium: { full: 2.6, ke"
     }
    ],
@@ -16498,7 +16498,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/works.ts",
-     "line": 18,
+     "line": 20,
      "text": "const LEVELS: Lod[] = ['far', 'near', 'full'], LOST = 15000, SIGHT = 95, TALLEST = 0.7"
     }
    ],
@@ -16516,7 +16516,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/world/plan.ts",
-     "line": 103,
+     "line": 106,
      "text": "export const ZONES: Zone[] = (Object.keys(NAMES) as ZoneId[]).filter((z) => here.has(z)).map((id) => {"
     }
    ],
@@ -16558,7 +16558,7 @@
    "id": "rooms.building",
    "area": "rooms",
    "name": "Shape and size of the rooms",
-   "code": [{"file":"outbox/9/museum/src/metal/world/plan.ts","line":23,"text":"const O: Pt = [0, 0], GROUND_LEVEL = 'mouth'"}],
+   "code": [{"file":"outbox/9/museum/src/metal/world/plan.ts","line":26,"text":"const O: Pt = [0, 0], GROUND_LEVEL = 'mouth'"}],
    "form": null,
    "now": "mouth",
    "reach": [],
@@ -16570,7 +16570,7 @@
    "area": "rooms",
    "name": "Colour and matter of walls and floors",
    "words": ["paint","plaster","floor"],
-   "code": [{"file":"outbox/9/museum/src/metal/engine/metal.ts","line":5,"text":"export const LOOK = `"}],
+   "code": [{"file":"outbox/9/museum/src/metal/engine/metal.ts","line":7,"text":"export const LOOK = `"}],
    "form": null,
    "now": {"says":"as the code has it"},
    "reach": [],
@@ -16680,7 +16680,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 25,
+     "line": 27,
      "text": "export const TIERS: Record<Tier, { dpr: number; samples: number }> = { low: { dpr: 1, samples: 4 }, medium: { dpr: 1.25, samples: 4 }, high: { dpr: 2, samples: "
     }
    ],
@@ -16698,7 +16698,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 25,
+     "line": 27,
      "text": "export const TIERS: Record<Tier, { dpr: number; samples: number }> = { low: { dpr: 1, samples: 4 }, medium: { dpr: 1.25, samples: 4 }, high: { dpr: 2, samples: "
     }
    ],
@@ -16715,7 +16715,7 @@
    "code": [
     {
      "file": "outbox/9/museum/src/metal/engine/engine.ts",
-     "line": 25,
+     "line": 27,
      "text": "export const TIERS: Record<Tier, { dpr: number; samples: number }> = { low: { dpr: 1, samples: 4 }, medium: { dpr: 1.25, samples: 4 }, high: { dpr: 2, samples: "
     }
    ],

@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
-| metal | dc036df | 880 | 0 | 844 | 33 | 3 | 60 |
+| metal | 45a4138 | 880 | 0 | 844 | 33 | 3 | 60 |
 | stone | 65f092c | 1787 | 0 | 1757 | 27 | 3 | 58 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -1086,17 +1086,17 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `works.picture` | Picture of a work |  |  |  | Works here are vessels, bells and figures in the round. Each shows its own model, and its small pictures are made from it. | outbox/9/museum/src/metal/content/types.ts:9 |
 | `works.height` | Height at which it hangs or stands |  |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | outbox/9/museum/src/metal/content/types.ts:9 |
 | `works.stand` | What it stands on or hangs in |  |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | outbox/9/museum/src/metal/content/types.ts:9 |
-| `works.lampAngle` | Angle of its lamp | {"low":{"full":1.6,"keepFull":1,"keepNear":9},"medium":{"ful |  |  | The shadows a work throws on itself are drawn beforehand for the direction its lamp has now. From another side the light would fall through the metal. Its strength and warmth can be set. | outbox/9/museum/src/metal/engine/works.ts:19 |
+| `works.lampAngle` | Angle of its lamp | {"low":{"full":1.6,"keepFull":1,"keepNear":9},"medium":{"ful |  |  | The shadows a work throws on itself are drawn beforehand for the direction its lamp has now. From another side the light would fall through the metal. Its strength and warmth can be set. | outbox/9/museum/src/metal/engine/works.ts:21 |
 | `works.labelSide` | Side on which its label stands |  |  |  | No label stands in the room. The name comes up on the screen when one stands at the work, where nothing covers it. | outbox/9/museum/src/metal/ui/WorkLabel.tsx:21 |
 | `works.labelSize` | Size of its label |  |  |  | No label stands in the room; the name comes up on the screen. Larger letters are set for the whole museum under Visitors. | outbox/9/museum/src/metal/ui/WorkLabel.tsx:21 |
-| `works.ahead` | How far ahead works are fetched | 95 |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | outbox/9/museum/src/metal/engine/works.ts:18 |
+| `works.ahead` | How far ahead works are fetched | 95 |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | outbox/9/museum/src/metal/engine/works.ts:20 |
 
 ### Rooms
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rooms.light` | Brightness of the room | 1 | museum, exhibition, room | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:31 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | after its release | outbox/9/museum/src/metal/engine/engine.ts:171 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | after its release | outbox/9/museum/src/metal/engine/engine.ts:176 |
 | `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:37 |
 | `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:39 |
 | `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room |  | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:39 |
@@ -1110,18 +1110,18 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.arrive` | Where one arrives | as built | room |  | after its release | outbox/9/museum/src/metal/sutradhar/shown.ts:25 |
 | `rooms.turn` | Turned on arriving by | 0 | room |  | after its release | outbox/9/museum/src/metal/sutradhar/shown.ts:25 |
 | `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | after its release | outbox/9/museum/src/metal/sutradhar/pages.ts:12 |
-| `rooms.doors` | Doors open or closed |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/world/plan.ts:103 |
+| `rooms.doors` | Doors open or closed |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/world/plan.ts:106 |
 | `rooms.signs` | Signs in a room | 0.97 |  |  | There are no boards in this museum: the way goes up the chain and the gong, and the name of a room comes up on entering. That name can be set. | outbox/9/museum/src/metal/ui/Signs.ts:13 |
 | `rooms.limits` | Where one can walk | 0.64 |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | outbox/9/museum/src/metal/world/collide.ts:13 |
-| `rooms.building` | Shape and size of the rooms | mouth |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/world/plan.ts:23 |
-| `rooms.walls` | Colour and matter of walls and floors | as the code has it |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/engine/metal.ts:5 |
+| `rooms.building` | Shape and size of the rooms | mouth |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/world/plan.ts:26 |
+| `rooms.walls` | Colour and matter of walls and floors | as the code has it |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | outbox/9/museum/src/metal/engine/metal.ts:7 |
 
 ### Sky and weather
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sky.sun` | Brightness of the sun’s disc | 1 | museum, exhibition | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
-| `sky.sunset` | Glow of the evening round the sun | 1 | museum, exhibition | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
+| `sky.sun` | Brightness round the sun | 1 | museum, exhibition | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
+| `sky.sunset` | Glow of the evening | 1 | museum, exhibition | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
 | `sky.clouds` | Veil of cloud over the sky | 0 | museum, exhibition | hour | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
 | `sky.wind` | Speed of the clouds below | 1 | museum, exhibition | hour, room | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
 | `sky.hourChoice` | Visitors may choose the hour | [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold |  |  | The light of this building is drawn beforehand for one evening, so there is no other hour to choose. More hours need a new drawing by the workshop. | outbox/9/museum/src/metal/ui/Menus.tsx:78 |
@@ -1135,7 +1135,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | --- | --- | --- | --- | --- | --- | --- |
 | `walking.speed` | Speed of walking | 3.1 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/world/body.ts:83 |
 | `walking.run` | Speed of running | 5.9 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/world/body.ts:83 |
-| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/engine.ts:168 |
+| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/engine.ts:173 |
 | `walking.soft` | Softness of turning | 1 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/visitor.ts:208 |
 | `walking.click` | A click on the floor walks there | true | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/visitor.ts:110 |
 | `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/walkto.ts:90 |
@@ -1143,7 +1143,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/visitor.ts:190 |
 | `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/visitor.ts:220 |
 | `walking.jump` | Jumping | true | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/visitor.ts:191 |
-| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/engine.ts:165 |
+| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/engine.ts:170 |
 | `walking.still` | Less movement from the start | false | museum, exhibition |  | after its release | outbox/9/museum/src/metal/ui/prefs.ts:18 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | after its release | outbox/9/museum/src/metal/ui/Help.tsx:42 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | after its release | outbox/9/museum/src/metal/engine/buzz.ts:7 |
@@ -1161,9 +1161,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | after its release | outbox/9/museum/src/metal/engine/post.ts:46 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:58 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:60 |
-| `quality.shadows` | Shadows of the sun | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | outbox/9/museum/src/metal/engine/engine.ts:25 |
-| `quality.mirrors` | Reflections | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | outbox/9/museum/src/metal/engine/engine.ts:25 |
-| `quality.levels` | What else each level holds | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | outbox/9/museum/src/metal/engine/engine.ts:25 |
+| `quality.shadows` | Shadows of the sun | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | outbox/9/museum/src/metal/engine/engine.ts:27 |
+| `quality.mirrors` | Reflections | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | outbox/9/museum/src/metal/engine/engine.ts:27 |
+| `quality.levels` | What else each level holds | {"low":{"dpr":1,"samples":4},"medium":{"dpr":1.25,"samples": |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | outbox/9/museum/src/metal/engine/engine.ts:27 |
 
 ### Sound
 
