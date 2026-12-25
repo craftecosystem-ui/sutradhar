@@ -12,7 +12,7 @@ const need = createRequire(path.resolve(modules) + '/')
 const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
 const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
 const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
-const only = process.env.ONLY ?? '', part = process.env.PART ?? ''
+const only = (process.env.ONLY ?? '').replace(/^pictures$/, ''), part = process.env.PART ?? ''
 let now = 'the sign-in'
 fs.mkdirSync(out, { recursive: true })
 const report = [], bad = [], missed = []

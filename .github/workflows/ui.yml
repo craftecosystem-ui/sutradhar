@@ -4,7 +4,7 @@ name: ui
 on:
   workflow_dispatch:
     inputs:
-      only: { description: 'Only scenes whose name has this in it', required: false, default: '' }
+      only: { description: 'Only scenes whose name has this in it (several: a,b; all pictures without the button tests: pictures)', required: false, default: '' }
   push:
     branches: [main]
 permissions:
@@ -45,6 +45,7 @@ jobs:
       # beside the repository, so that they are no part of it
       - run: mkdir -p ../look && npm install --no-audit --no-fund --ignore-scripts --prefix ../look puppeteer-core@26 axe-core@4
       - name: start
+        if: matrix.run != 'press' || !inputs.only
         env:
           SUTRADHAR_DEV_SIGNIN: '1'
           # the museums' real content out of museums/<id>/content.json, in this machine's own database
@@ -65,6 +66,8 @@ jobs:
           for i in $(seq 1 90); do curl -fsS http://localhost:3401/sutradhar/api/auth/options && exit 0; sleep 2; done
           cat next.log; exit 1
       - name: look
+        # single pictures are wanted quickly: the buttons are pressed when everything runs
+        if: matrix.run != 'press' || !inputs.only
         env:
           ONLY: ${{ inputs.only }}
           PART: ${{ matrix.only }}
