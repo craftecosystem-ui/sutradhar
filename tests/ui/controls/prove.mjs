@@ -237,6 +237,11 @@ await part('a plan, a tray, a museum', async () => {
   await (await named('Send three files', 'button')).click(); await wait(100); await rules('tray'); must(await page.$eval('.going', (e) => !/, 0\)|transparent/.test(getComputedStyle(e).backgroundColor)), 'nothing shines through the tray'); await shot('tray'); await (await named('Fold', '.going button')).click(); must(!(await page.$('.going li')), 'folded')
   await focus('Museum', '[role=combobox]'); await key('Enter'); await wait(100); await shot('museums'); await page.keyboard.type('cl'); await key('Enter'); await wait(60); must((await page.evaluate(() => document.activeElement.innerText)).includes('Clay Traditions'), 'by its letters')
 })
+await part('days keep their order from right to left', async () => {
+  await open('dir=rtl'); const order = (sel) => page.$$eval(sel, (l) => l.map((e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = w.nextNode(), at = (i) => { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().x }; return at(0) < at(n.data.length - 1) }))
+  must(await page.$$eval('.inbox > .in.num', (l) => l.length >= 3 && l.every((e) => getComputedStyle(e).direction === 'ltr' && getComputedStyle(e).textAlign === 'right')), 'the fields'); const o = await order('.in.select bdi, .planitem bdi.num'); must(o.length >= 3 && o.every(Boolean), 'spans and hours: ' + o)
+  await (await page.$('.planner')).evaluate((e) => e.scrollIntoView()); await shot('rtl-plan')
+})
 await part('undo for a minute', async () => {
   await open()
   await focus('Say it, with undo', 'button'); await key('Enter'); await wait(300); await shot('toast'); await page.mouse.move(5, 5); await wait(8300); must(await page.evaluate(() => !!document.querySelector('.toast.small')), 'small after eight seconds'); await shot('toast-small')

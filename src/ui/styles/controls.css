@@ -370,6 +370,8 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .inbox.time > .in { padding-inline-end: 2.2rem; }
 .calfoot > .small:not(.btn) { padding-inline: 9px; }
 .inbox:focus { outline: none; }
+/* a day keeps its own order from right to left, "31 Dec 2026", and stands where the page begins */
+.inbox:dir(rtl) > .in[dir='ltr'] { text-align: right; padding-inline: calc(var(--hs) + 10px) 12px; }
 
 /* two pictures and the line between them */
 .compare { position: relative; overflow: hidden; border-radius: var(--r2); background: var(--well); direction: ltr; touch-action: pan-y; }

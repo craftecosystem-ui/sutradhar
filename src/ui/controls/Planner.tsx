@@ -19,13 +19,13 @@ export function Planner({ label, items, onOpen, begin, view: first = 'month' }: 
   const most = view === 'month' ? 3 : 100
   const one = (x: Planned) => (
     <button key={x.key} type="button" className="planitem" data-ground={x.ground} onClick={() => onOpen(x.key)}>
-      {x.time ? <span className="num">{sayTime(x.time)} </span> : null}{x.label}
+      {x.time ? <><bdi dir="ltr" className="num">{sayTime(x.time)}</bdi> </> : null}<bdi>{x.label}</bdi>
     </button>
   )
   return (
     <section className="planner" aria-label={label} data-view={view}>
       <div className="line">
-        <span className="bold grow" aria-live="polite">{view === 'month' ? sayMonth(at) : `${sayDay(days[0])} – ${sayDay(days[6])}`}</span>
+        <span className="bold grow" aria-live="polite">{view === 'month' ? sayMonth(at) : <bdi dir="ltr">{`${sayDay(days[0])} – ${sayDay(days[6])}`}</bdi>}</span>
         <Segments label="Shown" value={view} onPick={setView} options={[{ value: 'month', label: 'Month' }, { value: 'week', label: 'Week' }]} />
         <Button small onClick={() => setAt(now)}>Today</Button>
         <IconButton icon="back" label={view === 'month' ? 'A month back' : 'A week back'} small onClick={() => turn(-1)} />
