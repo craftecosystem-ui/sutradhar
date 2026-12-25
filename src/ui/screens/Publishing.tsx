@@ -3,11 +3,12 @@ import { Icon } from '../controls/icons'
 import { Said } from '../shell/Said'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
+import { unread } from './people/Until'
 import { Planned } from './Planned'
 import { DateTimeField } from '../controls/DateField'
 import { TextField } from '../controls/Field'
@@ -123,8 +124,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     }
     setBusy(null)
   }
+  const when9 = useRef<HTMLDivElement>(null)
   const publish = () =>
     run('publish', async () => {
+      // a day or an hour that cannot be read stays in its field; without this it would go out at the one before
+      if (later && unread(when9)) return setWrong('Not published. The day or the hour cannot be read: the field says why.')
       const a = checked?.whole !== false && checked ? checked : await check()
       if (!a.ok) return setWrong('Not published. The table says what must be put right first.')
       const warns = warnsOf(a.problems, on).length
@@ -216,7 +220,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             <div className="line end">
               {later ? (
                 <>
-                  <DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} />
+                  <div ref={when9}><DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} /></div>
                   {at9 === local(tonight()) ? null : (
                     <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
                       Tonight at 9

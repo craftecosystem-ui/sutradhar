@@ -232,6 +232,13 @@ export const scenes = [
     await k.fill('Work on this computer', 'owner@example.org'); await k.click('Sign in without a password', 'dialog button'); await k.wait(2000); await k.quiet()
     const b = (await k.api('GET', A + '/batches')).body.items[0]; must(b?.note === 'After a new sign-in', 'it was not published under its name: ' + JSON.stringify(b).slice(0, 300))
   } },
+  // a day that cannot be read must never go out as the day before it
+  { name: 'publishing-later', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k) }, act: async (k) => { await k.click('Later', '#page button') }, test: async (k) => {
+    const sent = []; k.page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/publish')) sent.push(r.url()) })
+    await k.click('Later', '#page button'); await k.fill('On show from', 'sometime'); await k.click('Publish then', '#page button'); await k.wait(1500); await k.quiet()
+    if ((await k.text()).includes('Press again to publish')) { await k.click('Publish then', '#page button'); await k.wait(1500); await k.quiet() }
+    await k.has('The day or the hour cannot be read'); must(!sent.length, 'it was sent all the same'); await clear(k)
+  } },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear, test: async (k) => { await k.click('To Content'); await k.wait(800); must(k.page.url().includes(M + '/content'), 'To Content leads elsewhere: ' + k.page.url()) } },
   { name: 'languages', museum: 'hand-block', at: M + '/languages', before: clear, test: async (k) => {
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
@@ -562,6 +569,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')
