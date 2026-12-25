@@ -5,8 +5,8 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | Museum | Read at | Lines | Can be changed today | After its release | Not, with the reason | Open: no control and no reason | Of those that can: some reach still wanted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 22ed445 | 521 | 372 | 45 | 16 | 88 | 32 |
-| hand-block | d80cd5d | 336 | 205 | 46 | 13 | 72 | 24 |
-| metal | 683ea27 | 206 | 0 | 59 | 16 | 131 | 29 |
+| hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
+| metal | 683ea27 | 173 | 0 | 0 | 15 | 158 | 0 |
 | stone | 13ab2a2 | 242 | 0 | 64 | 19 | 159 | 32 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -15,21 +15,21 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 
 | Area | clay | hand-block | metal | stone |
 | --- | --- | --- | --- | --- |
-| Works | 12 of 343 | 10 of 183 | 17 of 36 | 14 of 37 |
+| Works | 12 of 343 | 10 of 183 | 26 of 27 | 14 of 37 |
 | Rooms | 7 of 13 | 6 of 12 | 15 of 19 | 19 of 25 |
-| Sky and weather | 10 of 29 | 9 of 18 | 8 of 8 | 16 of 16 |
-| Walking and camera | 8 of 17 | 6 of 15 | 15 of 17 | 17 of 19 |
+| Sky and weather | 10 of 29 | 9 of 18 | 9 of 9 | 16 of 16 |
+| Walking and camera | 8 of 17 | 6 of 15 | 16 of 18 | 17 of 19 |
 | Quality | 2 of 8 | 3 of 9 | 7 of 8 | 7 of 9 |
 | Sound | 11 of 17 | 6 of 12 | 13 of 13 | 17 of 17 |
-| Walks and films | 5 of 18 | 2 of 15 | 5 of 11 | 6 of 12 |
-| Games, stations, workshop | 2 of 2 | 0 of 0 | 3 of 3 | 12 of 12 |
+| Walks and films | 5 of 18 | 2 of 15 | 11 of 11 | 6 of 12 |
+| Games, stations, workshop | 2 of 2 | 0 of 0 | 4 of 4 | 12 of 12 |
 | Map and menu | 5 of 6 | 4 of 5 | 9 of 10 | 10 of 11 |
-| Home page and door | 7 of 20 | 7 of 19 | 7 of 17 | 7 of 18 |
-| Bazaar | 0 of 12 | 0 of 12 | 5 of 34 | 5 of 34 |
+| Home page and door | 7 of 20 | 7 of 19 | 9 of 11 | 7 of 18 |
+| Bazaar | 0 of 12 | 0 of 12 | 11 of 12 | 5 of 34 |
 | Visitors | 7 of 20 | 7 of 20 | 12 of 14 | 12 of 14 |
 | Languages | 5 of 5 | 5 of 5 | 5 of 5 | 6 of 6 |
 | Search engines and sharing | 2 of 5 | 2 of 5 | 5 of 5 | 5 of 5 |
-| Look | 5 of 6 | 5 of 6 | 5 of 6 | 6 of 7 |
+| Look | 5 of 6 | 5 of 6 | 6 of 7 | 6 of 7 |
 
 ## How a line is changed
 
@@ -746,9 +746,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.links.label` | Words of the link (object) | its own in each | exhibition, work |  | yes | src/museum/models/library.tsx:395 |
 | `objects.links.href` | Where it leads (object) | its own in each | exhibition, work |  | yes | src/museum/models/library.tsx:395 |
 | `objects.links.note` | Note beside it (object) | its own in each | exhibition, work |  | yes | src/museum/models/library.tsx:395 |
-| `objects.credit.author` | Credit: who made the model (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:302 |
-| `objects.credit.source` | Credit: where it is from (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:303 |
-| `objects.credit.license` | Credit: licence (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:310 |
+| `objects.credit.author` | Credit: who made the model (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:307 |
+| `objects.credit.source` | Credit: where it is from (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:308 |
+| `objects.credit.license` | Credit: licence (object) | its own in each | exhibition, work |  | yes | src/museum/ui/InfoPanel.tsx:315 |
 | `objects.props.motif` | Block motif (printing table) | rosette | exhibition, work |  | yes | src/museum/models/workshop.tsx:53 |
 | `objects.props.ink` | Ink colour (printing table) | #2c3f6b | exhibition, work |  | yes | src/museum/models/workshop.tsx:54 |
 | `objects.props.printed` | Share of the cloth printed (printing table) | 0.62 | exhibition, work |  | yes | src/museum/models/workshop.tsx:55 |
@@ -807,11 +807,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.center` | Centre height (credits panel) | 1.75 | exhibition, work |  | yes | src/museum/models/credits.tsx:18 |
 | `objects.props.kicker` | Kicker (credits panel) | Presented by | exhibition, work |  | yes | src/museum/models/credits.tsx:19 |
 | `objects.props.logo` | Logo (credits panel) | /brand/dc-handicrafts.png | exhibition, work |  | yes | src/museum/models/credits.tsx:20 |
-| `works.approach` | A click on a work walks up to it | true | museum, exhibition |  | after its release | src/museum/navigation/focus.ts:14 |
-| `works.prompt` | Name of the work one stands at | true | museum, exhibition |  | after its release | src/museum/ui/ProximityPrompt.tsx:23 |
-| `works.closer` | Looking closely | true | museum, exhibition |  | after its release | src/museum/state/store.ts:161 |
-| `works.listen` | “Listen” at every work | false | museum, exhibition |  | after its release | src/museum/ui/Listen.tsx:42 |
-| `works.share` | Sharing a work | true | museum, exhibition |  | after its release | src/museum/share/ShareButton.tsx:54 |
+| `works.approach` | A click on a work walks up to it | true | museum, exhibition |  | yes | src/museum/navigation/focus.ts:14 |
+| `works.prompt` | Name of the work one stands at | true | museum, exhibition |  | yes | src/museum/ui/ProximityPrompt.tsx:23 |
+| `works.closer` | Looking closely | true | museum, exhibition |  | yes | src/museum/state/store.ts:161 |
+| `works.listen` | “Listen” at every work | false | museum, exhibition |  | yes | src/museum/ui/Listen.tsx:42 |
+| `works.share` | Sharing a work | true | museum, exhibition |  | yes | src/museum/share/ShareButton.tsx:54 |
 | `works.spoken` | Recording of the text, read aloud |  |  | work, lang | OPEN | src/museum/config/artworks.ts:44 |
 | `works.labelSide` | Side on which its label stands |  |  | work | OPEN | src/museum/exhibits/Artwork.tsx:134 |
 | `works.labelSize` | Size of its label |  |  | work, room | OPEN | src/museum/exhibits/Artwork.tsx:134 |
@@ -844,15 +844,15 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `light.brightness` | Brightness of the picture | 1 | museum, exhibition, room, hour, quality |  | after its release | src/museum/lighting/NightLights.tsx:25 |
-| `light.night` | How well one sees in the dark | 1 | museum, exhibition, room, quality |  | after its release | src/museum/lighting/NightLights.tsx:27 |
-| `light.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | after its release | src/museum/lighting/SkyAndSun.tsx:121 |
-| `light.lamps` | Strength of the lamps | 1 | museum, exhibition, room, work, hour |  | after its release | src/museum/sutradhar/lamps.ts:34 |
-| `light.warmth` | Warmth of the lamps | 0 | museum, exhibition, room, work, hour |  | after its release | src/museum/sutradhar/lamps.ts:35 |
-| `light.width` | Width of the lamps’ light | 1 | museum, exhibition, room, work |  | after its release | src/museum/sutradhar/lamps.ts:36 |
-| `light.fill` | Soft light in the rooms | 1 | museum, exhibition, room, hour |  | after its release | src/museum/lighting/Lighting.tsx:80 |
-| `light.hour` | Hour at the start | midday | museum, exhibition |  | after its release | src/museum/state/store.ts:169 |
-| `light.turned` | The sun and the moon turned by | 0 | museum, exhibition, hour |  | after its release | src/museum/lighting/timeOfDayState.ts:35 |
+| `light.brightness` | Brightness of the picture | 1 | museum, exhibition, room, hour, quality |  | yes | src/museum/lighting/NightLights.tsx:25 |
+| `light.night` | How well one sees in the dark | 1 | museum, exhibition, room, quality |  | yes | src/museum/lighting/NightLights.tsx:27 |
+| `light.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | yes | src/museum/lighting/SkyAndSun.tsx:121 |
+| `light.lamps` | Strength of the lamps | 1 | museum, exhibition, room, work, hour |  | yes | src/museum/sutradhar/lamps.ts:34 |
+| `light.warmth` | Warmth of the lamps | 0 | museum, exhibition, room, work, hour |  | yes | src/museum/sutradhar/lamps.ts:35 |
+| `light.width` | Width of the lamps’ light | 1 | museum, exhibition, room, work |  | yes | src/museum/sutradhar/lamps.ts:36 |
+| `light.fill` | Soft light in the rooms | 1 | museum, exhibition, room, hour |  | yes | src/museum/lighting/Lighting.tsx:80 |
+| `light.hour` | Hour at the start | midday | museum, exhibition |  | yes | src/museum/state/store.ts:169 |
+| `light.turned` | The sun and the moon turned by | 0 | museum, exhibition, hour |  | yes | src/museum/lighting/timeOfDayState.ts:35 |
 | `sky.hourChoice` | Visitors may choose the hour |  |  | museum | OPEN | src/museum/ui/timeOfDay.ts:5 |
 | `sky.hours` | Which hours there are | as the code has it |  | museum | OPEN | src/museum/ui/timeOfDay.ts:5 |
 | `sky.home` | Place whose sun is shown when none is known |  |  | museum | OPEN | src/museum/config/lighting.ts:14 |
@@ -867,13 +867,13 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `walking.speed` | Walking | 1.35 | museum, exhibition |  | after its release | src/museum/sutradhar/values.ts:15 |
-| `walking.run` | Running | 2.3 | museum, exhibition |  | after its release | src/museum/sutradhar/values.ts:16 |
-| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | after its release | src/museum/sutradhar/values.ts:17 |
-| `walking.look` | How fast one looks round | 1 | museum, exhibition |  | after its release | src/museum/navigation/VisitorController.tsx:211 |
-| `walking.wide` | How much one sees at once | 58 | museum, exhibition |  | after its release | src/museum/sutradhar/values.ts:18 |
-| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | after its release | src/museum/navigation/WalkFloor.tsx:71 |
-| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | after its release | src/museum/navigation/WalkFloor.tsx:82 |
+| `walking.speed` | Walking | 1.35 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:15 |
+| `walking.run` | Running | 2.3 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:16 |
+| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:17 |
+| `walking.look` | How fast one looks round | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:211 |
+| `walking.wide` | How much one sees at once | 58 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:18 |
+| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:71 |
+| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:82 |
 | `walking.soft` | Softness of starting, stopping and turning |  |  | museum | OPEN | src/museum/navigation/VisitorController.tsx:265 |
 | `walking.turnKeys` | Speed of turning with keys | 1.6 |  | museum | OPEN | src/museum/navigation/VisitorController.tsx:19 |
 | `walking.distance` | Distance kept from walls and works |  |  |  | Narrow doors and ways are measured for this body: another width shuts some of them. | src/museum/navigation/collision.ts:50 |
@@ -887,11 +887,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `quality.start` | Quality at the start | auto | museum, exhibition |  | after its release | src/museum/config/quality.ts:165 |
-| `quality.shadows` | Shadows | true | museum, exhibition, quality |  | after its release | src/museum/config/quality.ts:148 |
-| `quality.mirrors` | Reflections in floors | true | museum, exhibition, quality |  | after its release | src/museum/config/quality.ts:149 |
-| `quality.glow` | Glow round lamps | true | museum, exhibition, quality |  | after its release | src/museum/config/quality.ts:150 |
-| `quality.finest` | Finest picture | 2 | museum, exhibition, quality |  | after its release | src/museum/config/quality.ts:151 |
+| `quality.start` | Quality at the start | auto | museum, exhibition |  | yes | src/museum/config/quality.ts:165 |
+| `quality.shadows` | Shadows | true | museum, exhibition, quality |  | yes | src/museum/config/quality.ts:148 |
+| `quality.mirrors` | Reflections in floors | true | museum, exhibition, quality |  | yes | src/museum/config/quality.ts:149 |
+| `quality.glow` | Glow round lamps | true | museum, exhibition, quality |  | yes | src/museum/config/quality.ts:150 |
+| `quality.finest` | Finest picture | 2 | museum, exhibition, quality |  | yes | src/museum/config/quality.ts:151 |
 | `quality.startPhone` | Quality at the start on telephones |  |  | museum | OPEN | src/museum/config/quality.ts:197 |
 | `quality.levels` | What else each level holds | as the code has it |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/museum/config/quality.ts:48 |
 | `quality.grade` | Tone and contrast of the whole picture |  |  | museum | OPEN | src/museum/effects/PostFX.tsx:12 |
@@ -901,12 +901,12 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sound.on` | Sound is on when one enters | false | museum, exhibition |  | after its release | src/museum/state/store.ts:135 |
-| `sound.rooms` | Loudness of rooms and footsteps | 1 | museum, exhibition, room, hour |  | after its release | src/museum/media/soundscape.ts:341 |
-| `sound.steps` | Loudness of the footsteps | 1 | museum, exhibition, room |  | after its release | src/museum/media/soundscape.ts:465 |
-| `sound.echo` | Echo of the footsteps | 1 | museum, exhibition, room |  | after its release | src/museum/media/soundscape.ts:90 |
-| `sound.guide` | The guided tour begins with its voice | false | museum, exhibition |  | after its release | src/museum/tour/engine.ts:52 |
-| `sound.pace` | Pace of the device’s voice | 0.95 | museum, exhibition, lang |  | after its release | src/museum/tour/engine.ts:122 |
+| `sound.on` | Sound is on when one enters | false | museum, exhibition |  | yes | src/museum/state/store.ts:135 |
+| `sound.rooms` | Loudness of rooms and footsteps | 1 | museum, exhibition, room, hour |  | yes | src/museum/media/soundscape.ts:341 |
+| `sound.steps` | Loudness of the footsteps | 1 | museum, exhibition, room |  | yes | src/museum/media/soundscape.ts:465 |
+| `sound.echo` | Echo of the footsteps | 1 | museum, exhibition, room |  | yes | src/museum/media/soundscape.ts:90 |
+| `sound.guide` | The guided tour begins with its voice | false | museum, exhibition |  | yes | src/museum/tour/engine.ts:52 |
+| `sound.pace` | Pace of the device’s voice | 0.95 | museum, exhibition, lang |  | yes | src/museum/tour/engine.ts:122 |
 | `sound.all` | Loudness of everything | 0.35 |  | museum | OPEN | src/museum/media/audioEngine.ts:38 |
 | `sound.wind` | Wind |  |  | museum, hour | OPEN | src/museum/media/soundscape/outdoor.ts:170 |
 | `sound.birds` | Birds |  |  | museum, hour | OPEN | src/museum/media/soundscape/outdoor.ts:28 |
@@ -918,7 +918,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tour.stops` | Stops (guided tour) | as the code has it | exhibition |  | yes | src/museum/content/content.ts:81 |
+| `tour.stops` | Stops (guided tour) | as the code has it | exhibition |  | yes | src/museum/content/content.ts:83 |
 | `tour.stops.id` | Id (guided tour) | its own in each | exhibition |  | yes | src/museum/config/amenities.ts:26 |
 | `tour.stops.place` | Where one is (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/amenities.ts:331 |
 | `tour.stops.title` | Title (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/amenities.ts:56 |
@@ -927,10 +927,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `tour.stops.view.z` | Stands at, south (guided tour) | its own in each | exhibition |  | yes | src/museum/config/amenities.ts:53 |
 | `tour.stops.view.yawDeg` | Looks towards (guided tour) | its own in each | exhibition |  | yes | src/museum/config/layout.ts:333 |
 | `tour.stops.view.pitchDeg` | Looks up or down (guided tour) | its own in each | exhibition |  | yes | src/museum/config/museum.ts:145 |
-| `tour.stops.dwellSec` | Stays (guided tour) | 11 | exhibition |  | yes | src/museum/tour/engine.ts:270 |
+| `tour.stops.dwellSec` | Stays (guided tour) | 11 | exhibition |  | yes | src/museum/tour/engine.ts:323 |
 | `tour.stops.item.kind` | What it is about: kind (guided tour) | its own in each | exhibition |  | yes | src/museum/config/amenities.ts:57 |
 | `tour.stops.item.id` | What it is about (guided tour) | its own in each | exhibition |  | yes | src/museum/config/amenities.ts:26 |
-| `tour.stops.narrationAudio.en` | Recorded voice (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/tour/engine.ts:136 |
+| `tour.stops.narrationAudio.en` | Recorded voice (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/tour/engine.ts:138 |
 | `walks.light` | Hour and music at a stop |  |  | exhibition | OPEN | src/museum/config/tour.ts:77 |
 | `walks.more` | Several walks: for children, for scholars, for a short visit |  |  | exhibition, lang | OPEN | src/museum/config/tour.ts:77 |
 
@@ -959,7 +959,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `exhibitions.slug` | Web address (exhibition) | its own in each | museum | exhibition | yes | src/museum/config/objects.ts:298 |
 | `exhibitions.status` | Who can visit (exhibition) | its own in each | museum | exhibition | yes | src/museum/content/exhibition.ts:14 |
 | `exhibitions.sort` | Order in lists (exhibition) | its own in each | museum | exhibition | yes | src/museum/content/artisans.ts:28 |
-| `exhibitions.theme.accent` | Accent colour (exhibition) | the museum’s own colour | museum | exhibition | yes | src/museum/content/content.ts:82 |
+| `exhibitions.theme.accent` | Accent colour (exhibition) | the museum’s own colour | museum | exhibition | yes | src/museum/content/content.ts:84 |
 | `home.cards` | Cards of rooms: which, order, picture, words |  |  | museum, lang | OPEN | app/page.tsx:40 |
 | `home.features` | Cards of what one can do |  |  | museum, lang | OPEN | app/page.tsx:62 |
 | `home.hero` | Picture and words at the top |  |  | museum, lang | OPEN | app/landing/HeroMedia.tsx:10 |
@@ -989,17 +989,17 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `visit.film` | Flight on arrival | true | museum, exhibition |  | after its release | src/museum/navigation/ArrivalFlight.tsx:62 |
-| `visit.map` | Map at the start | wide | museum, exhibition |  | after its release | src/museum/state/store.ts:105 |
-| `visit.tour` | Buttons of the guided tour | true | museum, exhibition |  | after its release | src/museum/ui/EntryScreen.tsx:300 |
-| `visit.trail` | Trail for families and schools | true | museum, exhibition |  | after its release | src/museum/trail/TrailUI.tsx:107 |
-| `visit.photo` | Taking photographs | true | museum, exhibition |  | after its release | src/museum/ui/HUD.tsx:271 |
-| `visit.headset` | Headset | true | museum, exhibition |  | after its release | src/museum/xr/XRButtons.tsx:34 |
-| `visit.whole` | Button for the whole screen | true | museum, exhibition |  | after its release | src/museum/ui/HUD.tsx:299 |
-| `visit.hints` | Hints after entering | true | museum, exhibition |  | after its release | src/museum/ui/HelpOverlay.tsx:113 |
-| `ease.calm` | Calm motion from the start | false | museum, exhibition |  | after its release | src/museum/a11y/A11yLayer.tsx:41 |
-| `ease.contrast` | Strong contrast from the start | false | museum, exhibition |  | after its release | src/museum/state/store.ts:110 |
-| `ease.large` | Larger letters from the start | false | museum, exhibition |  | after its release | src/museum/state/store.ts:110 |
+| `visit.film` | Flight on arrival | true | museum, exhibition |  | yes | src/museum/navigation/ArrivalFlight.tsx:62 |
+| `visit.map` | Map at the start | wide | museum, exhibition |  | yes | src/museum/state/store.ts:105 |
+| `visit.tour` | Buttons of the guided tour | true | museum, exhibition |  | yes | src/museum/ui/EntryScreen.tsx:300 |
+| `visit.trail` | Trail for families and schools | true | museum, exhibition |  | yes | src/museum/trail/TrailUI.tsx:107 |
+| `visit.photo` | Taking photographs | true | museum, exhibition |  | yes | src/museum/ui/HUD.tsx:271 |
+| `visit.headset` | Headset | true | museum, exhibition |  | yes | src/museum/xr/XRButtons.tsx:34 |
+| `visit.whole` | Button for the whole screen | true | museum, exhibition |  | yes | src/museum/ui/HUD.tsx:299 |
+| `visit.hints` | Hints after entering | true | museum, exhibition |  | yes | src/museum/ui/HelpOverlay.tsx:113 |
+| `ease.calm` | Calm motion from the start | false | museum, exhibition |  | yes | src/museum/a11y/A11yLayer.tsx:41 |
+| `ease.contrast` | Strong contrast from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:110 |
+| `ease.large` | Larger letters from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:110 |
 | `visitors.comments` | Comments: allowed, held back until read, longest | 1000 |  | museum | OPEN | src/museum/ui/Comments.tsx:11 |
 | `visitors.badWords` | Words that are not let through | as the code has it |  | museum | OPEN | src/museum/live/chatFilter.ts:5 |
 | `visitors.answer` | Answers to comments | {"hide":"Hid","unhide":"Showed","delete":"Deleted"} |  |  | It is done at each comment, on Visitors, and is not a value of the museum. | src/server/handlers/comments.ts:134 |
@@ -1024,9 +1024,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `search.title` | Title | the museum’s own title | museum, exhibition | room, work, lang | after its release | app/gallery/[slug]/page.tsx:24 |
-| `search.description` | Description | the museum’s own description | museum, exhibition | room, work, lang | after its release | app/gallery/[slug]/page.tsx:25 |
-| `search.picture` | Picture of a shared link | the museum’s own picture | museum, exhibition | room, work | after its release | app/gallery/[slug]/page.tsx:26 |
+| `search.title` | Title | the museum’s own title | museum, exhibition | room, work, lang | yes | app/gallery/[slug]/page.tsx:24 |
+| `search.description` | Description | the museum’s own description | museum, exhibition | room, work, lang | yes | app/gallery/[slug]/page.tsx:25 |
+| `search.picture` | Picture of a shared link | the museum’s own picture | museum, exhibition | room, work | yes | app/gallery/[slug]/page.tsx:26 |
 | `search.found` | Found by search engines |  |  | museum, exhibition | OPEN | app/robots.ts:6 |
 | `search.forward` | Old addresses that lead to new ones |  |  | museum | OPEN | app/page.tsx:2 |
 
@@ -1047,27 +1047,17 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sculptures.title` | Title (work) | its own in each | exhibition, work | lang | after its release | outbox/9/museum/src/museum/config/amenities.ts:14 |
-| `sculptures.text` | Story (work) | its own in each | exhibition, work | lang | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:132 |
-| `sculptures.place` | Place (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/amenities.ts:126 |
-| `sculptures.date` | Date (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/spectacleObjects/court.ts:113 |
-| `sculptures.material` | Metal (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/artworks.ts:13 |
-| `sculptures.confirmed` | These facts are confirmed (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/server/handlers/market.ts:58 |
-| `sculptures.model` | 3D model (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/exhibits.ts:15 |
-| `sculptures.license` | Licence (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:135 |
-| `sculptures.credit` | Credit (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:150 |
-| `sculptures.source` | Link to the original (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:135 |
-| `sculptures.slot` | Stands at (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx:80 |
-| `sculptures.height` | Height as shown (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/museum/config/amenities.ts:19 |
-| `sculptures.real` | Real height (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx:159 |
-| `sculptures.turn` | Turn (work) | 0 | exhibition, work |  | after its release | outbox/9/museum/src/metal/engine/works.ts:47 |
-| `sculptures.visible` | On show (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/server/handlers/stone.ts:100 |
-| `sculptures.held` | On hold (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/admin/pages/content/stamps.ts:29 |
-| `sculptures.releaseNote` | Why the hold can be lifted (work) | its own in each | exhibition, work |  | after its release | outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx:181 |
-| `sculptures.dims` | Measured size of the model (work) | its own in each |  |  | It is measured from the file of the model. Its size in the room is set with its scale. | outbox/9/museum/src/admin/MediaPicker.tsx:54 |
+| `works.title` | Title of a work |  |  | lang | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.text` | Text of a work |  |  | lang | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.spoken` | Recording of the text, read aloud |  |  | work, lang | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.picture` | Picture of a work |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.model` | Model file |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.source` | Where the model or picture comes from |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.licence` | Licence |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.place` | Place in the room |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.turn` | Turn |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.height` | Height at which it hangs or stands |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.size` | Size |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.stand` | What it stands on or hangs in |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.lamp` | Its lamp: on or off | {"low":{"full":1.6,"keepFull":1,"keepNear":9},"medium":{"ful |  | work, hour | OPEN | outbox/9/museum/src/metal/engine/works.ts:18 |
 | `works.lampStrength` | Strength of its lamp | {"low":{"full":1.6,"keepFull":1,"keepNear":9},"medium":{"ful |  | work, hour | OPEN | outbox/9/museum/src/metal/engine/works.ts:18 |
@@ -1077,6 +1067,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `works.labelSize` | Size of its label |  |  | work, room | OPEN | outbox/9/museum/src/metal/ui/WorkLabel.tsx:21 |
 | `works.press` | What a press on it does |  |  | work | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.walks` | In which walks it is |  |  |  | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
+| `works.shown` | Shown or hidden |  |  | work | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.dates` | Shown from and until |  |  | work | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.order` | Order in lists |  |  | work | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
 | `works.related` | Works that belong with it |  |  | work | OPEN | outbox/9/museum/src/metal/content/types.ts:8 |
@@ -1092,8 +1083,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.line` | The line under its name | its own in each room |  | room, lang | OPEN | outbox/9/museum/src/metal/world/plan.ts:94 |
 | `rooms.about` | What is told about a room | its own in each room |  | room, lang | OPEN | outbox/9/museum/src/metal/i18n/en.ts:622 |
 | `rooms.open` | Open or closed |  |  | room | OPEN | outbox/9/museum/src/metal/world/plan.ts:103 |
-| `rooms.light` | Brightness of a room | its own in each room |  | room, hour | OPEN | outbox/9/museum/src/metal/engine/engine.ts:24 |
-| `rooms.exposure` | Exposure of the picture | its own in each room |  | room, hour, quality | OPEN | outbox/9/museum/src/metal/engine/engine.ts:24 |
+| `rooms.light` | Brightness of a room | {"link":1.5,"chain":1.6,"cymbals":1.9} |  | room, hour | OPEN | outbox/9/museum/src/metal/engine/engine.ts:24 |
+| `rooms.exposure` | Exposure of the picture | {"link":1.5,"chain":1.6,"cymbals":1.9} |  | room, hour, quality | OPEN | outbox/9/museum/src/metal/engine/engine.ts:24 |
 | `rooms.colour` | Colour of the light in a room | its own in each room |  | room, hour | OPEN | outbox/9/museum/src/metal/engine/plain.ts:20 |
 | `rooms.lamps` | Lamps of a room, by group | 12.3 |  | room, hour | OPEN | outbox/9/museum/src/metal/engine/beams.ts:26 |
 | `rooms.lampsWarmth` | Warmth of the lamps of a room | [1,0.6,0.25] |  | room | OPEN | outbox/9/museum/src/metal/engine/beams.ts:26 |
@@ -1112,6 +1103,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
+| `sky.hour` | Hour at the start |  |  | exhibition | OPEN | outbox/9/museum/src/metal/ui/daylight.ts:10 |
 | `sky.hourChoice` | Visitors may choose the hour | [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold |  | museum | OPEN | outbox/9/museum/src/metal/ui/Menus.tsx:72 |
 | `sky.hours` | Which hours there are | [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold |  | museum | OPEN | outbox/9/museum/src/metal/ui/Menus.tsx:72 |
 | `sky.place` | The visitor’s own place, by permission | as the code has it |  | museum | OPEN | outbox/9/museum/src/metal/sky/place.ts:2 |
@@ -1136,6 +1128,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.wide` | Field of view | 62 |  | museum | OPEN | outbox/9/museum/src/metal/engine/visitor.ts:15 |
 | `walking.distance` | Distance kept from walls and works | 0.27 |  |  | Narrow doors and ways are measured for this body: another width shuts some of them. | outbox/9/museum/src/metal/world/body.ts:7 |
 | `walking.jump` | Jumping | 5 |  | museum | OPEN | outbox/9/museum/src/metal/world/body.ts:8 |
+| `walking.film` | The flight at the entrance |  |  | exhibition | OPEN | outbox/9/museum/src/metal/content/film.ts:4 |
 | `walking.gong` | The gong that carries one up and down | 3.2 |  | museum | OPEN | outbox/9/museum/src/metal/world/gong.ts:8 |
 | `walking.way` | How the way to a place is found | 0.4 |  |  | A safety limit of the engine: finding the way must not hold the picture. | outbox/9/museum/src/metal/world/way.ts:8 |
 | `walking.still` | Less movement | false |  | museum | OPEN | outbox/9/museum/src/metal/ui/prefs.ts:9 |
@@ -1178,15 +1171,15 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `film.stops` | Stops (film) | as the code has it | exhibition |  | after its release | outbox/9/museum/src/metal/engine/film.ts:18 |
-| `film.stops.t` | At (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:16 |
-| `film.stops.p` | Camera (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/museum/config/diyas.ts:49 |
-| `film.stops.l` | Looks at (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/server/handlers/deepzoom.ts:185 |
-| `film.stops.say` | Spoken line (film) | its own in each | exhibition | lang | after its release | outbox/9/museum/src/admin/pages/stone/FilmEditor.tsx:43 |
-| `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/metal/engine/film.ts:27 |
+| `walks.stops` | Stops and their order |  |  | exhibition | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
+| `walks.words` | Words at a stop |  |  | lang | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
+| `walks.time` | Time at a stop | 4 |  | exhibition | OPEN | outbox/9/museum/src/metal/tour/guide.ts:14 |
+| `walks.camera` | Where one stands and looks |  |  | exhibition | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
+| `walks.light` | Hour and music at a stop |  |  | exhibition | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.recording` | Recording at a stop |  |  | lang | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.more` | Several walks: for children, for scholars, for a short visit |  |  | exhibition, lang | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.on` | Offer the guided walk |  |  | museum | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
+| `walks.film` | The opening film |  |  | exhibition | OPEN | outbox/9/museum/src/metal/content/film.ts:4 |
 | `walks.photoPlaces` | Places for photographs | as the code has it |  | museum | OPEN | outbox/9/museum/src/metal/world/frames.ts:8 |
 | `walks.moments` | Moments shown in the help | [{"id":"arrival","hour":"gold"},{"id":"whole","hour":"gold", |  | museum | OPEN | outbox/9/museum/src/metal/world/moments.ts:5 |
 
@@ -1197,6 +1190,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `games.on` | Games and stations: on or off | [{"kind":"making","title":"todo.making"},{"kind":"game","tit |  | museum | OPEN | outbox/9/museum/src/metal/ui/Todo.tsx:11 |
 | `games.order` | Order of games and stations | [{"kind":"making","title":"todo.making"},{"kind":"game","tit |  | museum | OPEN | outbox/9/museum/src/metal/ui/Todo.tsx:11 |
 | `games.stamps` | Stamps in the passport |  |  | museum | OPEN | outbox/9/museum/src/metal/ui/seals.ts:11 |
+| `games.strike` | Bells one can strike | 700 |  | museum | OPEN | outbox/9/museum/src/metal/ui/Strike.tsx:14 |
 
 ### Map and menu
 
@@ -1217,56 +1211,28 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `opening.hour` | The hour a visit begins in (opening hour) | local | exhibition | lang | after its release | outbox/9/museum/src/metal/ui/StoneApp.tsx:72 |
-| `introduction.title` | Title on the first page (introduction) | its own in each | exhibition | lang | after its release | outbox/9/museum/app/page.tsx:23 |
-| `introduction.intro` | Introduction (introduction) | its own in each | exhibition | lang | after its release | outbox/9/museum/app/page.tsx:25 |
-| `exhibitions.title` | Title (exhibition) | its own in each | museum | exhibition | after its release | outbox/9/museum/src/museum/config/amenities.ts:14 |
-| `exhibitions.subtitle` | Subtitle (exhibition) | its own in each | museum | exhibition | after its release | outbox/9/museum/src/museum/config/infographics.ts:253 |
-| `exhibitions.slug` | Web address (exhibition) | its own in each | museum | exhibition | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:66 |
-| `exhibitions.status` | Who can visit (exhibition) | its own in each | museum | exhibition | after its release | outbox/9/museum/src/museum/content/exhibition.ts:9 |
-| `exhibitions.sort` | Order in lists (exhibition) | its own in each | museum | exhibition | after its release | outbox/9/museum/src/museum/content/artisans.ts:14 |
 | `home.cards` | Cards of rooms: which, order, picture, words |  |  | museum, lang | OPEN | outbox/9/museum/app/page.tsx:13 |
 | `home.hero` | Picture and words at the top |  |  | museum, lang | OPEN | outbox/9/museum/app/page.tsx:10 |
 | `home.sections` | Sections: which are shown and in what order |  |  | museum | OPEN | outbox/9/museum/app/page.tsx:10 |
 | `home.steps` | How to visit, in steps |  |  | lang | OPEN | outbox/9/museum/app/page.tsx:10 |
 | `home.news` | Announcements, with dates |  |  | museum, lang | OPEN | outbox/9/museum/app/page.tsx:13 |
+| `home.door` | Words at the door |  |  | exhibition, lang | OPEN | outbox/9/museum/src/metal/ui/Threshold.tsx:27 |
 | `home.tips` | Tips while the museum loads | ["entry.step.rooms","entry.step.light","entry.step.ready"] |  | museum, lang | OPEN | outbox/9/museum/src/metal/ui/Threshold.tsx:26 |
 | `home.about` | Page about the museum | ["about.idea","about.works","about.unknown","about.sacred"," |  | lang | OPEN | outbox/9/museum/app/about/page.tsx:8 |
 | `home.credits` | Page of credits |  |  |  | It is made from the sources and licences of the works; those are set at each work. | outbox/9/museum/app/credits/page.tsx:21 |
 | `home.privacy` | Page of what the museum keeps |  |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | outbox/9/museum/app/privacy/page.tsx:6 |
+| `home.exhibitions` | Exhibitions: name, address, who can visit | ["kicker","title","subtitle","intro"] |  | exhibition | OPEN | outbox/9/museum/src/server/handlers/content.ts:27 |
 
 ### Bazaar
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `listings.title` | Title (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/amenities.ts:14 |
-| `listings.description` | Description (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/artworks.ts:16 |
-| `listings.category` | Kind (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/admin/pages/stone/market/MarketPage.tsx:11 |
-| `listings.piece` | Work in the collection (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/museum/config/objects.ts:204 |
-| `listings.photos` | Photographs (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/admin/pages/stone/market/ListingEditor.tsx:55 |
-| `listings.photos.src` | Photograph (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/museum/config/videos.ts:11 |
-| `listings.photos.alt` | What it shows, in words (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/museum/config/amenities.ts:22 |
-| `listings.price.minor` | Price, in the smallest coin (paise, cents) (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/server/handlers/market.ts:215 |
-| `listings.price.currency` | Currency (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/server/handlers/market.ts:215 |
-| `listings.guide` | The price is only a guide (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/museum/config/spectacleObjects/rooms.ts:233 |
-| `listings.availability` | Availability (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/server/handlers/orders.ts:49 |
-| `listings.leadTime` | Lead time (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/admin/pages/stone/market/ListingEditor.tsx:65 |
-| `listings.material` | Metal (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/artworks.ts:13 |
-| `listings.size` | Size (listing in the bazaar) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:272 |
-| `listings.confirmed` | The workshop has confirmed the metal and the size (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/server/handlers/market.ts:58 |
-| `listings.maker` | Maker (listing in the bazaar) | its own in each | museum, work |  | after its release | outbox/9/museum/src/museum/config/grandObjects/installations.ts:410 |
-| `makers.name` | Name (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/artworks.ts:42 |
-| `makers.cluster` | Village or cluster (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:4 |
-| `makers.craft` | Craft (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/grandObjects/crafts.ts:87 |
-| `makers.bio` | Their story (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:6 |
-| `makers.portrait` | Portrait (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:7 |
-| `makers.contact` | Contact (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:8 |
-| `makers.website` | Website (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:9 |
-| `makers.shopUrl` | Where to buy (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:10 |
-| `makers.commissionUrl` | Where to order a work (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:11 |
-| `makers.verified` | Details are confirmed (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:12 |
-| `makers.placeholder` | Stand-in, not shown to visitors (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/config/artworks.ts:34 |
-| `makers.sort` | Order in lists (maker) | its own in each | museum, work | lang | after its release | outbox/9/museum/src/museum/content/artisans.ts:14 |
+| `bazaar.goods` | Goods: title, words, matter, size |  |  | lang | OPEN | outbox/9/museum/src/metal/market/types.ts:23 |
+| `bazaar.price` | Price, marked as an estimate | This is a guide price, worked out by the museum from what si |  | work | OPEN | outbox/9/museum/src/metal/market/types.ts:124 |
+| `bazaar.maker` | Maker of a thing |  |  | work | OPEN | outbox/9/museum/src/metal/market/types.ts:23 |
+| `bazaar.makers` | Makers: name, village, story, portrait | [["name","name",120],["cluster","cluster",200],["craft","cra |  | lang | OPEN | outbox/9/museum/src/server/handlers/artisans.ts:10 |
+| `bazaar.photos` | Pictures of a thing |  |  | work | OPEN | outbox/9/museum/src/metal/market/types.ts:23 |
+| `bazaar.shown` | Shown or not |  |  | work | OPEN | outbox/9/museum/src/metal/market/types.ts:23 |
 | `bazaar.order` | Order of the goods |  |  | work | OPEN | outbox/9/museum/src/metal/market/types.ts:23 |
 | `bazaar.categories` | Kinds of goods | [{"id":"sculpture","label":"Sculpture"},{"id":"vessel","labe |  | museum, lang | OPEN | outbox/9/museum/src/metal/market/types.ts:1 |
 | `bazaar.delivery` | Words on delivery and return | Nothing is paid here. Send what you are interested in, and t |  | museum, lang | OPEN | outbox/9/museum/src/metal/market/types.ts:126 |
@@ -1318,6 +1284,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `look.accent` | Accent colour |  |  | exhibition | OPEN | outbox/9/museum/src/metal/ui/stone-ui.css:3 |
+| `look.colours` | Colours of the panels |  |  | museum | OPEN | outbox/9/museum/src/metal/ui/stone-ui.css:3 |
 | `look.fonts` | Letters, from our set |  |  | museum | OPEN | outbox/9/museum/src/metal/ui/stone-ui.css:3 |
 | `look.corners` | Corners of the panels |  |  | museum | OPEN | outbox/9/museum/src/metal/ui/stone-ui.css:3 |
 | `look.logo` | Logo of the museum |  |  | museum | OPEN | outbox/9/museum/app/layout.tsx:23 |

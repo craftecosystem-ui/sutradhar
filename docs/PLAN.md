@@ -117,7 +117,7 @@ A new one there holds a few samples, or, with `SUTRADHAR_LOCAL_CONTENT=real`, wh
 
 ### Doors: Sutradhar inside every museum's website
 
-One Sutradhar, one deployment, one database, two kinds of door: its own address, where `/` leads to `/sutradhar`, and `/sutradhar` on every museum's site. The museum rewrites `/sutradhar` and `/sutradhar/:path*` to Sutradhar's address, path unchanged.
+One Sutradhar, one deployment, one database, two kinds of door: its own address, where `/` leads to `/sutradhar`, and `/sutradhar` on every museum's site. The museum rewrites `/sutradhar` and, by a rule of its own, `/sutradhar/:path+` to Sutradhar's address, path unchanged.
 
 - Everything lies under `/sutradhar`: pages, API, and Next's files through `assetPrefix`. It is a folder and not `basePath`, because `/agent`, `/oauth/*` and the two `/.well-known` addresses must stay at the root, on Sutradhar's own address only; museums do not pass those on.
 - `SUTRADHAR_DOORS="stone=https://…, clay=https://…"` names each museum's address, `SUTRADHAR_ADDRESS` its own. A change (anything but GET) is taken only when `Origin` is one of exactly these or the address the request came to. And only when `Sec-Fetch-Site`, where the browser sends it, says `same-origin`: a page at one door cannot send to another door or to our own address. No patterns; `X-Forwarded-Host` and `Forwarded` are never read.
@@ -172,7 +172,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | What | How it stands | What it needs |
 |---|---|---|
 | **Sutradhar itself on a server** | Never deployed. Never run against the real database, bucket, Google client or e-mail service; proved in a real Postgres 17.6, with stand-ins for the others | docs/GOING-LIVE.md, step by step. At first every museum can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`) |
-| `/sutradhar`, `?review`, `?preview` and `sd_values` in clay, hand block and stone | Written and tested on each museum's branch `sutradhar/hooks`, not released | Each museum's next release |
+| `/sutradhar`, `?review`, `?preview` and `sd_values` in clay and stone | Released in hand block. For the others written and tested on each museum's branch `sutradhar/hooks` | Each museum's next release |
 | Metal | Its rooms and plan are there; no kinds of works and no checks of its own, so nothing can be written in it | The museum's own content model, then `scripts/museums` once more |
 | "No room became slower" | Our side takes the measurements and warns; no museum sends any, so the rule cannot be chosen | A few lines in each museum, and a release |
 | Agents with a museum's own key | Proved with stand-ins for Anthropic and OpenAI. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
@@ -185,7 +185,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
 | Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
 | Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
-| Values of the ledger, `docs/CONTROL.md` (light, sky, walking, quality, sound, works, visit, ease of use, words for search engines, words and order of the home page), also for one room, work, hour or language | "Everything" shows only lines that a released museum reads, and none is released. Clay and hand block read them on their branches `sutradhar/hooks` and, for the rest, `sutradhar/more`. Stone and metal still have open lines, counted in `tests/museums/control.test.ts` | The museums' releases, and after each `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
+| Values of the ledger, `docs/CONTROL.md` (light, sky, walking, quality, sound, works, visit, ease of use, words for search engines, words and order of the home page), also for one room, work, hour or language | "Everything" shows only lines that a released museum reads, so far the first 46 values of hand block. Clay's first ones are on its branch `sutradhar/hooks`; the rest of both is on `sutradhar/more`. Stone and metal still have open lines, counted in `tests/museums/control.test.ts` | The museums' releases, and after each `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
 | Checks: links that lead nowhere | Hidden | Decided: not in the first version. The server does not call addresses that people wrote into records. Beside a link in a record stands "Open in a new tab", for a person to look |

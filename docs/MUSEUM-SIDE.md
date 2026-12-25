@@ -4,12 +4,14 @@ What a museum's own program does for Sutradhar, and what Sutradhar has to send. 
 
 | Setting, in the museum | When it is read | What it turns on |
 | --- | --- | --- |
-| `SUTRADHAR_URL` | build | `/sutradhar/:path*` is forwarded to `<it>/sutradhar/:path*`; staff see "Open in Sutradhar" |
+| `SUTRADHAR_URL` | build | `/sutradhar` and `/sutradhar/:path+` are forwarded to the same address there; staff see "Open in Sutradhar" |
 | `NEXT_PUBLIC_SUTRADHAR_ORIGIN` | build | Sutradhar's own address may frame `/gallery` and use `?review` and `?preview` |
 | `SUTRADHAR_PREVIEW_SECRET` | run | signed `?preview=` links show drafts; 32 characters or more, the same in Sutradhar |
 | `SUTRADHAR_VALUES=1` | run | clay and hand block read `sd_values` |
 
 Both addresses are `https://<host>` with nothing behind them, not even a slash. A wrong `SUTRADHAR_URL` stops the build; a wrong origin counts as none.
+
+The two rules cannot be one with `:path*`: where nothing follows, Vercel makes `/sutradhar/` of it, Sutradhar sends that back to `/sutradhar`, and so for ever. `next start` does not add the slash, so no proof on a computer or a runner shows it. After a museum's first release with it, ask the real address: `curl -sI https://<museum>/sutradhar` must not answer 308.
 
 The museums are built on GitHub after `vercel pull`, and a value that Vercel keeps as Secret (what `vercel env add` does by itself) comes there as a placeholder. So the two that are read at the build go in with `--no-sensitive`: they are public addresses. The two that are read at run may stay secret:
 

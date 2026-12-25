@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at 9edb513a4086b628bec7aa580f3a482f477ae487. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at b07bb4646054081a87be644d8816164cf7f08e48. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/frames.ts
@@ -2911,6 +2911,7 @@ var upsertArtisan = (db, id, row) => {
 };
 var toArtisan = () => void 0;
 var nothing = () => void 0;
+var seenThrough = (_db, _url, doc) => doc;
 
 // src/server/util.ts
 var HttpError = class extends Error {
@@ -3053,14 +3054,14 @@ function adminExhibition(c2) {
 var health = route(({ db }) => ({ ok: true, version: API_VERSION, contentVersion: nothing(db), db: db.dialect }));
 var publicContent = route((c2) => {
   const slug = c2.url.searchParams.get("exhibition");
-  if (!slug) return nothing(c2.db);
+  if (!slug) return seenThrough(c2.db, c2.url, nothing(c2.db));
   const ex2 = findExhibition(c2.db, slug);
   if (!ex2) return fail(404, "Exhibition not found");
   if (ex2.status !== "published") {
     const u = c2.user();
     if (!u || !hasRole(u.role, "curator")) return fail(404, "Exhibition not found");
   }
-  return nothing(c2.db, ex2.id);
+  return seenThrough(c2.db, c2.url, nothing(c2.db, ex2.id));
 });
 var textAudit = (actor, ex2, action, summary) => (q) => nothing(q, actor, { action, targetKind: "exhibition", targetId: ex2.id, exhibitionId: ex2.id, summary });
 var putExhibition = route((c2) => {
@@ -3538,7 +3539,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "9edb513a4086b628bec7aa580f3a482f477ae487" }),
+    about: Object.freeze({ museum: "hand-block", commit: "b07bb4646054081a87be644d8816164cf7f08e48" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

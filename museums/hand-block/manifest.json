@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough",
   "ref": "main",
-  "commit": "9edb513a4086b628bec7aa580f3a482f477ae487",
-  "digest": "4c02b3a833edd0879e07009850db0e80c75dd605362ec027ad283f1faca5dc10"
+  "commit": "b07bb4646054081a87be644d8816164cf7f08e48",
+  "digest": "5a812c42b3029af713f9cabdb43447b5e0d436cd198f74ed4f0f0c69f6764804"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -657,21 +657,21 @@
      "label": "Credit: who made the model",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":302,"text":"{t('info.model')}: {vm.credit.author} ·{' '}"}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":307,"text":"{t('info.model')}: {vm.credit.author} ·{' '}"}]
     },
     {
      "path": "credit.source",
      "label": "Credit: where it is from",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":303,"text":"{/^https?:\\/\\//.test(vm.credit.source) ? ("}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":308,"text":"{/^https?:\\/\\//.test(vm.credit.source) ? ("}]
     },
     {
      "path": "credit.license",
      "label": "Credit: licence",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":310,"text":"· {vm.credit.license}"}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":315,"text":"· {vm.credit.license}"}]
     },
     {
      "path": "props.motif",
@@ -1435,7 +1435,7 @@
      "control": "list",
      "group": "Words",
      "help": "At most 80. Without any the museum gives its own tour.",
-     "readBy": [{"file":"src/museum/content/content.ts","line":81,"text":"TOUR_OVERRIDE.stops = Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"}]
+     "readBy": [{"file":"src/museum/content/content.ts","line":83,"text":"TOUR_OVERRIDE.stops = Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"}]
     },
     {"path":"stops[].id","label":"Id","control":"text","group":"Rules","required":true},
     {
@@ -1478,7 +1478,7 @@
      "step": 1,
      "unit": "s",
      "inherited": {"from":"museum","value":11},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":270,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":323,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
     },
     {
      "path": "stops[].item.kind",
@@ -1502,7 +1502,7 @@
      "help": "Without one the text is read by the browser.",
      "accept": "audio",
      "translations": {"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":136,"text":"const url = stop.narrationAudio?.[lang]"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":138,"text":"const url = stop.narrationAudio?.[lang]"}]
     }
    ],
    "blank": {"stops":[]},
@@ -1597,7 +1597,7 @@
      "control": "colour",
      "group": "Light",
      "inherited": {"from":"museum","says":"the museum’s own colour"},
-     "readBy": [{"file":"src/museum/content/content.ts","line":82,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
+     "readBy": [{"file":"src/museum/content/content.ts","line":84,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
     }
    ],
    "blank": {"slug":"","title":"","subtitle":"","theme":{},"status":"draft","sort":0,"isDefault":false},
@@ -2461,7 +2461,7 @@
      "shows": {"type":"videos","id":"theatre-film"}
     }
    ],
-   "readBy": [{"file":"src/museum/tour/engine.ts","line":270,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+   "readBy": [{"file":"src/museum/tour/engine.ts","line":323,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
   }
  ],
  "plan": {"picture":"plan.svg","box":[-33,-35,33,23]},
@@ -2545,7 +2545,7 @@
    "control": "colour",
    "group": "Light",
    "inherited": {"from":"museum","says":"the museum’s own colour"},
-   "readBy": [{"file":"src/museum/content/content.ts","line":82,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "readBy": [{"file":"src/museum/content/content.ts","line":84,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
    "id": "accent",
    "heading": "Look",
    "type": "exhibitions"
@@ -2555,7 +2555,7 @@
   {
    "opens": "gallery",
    "pattern": "/gallery{exhibition}",
-   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":46,"text":"return <MuseumClient exhibition={ex.slug} />"}]
+   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":50,"text":"return <MuseumClient exhibition={ex.slug} />"}]
   },
   {
    "opens": "room",
