@@ -135,7 +135,7 @@ test('a translator’s own limit counts what is done for them, whoever began it,
   assert.ok(Math.abs((await people(me)).body.people[0].spent - 7.2) < 1e-9); assert.equal((await start(as.translator)).status, 409)
   await tick(T, 100)
   turns = [async () => { assert.equal((await tick(T, null)).status, 200); return calls(['list_museums', {}]) }]
-  const b = await rest((await start(as.translator)).body.id); assert.equal(b.state, 'stopped'); assert.match(b.steps.at(-1)!.text, /only when an owner has allowed it/)
+  const b = await rest((await start(as.translator)).body.id); assert.equal(b.state, 'stopped'); assert.match(b.steps.at(-1)!.text, /only when an owner has allowed it by name/)
 })
 
 test('with the role goes the tick: whoever comes back begins without', async () => {

@@ -45,8 +45,8 @@ export interface Tokens { in: number; again: number; out: number }
 const NONE: Tokens = { in: 0, again: 0, out: 0 }
 /** What has been paid. */
 export const spend = (q: Q, p: Paid, rupees: number, t: Tokens = NONE) => q.run(INSERT, [p.museum, p.job, p.model, t.in, t.again, t.out, rupees, nowIso(), p.service, p.use, p.shared, false, null, p.person ?? null])
-/** Before a call whose price is known: kept aside, or 409. Two at once cannot both take the last rupee. */
-export async function hold(db: Db, p: Paid, rupees: number): Promise<string> {
+/** Before a call whose price is known: kept aside, or 409. Two at once cannot both take the last rupee. `may`: what else must hold just then; it throws. */
+export async function hold(db: Db, p: Paid, rupees: number, may?: (q: Q) => Promise<void>): Promise<string> {
   const ref = randomUUID()
   await db.tx(async (q) => {
     // always the museum first: two that wait for each other cannot be
@@ -55,6 +55,7 @@ export async function hold(db: Db, p: Paid, rupees: number): Promise<string> {
     await notStopped(q, p.museum)
     const why = await noRoom(q, p.museum, p.shared, rupees)
     if (why) throw new HttpError(409, 'no_money', why)
+    await may?.(q)
     await q.run(INSERT, [p.museum, p.job, p.model, 0, 0, 0, rupees, nowIso(), p.service, p.use, p.shared, true, ref, p.person ?? null])
   })
   return ref

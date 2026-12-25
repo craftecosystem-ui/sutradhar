@@ -37,6 +37,7 @@ const settled = async (id: string) => { for (let i = 0; i < 400; i++) { const j 
 const make = async (b: object = BODY, as = me) => { const r = await ask('POST', `${M}/make`, as, { ...b, most: 100 }); assert.equal(r.status, 201, JSON.stringify(r.body)); return settled(r.body.id) }
 const proposals = async (id: string) => (await ask<{ items: Change[] }>('GET', `${M}/changes?state=proposed&job=${id}`, me)).body.items
 const refuse = async (l: Change[]) => { assert.equal((await ask('POST', `${M}/changes/decide`, me, { ids: l.map((x) => x.id), take: false })).status, 200) }
+const allow = (limit: number | null) => ask('PUT', `${M}/agent/people`, me, { address: 'words@example.org', limit })
 const spent = async () => Number((await db.one<{ n: number }>("SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend WHERE what = 'translate'"))!.n)
 
 test('texts go in lines and come back as they stood, with what parted them; a model gets several at once', () => {
@@ -62,7 +63,11 @@ test('without a key or a limit nothing is sent; the estimate names the price, th
   assert.equal((await ask('PUT', `${M}/services/sarvam`, me, { key: `sarvam-${'s'.repeat(30)}` })).status, 200); sent = []
   const s = (await ask<Services>('GET', `${M}/services`, me)).body.uses.find((u) => u.use === 'translate')!; assert.deepEqual([s.usable, s.service, s.model], [true, 'sarvam', 'sarvam-translate:v1'])
   const e = await estimate(); assert.equal(e.room, false); assert.match(e.why!, /No limit/); assert.equal((await ask('POST', `${M}/make`, me, { ...BODY, most: 50 })).body.error, 'no_money')
-  await ask('PUT', `${M}/money`, me, { limit: 1000 }); const f = await estimate(BODY, translator); assert.deepEqual([f.room, f.records, f.sounds], [true, 1, 0]); assert.match(f.sends, /Sarvam/)
+  await ask('PUT', `${M}/money`, me, { limit: 1000 })
+  // it is the museum's money: a translator only when an owner has allowed it by name
+  const not = await estimate(BODY, translator), no = await ask('POST', `${M}/make`, translator, { ...BODY, most: 50 }); assert.equal(not.room, false); assert.match(not.why!, /only when an owner has allowed it by name/); assert.deepEqual([no.status, no.body.error], [403, 'not_allowed'])
+  assert.equal((await allow(100)).status, 200)
+  const f = await estimate(BODY, translator); assert.deepEqual([f.room, f.records, f.sounds], [true, 1, 0]); assert.match(f.sends, /Sarvam/)
   const item = (await ask('GET', `${M}/records/artworks/clay-c-01`, me)).body.published, letters = item.title.length + item.description.replaceAll('\n', '').length; assert.ok(Math.abs(f.rupees - (letters / 1000) * 2) < 0.02, `${f.rupees} for ${letters}`)
   for (const [b, field] of [[{ ...BODY, langs: ['en'] }, 'langs'], [{ ...BODY, langs: ['xx'] }, 'langs'], [{ ...BODY, records: [] }, 'records'], [{ ...BODY, paths: 'title' }, 'paths']] as const) assert.equal((await ask('POST', `${M}/make/estimate`, me, b)).body.field, field)
   assert.equal(sent.length, 0)
@@ -128,4 +133,17 @@ test('paused and set going within one call: nothing is paid twice; taken back du
     for (let i = 0; i < 100 && (await db.one('SELECT 1 FROM sd_makes WHERE job = $1 AND lease IS NOT NULL', [id])); i++) await new Promise((r) => setTimeout(r, 25))
     assert.deepEqual([n, (await proposals(id)).length], [1, 0])
   } finally { fail = null }
+})
+
+test('a translator’s own limit holds for translations too: before they begin, while they are made, and for who goes on with one', async () => {
+  await allow(null); const byHand = await ask('POST', `${M}/changes`, translator, { edits: [{ type: 'artworks', id: 'clay-c-01', path: 'i18n.hi.tradition', value: 'हाथ से', base: (await ask('GET', `${M}/records/artworks/clay-c-01`, me)).body.base }] })
+  assert.equal(byHand.status, 200, 'written by hand it costs nothing'); await ask('DELETE', `${M}/changes/${byHand.body.changes[0].id}`, me)
+  const you = async () => (await ask('GET', `${M}/agent/people`, me)).body.people.find((x: { address: string }) => x.address === 'words@example.org').spent as number, so = await you()
+  await allow(so + 0.01); const e = await estimate(BODY, translator); assert.equal(e.room, false); assert.match(e.why!, /would cost up to ₹.* allows this person/); assert.equal((await ask('POST', `${M}/make`, translator, { ...BODY, most: 50 })).body.error, 'no_money')
+  // the tick goes while it is under way: the next call is not made
+  await allow(so + 50); sent = []; fail = async () => { await allow(null); return Response.json({ translated_text: 'ठीक' }) }
+  const j = await make(BODY, translator); fail = null; assert.equal(j.state, 'stopped'); assert.match(j.steps.at(-1)!.text, /only when an owner has allowed it by name/); assert.equal(sent.length, 1)
+  assert.equal((await ask('PATCH', `${M}/jobs/${j.id}`, translator, { state: 'waiting' })).status, 403)
+  await allow(so + 50); assert.ok(Math.abs((await you()) - so - j.cost!) < 1e-6 && j.cost! > 0, 'counted as theirs')
+  assert.equal((await ask('PATCH', `${M}/jobs/${j.id}`, translator, { state: 'waiting' })).status, 200); const done = await settled(j.id); assert.equal(done.state, 'proposed', JSON.stringify(done.steps)); assert.ok((await you()) > so + j.cost!); await refuse(await proposals(j.id))
 })

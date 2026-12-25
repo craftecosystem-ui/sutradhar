@@ -112,7 +112,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
           <>
             {madeHere(m) ? <Add museum={museum} m={m} /> : null}
             <button type="button" className="btn" onClick={() => setOpen('house')}><Icon name="pencil" size={18} />How this museum writes</button>
-            <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setOpen('many')}>Translate many</MakeButton>
+            <MakeButton quiet brief small={false} museum={museum} kind="translate" onClick={() => setOpen('many')}>Translate many</MakeButton>
             {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}><Icon name="bring" size={18} />Import a translation</button> : null}
             <button type="button" className="btn" onClick={() => setOpen('out')}>
               <Icon name="take" size={18} />

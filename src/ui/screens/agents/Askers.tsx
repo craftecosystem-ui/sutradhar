@@ -1,5 +1,5 @@
 'use client'
-/** Who may set the museum's own agent to work beside those whose role is enough: an owner allows each translator by name, with rupees a month. */
+/** Who may use what the museum pays for beside those whose role is enough: an owner allows each translator by name, with rupees a month. */
 import { useState } from 'react'
 import type { AgentAsker, AgentAskers } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
@@ -26,7 +26,7 @@ export function Askers({ museum }: { museum: string }) {
     setBusy(true)
     try {
       await put(a.address, null)
-      toast({ text: `${a.address} can no longer ask it.`, undo: () => void put(a.address, a.limit).catch((e: unknown) => toast({ text: words(e), bad: true })) })
+      toast({ text: `${a.address} can no longer use it.`, undo: () => void put(a.address, a.limit).catch((e: unknown) => toast({ text: words(e), bad: true })) })
     } catch (e) {
       toast({ text: words(e), bad: true })
     }
@@ -35,8 +35,8 @@ export function Askers({ museum }: { museum: string }) {
   if (!got.data) return null
   return (
     <section className="stack tight" aria-labelledby="askers">
-      <h3 id="askers">Who may ask the museum’s own agent</h3>
-      <p>Owners, editors and curators. A translator only when you allow it, each up to a limit of their own.</p>
+      <h3 id="askers">Who may use what the museum pays for</h3>
+      <p>The museum’s own agent and translations by a machine: owners, editors and curators, and a translator only when you allow it, up to one limit for both. What a translator writes by hand costs nothing and needs no yes.</p>
       {got.data.people.length ? (
         <ul className="plain rows">
           {got.data.people.map((a) => (
@@ -69,10 +69,10 @@ function Allow({ a, onSave, onClose }: { a: AgentAsker; onSave: (n: number) => P
     }
   }
   return (
-    <Dialog title="Let a translator ask the agent" fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n} onClick={() => void save()}>{busy ? 'Saving' : 'Save'}</button>}>
+    <Dialog title="Let a translator use what the museum pays for" fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n} onClick={() => void save()}>{busy ? 'Saving' : 'Save'}</button>}>
       <p className="wrap">{a.address}</p>
       <NumberField label="At most in a month" unit="₹" min={1} value={n} onValue={setN} />
-      <p className="s">It is paid with the museum’s key, and counts in the museum’s own limits too. What an answer costs is known only when it is there, so the last one may go a little over.</p>
+      <p className="s">It is paid with the museum’s key, and counts in the museum’s own limits too. What an answer of the agent costs is known only when it is there, so the last one may go a little over.</p>
       <div role="alert" className="bad bold">{wrong}</div>
     </Dialog>
   )

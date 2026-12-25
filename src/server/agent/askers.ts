@@ -1,6 +1,6 @@
 /**
- * Who may set the museum's own agent to work. It is paid by use, so a translator may only when an owner has ticked them by name, each with
- * a limit of their own for the month. And who may ask about all museums at once: only an owner of every one.
+ * Who may spend the museum's money: on its own agent, on translations by a machine, on voices and on descriptions of pictures. A translator
+ * may only when an owner has ticked them by name, each with one limit of their own for the month. What is written by hand costs nothing. And who may ask about all museums at once: only an owner of every one.
  */
 import 'server-only'
 import { boxOf, isAddress } from '@/shared/address'
@@ -11,7 +11,7 @@ import { toSignedIn, type UserRow } from '../auth/session'
 import { nowIso, type Q } from '../db'
 import { bad, HttpError, notFound } from '../errors'
 import { actorOf, log } from '../museum/log'
-import { MONTH } from './money'
+import { MONTH, round } from './money'
 
 /** Whose role is enough. Below them a tick is needed; whoever only looks may never. */
 const ENOUGH: readonly (RoleId | null)[] = ['owner', 'editor', 'curator'], BY_TICK: RoleId = 'translator'
@@ -25,17 +25,19 @@ const tickOf = async (q: Q, m: string, email: string) => { const r = await q.one
 /** By mailbox, not by account: the person may have come in by more than one way. */
 const spentBy = async (q: Q, m: string, email: string) => Number((await q.one<{ n: number | string }>(`SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend WHERE museum = $1 AND ${MONTH} AND person IN (SELECT id FROM users WHERE ${boxSql('email')} = $2)`, [m, boxOf(email)]))!.n)
 
-/** null: they may. Asked before it begins and before each turn, so that a tick taken away holds at once. What a turn costs is known only afterwards: the last one may go over. */
-export async function whyNotAsk(q: Q, m: string, person: string): Promise<{ code: 'not_allowed' | 'no_money'; why: string } | null> {
+/** null: they may. Asked before it begins and before each call, so that a tick taken away holds at once. `rupees`: what it costs at most, where that is known beforehand; what a turn of the agent costs is known only afterwards, so its last one may go over. */
+export async function whyNotAsk(q: Q, m: string, person: string, rupees = 0): Promise<{ code: 'not_allowed' | 'no_money'; why: string } | null> {
   const u = await userOf(q, person), role = u ? (await rightsOf(q, toSignedIn(u))).in(m).role : null
   if (ENOUGH.includes(role)) return null
   if (role !== BY_TICK) return { code: 'not_allowed', why: 'Whoever only looks cannot ask the museum’s own agent.' }
   const most = await tickOf(q, m, u!.email)
-  if (most === null) return { code: 'not_allowed', why: 'A translator can ask the museum’s own agent only when an owner has allowed it by name, under Connections.' }
-  return (await spentBy(q, m, u!.email)) >= most ? { code: 'no_money', why: `The ₹${most} a month that an owner allows this person with the museum’s own agent are used up.` } : null
+  if (most === null) return { code: 'not_allowed', why: 'This is paid by the museum. A translator can use it only when an owner has allowed it by name, under Connections.' }
+  const left = most - (await spentBy(q, m, u!.email)), of = `the ₹${most} a month that an owner allows this person`
+  if (left <= 0) return { code: 'no_money', why: `T${of.slice(1)} are used up.` }
+  return rupees > left + 0.005 ? { code: 'no_money', why: `This would cost up to ₹${round(rupees)}, and of ${of} ₹${round(left)} are left.` } : null
 }
-export async function mustAsk(q: Q, m: string, person: string): Promise<void> {
-  const no = await whyNotAsk(q, m, person)
+export async function mustAsk(q: Q, m: string, person: string, rupees = 0): Promise<void> {
+  const no = await whyNotAsk(q, m, person, rupees)
   if (no) throw new HttpError(no.code === 'no_money' ? 409 : 403, no.code, no.why)
 }
 
@@ -63,7 +65,7 @@ async function tick(c: Call): Promise<AgentAskers> {
       if (!(await translators(q, m)).some((a) => boxOf(a) === boxOf(address))) return notFound('Nobody of this address translates here. Owners, editors and curators need no tick.')
       await q.run('INSERT INTO sd_agent_people (museum, box, shown, rupees, by_email, at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, box) DO UPDATE SET rupees = excluded.rupees, by_email = excluded.by_email, at = excluded.at', [m, boxOf(address), address, limit, c.who.person.email, nowIso()])
     }
-    await log(q, m, actorOf(c.who, m), 'limits', limit === null ? `${address} may no longer ask the museum’s own agent` : `${address} may ask the museum’s own agent, for at most ₹${limit} a month`, { kind: 'person', id: boxOf(address) })
+    await log(q, m, actorOf(c.who, m), 'limits', limit === null ? `${address} may no longer use what the museum pays for` : `${address} may use what the museum pays for, up to ₹${limit} a month`, { kind: 'person', id: boxOf(address) })
   })
   return answer(c)
 }
