@@ -118,7 +118,9 @@ export const scenes = [
     await k.go('/signin'); const r = await k.api('POST', '/auth/dev', { email: 'asks@example.org' }); must(r.status === 403 && r.body.ask, 'it was let in: ' + JSON.stringify(r.body))
     await k.page.evaluate((v) => sessionStorage.setItem('sutradhar.refused', v), JSON.stringify({ address: r.body.address, ask: r.body.ask }))
   }, test: async (k) => { await k.fill('Who are you', 'I photograph the cloths of the hand block museum'); await k.click('Ask for access'); await k.has('Your request was sent'); await k.page.screenshot({ path: k.out + '/signin-asked-1440.png' }) }, after: async (k) => { await k.page.evaluate(() => sessionStorage.removeItem('sutradhar.refused')) } },
-  { name: 'forgot', at: '/forgot', test: async (k) => { await k.fill('E-mail address', 'nobody@example.org'); await k.click('Send the link'); await k.has('a letter is on its way'); await k.page.screenshot({ path: k.out + '/forgot-sent-1440.png' }) } },
+  // a machine for tests never sends a letter, and its page says so (forgot-no-mail); here it is told that letters go out
+  { name: 'forgot-no-mail', at: '/forgot' },
+  { name: 'forgot', at: '/forgot', before: async (k) => { k.mail = await k.page.evaluateOnNewDocument(() => { const real = window.fetch; window.fetch = async (u, i) => { const r = await real(u, i); return String(u).endsWith('/auth/options') ? Response.json({ ...(await r.json()), mail: true }) : r } }) }, after: (k) => k.page.removeScriptToEvaluateOnNewDocument(k.mail.identifier), test: async (k) => { await k.fill('E-mail address', 'nobody@example.org'); await k.click('Send the link'); await k.has('a letter is on its way'); await k.page.screenshot({ path: k.out + '/forgot-sent-1440.png' }) } },
   { name: 'set-password-over', at: '/set-password' },
   SETS,
   // through the museum's own site: its own museum opens, its name is in the header, the list stays one press away
@@ -136,15 +138,15 @@ export const scenes = [
   } },
   { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven') } },
   { name: 'people', route: '/people', at: M + '/people', before: roster, test: async (k) => {
-    await k.click('Add people'); await k.fill('Addresses', 'New Person <new.person@example.org>'); await k.click('Check the list'); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
+    await k.click('Add people', '#page button'); await k.fill('Addresses', 'New Person <new.person@example.org>'); await k.click('Check the list'); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')
-    await k.click('Let in asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
+    await k.click('Let them in: asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
   } },
   { name: 'people-one', route: '/people', at: M + '/people', act: async (k) => { await k.click('Asha Rao', '.roster button') }, test: async (k) => {
     await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
     await k.click('Suspend', 'dialog button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', 'dialog button'); await k.has('can come in again')
   } },
-  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
+  { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
   { name: 'content', museum: 'hand-block', at: M + '/content', before: clear, test: async (k) => {
     await k.has(ONE.title); await k.fill('Search', TWO.title); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
     must(await k.page.evaluate(() => [...document.querySelectorAll('.thumb img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
@@ -171,7 +173,7 @@ export const scenes = [
     await k.fill('What it is called', 'After a new sign-in'); await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet()
     if ((await k.text()).includes('Press again to publish')) { await k.click('Publish now', '#page button'); await k.wait(1500); await k.quiet() }
     await k.has('Sign in once more'); await k.page.screenshot({ path: k.out + '/publishing-again-open-1440.png' })
-    await k.fill('Work on this computer', 'owner@example.org'); await k.click('Sign in', 'dialog button[type=submit], dialog form button'); await k.wait(2000); await k.quiet()
+    await k.fill('Work on this computer', 'owner@example.org'); await k.click('Sign in without a password', 'dialog button'); await k.wait(2000); await k.quiet()
     const b = (await k.api('GET', A + '/batches')).body.items[0]; must(b?.note === 'After a new sign-in', 'it was not published under its name: ' + JSON.stringify(b).slice(0, 300))
   } },
   { name: 'publishing-empty', museum: 'hand-block', at: M + '/publishing', before: clear, test: async (k) => { await k.click('To Content'); await k.wait(800); must(k.page.url().includes(M + '/content'), 'To Content leads elsewhere: ' + k.page.url()) } },

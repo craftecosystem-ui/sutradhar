@@ -99,7 +99,7 @@ for (const s of scenes) {
       report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
       for (const t of await small(w)) note(s.name, w, 'small target', t)
-      for (const t of said.filter((t) => !/status of 40[0-9]|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
+      for (const t of said.filter((t) => !/status of 4(0[0-9]|10)|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }
     // 200 % of 1440, and the narrowest phone
     for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over) }

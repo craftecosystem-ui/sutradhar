@@ -152,7 +152,7 @@ async function screen(route, shellToo, role) {
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
   // what uses up the page comes last
-  const last = (k) => /sign out|delete|take away|disconnect|publish|forget/i.test(k) ? 1 : 0
+  const last = (k) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(k) ? 1 : 0
   while (queue.length) {
     queue.sort((a, b) => last(a.key) - last(b.key))
     // stay where we are as long as there is something to press here
@@ -212,6 +212,7 @@ const seed = async (role) => { if (role !== 'Owner') return; laid++
   if (task?.id) await api('DELETE', `${A}/tasks/${task.id}`)
   for (const e of (await api('GET', `${A}/enquiries`)).body?.items ?? []) if (e.state !== 'new') await api('PATCH', `${A}/enquiries/${e.id}`, { state: 'new' })
   const now = await its()
+  await api('POST', '/people/suspend', { pattern: 'translator@example.org', on: false }) // 409 when nobody suspended them
   for (const [m, p, b] of [
   ['POST', '/people', { pattern: 'translator@example.org', museum: '*', role: 'translator' }],
   ['POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'region', value: `${ONE.region}, looked at ${laid} times`, base: now?.base }] }],

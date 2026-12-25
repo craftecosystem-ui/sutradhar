@@ -91,10 +91,10 @@ function Inside({ d }: { d: Answer }) {
                 </div>
                 {p.why ? <blockquote>“{p.why}”</blockquote> : <span className="mute">They did not say why.</span>}
                 <div className="line">
-                  <button type="button" className="btn main" aria-label={`Let in ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: true })}>
+                  <button type="button" className="btn main" aria-label={`Let them in: ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: true })}>
                     Let them in
                   </button>
-                  <button type="button" className="btn" aria-label={`Refuse ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: false })}>
+                  <button type="button" className="btn" aria-label={`Refuse: ${p.name || p.pattern}`} onClick={() => setAsk({ p, take: false })}>
                     Refuse
                   </button>
                 </div>
