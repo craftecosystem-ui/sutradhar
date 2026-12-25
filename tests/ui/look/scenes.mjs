@@ -416,12 +416,13 @@ export const scenes = [
       await k.page.reload({ waitUntil: 'load' }); await k.quiet(); must(await k.page.evaluate(() => [...document.querySelectorAll('.remarks textarea')].some((x) => x.value === 'For a stranger')), 'what was not sent is lost after a reload'); await k.fill('Write a remark', '')
       await k.click('Delete the remark', '.remarks button'); await k.click('Delete it', 'dialog button'); await k.wait(700); must((await all()).length === 1, 'it is still there')
       // the same on a task, and on a point
-      const t = (await k.api('GET', A + '/tasks')).body.items[0], p = (await k.api('GET', A + '/points')).body.items[0]; must(t && p, 'no task or no point is here')
+      const t = (await k.api('POST', A + '/tasks', { title: 'Look at the date on the label' })).body, p = (await k.api('POST', A + '/points', { words: 'The label hangs too low', kind: 'Label' })).body; must(t.id && p.id, 'no task or no point was made')
       for (const [kind, id, at] of [['task', t.id, '/tasks?id='], ['point', p.id, '/review?point=']]) {
         const its = async () => (await k.api('GET', `${A}/remarks?kind=${kind}&id=${id}`)).body.items, n = (await its()).length
         await k.go(M + at + id); await k.wait(400); await k.quiet(); await k.fill('Write a remark', 'I see to it'); await k.click('Write it'); await k.wait(700); await k.quiet(); must((await its()).length === n + 1, 'no remark was kept on a ' + kind)
         await k.page.screenshot({ path: `${k.out}/remarks-${kind}-1440.png` })
       }
+      await k.api('DELETE', `${A}/tasks/${t.id}`); await k.api('PATCH', `${A}/points/${p.id}`, { state: 'done' })
   } },
   // who is named sees it at once: the answer is played, for one's own remarks never stand here
   { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {

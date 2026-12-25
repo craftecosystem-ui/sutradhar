@@ -78,8 +78,13 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
       {writes && items ? (
         <>
           <LongField label="Write a remark" rows={2} maxLength={4000} value={text} onText={(v) => { setText(v); keep(draft, v) }} wrong={wrong?.field === 'text' ? wrong.says : undefined} />
-          <TagsField label="Who should know of it" note="Whole addresses, of people who may see this museum. May stay empty." value={to} onTags={setTo} known={known} most={20} wrong={wrong?.field === 'people' ? wrong.says : undefined} />
-          <div className="line"><button type="button" className="btn" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? 'One moment' : 'Write it'}</button></div>
+          {/* the rest is asked for once something is written */}
+          {text.trim() || to.length ? (
+            <>
+              <TagsField label="Who should know of it" note="Whole addresses, of people who may see this museum. May stay empty." value={to} onTags={setTo} known={known} most={20} wrong={wrong?.field === 'people' ? wrong.says : undefined} />
+              <div className="line"><button type="button" className="btn" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? 'One moment' : 'Write it'}</button></div>
+            </>
+          ) : null}
           <div role="alert" className="bad bold">{wrong && wrong.field !== 'text' && wrong.field !== 'people' ? wrong.says : ''}</div>
         </>
       ) : null}
