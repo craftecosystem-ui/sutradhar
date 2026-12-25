@@ -55,7 +55,7 @@ test('a key is tried at its company, and can be entered now; what is refused is 
     const bad = await ask('PUT', `${M}/services/${id}`, me, { key: `refused-${'r'.repeat(30)}` }); assert.deepEqual([bad.status, bad.body.field], [400, 'key']); assert.ok(!JSON.stringify(bad.body).includes('rrrr'))
     sent = []; const r = await ask<Services>('PUT', `${M}/services/${id}`, me, { key }); assert.equal(r.status, 200, JSON.stringify(r.body))
     assert.ok(sent[0].url.startsWith(url)); assert.equal(sent[0].headers[head], key); assert.equal(sent[0].body, null, 'a try costs nothing')
-    assert.deepEqual([item(r.body, id).key!.last4, item(r.body, id).uses], [key.slice(-4), ['guide']])
+    assert.deepEqual([item(r.body, id).key!.last4, item(r.body, id).uses], [key.slice(-4), id === 'sarvam' ? ['translate', 'guide'] : ['guide']])
   }
   assert.ok(!JSON.stringify([await db.query('SELECT * FROM sd_service_keys'), (await ask('GET', `${M}/services`, me)).body]).includes('eeee'))
 })
