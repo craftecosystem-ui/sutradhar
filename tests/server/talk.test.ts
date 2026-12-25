@@ -58,7 +58,7 @@ test('after its end one goes on with all that was said; its plan is shown', asyn
 })
 
 test('what is said during its last turn is heard, and nobody else steers it meanwhile', async () => {
-  const helper = await signIn(db, 'helper@example.org'); await grant(db, 'helper@example.org', 'clay', 'translator')
+  const helper = await signIn(db, 'helper@example.org'); await grant(db, 'helper@example.org', 'clay', 'curator')
   let id = ''
   turns = [async () => { const r = await say(id, 'And the second.'); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal((await say(id, 'Something else', {}, helper)).status, 409); return says('The first is done.') }, (p) => { assert.equal(last(p), 'And the second.'); return says('Both are done.') }]
   id = await start('The first')
