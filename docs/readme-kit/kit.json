@@ -1,0 +1,164 @@
+{
+  "hero": {
+    "eyebrow": "DC Handicrafts · IIT Kharagpur",
+    "name": "Sutradhar",
+    "titleWrap": 17,
+    "tagline": "One CMS for every virtual museum: works, words, rooms, light and languages, changed by hand or with an agent, and published by a person.",
+    "chips": [
+      "Next.js 16",
+      "React 19",
+      "Postgres + S3",
+      "MCP",
+      "Vercel"
+    ],
+    "motifCaption": "works · words · rooms · light",
+    "label": "Sutradhar: one CMS for every virtual museum, by hand or with an agent, published by a person"
+  },
+  "cards": {
+    "label": "What Sutradhar does: content, control, languages, walk and review, agents, publishing",
+    "columns": 3,
+    "items": [
+      {
+        "icon": "notebook-pen",
+        "tag": "Content",
+        "title": "Every work and word",
+        "body": "Works, makers, exhibitions, files and stories, as pictures, as a sheet or on the plan of the museum."
+      },
+      {
+        "icon": "palette",
+        "tag": "Control",
+        "title": "Light, sky, sound, pages",
+        "body": "Everything a museum lets go of, for one room, hour or language, each line with its limits."
+      },
+      {
+        "icon": "languages",
+        "tag": "Languages",
+        "title": "Words in every script",
+        "body": "What is missing at a glance, the text beside its English, and a mark for who has read it."
+      },
+      {
+        "icon": "map",
+        "tag": "Review",
+        "title": "Walk and point",
+        "body": "Go through the museum, press on what is wrong, and hand it to a person or to an agent."
+      },
+      {
+        "icon": "bot",
+        "tag": "Agents",
+        "title": "Your own assistant",
+        "body": "Claude or ChatGPT reads and proposes. What it proposes waits until a person takes it."
+      },
+      {
+        "icon": "badge-check",
+        "tag": "Publish",
+        "title": "A person says yes",
+        "body": "Drafts are checked by the museum's own rules, go out together, and can be put back."
+      }
+    ]
+  },
+  "pipeline": {
+    "label": "How a change reaches a visitor: change, draft, check, publish, visit",
+    "stages": [
+      {
+        "icon": "pen-tool",
+        "title": "Change",
+        "sub": "By hand, or proposed by an agent"
+      },
+      {
+        "icon": "file-text",
+        "title": "Draft",
+        "sub": "No visitor sees it yet"
+      },
+      {
+        "icon": "shield-check",
+        "title": "Check",
+        "sub": "The museum's own rules"
+      },
+      {
+        "icon": "send",
+        "title": "Publish",
+        "sub": "By a person, now or on a day"
+      },
+      {
+        "icon": "globe",
+        "title": "Visit",
+        "sub": "In the live museum at once"
+      }
+    ]
+  },
+  "stats": {
+    "label": "What holds in every museum: four acts only a person does, five roles, one gate for each museum, twelve hours for a fresh sign-in",
+    "tiles": [
+      {
+        "icon": "shield-check",
+        "kicker": "Only people",
+        "value": "4",
+        "label": "Publish, erase, money, access"
+      },
+      {
+        "icon": "users",
+        "kicker": "Roles",
+        "value": "5",
+        "label": "From viewer to owner"
+      },
+      {
+        "icon": "landmark",
+        "kicker": "Own rules",
+        "value": "1",
+        "label": "Gate for each museum"
+      },
+      {
+        "icon": "lock",
+        "kicker": "Fresh sign-in",
+        "value": "12",
+        "unit": "h",
+        "label": "Before anything goes out"
+      }
+    ]
+  },
+  "timeline": {
+    "label": "Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open; metal and the first real agent next",
+    "items": [
+      {
+        "date": "24 Dec",
+        "title": "The plan",
+        "sub": "Design and ground rules"
+      },
+      {
+        "date": "25 Dec",
+        "title": "Live",
+        "sub": "On its own address"
+      },
+      {
+        "date": "25 Dec",
+        "title": "Hand block, clay",
+        "sub": "Open for publishing"
+      },
+      {
+        "date": "25 Dec",
+        "title": "Stone",
+        "sub": "Open with its release",
+        "now": true
+      },
+      {
+        "date": "Next",
+        "title": "Metal",
+        "sub": "With its own release"
+      },
+      {
+        "date": "Next",
+        "title": "A real agent",
+        "sub": "First connection tried"
+      }
+    ]
+  },
+  "divider": {
+    "label": "Section divider"
+  },
+  "footer": {
+    "title": "Made for the people who make things by hand.",
+    "sub": "DC Handicrafts · IIT Kharagpur · Sutradhar",
+    "label": "Made for the people who make things by hand. DC Handicrafts, IIT Kharagpur, Sutradhar."
+  },
+  "icons": "all"
+}

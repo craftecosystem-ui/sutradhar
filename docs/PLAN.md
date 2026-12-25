@@ -3,6 +3,20 @@
 One CMS for every museum, present and future. The design is in `design/` (one file a screen); it is the minimum, not a sketch.
 This file is the contract between the parts. Change it first, then the code.
 
+## Where it stands
+
+26 December 2026. All four stages of [the order](#order) are built and live; what is not stands under [In the plan and not built](#in-the-plan-and-not-built).
+
+| | Counted in the code | Where |
+|---|---|---|
+| Museums | 4: stone, clay and hand block released with Sutradhar and open; metal being built, only looked at and drafted in | `museums/<id>/manifest.json` |
+| Languages of the museums | 23 in stone, clay and hand block (English and the 22 scheduled languages of India); 3 in metal (English, Hindi, Bengali) | the same |
+| Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125; metal 844 of 880 after its release | `docs/CONTROL.md` |
+| Roles | 5, over 9 rights | "Roles and rights" below |
+| Tools of the connector | 66: 44 read, 14 propose, 8 write drafts. The museum's own agent has 48 of them. 4 skills | `src/server/agent/kit` |
+| Routes of the API | 222. Agents may never use 157, read with 45, propose with 12, write drafts with 8 | `src/server/api/routes.ts` |
+| Migrations | 23, the newest `024_asking` (there is no `008`) | `src/server/db/migrations.ts` |
+
 ## Rules that are never bent
 
 1. **Every query names the museum.** `site` defaults to `hand-block` in the shared tables, so a forgotten `site` writes into the wrong museum.
@@ -19,7 +33,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 ## Stack
 
-Next.js 16.5 (App Router), React 19, TypeScript, plain CSS with tokens, `pg`, `jose`, `zod`. Node 24. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
+Next.js 16.5 (App Router), React 19, TypeScript 7 for the types (6 for the build and the rules of writing), plain CSS with tokens, `pg`, `jose`, `zod`. Node 24. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
 Read `node_modules/next/dist/docs/` before writing Next code. No visual framework. Font: Hanken Grotesk and Noto, self-hosted.
 
 ## Shape
@@ -27,7 +41,9 @@ Read `node_modules/next/dist/docs/` before writing Next code. No visual framewor
 ```
 museums/<id>/manifest.json   what a museum is: types, fields, rooms, stands, tour, settings it really reads, addresses
 museums/<id>/gate.mjs        its own checks, bundled, pure (no network, no database, no DOM)
-scripts/museums/make.mjs     makes both from a museum's repository; the same input gives the same bytes
+museums/<id>/control.json    the ledger: every line that can be changed, or why not
+museums/<id>/content.json    what its own build brings, for a computer's own database
+scripts/museums/make.mjs     makes manifest and gate from a museum's repository; the same input gives the same bytes
 src/server/db                pool, PGlite, migrations (sd_migrations)
 src/server/auth              Google sign-in, shared users and sessions, grants, agent tokens
 src/server/museum            read, change, publish, history, files, visitors, for any museum
@@ -65,7 +81,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_clients`, `sd_asks` | programs that registered, and their questions to be connected (ten minutes) |
 | `sd_prefs` | a person's language, comfort, emails, saved views, the kind of content last used in each museum |
 | `sd_checks`, `sd_stories` | results of long checks; what makers sent |
-| `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`) and the company it is from, what it cost, the conversation of a job in the form of the company it was begun with. What the agent reads goes to that company: Anthropic, or OpenAI with `store: false`. OpenAI says that it keeps logs against misuse for up to 30 days and does not train on them |
+| `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`) and the company it is from, what it cost, the conversation of a job in the form of the company it was begun with. What the agent reads goes to that company: Anthropic, Google, or OpenAI with `store: false`. OpenAI says that it keeps logs against misuse for up to 30 days and does not train on them |
 | `sd_service_keys`, `sd_service_uses`, `sd_money` | keys of companies by museum, or `*` for all museums (a museum's own goes first), sealed; which company and model does which kind of work, and whether what makers and visitors said may be sent; how much may be spent in a month. `sd_keys` is the first building's: its key is sealed again and moved the first time it is asked for, and the row stays for a server that still runs the old program. Every paid call is a row of `sd_spend`, where the price is known before the call is made (`held`): then two at once cannot spend the same rupee, and a server that stops leaves it counted |
 | `sd_copies` | safety copies |
 | `sd_read_keys`, `sd_hooks` | other systems: what may read, who is told |
@@ -198,13 +214,13 @@ Not behind it, and why: drafts, proposals, tasks, points, files and notes reach 
 What is deleted goes into the bin (`sd_bin`: the rows whole, as Postgres writes them) and can be put back by whoever may delete it: files and pictures in tiles, exhibitions with their works, stories, tasks, safety copies, comments, prints, enquiries. A deleted record of an exhibition stays in its museum's own history and is put back from "Taken away". For good it goes only by the owner role, after a fresh sign-in, and with its title given back (`POST …/bin/:id/gone { title }`); a file that is still used, or used by an exhibition in the bin, is refused. Tiles are counted out of their description, since we may not list a bucket. An exhibition's history and figures stay in their tables until then. The exhibition a museum was built with can be hidden, not deleted, as in its studio.
 Without the bin: what a visitor or a maker takes back or asks to be erased, comments past the days an owner has set, and old automatic safety copies. Keys, hooks, connections, links and people's access are not kept things: they end, and are made anew.
 
-**Files are looked at.** A file is taken only when its first bytes are what its name says. Whoever uploads holds a signed address for a quarter of an hour, so the file is first copied to a place nobody else can write to, and looked at there; its final name is therefore not the one of the upload.
+**Files are looked at.** A file is taken only when its first bytes are what its name says. Whoever uploads holds a signed address for a quarter of an hour, and only they can finish what they began, in the museum they began it in; so the file is first copied to a place nobody else can write to, and looked at there; its final name is therefore not the one of the upload.
 
 **Size and time.** A rewrite has the host's limits for both. Files go straight to the bucket by a signed address, never through the door (the bucket's CORS must allow every door), and long checks and agents are jobs that are followed.
 
 ### Three small additions to a museum
 
-Old studios stay. These make the rest work, each on its own branch and released only with that museum's next release:
+Old studios stay. These make the rest work, and are released in stone, clay and hand block; metal has them as a patch (docs/MUSEUM-SIDE.md):
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
 
 ## Where everything is on the screen
@@ -257,11 +273,9 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 | What | How it stands | What it needs |
 |---|---|---|
-| **Sutradhar itself on a server** | Live since 25 December 2026 at sutradhar-museums.vercel.app. The tests still run against a real Postgres 17.6 and stand-ins for the bucket, Google and the e-mail service | docs/GOING-LIVE.md for each release: its migrations first, by hand. Which museums can only be looked at and drafted in, `SUTRADHAR_LOOK_ONLY` says: today stone and metal; hand block and clay are open |
-| `/sutradhar`, `?review`, `?preview` and `sd_values` in stone | Released in hand block and clay. For stone written and tested on its branch `sutradhar/hooks` | Stone's next release |
-| Metal | Its rooms and plan are there; no kinds of works and no checks of its own, so nothing can be written in it | The museum's own content model, then `scripts/museums` once more |
-| "No room became slower" | Our side takes the measurements and warns; no museum sends any, so the rule cannot be chosen | A few lines in each museum, and a release |
-| Agents with a museum's own key | Proved with stand-ins for Anthropic and OpenAI. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
+| Metal | Its kinds of works, 118 works, stands, walks and own checks are here, made from the code it is being built with. It has no address yet, so it can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`). Its ledger was read at a later commit than its manifest, and 3 lines are open: two of the sky, one of the home page | The museum's release with its patch (docs/MUSEUM-SIDE.md), then `scripts/museums` and the ledger once more at the released commit |
+| "No room became slower" | Built on both sides: stone, clay and hand block measure one visit in ten and send it. The rule can be chosen in a museum as soon as measurements have come from it; until then it cannot be chosen | Visits, and a look at the first numbers |
+| Agents with a museum's own key | Proved with stand-ins for Anthropic, OpenAI and Google. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
 | The connector in a real program | Proved with the protocol's official client, old and new, never with a real Claude or ChatGPT. The same for helpers: no real program has ever worked as one | The owner’s own sign-in: Settings, Connections, "Connect Claude" |
 | Events sent to an address a program names (webhooks) | Not built: a program asks, or holds a stream. ChatGPT takes events only this way | A sender that never calls into our own network, signed words, tries again |
 | `compare_controls` and `copy_controls` on the server's own `controls/compare` and `controls/fill` | They work, by code of their own in `src/server/agent/kit/controls.ts` | To be built on those two addresses, so that there is one way |
@@ -269,13 +283,13 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Gemini as a voice of the guide | Left out. It answers with sound that is not packed (WAV) and is paid by tokens, while everything here joins, stores and prices MP3 by the letter; there is nothing here that packs sound | Something that makes MP3 on the server, and a price by tokens |
 | Writing down a maker’s recording by a machine (`listen`) | Not built: `make` answers 501. The maker’s consent to it is asked for already | An adapter to one company, with the owner’s leave, and a person who corrects the words before the maker sees them |
 | Translation by a machine | Proved with stand-ins for Sarvam and Anthropic; no real key was ever used and no real translation read. Sarvam knows no glossary: the museum’s words are looked for afterwards, and those missing are named in the proposal. A model gets the glossary, and is checked in the same way. Its estimate is the most it can cost, far above the usual price | A trial with a real key, and somebody who reads each language |
-| Writing down speech, sound effects by a service | Not built; `usable` is false and says so | Next steps of the second building |
+| Writing down speech, sound effects by a service | Not built; `usable` is false and says so | An adapter to a company, and a use for them |
 | Questions to the person with a form inside the program | Not built: a form would ask what the conversation can ask | A tool that needs it |
 | Moving, turning or adding a stand in stone | Not possible from here | A release of that museum |
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
 | Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
 | Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
-| Values of the ledger, `docs/CONTROL.md` (light, sky, walking, quality, sound, works, visit, ease of use, words for search engines, words and order of the home page), also for one room, work, hour or language | "Everything" shows only lines that a released museum reads, so far the first 46 values of hand block and 45 of clay; the rest of both is on their branches `sutradhar/more`. Stone and metal still have open lines, counted in `tests/museums/control.test.ts` | The museums' releases, and after each `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
+| Lines of the ledger, `docs/CONTROL.md`, that cannot be changed | 19 in clay, 17 in hand block, 30 in stone, 33 in metal, each with its reason there. Some lines still want a further reach (a room, an hour, a language): 21 in clay, 11 in hand block, 60 in metal | Whoever wants one of them; after each release of a museum `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
 | Checks: contrast, buttons without a name | Hidden | A browser in the museums' own checks |
@@ -301,4 +315,4 @@ Looked at in the review of December 2026 and left: each is small, or its cure wo
 ## Order
 
 1. Ground: database, sign-in, grants, museums, manifests and gates, shell. 2. Content, editor, publishing, history, languages, files, people, account.
-3. Walk and review, agents, connector, tasks, checks. 4. Plan, walks and films, behaviour, look, settings, types, new museum, visitors, system, phone. Each stage is a CMS that works.
+3. Walk and review, agents, connector, tasks, checks. 4. Plan, walks and films, behaviour, look, settings, types, new museum, visitors, system, phone. Each stage is a CMS that works. All four are built.

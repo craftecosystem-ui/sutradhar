@@ -2,12 +2,14 @@
 
 What a museum's own program does for Sutradhar, and what Sutradhar has to send. All of it is off until it is configured. Written for whoever builds the other end.
 
+Stone, clay and hand block have all of this in the release that is live (`source.commit` in `museums/<id>/manifest.json`). Metal has it as a patch.
+
 | Setting, in the museum | When it is read | What it turns on |
 | --- | --- | --- |
 | `SUTRADHAR_URL` | build | `/sutradhar` and `/sutradhar/:path+` are forwarded to the same address there; staff see "Open in Sutradhar" |
 | `NEXT_PUBLIC_SUTRADHAR_ORIGIN` | build | Sutradhar's own address may frame `/gallery` and use `?review` and `?preview` |
 | `SUTRADHAR_PREVIEW_SECRET` | run | signed `?preview=` links show drafts; 32 characters or more, the same in Sutradhar |
-| `SUTRADHAR_VALUES=1` | run | clay and hand block read `sd_values` |
+| `SUTRADHAR_VALUES=1` | run | the museum reads `sd_values`; without it, its settings are as it was built |
 
 Both addresses are `https://<host>` with nothing behind them, not even a slash. A wrong `SUTRADHAR_URL` stops the build; a wrong origin counts as none.
 
@@ -32,7 +34,7 @@ Open `/gallery?review=&autostart=#zone=<room>` in a frame; `autostart` skips the
 - from the museum: `{ type: 'escape', museum }` when Escape is pressed and the museum has nothing of its own to close (a panel, a menu, the locked mouse, in stone also the film, a piece, a station, the camera, the tour); not while somebody types. The office makes its large window small again. A locked mouse takes the first Escape for itself
 - `at` is null while the museum loads, else `{ room, place: [x, y, z], look: { yawDeg, pitchDeg }, hour, quality, record: { type, id } | null, picture }`. Heading 0 is north, 90 east. `picture` is a JPEG as `data:`, at most 1280 wide, or null. It fits `PointBody`.
 - In clay and hand block `place[1]` is always 0, also on a balcony. In stone it is the height of the floor.
-- Clay's older `?review` also shows the names of the traditions that are not confirmed, each marked “Unconfirmed” from the next release on. It has no sign-in: whoever writes `?review` behind the address sees them. The messages above are another thing: only a frame inside Sutradhar gets them.
+- Clay's older `?review` also shows the names of the traditions that are not confirmed, each marked “Unconfirmed”. It has no sign-in: whoever writes `?review` behind the address sees them. The messages above are another thing: only a frame inside Sutradhar gets them.
 
 ## `?preview=<token>`
 
@@ -46,25 +48,25 @@ The museum lays the changes in state `draft` over what visitors see (not `propos
 
 ## `sd_values`
 
-Clay and hand block read, with `SUTRADHAR_VALUES=1`, one row for each line of the ledger (`docs/CONTROL.md`) that somebody has set: `key` is the line's id (`light.lamps`), `scope` where it holds (one place: `*`, `museum`, `exhibition:<id>`, `room:<id>` or `work:<type>/<id>`; then, in this order, `;lang:<id>`, `;hour:<id>`, `;quality:<id>`), `json` the value. The nearest wins, by the same `src/shared/reach.ts` as here.
+A museum reads, with `SUTRADHAR_VALUES=1`, one row for each line of the ledger (`docs/CONTROL.md`) that somebody has set: `key` is the line's id (`light.lamps`), `scope` where it holds (one place: `*`, `museum`, `exhibition:<id>`, `room:<id>` or `work:<type>/<id>`; then, in this order, `;lang:<id>`, `;hour:<id>`, `;quality:<id>`), `json` the value. The nearest wins, by the same `src/shared/reach.ts` as here.
 
-- What may be set, with its form, its limits and what the museum does without it, stands in one file of the museum: `src/museum/sutradhar/settings.ts`. The ledger is made from it, so a new line there needs `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit>` here and nothing else.
+- What may be set, with its form, its limits and what the museum does without it, stands in one file of the museum: `src/museum/sutradhar/settings.ts` in clay and hand block, `src/stone/sutradhar/settings.ts` in stone. The ledger is made from it, so a new line there needs `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit>` here and nothing else.
 - A row that is unknown, out of its limits or in a place it does not reach is left out, and the museum's own value holds. Without the switch, without the table, or when the query fails, the museum is as it was built.
-- The values come with the museum's content (`/api/content`), so they need no request of their own. `?static` leaves the content out, and with it the values.
+- The values come with the museum's content (`/api/content`, in stone `/api/stone/content`), so they need no request of their own. `?static` leaves the content out, and with it the values.
 - Of what a visitor chooses for themselves, their own choice goes first.
 - After a museum's release: `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit> --released <commit>`, then `--table`. That names the lines that release reads; before it, they are shown to nobody.
 
-## When stone's release is out
+## Stone, since its release
 
-- It is out since 25 December 2026, and `museums/stone` is made from that commit. Its own check keeps `mount` and `grey`, and the spoken lines of its film have lasting names.
-- Works and tours saved in a museum's studio before the mend stay without these fields until they are saved again from the build's version.
+- Released on 25 December 2026; `museums/stone` is made from that commit. Its own check keeps `mount` and `grey`, and the spoken lines of its film have lasting names.
+- Works and tours that were saved in a museum's own studio before that release stay without these fields until they are saved again from the build's version.
 
 ## Metal, when it is taken over
 
-Metal has its own patch: `hooks.patch` with a README that says how to take it, made against the museum's code of 25 December 2026. It holds the way to Sutradhar, what the server reads, and every line that can be set. Take nothing of this from stone. After it is in, read the ledger again at the new commit (`scripts/museums/ledger.mjs`). Check that metal's own check keeps every field of a work (`tests/unit/metal-records.test.ts` in the patch). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
+Metal has its own patch (`hooks.patch`, kept outside this repository, with a README that says how to take it), made against the museum's code of 25 December 2026. It holds the way to Sutradhar, what the server reads, and every line that can be set. Take nothing of this from stone. After it is in, read the ledger again at the new commit (`scripts/museums/ledger.mjs`). Check that metal's own check keeps every field of a work (`tests/unit/metal-records.test.ts` in the patch). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
 
 ## Proof
 
-`.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. The branches of the museums lie in `tests/together/bundles` until they are released; after that, name the released commit in `tests/together/museums.mjs`. It needs no secret and reaches no live museum.
+`.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. It still runs the branches in `tests/together/bundles`, on the public commits named in `tests/together/museums.mjs`. Stone, clay and hand block have been released since: still to be done is to name their released commits there and take the bundles out. It needs no secret and reaches no live museum.
 
 The runner has no graphics chip: the museum paints there only while a picture is wanted, and at the lowest quality. Such a run proves that everything arrives, not how a room looks or how fast it is.

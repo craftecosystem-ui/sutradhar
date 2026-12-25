@@ -1,6 +1,6 @@
 # Connecting, and being listed
 
-Two different things. **Connecting** one's own Claude or ChatGPT needs no listing: the page "Connect your agent" says how, in five lines each. **Being listed** in a directory lets strangers find Sutradhar; it is a decision of the owner, and nothing here depends on it but the one line below on files.
+Two different things. **Connecting** one's own Claude or ChatGPT needs no listing: [CONNECT.md](CONNECT.md) says how, and so do the buttons "Connect Claude" and "Connect ChatGPT" under Settings, Connections. **Being listed** in a directory lets strangers find Sutradhar; it is a decision of the owner, and nothing here depends on it but the one line below on files.
 
 No real Claude and no real ChatGPT has yet been connected. Everything was proved with the protocol's own official client, in its old and its new version.
 
@@ -42,7 +42,7 @@ Sent in at platform.openai.com/plugins as a ZIP. Its pages: developers.openai.co
 |---|---|
 | The ZIP: `plugin.json`, `mcp.json`, `assets/`, `skills/` | `docs/listing/chatgpt/` holds the first two. Words in capitals are to be replaced |
 | The publisher's identity proved, and the right to send in ("Apps Management Write") | Only the owner |
-| Proof of the address: a word at `/.well-known/openai-apps-challenge` | Built. The portal gives the word: `node scripts/deploy/settings.mjs SUTRADHAR_OPENAI_CHALLENGE=<word>`, deploy again. Without it nothing stands there. To take it away again, remove the setting on Vercel and in Parameter Store |
+| Proof of the address: a word at `/.well-known/openai-apps-challenge` | Built. The portal gives the word: `node scripts/deploy/settings.mjs SUTRADHAR_OPENAI_CHALLENGE=<word>`, deploy again. Without it nothing stands there. To take it away again, remove the setting on the site and in the store it was kept in |
 | Tools with hints, forms of question and answer, a strict rule on what a card may load | Yes, and tested. The card loads pictures from the museums' own addresses and nothing else |
 | An account for the reviewers, **without a second step, code or link by e-mail** | **Missing**: a person with a password in a museum made for this, with samples only. Never a real museum |
 | Five questions that must work, three that must be refused | In `plugin.json`. They speak of a "test museum" with a sample bell; try each before sending |
@@ -75,7 +75,7 @@ To be looked over and published by the owner; these are the facts, not a legal t
 
 ## Only the owner can do this
 
-1. Connect a real Claude and a real ChatGPT (two minutes each, the page "Connect your agent"), and say what went wrong, if anything.
+1. Connect a real Claude and a real ChatGPT (two minutes each, [CONNECT.md](CONNECT.md)), and say what went wrong, if anything.
 2. Decide whether Sutradhar is to be listed at all.
 3. If so: the publisher's name, an icon, public pages for help, privacy and terms, an address for support.
 4. A museum with samples and an account with a password for the reviewers.

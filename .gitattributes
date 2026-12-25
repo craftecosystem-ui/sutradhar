@@ -2,3 +2,4 @@
 tests/fixtures/** -text
 museums/** -text
 *.woff2 binary
+*.webp binary
