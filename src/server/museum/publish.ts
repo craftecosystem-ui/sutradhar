@@ -24,7 +24,7 @@ import { findMuseum, lookOnly, type MuseumInfo } from './registry'
 import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf, storeRelease, unpublishedInStudio } from './release'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
-import { asBefore, goneOf, settle, type Gone } from './consent'
+import { asBefore, goneOf, mustConfirm, settle, type Gone } from './consent'
 import { askRules } from './rules'
 import { bumpVersion, exhibitionOf, lockRecord, readAll, readOne, typeIn, write, type Op, type Stored, type Write } from './stores'
 
@@ -237,6 +237,7 @@ export async function takeOff(c: Call): Promise<StoriesOffDone> {
       const p = await plan(q, q, m, [], true, ex, 'known', actor.email)
       if (p.conflicts.length || blocks(p).length) return refuse(p)
       if (p.writes.some((w) => !w.off)) throw new Error('more than what was taken back')
+      if (shut) await mustConfirm(q, m.id, all!.open.filter((x) => x.exhibition === null || x.exhibition === ex).map((x) => x.story))
       // somebody has written something else there meanwhile: then nothing of it is left
       if (!p.writes.length) { await settle(q, m); return null }
       if (await q.one("SELECT 1 FROM sd_batches WHERE museum = $1 AND state = 'planned' AND change_ids = '[]' AND restored IS NULL", [m.id])) return clash('It is on its way already.')
@@ -247,7 +248,7 @@ export async function takeOff(c: Call): Promise<StoriesOffDone> {
     out.push(b)
     if (b.state === 'planned') await afterAnswer(goOn(c.db, m.id, b.number))
   }
-  return { batches: out, look: shut === null ? null : `It is taken out of what Sutradhar and ${m.name} keep. The site of this museum is not tied to Sutradhar yet: please look there whether the words are gone. If they still stand there, ask an owner of the museum to have it released.` }
+  return { batches: out, look: shut === null ? null : `It is taken out of what Sutradhar and ${m.name} keep. The site of this museum is not tied to Sutradhar yet: please look there whether the words are gone, and confirm it here; until then the task stays open. If they still stand there, ask an owner of the museum to have it released.` }
 }
 /** The look before may have taken long: whoever has lost the role meanwhile publishes nothing. */
 const still = async (q: Q, c: Call) => { if (!(await rightsOf(q, c.who.person)).in(c.museum.id).rights.includes('publish')) notAllowed('Your role here was changed meanwhile.') }

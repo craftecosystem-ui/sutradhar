@@ -49,7 +49,7 @@ async function waiting(q: Q): Promise<Map<string, Counts>> {
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_points WHERE state IN ('open', 'working', 'proposed') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_stories WHERE state IN ('sent', 'no') GROUP BY museum"),
-    q.query<{ m: string; n: number }>("SELECT p.museum AS m, count(DISTINCT p.story) AS n FROM sd_story_places p JOIN sd_story_ends e ON e.story = p.story WHERE p.answer = 'yes' AND p.cleared_at IS NULL GROUP BY p.museum"),
+    q.query<{ m: string; n: number }>("SELECT e.museum AS m, count(*) AS n FROM sd_story_ends e WHERE EXISTS (SELECT 1 FROM sd_site_checks k WHERE k.story = e.story AND k.confirmed_at IS NULL) OR EXISTS (SELECT 1 FROM sd_story_places p WHERE p.story = e.story AND p.answer = 'yes' AND p.cleared_at IS NULL) GROUP BY e.museum"),
   ])
   for (const r of items) add(r.m, 'records', r.n)
   for (const r of changes) add(r.m, r.s === 'draft' ? 'drafts' : 'proposals', r.n)

@@ -514,6 +514,7 @@ td .pictured { width: 180px; margin-bottom: 8px; }
 .urgent { padding: 16px 20px; border: 1px solid var(--red); border-radius: var(--r3); background: var(--red-soft); }
 .urgent > .line > .icon, .urgent.line > .icon { color: var(--red); }
 .urgent .s { color: var(--ink); }
+.urgent > article + article { margin-top: 4px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--red) 30%, transparent); }
 @media (max-width: 640px) {
   .urgent > .urgent-head { flex-wrap: wrap; }
   .urgent > .urgent-head > h2 { flex: 1 1 calc(100% - 44px); }
