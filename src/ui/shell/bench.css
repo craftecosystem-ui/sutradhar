@@ -430,7 +430,8 @@ span.thumb { background-size: cover; background-position: center; }
 .vedit .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .vedit .field { gap: 0; }
 .vedit { max-width: 320px; }
-.vedit textarea.in { min-height: 0; resize: none; }
+/* three lines, and nothing to be seen of the fourth */
+.vedit textarea.in { min-height: 0; padding-block-end: 2px; resize: none; }
 /* what is not set here is grey, as in the short fields */
 .vedit .notown textarea.in:not(:focus) { color: var(--mute); }
 .vtag { display: none; }
