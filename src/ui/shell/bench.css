@@ -337,7 +337,7 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 /* the way in, in a line of a list: no underline, the whole height of the line */
 .rowlink { display: inline-flex; align-items: center; min-height: var(--h); color: var(--ink); font-weight: 600; text-decoration: none; }
 .rowlink:hover { color: var(--accent); }
-.outside { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--mute); }
+.outside { display: inline-flex; align-items: center; gap: 4px; min-height: var(--h); max-width: 100%; color: var(--mute); }
 .outside .icon { flex: none; }
 .bench .nav a:hover { color: var(--ink); }
 /* the head of a table lies under the bar and the tabs */
