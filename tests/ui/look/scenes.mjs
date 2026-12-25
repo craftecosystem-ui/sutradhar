@@ -260,12 +260,35 @@ export const scenes = [
   } },
   // on the site already, and taken back: first on Today, one press, and the site is empty there
   { name: 'takeoff', museum: 'hand-block', at: M + '/today', before: standing, act: async (k) => { await k.has('Words that a maker took back are still on the site'); await k.has(LAST.title) }, test: async (k) => {
-    await k.go('/'); await k.quiet(); await k.has('Words that a maker took back are still on the site'); await k.page.screenshot({ path: k.out + '/takeoff-museums-1440.png' })
+    await k.go('/'); await k.quiet(); await k.has('A maker took a story back. The site still needs somebody.'); await k.page.screenshot({ path: k.out + '/takeoff-museums-1440.png' })
     await k.go(M + '/today'); await fresh(k); await k.click('Take it off the site now'); await k.wait(4000); await k.quiet()
     must((await inContext(k)) !== WORDS, 'the words are still there'); must(!(await k.text()).includes('are still on the site'), 'Today still asks for it'); await k.page.screenshot({ path: k.out + '/takeoff-done-1440.png' })
     must(!(await k.api('GET', A + '/stories/off')).body.items.some((x) => x.places.length), 'the server still knows a place')
     // an older version says to somebody who is no owner only that a story stood here; an owner sees the words there, and nobody can bring them back
     await k.go(M + '/edit/artworks/' + LAST.id); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/takeoff-history-1440.png' })
+  } },
+  // a museum that can only be looked at: the task stays until a person has looked at the site (played: no test has such a museum)
+  { name: 'takeoff-confirm', museum: 'hand-block', at: M + '/stories', before: (k) => k.play(() => {
+    const real = window.fetch, look = (state, at, said = null) => ({ at, state, found: state === 'found' ? [{ url: 'https://museum.example.org/api/content?exhibition=ajrakh', path: 'artworks[0].context' }] : [], said }); window.asked = []
+    let items = [{ story: 's1', title: 'the cloth at the river', at: '2026-12-25T05:00:00.000Z', by: null, places: [], drops: [], maybe: [], confirm: true, look: look('found', '2026-12-25T05:01:00.000Z') }, { story: 's2', title: 'the blue border', at: '2026-12-25T05:00:00.000Z', by: 'asha@example.org', places: [], drops: [], maybe: [], confirm: true, look: null }]
+    const say = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } })
+    window.fetch = async (...a) => {
+      const m = /\/stories\/(?:(off)|(s\d)\/(look|confirm))$/.exec(String(a[0]?.url ?? a[0])); if (!m) return real(...a)
+      if (m[1]) return say({ items })
+      window.asked.push(m[2] + ' ' + m[3] + ' ' + a[1]?.method + (a[1]?.body ? ' with a body' : ''))
+      if (m[3] === 'confirm') { items = items.filter((x) => x.story !== m[2]); return say({ ok: true }) }
+      const l = m[2] === 's1' ? look('gone', '2026-12-25T05:03:00.000Z') : look('unread', '2026-12-25T05:03:00.000Z', 'Not everything could be read there: “Textile”. Please look yourself.')
+      items = items.map((x) => (x.story === m[2] ? { ...x, look: l } : x)); return say(l)
+    }
+  }), act: async (k) => { await k.has('Look whether the words of a maker are gone'); await k.has('still found them on the site'); await k.has('has not looked at the site itself yet') }, test: async (k) => {
+    must(!(await k.text()).includes('Take it off the site now'), 'it asks to take off what is off')
+    // while Sutradhar still finds them it asks once more, and closing the question confirms nothing
+    await k.click('I have looked, the words are gone'); await k.has('Are the words really gone?'); await k.page.screenshot({ path: k.out + '/takeoff-confirm-sure-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
+    must(!(await k.page.evaluate(() => window.asked.length)), 'it was confirmed without an answer')
+    await k.click('Let Sutradhar look now'); await k.wait(400); await k.has('did not find them on the site any more')
+    await k.page.evaluate(() => [...document.querySelectorAll('.urgent button')].filter((b) => b.textContent === 'Let Sutradhar look now')[1].click()); await k.wait(400); await k.has('Not everything could be read there'); await k.page.screenshot({ path: k.out + '/takeoff-confirm-looked-1440.png' })
+    await k.click('I have looked, the words are gone'); await k.wait(400); await k.click('I have looked, the words are gone'); await k.wait(400)
+    must((await k.page.evaluate(() => window.asked.join())) === 's1 look POST,s2 look POST,s1 confirm POST,s2 confirm POST', 'asked: ' + (await k.page.evaluate(() => window.asked.join()))); must(!(await k.text()).includes('Look whether the words'), 'the task stays')
   } },
   { name: 'signin', at: '/signin' },
   // turned away with an address that is on no list, and asking for access
