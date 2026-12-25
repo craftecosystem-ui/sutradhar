@@ -44,7 +44,7 @@ for (const m of REAL) test(`${m}: every room has a plan, with every stand of it,
 test('a program that sends bytes itself: an address, the bytes, the library, and the file looked at with its picture', async () => {
   for (const by of ['today', 'before'] as const) {
     const t = (await fine('start_upload', { museum: 'stone', name: 'A small Lamp.png', size: PNG.length }, by)).structuredContent
-    assert.match(t.key, /^artworks\/a-small-lamp-[0-9a-f]{8}\.png$/); assert.equal(t.method, 'PUT'); assert.ok(t.allowed.extensions.includes('.png'))
+    assert.match(t.key, /^artworks\/a-small-lamp-[0-9a-f]{32}\.png$/); assert.equal(t.method, 'PUT'); assert.ok(t.allowed.extensions.includes('.png'))
     await refused('finish_upload', { museum: 'stone', key: t.key, name: 'Lamp.png' }, /did not arrive/)
     files.all.set(`stone/${t.key}`, PNG)
     await refused('finish_upload', { museum: 'clay', key: t.key, name: 'Lamp.png' }, /did not arrive/)

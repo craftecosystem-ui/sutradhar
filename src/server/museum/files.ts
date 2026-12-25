@@ -1,10 +1,11 @@
 /** The museum's library of files: rows in the shared `media`, bytes in its own store. */
 import 'server-only'
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import path from 'node:path'
 import { BASE } from '@/shared/base'
 import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, MadeBy, UploadTicket } from '@/shared/types'
 import type { Call } from '../api/call'
+import { markOf } from '../auth/seal'
 import { json, nowIso, type Db, type Param, type Q } from '../db'
 import { bad, clash, HttpError, notFound, notReady } from '../errors'
 import { toBin } from './bin'
@@ -23,7 +24,7 @@ const TYPES: Record<string, [mime: string, folder: string]> = {
   '.mp3': ['audio/mpeg', 'audio'], '.ogg': ['audio/ogg', 'audio'], '.wav': ['audio/wav', 'audio'], '.m4a': ['audio/mp4', 'audio'],
 }
 const MAX = 500 * 1024 * 1024
-const KEY = new RegExp(`^(${FOLDERS.join('|')})/([a-z0-9-]{1,60}-[0-9a-f]{8}(${Object.keys(TYPES).map((e) => `\\${e}`).join('|')}))$`)
+const KEY = new RegExp(`^(${FOLDERS.join('|')})/([a-z0-9-]{1,60}-[0-9a-f]{8}(?:[0-9a-f]{24})?(${Object.keys(TYPES).map((e) => `\\${e}`).join('|')}))$`)
 const KIND: Record<string, string> = {
   image: "(mime LIKE 'image/%' OR folder = 'deepzoom')", model: "mime LIKE 'model/%'", video: "mime LIKE 'video/%'", audio: "mime LIKE 'audio/%'",
   other: "NOT (mime LIKE 'image/%' OR mime LIKE 'model/%' OR mime LIKE 'video/%' OR mime LIKE 'audio/%' OR folder = 'deepzoom')",
@@ -122,6 +123,9 @@ export async function get(c: Call): Promise<FileAnswer> {
   return { ...toRow(c.museum.id, r, (await notes(c.db, c.museum.id, [r.id])).get(r.id)), ...(made ? { made } : {}), uses, shown }
 }
 
+/** An upload under way belongs to one person in one museum: the end of its name says whose it is, and only this server can write that. */
+const whose = (c: Call, folder: string, stem: string) => markOf('upload', c.museum.id, c.who.person.id, folder, stem)
+const isTheirs = (c: Call, folder: string, stored: string) => { const [, stem, mark] = /^(.+-[0-9a-f]{8})([0-9a-f]{24})\.\w+$/.exec(stored) ?? []; return !!mark && timingSafeEqual(Buffer.from(mark), Buffer.from(whose(c, folder, stem))) }
 /** Where to send the bytes. */
 export async function start(c: Call): Promise<UploadTicket> {
   const b = await c.json(), name = typeof b.name === 'string' ? b.name : '', ext = path.extname(name).toLowerCase(), t = Object.hasOwn(TYPES, ext) ? TYPES[ext] : undefined, size = Number(b.size)
@@ -129,7 +133,8 @@ export async function start(c: Call): Promise<UploadTicket> {
   if (!Number.isFinite(size) || size <= 0) return bad('How big is it?', 'size')
   if (size > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.', { field: 'size' })
   const folder = b.folder === undefined || b.folder === '' ? t[1] : FOLDERS.includes(b.folder as string) ? (b.folder as string) : bad(`A folder is one of ${FOLDERS.join(', ')}.`, 'folder')
-  return store(c.museum.id).ticket(`${folder}/${slug(path.basename(name, path.extname(name)))}-${randomBytes(4).toString('hex')}${ext}`, t[0], b.strict === true ? { size } : undefined)
+  const stem = `${slug(path.basename(name, path.extname(name)))}-${randomBytes(4).toString('hex')}`
+  return store(c.museum.id).ticket(`${folder}/${stem}${whose(c, folder, stem)}${ext}`, t[0], b.strict === true ? { size } : undefined)
 }
 
 /** SHA-256 in base64url, read in pieces: a film does not fit into the memory. */
@@ -146,8 +151,9 @@ export async function done(c: Call): Promise<FileRow> {
   if (await c.db.one('SELECT 1 FROM media WHERE folder = $1 AND stored_name = $2 AND site = $3', [m[1], m[2], c.museum.id])) return clash('That file is here already.')
   // its bytes lie where they were until an owner removes it for good
   if (await c.db.one(`SELECT 1 FROM sd_bin WHERE museum = $1 AND kind = 'file' AND holds->0->'rows'->0->>'folder' = $2 AND holds->0->'rows'->0->>'stored_name' = $3`, [c.museum.id, m[1], m[2]])) return clash('That file lies in the bin. Put it back from there.')
+  if (!isTheirs(c, m[1], m[2])) throw new HttpError(403, 'not_allowed', 'This upload was begun by somebody else, or not here. Please choose the file again.', { field: 'key' })
   // whoever uploaded it may still send other bytes to the same place for a while: it is looked at where nobody else can write
-  const f = store(c.museum.id), last = m[2].replace(/[0-9a-f]{8}(\.\w+)$/, `${randomBytes(4).toString('hex')}$1`), at = `${m[1]}/${last}`
+  const f = store(c.museum.id), last = m[2].replace(/[0-9a-f]{32}(\.\w+)$/, `${randomBytes(4).toString('hex')}$1`), at = `${m[1]}/${last}`
   if (!(await f.move(key, at))) return bad('The file did not arrive. Please try again.', 'key')
   const size = (await f.size(at)) ?? bad('The file did not arrive. Please try again.', 'key')
   // before anything reads it
@@ -202,6 +208,7 @@ export async function putBytes(c: Call): Promise<{ ok: true }> {
   const key = keyOf(c), chunks: Uint8Array[] = []
   let n = 0
   for await (const x of (c.req.body ?? []) as AsyncIterable<Uint8Array>) { n += x.byteLength; if (n > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.'); chunks.push(x) }
+  if (!isTheirs(c, c.params.folder, c.params.name)) throw new HttpError(403, 'not_allowed', 'This upload was begun by somebody else, or not here.')
   const f = store(c.museum.id)
   if ((await f.size(key)) !== null) return clash('That file is here already.')
   await f.write(key, Buffer.concat(chunks), TYPES[path.extname(key)][0])

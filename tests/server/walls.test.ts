@@ -36,7 +36,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const go = wall(m)
   // files
   const t = await go('POST', '/museums/:m/files', {}, { name: 'A Fine Pot.JPG', size: 5 })
-  assert.match(t.body.key, /^artworks\/a-fine-pot-[0-9a-f]{8}\.jpg$/)
+  assert.match(t.body.key, /^artworks\/a-fine-pot-[0-9a-f]{32}\.jpg$/)
   await go('POST', '/museums/:m/files/done', {}, { key: t.body.key, name: 'A Fine Pot.JPG' }, { status: 400 })
   files.all.set(`${m}/${t.body.key}`, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1]))
   const f = await go('POST', '/museums/:m/files/done', {}, { key: t.body.key, name: 'A Fine Pot.JPG' })

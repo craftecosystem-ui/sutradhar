@@ -54,6 +54,18 @@ test('a file in the bin cannot be claimed as a new one: it comes back whole', as
   assert.equal((await ask('GET', `${M}/files/${f.id}`, me)).status, 200); assert.deepEqual(files.all.get(`clay/${key}`), JPG)
 })
 
+test('an upload under way is taken only by who began it, and only in that museum', async () => {
+  const one = await as('one@example.org', 'curator'), two = await as('two@example.org', 'curator'); await grant(db, 'one@example.org', 'stone', 'curator')
+  const t = await ask('POST', `${M}/files`, one, { name: 'Jar.jpg', size: JPG.length }), key = t.body.key as string, end = (m: string, who: string, k = key) => ask('POST', `/museums/${m}/files/done`, who, { key: k, name: 'Mine.jpg' })
+  for (const m of ['clay', 'stone']) files.all.set(`${m}/${key}`, JPG)
+  for (const [what, r] of [['somebody else', await end('clay', two)], ['the owner', await end('clay', me)], ['in another museum', await end('stone', one)]] as const) assert.equal(r.status, 403, `${what}: ${JSON.stringify(r.body)}`)
+  // what the museum's own program put there without a row, and a mark that was changed
+  files.all.set('clay/artworks/theirs-00000000.jpg', JPG); assert.equal((await end('clay', two, 'artworks/theirs-00000000.jpg')).status, 403)
+  const other = key.replace(/.(\.jpg)$/, (x) => (x[0] === '0' ? '1' : '0') + '.jpg'); files.all.set(`clay/${other}`, JPG); assert.equal((await end('clay', one, other)).status, 403)
+  assert.ok(files.all.has(`clay/${key}`), 'nothing was moved')
+  const r = await end('clay', one); assert.equal(r.status, 201, JSON.stringify(r.body)); assert.match(r.body.url, /\/jar-[0-9a-f]{8}\.jpg$/)
+})
+
 test('another person goes on with a conversation: what the first one’s rights had read is not in it', async () => {
   type P = { messages: unknown[] }
   const asked: P[] = [], turns: ((p: P) => unknown)[] = [], message = (content: unknown[], stop: string) => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } }), says = (text: string) => message([{ type: 'text', text }], 'end_turn')

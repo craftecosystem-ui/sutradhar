@@ -1,6 +1,6 @@
 /** Secrets that must be read again (a key for agents, the word a call is signed with) lie in the database sealed, never as they are. */
 import 'server-only'
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto'
 import { config } from '../config'
 import { HttpError } from '../errors'
 
@@ -15,3 +15,7 @@ export function unseal(museum: string, sealed: string): string {
   const [iv, tag, body] = sealed.split('.').map((s) => Buffer.from(s, 'base64url')), d = createDecipheriv('aes-256-gcm', lock(), iv, { authTagLength: 16 }).setAAD(Buffer.from(museum)).setAuthTag(tag)
   return Buffer.concat([d.update(body), d.final()]).toString('utf8')
 }
+/** Only while this program runs: a computer without the word has one process, and nothing of this kind has to outlive it. */
+const passing = randomBytes(32)
+/** Shows later that this server gave something out, for exactly these: 96 bits. */
+export const markOf = (what: string, ...parts: string[]) => createHmac('sha256', canSeal() ? lock() : passing).update(JSON.stringify([what, ...parts])).digest('hex').slice(0, 24)
