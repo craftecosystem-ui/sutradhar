@@ -12,7 +12,7 @@ import { useMuseumId } from '../lib/museum'
 import { Title } from '../shell/Title'
 import { HelpersPart } from './HelpersPart'
 import { keptTo } from './LimitsPart'
-import { OwnKeyPart } from './OwnKeyPart'
+import { Services } from './Services'
 
 const MAY: Record<AgentScope, string> = { read: 'reads the museum', propose: 'proposes changes', draft: 'writes into your draft without asking' }
 interface How { name: string; steps: string[]; note: string; open?: (address: string) => string }
@@ -115,9 +115,10 @@ export function Connections() {
             <b>Always left to a person:</b> publishing, deleting for good, money, and who has access.
           </p>
         </section>
-        <OwnKeyPart museum={museum} />
         <HelpersPart museum={museum} address={address} />
       </div>
+      <Services museum={museum} />
+      <Services museum={null} />
       {ask ? (
         <Sure title={`Disconnect ${ask.client}?`} yes="Disconnect" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['connections', ask.id]), { method: 'DELETE' }); refresh('/connections'); toast(`${ask.client} is disconnected.`) }}>
           <p>It can do nothing here from now on. What it proposed stays.</p>

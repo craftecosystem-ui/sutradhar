@@ -335,7 +335,14 @@ export const scenes = [
     for (const [n, w] of [['1440', 1440], ['390', 390]]) { await k.page.setViewport({ width: w, height: 900 }); await k.wait(300); await k.page.screenshot({ path: k.out + '/languages-22-ur-' + n + '.png', fullPage: true }) }
     await k.page.setViewport({ width: 1440, height: 900 })
   } },
-  { name: 'films', museum: 'hand-block', at: M + '/films' },
+  // the point is drawn to another place on the plan, and the numbers follow
+  { name: 'films', museum: 'hand-block', at: M + '/films', before: clear, test: async (k) => {
+    const c = await (await k.page.waitForSelector('.standpoint')).boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2
+    await k.page.mouse.move(x, y); await k.page.mouse.down(); await k.page.mouse.move(x + 30, y - 20, { steps: 6 }); await k.page.mouse.up(); await k.wait(2500); await k.quiet()
+    const l = (await k.api('GET', A + '/changes?state=draft')).body.items, was = l[0]?.before?.[0]?.view, now = l[0]?.after?.[0]?.view
+    must(l.length === 1 && now && now.x !== (was?.x ?? 0) && now.z !== (was?.z ?? 17.8), 'the stop did not move: ' + JSON.stringify(l).slice(0, 400)); await k.has('What it is about')
+    await k.page.screenshot({ path: k.out + '/films-moved-1440.png' }); await clear(k)
+  } },
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
   { name: 'look', museum: 'hand-block', at: M + '/look' },
@@ -402,7 +409,12 @@ export const scenes = [
     await k.page.screenshot({ path: k.out + '/bin-for-good-1440.png' }); must((await bin()).length === 1, 'it went without being asked about')
     await k.click('Remove for good', 'dialog .foot button'); await k.wait(500); must(!(await bin()).length && !(await tasks()).length, 'it is still there')
   } },
-  { name: 'key', at: M + '/connections', act: async ({ click, choose }) => { await click('Add the key'); await choose('Company', 'OpenAI') } },
+  { name: 'key', at: M + '/connections', act: async ({ click }) => click('Add a key of OpenAI') },
+  { name: 'services', museum: 'hand-block', route: A + '/services', at: M + '/connections', test: async (k) => {
+    for (const w of ['Services paid with a key', 'Anthropic', 'Google', 'are sent to']) await k.has(w)
+    // a word that is no key is refused beside the field, and nothing leaves this server
+    await k.click('Add a key of Anthropic'); await k.fill('Key', 'not-a-key'); await k.click('Try it and keep it'); await k.wait(500); await k.has('does not look like a key')
+  } },
   { name: 'system', route: '/log', at: M + '/system', test: async (k) => {
     await k.click('Make one now'); await k.wait(800); must((await k.api('GET', A + '/copies')).body.items.length, 'no copy was made')
     await k.click('Make a key'); await k.fill('What is it for', 'A test'); await k.click('Make it', 'dialog .foot button'); await k.has('It is shown only now'); await k.click('Close', 'dialog button')

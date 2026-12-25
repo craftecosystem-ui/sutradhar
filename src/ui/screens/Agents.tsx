@@ -3,7 +3,7 @@ import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey } from '../../shared/types'
+import type { Change, ChangesAnswer, Connection, Job, JobState, Services } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
 import { Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
@@ -30,9 +30,10 @@ export function Agents() {
   const agents = useGet<{ items: Connection[] }>('/connections')
   const live = (agents.data?.items ?? []).filter((c) => !c.revoked)
   // the museum's own agent begins at once; the others come and ask
-  const key = useGet<OwnKey>(path(['museums', museum, 'key'])).data
+  const paid = useGet<Services>(path(['museums', museum, 'services'])).data
+  const key = paid?.uses.find((u) => u.use === 'agent' && u.usable), money = paid?.money
   const [who, setWho] = useState<'own' | 'mine' | ''>('')
-  const own = !!key?.last4 && (who || 'own') === 'own'
+  const own = !!key && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
   const [ask, setAsk] = useState('')
@@ -82,7 +83,7 @@ export function Agents() {
         <div style={{ flex: '1 1 160px' }}>
           <SelectField label="Where" value={where} empty="This museum" options={[...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
         </div>
-        {key?.last4 ? (
+        {key ? (
           <div style={{ flex: '1 1 160px' }}>
             <SelectField label="Who does it" value={own ? 'own' : 'mine'} options={[{ value: 'own', label: 'The museum’s own agent' }, { value: 'mine', label: 'An agent connected to me' }]} onPick={setWho} />
           </div>
@@ -92,7 +93,7 @@ export function Agents() {
         </button>
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            It begins at once, and is paid by use: ₹{key?.spent ?? 0} this month{key?.limit === null ? '' : ` of ₹${key?.limit}`}.
+            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.`}
           </p>
         ) : live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
