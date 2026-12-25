@@ -159,7 +159,7 @@ export async function put(c: Asker, edits: Edit[], b: Record<string, unknown>, m
   // an agent proposes, unless its person has allowed it to make drafts
   const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
   const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
-  const stories = b.from === undefined ? [] : Array.isArray(b.from) && b.from.length <= 20 && b.from.every((x) => typeof x === 'string') ? [...new Set(b.from as string[])] : bad('“from” names the stories of makers this was made from.', 'from')
+  const stories = b.stories === undefined ? [] : Array.isArray(b.stories) && b.stories.length <= 20 && b.stories.every((x) => typeof x === 'string') ? [...new Set(b.stories as string[])] : bad('“stories” names the stories of makers this was made from.', 'stories')
   if (b.dryRun === true) return tried(c, edits, { proposed, why, job, made, stories })
   return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job, made, stories }) })
 }

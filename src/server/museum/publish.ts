@@ -45,7 +45,7 @@ const targetsOf = (m: MuseumInfo, rows: ChangeRow[]): Target[] => [...byRecord(r
  * how far the museum's own check of the whole goes, for it can take many seconds: `quick` leaves out what is slow, `soon` waits
  * a moment for all of it, `all` waits as long as it takes, `known` asks only what has been said of this content before. What
  * goes out always had all of it: `whole` is false otherwise. */
-async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin: boolean, asked: string | null, look: Look, by: string): Promise<Plan> {
+async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin: boolean, asked: string | null, look: Look, by: string, filled: ReadonlySet<string> = new Set()): Promise<Plan> {
   const ex = await exhibitionFor(q, m, targets, asked), gone = await goneOf(q, m.id), off = gone ? takenBack(m, gone, targets, ex) : []
   const gate = targets.length && !off.length && targets.every((t) => isValue(t.type)) ? null : await gateFor(m), sorted = [...targets].sort((a, b) => (`${a.type.id}/${a.id}` < `${b.type.id}/${b.id}` ? -1 : 1))
   if (tx) { if (hasReleases(m)) await lockReleases(tx, ex); for (const t of [...sorted, ...off]) await lockRecord(tx, t.type, t.exhibition, t.id) }
@@ -68,13 +68,14 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next, raw, op, title, changes: t.changes.map((c) => c.id) })
   }
   for (const t of off) {
+    if (filled.has(`not ${t.type.id}/${t.id}`)) continue
     const s = await readOne(q, m, t.type, t.exhibition, t.id, !!tx), at = { type: t.type.id, exhibition: t.exhibition, id: t.id }, seen = await shownOf(q, m, t.type, t.exhibition, s), title = titleOf(t.type, s.item ?? seen ?? null, t.id)
     let clean = gone!.strip(s.item, at, false), shown = seen && gone!.strip(seen, at, false)
     if (same(clean, s.item) && (!seen || same(shown ?? null, seen))) continue
     const ask = () => tryClean(gate, t.type, (shown ?? clean)!, s.item, { admin })
     let r = ask()
     // the museum cannot do without a text there: then the one from before the story
-    if (r.problem) { clean = await asBefore(q, m.id, gone!, s.item, at); shown = seen && (await asBefore(q, m.id, gone!, seen, at)); r = ask() }
+    if (r.problem || filled.has(`${t.type.id}/${t.id}`)) { clean = await asBefore(q, m.id, gone!, s.item, at); shown = seen && (await asBefore(q, m.id, gone!, seen, at)); r = ask() }
     // other work is not held up by it; asked for by itself, it says why
     if (r.problem) { if (!targets.length) p.problems.push({ ...r.problem, on: t.id }); continue }
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next: clean, shown, raw: clean, op: 'update', title, changes: [], off: true }) // to the letter what stood there, without these words
@@ -84,6 +85,9 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
   p.problems.push(...(await askValues(q, m, p.writes)))
   p.problems.push(...(await askRules(q, m, by, sorted.flatMap((t) => { const w = t.to === undefined && p.writes.find((x) => x.type === t.type && x.id === t.id && x.exhibition === t.exhibition); return w ? [{ ...w, makers: t.changes.map((c) => c.by_email) }] : [] }))))
   if (gate && !p.problems.some((x) => x.level === 'block')) p.problems.push(...(await whole(q, m, gate, p, look)))
+  // the same, said only by the check of the whole; when even that does not help, other work goes out without it
+  const lacks = p.writes.filter((w) => w.off && (targets.length || !filled.has(`${w.type.id}/${w.id}`)) && p.problems.some((x) => x.level === 'block' && x.on === w.id && (!x.type || x.type === w.type.id))).map((w) => `${filled.has(`${w.type.id}/${w.id}`) ? 'not ' : ''}${w.type.id}/${w.id}`)
+  if (lacks.length) return plan(q, tx, m, targets, admin, asked, look, by, new Set([...filled, ...lacks]))
   p.digest = createHash('sha256').update(stable([m.id, p.writes.filter((w) => !w.off).map((w) => [w.type.id, w.exhibition, w.id, w.stored.stamp, w.raw, w.changes])])).digest('hex').slice(0, 32)
   return p
 }
@@ -236,7 +240,7 @@ export async function takeOff(c: Call): Promise<StoriesOffDone> {
       // somebody has written something else there meanwhile: then nothing of it is left
       if (!p.writes.length) { await settle(q, m); return null }
       if (await q.one("SELECT 1 FROM sd_batches WHERE museum = $1 AND state = 'planned' AND change_ids = '[]' AND restored IS NULL", [m.id])) return clash('It is on its way already.')
-      if (shut) await log(q, m.id, actor, 'lock-passed', `Passed the lock of a museum that can only be looked at, because a maker took back a story: emptied ${p.writes.map((w) => `“${w.title}” (${[...new Set((all?.found(w.stored.item, { type: w.type.id, exhibition: w.exhibition, id: w.id }, false) ?? []).map((f) => labelOf(w.type, f.path)))].join(', ') || 'on show'})`).join(', ')}, and nothing else`)
+      if (shut) await log(q, m.id, actor, 'lock-passed', `Passed the lock of a museum that can only be looked at, because a maker took back a story: the words go, or what stood there before them comes back, in ${p.writes.map((w) => `“${w.title}” (${[...new Set((all?.found(w.stored.item, { type: w.type.id, exhibition: w.exhibition, id: w.id }, false) ?? []).map((f) => labelOf(w.type, f.path)))].join(', ') || 'on show'})`).join(', ')}, and nothing else is written`)
       return p.whole ? carryOut(q, m, p, actor, '') : writeDown(q, m, p, actor, '', nowIso(), [], null)
     })
     if (!b) continue

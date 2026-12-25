@@ -300,7 +300,7 @@ async function off(c: Call): Promise<StoriesOff> {
   const m = c.museum, gone = await goneOf(c.db, m.id)
   if (!gone) return { items: [] }
   const at = (p: PlaceRow): StoryPlace & { kind: string } => { const t = m.manifest?.types.find((x) => x.id === p.type); return { type: p.type, id: p.item, exhibition: p.exhibition, path: p.path, label: t ? labelOf(t, p.path) : p.path, title: p.title, kind: p.kind } }
-  const maybe = await mayBe(c, m, gone), files = await c.db.query<{ id: string; filename: string; url: string }>("SELECT f.id, f.filename, f.folder || '/' || f.stored_name AS url FROM media f WHERE f.site = $1 AND EXISTS (SELECT 1 FROM sd_made d WHERE d.museum = f.site AND d.file = f.id)", [m.id])
+  const maybe = await mayBe(c, m, gone), files = await c.db.query<{ id: string; filename: string; url: string }>("SELECT f.id, f.filename, f.folder || '/' || f.stored_name AS url FROM media f WHERE f.site = $1", [m.id])
   const drops = (e: EndRow) => files.filter((f) => gone.of(filesOf(m.id)?.urlOf(f.url) ?? '', false, e.story)).map((f) => ({ file: f.id, name: f.filename }))
   return { items: gone.ends.map((e) => ({ story: e.story, title: e.title, at: new Date(e.at).toISOString(), by: e.by_email || null, places: gone.open.filter((p) => p.story === e.story).map(at), drops: drops(e), maybe: maybe.get(e.story) ?? [] })).filter((x) => x.places.length || x.drops.length || x.maybe.length).sort((a, b) => b.at.localeCompare(a.at)) }
 }
