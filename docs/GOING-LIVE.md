@@ -71,6 +71,7 @@ Whether a museum may be opened: `source.commit` of its manifest is the commit of
 |---|---|
 | All writing, at once | `node scripts/deploy/settings.mjs "SUTRADHAR_LOOK_ONLY=*, stone, metal"`, deploy again. Signing in still writes |
 | The site | Vercel's instant rollback, or take the address away. The museums do not need Sutradhar and go on |
+| The site, to a version from before `012_helpers` | First `node scripts/deploy/with-live.mjs narrow`, which only counts, then the same with `end`: it ends the helpers and the connections kept to less, which an older version would let do all their person may. Then roll back at once, and run it once more: until then people could make new ones. Those people connect again |
 | One publication | "Put back" under Publish, or the history in the museum's own studio |
 | One person | Suspend them under People and access: out at once, also when the museums' list would let them in |
 | Everybody's sign-in | Sessions lie in the museums' `sessions`: do not empty it, that signs people out of the museums too. Take the address away instead |

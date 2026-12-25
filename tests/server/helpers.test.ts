@@ -6,6 +6,7 @@ import { ClientCredentialsProvider, PrivateKeyJwtProvider } from '@modelcontextp
 import { SignJWT } from 'jose'
 import type { Db } from '../../src/server/db'
 import { oauth } from '../../src/server/agent/oauth'
+import { endNarrow } from '../../scripts/deploy/narrow'
 import { serve, today, token, type Served } from './connector'
 import { base, fullWorld, grant } from './museums'
 import { ask, OWNER, signIn } from './world'
@@ -135,4 +136,20 @@ test('only an owner makes one, after a fresh sign-in, and it ends with their rig
   await db.run("DELETE FROM sd_grants WHERE pattern = 'second@example.org'")
   assert.equal((await ask('GET', '/museums', B(t.body.access_token))).status, 401, 'off the roster')
   assert.equal((await get({ client_id: h.id, client_secret: h.secret })).status, 400)
+})
+
+test('before going back to an older version: narrowed connections and helpers are counted, then ended; the others go on', async () => {
+  const wide = await token(db, OWNER), kept = await token(db, OWNER), broken = await token(db, OWNER), only = (t: string, l: unknown) => db.run('UPDATE sd_tokens SET limits = $2 WHERE hash = $1', [createHash('sha256').update(t).digest('hex'), JSON.stringify(l)])
+  assert.equal(await only(kept, { museums: ['clay'], types: null, langs: null }), 1); await only(broken, 'not to be read'); await only(wide, { museums: null, types: null, langs: null })
+  const h = (await make({})).body, t = (await get({ client_id: h.id, client_secret: h.secret })).body.access_token, ask1 = (id: string, limits: unknown) => db.run("INSERT INTO sd_asks (id, client, name, redirect, challenge, scopes, person, code, expires_at, limits) VALUES ($1, 'c', 'n', 'r', 'x', '[]', 'p', $1, now() + interval '1 minute', $2)", [id, limits ? JSON.stringify(limits) : null])
+  await ask1('ask-narrow', { museums: ['clay'], types: null, langs: null }); await ask1('ask-wide', null)
+  const works = async (x: string) => (await ask('GET', '/me', B(x))).status, rows = async () => JSON.stringify([await db.query('SELECT id, revoked_at FROM sd_tokens ORDER BY id'), await db.query('SELECT id, ended_at FROM sd_helpers ORDER BY id'), await db.query('SELECT id FROM sd_asks ORDER BY id')])
+  assert.deepEqual([await works(wide), await works(kept), await works(t)], [200, 200, 200])
+  const was = await rows(), counted = await endNarrow(db, false); assert.equal(await rows(), was, 'counting ends nothing'); assert.match(counted[0], /[1-9]\d* narrowed connections.*[1-9]\d* narrowed answers.*[1-9]\d* helpers/)
+  const did = await endNarrow(db, true); assert.equal(did[0].replace('Ended', 'There are'), counted[0], 'what was counted was ended'); assert.equal(did[1], 'None is left.')
+  assert.doesNotMatch([...counted, ...did].join(), /@|Night reader/)
+  assert.deepEqual([await works(wide), await works(kept), await works(broken), await works(t), (await get({ client_id: h.id, client_secret: h.secret })).status], [200, 401, 401, 401, 401])
+  assert.deepEqual((await db.query<{ id: string }>("SELECT id FROM sd_asks WHERE id LIKE 'ask-%'")).map((x) => x.id), ['ask-wide'])
+  assert.match((await endNarrow(db, false))[0], /There are: 0 narrowed connections, 0 .*, 0 helpers with 0 tokens/)
+  assert.ok((await db.one("SELECT 1 AS x FROM sd_log WHERE item = $1 AND line LIKE 'Ended the helper%older version'", [h.id])), 'the owner can read why')
 })
