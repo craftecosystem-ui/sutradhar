@@ -9,6 +9,7 @@ const must = (ok, what) => { if (!ok) throw new Error(what) }
 /** Real works of the bundled content: the local database is filled with them (SUTRADHAR_LOCAL_CONTENT=real). */
 const works = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks
 const ONE = works[0], TWO = works[1]
+const ASKER = 'asker@example.org'
 /** One waiting change on the first work, so that the screens of a draft have something true to show. */
 const draft = async ({ api }, value = ONE.title + ', renamed') => {
   const r = await api('GET', `${A}/records/artworks/${ONE.id}`)
@@ -605,6 +606,19 @@ export const scenes = [
       const l = await now(); must(l.money === 50 && l.acts === 200 && l.types?.join() === 'artworks' && l.langs === null, 'they were not kept: ' + JSON.stringify(l)); await k.has('of ₹50'); await k.has('Changes only: Artworks'); await k.page.screenshot({ path: k.out + '/day-limits-kept-1440.png' })
       await k.click('Change the limits'); await k.wait(300); await k.fill('Money in a day', ''); await k.fill('Acts in a day', ''); await k.click('Artworks', 'dialog label'); await k.click('Save', 'dialog button'); await k.wait(900); const e = await now(); must(e.money === null && e.acts === null && e.types === null, 'they were not taken away: ' + JSON.stringify(e))
   } },
+  // a translator asks the museum's own agent only when an owner has allowed it by name: kept by the real server
+  { name: 'agent-askers', museum: 'hand-block', route: A + '/agent/people', at: M + '/connections', before: async (k) => { await k.play(OWN_AGENT); await k.api('POST', '/people', { pattern: ASKER, museum: 'hand-block', role: 'translator' }); await k.api('PUT', A + '/agent/people', { address: ASKER, limit: null }) }, act: async (k) => { await k.has('Who may ask the museum’s own agent'); await k.has('Not allowed'); await k.page.evaluate(() => document.getElementById('askers').scrollIntoView({ block: 'start' })); await k.wait(200) }, test: async (k) => {
+      const now = async () => (await k.api('GET', A + '/agent/people')).body.people.find((x) => x.address === ASKER)
+      await k.click('Allow ' + ASKER); await k.wait(300); await k.has('At most in a month'); await k.page.screenshot({ path: k.out + '/agent-askers-allow-1440.png' }); await k.fill('At most in a month', '250'); await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet(); must((await now()).limit === 250, 'it was not kept: ' + JSON.stringify(await now())); await k.has('Up to ₹250 a month')
+      await k.click('No longer allow ' + ASKER); await k.wait(700); must((await now()).limit === null, 'it was not taken away'); await k.click('Undo'); await k.wait(700); must((await now()).limit === 250, 'the way back does nothing'); await k.api('PATCH', '/people', { pattern: ASKER, museum: 'hand-block', role: null })
+  } },
+  // about all museums: an owner of every one asks, and is told who reads the answer
+  { name: 'agents-all', museum: 'hand-block', route: A + '/agent/people', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); await k.play(MACHINE) }, act: async (k) => { await k.fill('What should be done', 'Which museums have works without a maker?'); await k.choose('Where', 'All museums'); await k.has('Only owners of every museum see it') }, test: async (k) => {
+      await k.fill('What should be done', 'Which museums have works without a maker?'); await k.choose('Where', 'All museums'); must(!(await k.page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.innerText === 'Try it first'))), 'a trial is offered where nothing is changed'); await k.click('Start', 'form button'); await k.wait(500)
+      const a = await k.page.evaluate(() => window.asked.find((x) => x.request)); must(a?.own === true && a.wide === true && a.where === null && !a.trial, 'something else was asked: ' + JSON.stringify(a))
+  } },
+  // whom no owner has allowed: said, and an agent connected to them is asked as before
+  { name: 'agents-may-not', museum: 'hand-block', route: A + '/agent/people', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); await k.play(() => { const real = window.fetch; window.fetch = async (...a) => (/hand-block\/agent\/people$/.test(String(a[0]?.url ?? a[0])) ? new Response(JSON.stringify({ you: { may: false, why: 'A translator can ask the museum’s own agent only when an owner has allowed it by name, under Connections.', limit: null, spent: null, all: false }, people: [] }), { status: 200, headers: { 'content-type': 'application/json' } }) : real(...a)) }) }, act: async (k) => { await k.has('only when an owner has allowed it by name'); must(!(await k.page.evaluate(() => document.body.innerText.includes('Try it first'))), 'a button is offered that only refuses') } },
   { name: 'links', museum: 'hand-block', route: A + '/links', at: M + '/checks', before: (k) => k.play(LINKS), act: async (k) => { await k.has('39 of 42 links lead somewhere'); await k.has('The page is gone') }, test: async (k) => {
       await k.click('Look at the links again'); await k.wait(400); await k.has('3 of 42 links looked at'); await k.click('Stop looking'); await k.wait(400); await k.has('Stopped'); must((await k.page.evaluate(() => window.links.join())) === 'POST,PATCH', 'something else was sent')
   } },
