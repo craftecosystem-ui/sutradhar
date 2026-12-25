@@ -18,11 +18,11 @@ import { onlyOpen } from './outside'
 import { findMuseum, type MuseumInfo } from './registry'
 import { partOf } from './release'
 
-const WAIT_MS = 5000, BODY_MS = 10_000, BYTES = 16 * 1024 * 1024, SHOWN = 20, AT_ONCE = 20, ROUND_MS = 25_000
+const WAIT_MS = 5000, BODY_MS = 10_000, BYTES = 16 * 1024 * 1024, SHOWN = 20, AT_ONCE = 20, ROUND_MS = 25_000, LOOK_MS = 15_000
 /** One address of a museum's site: no cookie, no key, no way on to another address, and never inside our own network. */
 const fetchJson = (url: string) => new Promise<unknown>((resolve, reject) => {
-  // on somebody's own computer the database is another one than the site's
-  if (config.local) return reject(new Error('not from here'))
+  // with a database of its own, on somebody's computer or in tests, it is not the site's
+  if (!config.live) return reject(new Error('not from here'))
   let t: ReturnType<typeof setTimeout>
   const no = (why: string) => { clearTimeout(t); reject(new Error(why)); r.destroy() }
   const r = request(url, { method: 'GET', agent: false, lookup: onlyOpen, headers: { 'user-agent': 'Sutradhar', accept: 'application/json', 'accept-encoding': 'identity' } }, (res) => {
@@ -68,8 +68,8 @@ function search(gone: Gone, story: string, content: unknown, ids: ReadonlySet<st
   return { have, found: [...found] }
 }
 type Read = (url: string) => Promise<unknown>
-/** Each address once, however many stories came from it, and one a second at one site. */
-const reading = (): Read => { const pace = pacer(), had = new Map<string, Promise<unknown>>(); return (url) => { const x = had.get(url) ?? pace.turn(url).then(() => reader(url)); had.set(url, x); return x } }
+/** Each address once, however many stories came from it, one a second at one site, and none begun after `end`: what is left was not read. */
+const reading = (end = Date.now() + LOOK_MS): Read => { const pace = pacer(), had = new Map<string, Promise<unknown>>(); return (url) => { const x = had.get(url) ?? (Date.now() > end ? Promise.reject(new Error('no time left')) : pace.turn(url)).then(() => reader(url)); had.set(url, x); return x } }
 async function lookAt(q: Q, m: MuseumInfo, story: string, read: Read): Promise<StoryLook> {
   const gone = await goneOf(q, m.id), places = gone?.places.filter((p) => p.story === story && p.answer === 'yes') ?? [], slugs = new Map((await q.query<{ id: string; slug: string }>('SELECT id, slug FROM exhibitions WHERE site = $1', [m.id])).map((x) => [x.id, x.slug]))
   const free = new Set(gone?.places.filter((p) => p.story === story && p.answer === 'no').map((p) => `${p.item} ${p.path}`))
@@ -120,7 +120,7 @@ export async function confirm(c: Call): Promise<{ ok: true }> {
 export async function looksDue(db: Db): Promise<number> {
   const due = await db.query<CheckRow>(`SELECT k.* FROM sd_site_checks k WHERE k.confirmed_at IS NULL AND (k.looked IS NULL OR (k.looked->>'at')::timestamptz < now() - interval '1 hour')
     AND NOT EXISTS (SELECT 1 FROM sd_story_places p WHERE p.story = k.story AND p.answer = 'yes' AND p.cleared_at IS NULL) ORDER BY k.looked->>'at' NULLS FIRST, k.story LIMIT ${AT_ONCE}`)
-  const read = reading(), stop = Date.now() + ROUND_MS
+  const stop = Date.now() + ROUND_MS, read = reading(stop)
   let n = 0
   for (const k of due) { if (Date.now() > stop) break; await keepLook(db, await findMuseum(db, k.museum), k, read); n++ }
   return n
