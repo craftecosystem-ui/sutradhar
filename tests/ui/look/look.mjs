@@ -164,6 +164,8 @@ for (const s of scenes) {
   } catch (e) {
     note(s.name, 0, 'failed', String(e.message ?? e))
     await page.screenshot({ path: `${out}/${s.name}-failed.png` }).catch(() => {})
+    // so that the next scene does not begin as somebody else
+    if (s.after) await s.after(kit).catch(() => {})
   } finally {
     for (const x of played.splice(0)) await page.removeScriptToEvaluateOnNewDocument(x.identifier).catch(() => {})
   }

@@ -31,7 +31,7 @@ export async function whyNotAsk(q: Q, m: string, person: string, rupees = 0): Pr
   if (ENOUGH.includes(role)) return null
   if (role !== BY_TICK) return { code: 'not_allowed', why: 'Whoever only looks cannot ask the museum’s own agent.' }
   const most = await tickOf(q, m, u!.email)
-  if (most === null) return { code: 'not_allowed', why: 'This is paid by the museum. A translator can use it only when an owner has allowed it by name, under Connections.' }
+  if (most === null) return { code: 'not_allowed', why: 'This is paid by the museum, so a translator can use it only when an owner has allowed it by name, under Connections.' }
   const left = most - (await spentBy(q, m, u!.email)), of = `the ₹${most} a month that an owner allows this person`
   if (left <= 0) return { code: 'no_money', why: `T${of.slice(1)} are used up.` }
   return rupees > left + 0.005 ? { code: 'no_money', why: `This would cost up to ₹${round(rupees)}, and of ${of} ₹${round(left)} are left.` } : null
