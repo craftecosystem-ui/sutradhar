@@ -180,7 +180,7 @@ test('the server card and the catalog say what the server itself says', async ()
   assert.match(card.name, /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/); assert.ok(card.description.length <= 100)
   const d = (await raw('server/discover', {})).result as unknown as { supportedVersions: string[]; _meta: Record<string, { version: string; icons: unknown[] }>; capabilities: { extensions: object } }
   assert.deepEqual([card.remotes[0].supportedProtocolVersions, card.version], [d.supportedVersions, d._meta[`${V}serverInfo`].version]); assert.equal(d._meta[`${V}serverInfo`].icons.length, 1)
-  assert.deepEqual(Object.keys(d.capabilities.extensions).map((x) => x.slice(V.length)).sort(), ['events', 'files', 'skills', 'tasks', 'ui'])
+  assert.deepEqual(Object.keys(d.capabilities.extensions).map((x) => x.slice(V.length)).sort(), ['events', 'files', 'oauth-client-credentials', 'skills', 'tasks', 'ui'])
   const cat = await req('ai-catalog'), url = (await cat.json() as { entries: { url: string }[] }).entries[0].url
   assert.equal(cat.headers.get('content-type'), 'application/ai-catalog+json')
   const ways = (await nextConfig.rewrites!()) as { source: string; destination: string }[]

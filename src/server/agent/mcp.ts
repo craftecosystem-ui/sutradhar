@@ -16,6 +16,7 @@ import { INFO, NEW, OLD, WHOLE } from './kit/self'
 import { getSkill, listSkills, readSkill, SKILLS, skillThings } from './kit/skills'
 import { museums } from '../museum/registry'
 import { complete, getPrompt, listPrompts, listTemplates, listThings, readThing, type Read } from './kit/things'
+import { CREDENTIALS } from './helpers'
 import { EVENTS, listEvents, pollEvents, streamEvents } from './events'
 import { listen } from './listen'
 import { asTask, cancelTask, getTask, seeTask, tellTask } from './tasks'
@@ -90,7 +91,7 @@ export async function agent(req: Request): Promise<Response> {
         const asked = p.protocolVersion as string
         return done({ protocolVersion: OLD.includes(asked) ? asked : OLD[0], capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: WHOLE, instructions: INSTRUCTIONS })
       }
-      case 'server/discover': return done({ supportedVersions: [NEW, ...OLD], capabilities: { tools: {}, resources: { subscribe: true, listChanged: true }, prompts: {}, completions: {}, extensions: { [FILES]: { upload: {} }, [UI]: { mimeTypes: [CARD_TYPE] }, [TASKS]: {}, [EVENTS]: {}, [SKILLS]: {} } }, _meta: { [`${META}serverInfo`]: WHOLE }, instructions: INSTRUCTIONS, ttlMs: 3600_000, cacheScope: 'public' })
+      case 'server/discover': return done({ supportedVersions: [NEW, ...OLD], capabilities: { tools: {}, resources: { subscribe: true, listChanged: true }, prompts: {}, completions: {}, extensions: { [FILES]: { upload: {} }, [UI]: { mimeTypes: [CARD_TYPE] }, [TASKS]: {}, [EVENTS]: {}, [CREDENTIALS]: {}, [SKILLS]: {} } }, _meta: { [`${META}serverInfo`]: WHOLE }, instructions: INSTRUCTIONS, ttlMs: 3600_000, cacheScope: 'public' })
       case 'ping': return done({})
       case 'tools/list': return done({ tools: listTools(), ...fixed })
       case 'resources/list': return done({ resources: [...(await listThings(read)), ...skillThings()], ...kept })

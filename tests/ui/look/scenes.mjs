@@ -22,15 +22,19 @@ const dark = async ({ page }) => page.evaluate(() => { document.documentElement.
 const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
 
 /** What an agent's program does: it registers, and sends the person's browser with a question. */
+let sample = '' // registered once: the address refuses a flood of new programs
 const asks = async ({ page, quiet }) => {
-  const to = await page.evaluate(async () => {
+  const to = await page.evaluate(async (known) => {
     const back = 'http://localhost:9/back'
-    const c = await (await fetch('/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A sample agent', redirect_uris: [back] }) })).json()
+    const c = known ? { client_id: known } : await (await fetch('/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A sample agent', redirect_uris: [back] }) })).json()
     return '/oauth/authorize?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: back, response_type: 'code', state: 's', code_challenge_method: 'S256', code_challenge: 'a'.repeat(43) })
-  })
+  }, sample)
+  sample = new URL(to, page.url()).searchParams.get('client_id')
   await page.goto(new URL(to, page.url()).href, { waitUntil: 'load' }); await quiet()
   must(page.url().includes('/connect/'), 'the question did not open: ' + page.url())
 }
+
+const less = async ({ page, wait }) => { await page.$eval('details > summary', (e) => e.click()); await page.waitForSelector('details .tick input'); await page.click('details .tick input'); await wait(300) }
 
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
@@ -294,6 +298,18 @@ export const scenes = [
     await k.click('Connect', 'main button'); const u = new URL((await sent).url())
     must(u.searchParams.get('code') && u.searchParams.get('state') === 's', 'the program got no answer: ' + u)
     await k.wait(500)
+  } },
+  // a connection kept to less: what is ticked is what the program gets
+  { name: 'connect-less', route: '/connections', at: M + '/connections', act: async (k) => { await asks(k); await less(k) }, test: async (k) => {
+    await asks(k); await less(k); const id = k.page.url().split('/connect/')[1].split(/[?#]/)[0]
+    const sent = k.page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/connect/' + id), { timeout: 15000 }); await k.click('Connect', 'main button')
+    const b = JSON.parse((await sent).postData()); must(b.limits.museums?.length === 1 && b.limits.types === null, 'the limits were not sent: ' + JSON.stringify(b)); await k.wait(500) // what becomes of them: tests/server/helpers.test.ts
+  } },
+  { name: 'helper', museum: 'hand-block', route: A + '/helpers', at: M + '/connections', act: async (k) => k.click('Make a helper'), test: async (k) => {
+    await k.click('Make a helper'); await k.fill('Name', 'Night reader'); await k.click('Make it', 'dialog button'); await k.wait(800); await k.has('Night reader is made')
+    const word = await k.page.$$eval('dialog input', (l) => l.map((e) => e.value).find((v) => v.startsWith('sdh_'))); must(word, 'the word is not shown'); await k.page.screenshot({ path: k.out + '/helper-made-1440.png' })
+    await k.click('I have kept it', 'dialog button'); await k.wait(500); must(!(await k.page.content()).includes(word), 'the word is still in the page'); await k.has('Never used')
+    await k.click('End Night reader'); await k.click('End it', 'dialog button'); await k.wait(500); must(!(await k.api('GET', A + '/helpers')).body.items.length, 'the helper has not ended')
   } },
   { name: 'review', museum: 'hand-block', route: A + '/points', at: M + '/review', act: async ({ click }) => click('Point at the middle'), test: async (k) => {
     await k.click('Point at the middle'); await k.fill('In your words', 'Too dark here'); await k.page.reload(); await k.quiet()
