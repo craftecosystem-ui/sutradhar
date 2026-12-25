@@ -3,12 +3,12 @@ import type { Area } from '../../shared/control'
 import type { ControlLine } from '../../shared/types'
 import { AREA, named, word } from './lines'
 
-/** Heading, then the second parts of the ids that stand under it (`front.visit.best` has "visit"). In the order in which they are shown: the page from its top to its foot. The sections are called as in the line "Sections, and their order". */
+/** Heading, then the second parts of the ids that stand under it (`front.visit.best` has "visit"). In the order in which they are shown: the page from its top to its foot. The sections are called as in the line "Sections, and their order", but for the first, which would stand beside "Exhibition", the record. */
 const FRONT: readonly (readonly [string, string])[] = [
   ['Menu of the page', 'skip sections menu menuOpen menuClose nav brand top language'],
   ['Top of the page', 'hero heroAlt kicker sub enter tour watch guide textGuide scroll'],
   ['Facts under the picture', 'facts'],
-  ['The exhibition', 'about intro'],
+  ['About the exhibition', 'about intro'],
   ['Exhibitions', 'expo'],
   ['Rooms', 'spaces space rooms'],
   ['What one can do', 'exp feature features'],
