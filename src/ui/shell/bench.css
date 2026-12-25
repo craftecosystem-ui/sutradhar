@@ -350,7 +350,7 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .inroom .t { text-decoration: none; }
 .inroom a:hover .t { color: var(--accent); }
 .board article { position: relative; }
-.board article .cover { min-height: var(--hs); padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: start; cursor: pointer; }
+.board article .cover { min-height: var(--h); padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: start; cursor: pointer; }
 .board article .cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .board article:hover { background: var(--soft); }
 .board article :is(.btn, a) { position: relative; z-index: 1; }
@@ -448,4 +448,3 @@ span.thumb { background-size: cover; background-position: center; }
 .shade input[type='range']::-webkit-slider-runnable-track { background: none; height: 10px; }
 .shade input[type='range']::-webkit-slider-thumb { margin-top: -4px; }
 .shade input[type='range']::-moz-range-track, .shade input[type='range']::-moz-range-progress { background: none; }
-.cover.t { min-height: var(--h); text-align: start; }
