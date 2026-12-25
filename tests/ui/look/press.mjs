@@ -73,10 +73,10 @@ const list = () => page.evaluate(() => {
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), tray: !!e.closest('.tray'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
-      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || e.className === 'word' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
+      group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || kind === 'option' || e.className === 'word' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       // in the tray a name holds the work or the number that is waiting just now: the control is the same without it
-      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : `${kind}|${name}`,
+      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^\d/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : shell ? `shell|${kind}|${name.replace(/^\d+/, '').replace(/, \d+ waits?$/, '')}` : `${kind}|${name}`,
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
@@ -146,7 +146,7 @@ async function screen(route, shellToo, role) {
       same.delete(id)
       off.delete(id); known.add(id)
       if (x.group) { groups[x.group] = (groups[x.group] ?? 0) + 1; if (groups[x.group] > 2) { r.repeated++; continue } }
-      queue.push({ key: x.key, chain, via, id, group: x.group, tray: x.tray, twin: x.tray ? x.twin : `${chain.length}|${x.twin}` })
+      queue.push({ key: x.key, chain, via, id, group: x.group, tray: x.tray, twin: x.tray || x.shell ? x.twin : `${chain.length}|${x.twin}` })
     }
     return all
   }
@@ -172,7 +172,7 @@ async function screen(route, shellToo, role) {
       if ((!there || !(await ready(q.key))) && q.via !== q.chain) { there = await open(q.via); await list(); at = ['?'] }
       if (!there && (await again(q))) continue
       if (!there && used(q)) { r.repeated++; at = ['?']; continue }
-      if (!there) { r.left.push(`${q.key} (could not be reached again by ${[...q.via].join(' > ') || 'the page itself'}; stopped at ${stop}). ${await seen()}`); at = ['?']; continue }
+      if (!there) { gone.push({ q, says: `${q.key} (could not be reached again by ${[...q.via].join(' > ') || 'the page itself'}; stopped at ${stop}). ${await seen()}` }); at = ['?']; continue }
       depth = await layer()
     }
     const was = (await list()).find((y) => y.key === q.key)
