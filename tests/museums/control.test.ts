@@ -12,7 +12,7 @@ const { FIXED, THINGS } = (await import('../../scripts/museums/control/things.mj
 const at = (p: string) => new URL(`../../${p}`, import.meta.url)
 const json = (p: string) => JSON.parse(readFileSync(at(p), 'utf8')) as unknown
 /** How many lines have neither a control nor a reason. Lower a number when gaps are closed; never raise one. */
-const OPEN: Record<string, number> = { clay: 87, 'hand-block': 72, metal: 3, stone: 3 }
+const OPEN: Record<string, number> = { clay: 87, 'hand-block': 72, metal: 3, stone: 1 }
 
 test('every museum has its ledger, and docs/CONTROL.md is what they say', () => {
   assert.deepEqual(museums(), readdirSync(at('museums')).filter((d) => existsSync(at(`museums/${d}/manifest.json`))))
@@ -35,6 +35,7 @@ for (const id of museums()) test(`${id}: every line has a control or a reason, o
     assert.equal(way.tool, toolOf(l), l.id)
     assert.ok(l.people || TOOLS.some((t) => t.name === way.tool), `${l.id} has no tool`)
   }
+  for (const l of c.items) assert.ok(!l.instead || settable(l), `${l.id}: only a line that can be set says what does it where it does not reach`)
   assert.equal(c.items.filter(isOpen).length, OPEN[id], 'the number of open lines: fewer, then lower it here; more, then give the new ones a control or a reason')
 })
 

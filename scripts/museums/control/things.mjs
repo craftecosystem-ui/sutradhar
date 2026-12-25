@@ -16,6 +16,30 @@ export const FIXED = {
   'objects.props.layoutEpoch': 'The museum writes it itself, to know a record that was placed in an older building.',
   'sculptures.dims': 'It is measured from the file of the model. Its size in the room is set with its scale.',
 }
+/** Wishes that are settled: which lines of a museum, which reach they do not need, and what does it instead. The curators read it at the line. */
+export const INSTEAD = {
+  stone: [
+    [/^sculptures\.title$/, [L], 'For one language: “Its title in one language”, at the work.'],
+    [/^sculptures\.text$/, [L], 'For one language: “Its text in one language”, at the work.'],
+    [/^sculptures\.light$/, [H], 'For one hour: “Strength of the lamps on the works”, for this work and that hour.'],
+    [/^sculptures\.warmth$/, [H], 'For one hour: “Warmth of the lamps on the works”, for this work and that hour.'],
+    [/^film\.stops\.say$/, [L], 'For one language: “The lines of the film in one language”.'],
+    [/^introduction\./, [L], 'This is the English. For another language: the words of the home page, each with its own languages.'],
+    [/^opening\.hour$/, [L], 'It is an hour of the day, not words: the same for every language.'],
+    [/^exhibitions\./, [X], 'Each exhibition has its own already.'],
+    [/^makers\.(portrait|contact|website|shopUrl|commissionUrl|verified|placeholder|sort)$/, [L], 'It is not words: the same for every language.'],
+    [/^rooms\.closed$/, [R], 'It is itself a list of rooms.'],
+    [/^sky\.sunset$/, [H], 'Only the evening sun has this colour, so there is no other hour to set it for.'],
+    [/^sky\.night$/, [R], 'There is one sky over all rooms. For one room: “Brightness of the room”, for that room and the night.'],
+    [/^quality\.finest$/, [Q], 'It is itself about one level of quality.'],
+    [/^walks\.(first|second|third)$/, [L], 'The stops are places, not words. The name of the walk has its own languages.'],
+    [/^map\.india$/, [L], 'It shows the names or hides them. The names themselves are words with their own languages.'],
+    [/^listings\.title$/, [L], 'For one language: “The title of a thing in one language”, at the thing.'],
+    [/^listings\.description$/, [L], 'For one language: “The text of a thing in one language”, at the thing.'],
+    [/^(listings|bazaar)\.(category|categories)$/, [L], 'It says which kinds there are. Their names are words with their own languages.'],
+    [/^search\.(title|description|picture)$/, [R, W], 'A room or a work has no page of its own that a search engine could list: a link to it opens the museum, with the museum’s own card.'],
+  ],
+}
 const areas = {}
 let area = ''
 const thing = (id, name, o = {}) => areas[area].push({ id: `${area}.${id}`, area, name, ...o })
@@ -109,8 +133,8 @@ under('sky', () => {
   thing('night', 'How dark the night is', { near: { clay: 'src/museum/config/lighting.ts~nightFloor', 'hand-block': 'src/museum/lighting/NightLights.tsx~night', stone: '$/engine/engine.ts#MOONLIT' }, met: /^light\.night$/, form: TIMES, wants: [R] })
   thing('rain', 'Rain', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_IN_PER_S', stone: '$/engine/rain.ts~uRain' }, met: /props\.(weather(\.atmosphere)?|rain)$/, form: YES, words: ['turn off the rain', 'raining', 'weather', 'monsoon'], wants: [M] })
   thing('rainStrength', 'Strength of the rain', { near: { clay: 'src/museum/lighting/weather/Monsoon.tsx~count', stone: '$/engine/rain.ts~uRain' }, form: TIMES, wants: [M] })
-  thing('stormChance', 'Chance of a storm in a visit', { near: { clay: 'src/museum/lighting/weather/weatherState.ts~rain', stone: '$/sound/storm.ts#RAIN' }, met: /props\.monsoonChance$/, form: num(0, 100, 5, '%'), words: ['thunderstorm'], wants: [M] })
-  thing('stormLength', 'Length of a storm', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_OUT_PER_S', stone: '$/sound/storm.ts#PACE' }, met: /props\.monsoonSec$/, form: num(1, 20, 1, 'min'), wants: [M] })
+  thing('stormChance', 'Chance of a storm in a visit', { near: { clay: 'src/museum/lighting/weather/weatherState.ts~rain', stone: '$/sound/storm.ts#RAIN' }, met: /props\.monsoonChance$/, none: { stone: 'A storm comes only when a visitor asks for it, in this release. One that nobody asked for could hold the picture for about a second on a slow computer. A clock for it may come in an update.' }, form: num(0, 100, 5, '%'), words: ['thunderstorm'], wants: [M] })
+  thing('stormLength', 'Length of a storm', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#RAIN_OUT_PER_S', stone: '$/sound/storm.ts#PACE' }, met: /props\.monsoonSec$/, none: { stone: 'The visitor who asked for the storm also ends it, in this release: it stays until they choose another sky. A length of its own may come in an update, together with a storm that comes by itself.' }, form: num(1, 20, 1, 'min'), wants: [M] })
   thing('lightning', 'Lightning: how bright and how often', { near: { clay: 'src/museum/lighting/weather/weatherState.ts#FLASH_GAP_SEC', stone: '$/sound/storm.ts#THROUGH' }, form: TIMES, words: ['flash'], wants: [M] })
   thing('wind', 'Wind', { near: { stone: '$/sound/index.ts#WIND', metal: '$/sound/index.ts#WIND' }, form: TIMES, wants: [H, R], met: or(null, 'sound.wind') })
   thing('festivals', 'Festivals and their dates', { near: { clay: 'src/museum/lighting/diyas/diyaState.ts#diyaNow' }, met: /props\.festival.*$/, form: { control: 'list' }, words: ['Diwali', 'lamps'], wants: [M] })
