@@ -125,9 +125,15 @@ async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, look: Look): Prom
 async function files(q: Q, m: MuseumInfo, p: Plan) {
   const urls = p.writes.flatMap((w) => (w.next && w.type.store.table === 'market_listings' && Array.isArray(w.next.photos) ? (w.next.photos as { src?: unknown }[]).map((x, i) => ({ w, i, src: String(x?.src ?? '') })) : []))
   if (!urls.length) return
-  const f = filesOf(m.id), have = new Set((await q.query<{ folder: string; stored_name: string }>("SELECT folder, stored_name FROM media WHERE site = $1 AND mime LIKE 'image/%'", [m.id])).map((h) => f?.urlOf(`${h.folder}/${h.stored_name}`)))
+  const f = filesOf(m.id), keys = (await q.query<{ folder: string; stored_name: string }>("SELECT folder, stored_name FROM media WHERE site = $1 AND mime LIKE 'image/%'", [m.id])).map((h) => `${h.folder}/${h.stored_name}`), have = new Set(keys.map((k) => f?.urlOf(k)))
+  // which address was expected is said, so that a wrong setting shows at once
+  const why = (src: string) => {
+    if (!f) return 'The place of this museum’s files is not set up in Sutradhar, so no new photograph can go out.'
+    const same = keys.find((k) => src.endsWith(`/${k.split('/').map(encodeURIComponent).join('/')}`))
+    return same ? `This photograph is named like one of this museum’s files, but at another address. Expected: ${f.urlOf(same)} Here: ${src.slice(0, 300)} If the second is right, the address of the files is set wrongly in Sutradhar.` : `Choose photographs from this museum’s own files. Their addresses begin with ${f.urlOf('')}`
+  }
   // the whole address, as the museum's own server asks: one that only ends like ours is somebody else's. What visitors see already may stay
-  for (const u of urls) if (!have.has(u.src) && !JSON.stringify(u.w.stored.live ?? null).includes(JSON.stringify(u.src))) p.problems.push({ level: 'block', on: u.w.id, type: u.w.type.id, field: `photos[${u.i}]`, message: 'Choose photographs from this museum’s own files.' })
+  for (const u of urls) if (!have.has(u.src) && !JSON.stringify(u.w.stored.live ?? null).includes(JSON.stringify(u.src))) p.problems.push({ level: 'block', on: u.w.id, type: u.w.type.id, field: `photos[${u.i}]`, message: why(u.src) })
 }
 
 const isAdmin = (c: Pick<Call, 'access'>) => c.access.rights.includes('publish')

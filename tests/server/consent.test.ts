@@ -204,6 +204,10 @@ test('under the lock: the one press passes, takes nothing else along, says so in
     assert.equal(found.state, 'found'); assert.deepEqual(found.found, [{ url: asked[0], path: `pieces[${was.pieces.findIndex((x) => x.id === a)}].${path}` }]); assert.ok(!has(found, T)); assert.equal(await card(), 1)
     asked = []; await doWhatIsDue(db); assert.equal(asked.length, 0, 'once an hour'); site = new Error('no answer'); assert.equal((await look()).state, 'unread')
     site = { pieces: now.pieces.filter((x) => x.id !== a) }; const part = await look(); assert.equal(part.state, 'unread', 'a work that is not in it was not looked at'); assert.match(part.said, /Not everything could be read/)
+    // an address inside our own network, or without https, is not even asked
+    const home = (await db.one<{ address: string | null }>("SELECT address FROM sd_museums WHERE id = 'stone'"))?.address ?? null; asked = []
+    for (const address of ['https://127.0.0.1', 'https://169.254.169.254', 'https://[::1]', 'https://localhost', 'http://example.org']) { assert.equal((await ask('PATCH', S, me, { address })).status, 200, address); assert.deepEqual([(await look()).state, asked], ['unread', []], address) }
+    assert.equal((await ask('PATCH', S, me, { address: home })).status, 200)
     site = now; assert.deepEqual([(await look()).state, (await it())!.look!.state, await card()], ['gone', 'gone', 1]); await db.run("UPDATE sd_site_checks SET looked = jsonb_set(looked, '{at}', '\"2026-01-01T00:00:00.000Z\"')"); await doWhatIsDue(db); assert.deepEqual([(await it())!.confirm, await card()], [true, 1])
     site = was; assert.equal((await look()).state, 'found'); assert.equal((await agent('POST', `${S}/stories/${id}/confirm`)).status, 403); assert.equal((await agent('POST', `${S}/stories/${id}/look`)).status, 403); assert.ok(await it())
     assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 200); assert.deepEqual([await it(), await card()], [undefined, 0]); assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 409)
