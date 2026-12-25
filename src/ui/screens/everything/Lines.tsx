@@ -50,9 +50,9 @@ function Line({ l, whose, museum, m, scope, edits, drafts, beside, open, onOpen 
   const [n, of] = named(l), h = holds(l, edits, drafts), each = eachOwn(m, l), there = beside?.lines?.get(l.id)
   return (
     <li className="vrow" data-open={l.id === open || undefined}>
-      <button type="button" className="cover vname" aria-label={`${n}${of ? ', ' + of : ''}: ${each ? 'each its own' : sayValue(l, h.value)}`} aria-current={l.id === open || undefined} onClick={() => onOpen(l.id)}>
+      <button type="button" className="cover vname" aria-current={l.id === open || undefined} onClick={() => onOpen(l.id)}>
         <span className="t">{n}</span>
-        {whose && of ? <span className="s">{word(of)}</span> : null}
+        {whose && of ? <span className="s"><span className="hide">, </span>{word(of)}</span> : null}
       </button>
       <div className="vval">
         {each ? <Link className="btn small" prefetch={false} aria-label={`In the table: ${n} of all ${each.type.plural.toLowerCase()}`} href={`${href(museum, 'content')}?type=${encodeURIComponent(each.type.id)}&col=${encodeURIComponent(each.path)}`}><Icon name="table" size={18} />In the table</Link> : <Value l={l} name={n} museum={museum} m={m} scope={scope} h={h} />}

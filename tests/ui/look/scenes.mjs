@@ -242,7 +242,7 @@ export const scenes = [
     await clear(k)
   } },
   // the proposal of the sample agent, as its person opens it from the conversation
-  { name: 'decide', museum: 'hand-block', route: A + '/changes', at: '/', act: async (k) => { const l = (await k.api('GET', A + '/changes?state=proposed')).body.items; must(l.length, 'no proposal among the samples'); await k.go('/decide/hand-block?ids=' + l[0].id); await k.quiet(); await k.has('Take 1 proposal') } },
+  { name: 'decide', museum: 'hand-block', route: A + '/changes', at: '/', before: worked, act: async (k) => { const l = (await k.api('GET', A + '/changes?state=proposed')).body.items; must(l.length, 'no proposal among the samples'); await k.go('/decide/hand-block?ids=' + l[0].id); await k.quiet(); await k.has('Take 1 proposal') } },
   // a number is changed in its line; a field of every work leads to the table of the works with this column in it
   { name: 'everything-line', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', before: clear, test: async (k) => {
     await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
@@ -355,6 +355,13 @@ export const scenes = [
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
   { name: 'look', museum: 'hand-block', at: M + '/look' },
+  // the colour is found with sliders of our own, and is in the draft
+  { name: 'colour', museum: 'hand-block', at: M + '/look', before: clear, test: async (k) => {
+    const b = await k.page.$('.swatch'); must(b, 'no colour on this page'); await b.click(); await k.wait(300)
+    const s = await k.page.$('.page-small input[type=range]'); must(s, 'no slider'); await s.focus(); for (let i = 0; i < 12; i++) await k.page.keyboard.press('ArrowRight')
+    await k.page.screenshot({ path: k.out + '/colour-open-1440.png' }); await k.wait(2500); await k.quiet()
+    const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && /^#[0-9a-f]{6}$/.test(l[0].after) && l[0].after !== l[0].before, 'the colour is not in the draft: ' + JSON.stringify(l)); await clear(k)
+  } },
   { name: 'settings', museum: 'clay', at: '/m/clay/settings', test: async (k) => { await k.fill('Find a setting', 'flicker'); await k.has('found') } },
   { name: 'types', museum: 'hand-block', at: M + '/types' },
   { name: 'visitors', museum: 'hand-block', route: A + '/figures', at: M + '/visitors' },
@@ -378,7 +385,7 @@ export const scenes = [
       const real = window.fetch
       window.fetch = async (...a) => { const r = await real(...a); if (!/\/api\/museums$/.test(new URL(r.url).pathname) || !r.ok) return r; const b = await r.json(); for (const m of b.items) if (m.id === 'hand-block') m.lookOnly = says; return new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }) }
     }, says)
-    const off = /^(Hide|Show|Delete|Put on the wall|Do not show|Keep the note|Put back|Remove for good)$/, clean = async (where) => { await k.has(says); const l = (await k.page.$$eval('main button, dialog button', (l) => l.map((e) => e.textContent.trim()))).filter((x) => off.test(x)); must(!l.length, where + ' still offers ' + l.join(', ')) }
+    const off = /^(Hide|Show|Delete|Put on the wall|Do not show|Keep the note|Put back|Remove for good)$/, clean = async (where) => { await k.has(says); const l = (await k.page.$$eval('main button:not([role=combobox]), dialog button', (l) => l.map((e) => e.textContent.trim()))).filter((x) => off.test(x)); must(!l.length, where + ' still offers ' + l.join(', ')) }
     try {
       await k.go(M + '/visitors'); await k.click('Comments', '[role=tab]'); await k.quiet(); await k.has('An invented visitor'); await clean('Comments'); await k.page.screenshot({ path: k.out + '/look-only-comments-1440.png' })
       await k.click('Their prints', '[role=tab]'); await k.quiet(); await clean('Prints')
@@ -456,6 +463,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

@@ -3,17 +3,17 @@
  * The control for a field of the manifest. Every form in the CMS is made of these, so a museum that comes later needs no
  * code here: what it can do is written in its manifest.
  */
+import { ColourField } from './ColourField'
 import { entryName, inEntry } from '../lib/entries'
 import { useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
 import type { Json, RecordAnswer, Records } from '../../shared/types'
 import { Combobox, type Entry } from '../controls/Combobox'
 import { DateField } from '../controls/DateField'
-import { Field, LongField, SelectField, TextField, Tick } from '../controls/Field'
+import { LongField, SelectField, TextField, Tick } from '../controls/Field'
 import { From, type Source } from '../controls/From'
 import { NumberField } from '../controls/NumberField'
 import { api, path } from '../lib/api'
-import { isHex } from '../lib/colour'
 import { roomName, useManifest } from '../lib/museum'
 import { safeUrl } from '../lib/safeUrl'
 import { isStandIn } from '../lib/said'
@@ -64,7 +64,7 @@ export function FieldControl(p: FieldProps) {
     case 'switch':
       return (
         <div>
-          <Tick label={f.label} checked={value === true} disabled={readOnly} onFlip={onValue} note={text.note} />
+          <Tick swing label={f.label} checked={value === true} disabled={readOnly} onFlip={onValue} note={text.note} />
           <div role="alert" className={p.wrong ? 'bad bold small' : 'hide'}>
             {p.wrong}
           </div>
@@ -78,16 +78,7 @@ export function FieldControl(p: FieldProps) {
     case 'date':
       return <DateField {...text} value={asText(value).slice(0, 10)} readOnly={readOnly} onText={(v) => onValue(v || undefined)} />
     case 'colour':
-      return (
-        <Field {...text}>
-          {(t) => (
-            <span className="withunit">
-              <input type="color" className="in" style={{ width: 64 }} aria-label={f.label + ', choose'} disabled={readOnly} value={isHex(value) ? value : '#808080'} onChange={(e) => onValue(e.target.value)} />
-              <input {...t} type="text" className="in num" placeholder="#rrggbb" value={asText(value)} readOnly={readOnly} spellCheck={false} onChange={(e) => onValue(e.target.value)} />
-            </span>
-          )}
-        </Field>
-      )
+      return <ColourField {...text} value={asText(value)} readOnly={readOnly} onValue={onValue} />
     case 'file':
       return <FileField {...text} museum={museum} kind={f.accept} address={manifest.address} value={asText(value)} readOnly={readOnly} onPick={onValue} />
     case 'item':

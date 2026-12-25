@@ -1,4 +1,5 @@
 'use client'
+import { Icon } from '../controls/icons'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import type { Field, Manifest } from '../../shared/manifest'
@@ -82,8 +83,8 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           { key: 'n', head: 'Field', cell: (f) => <><b>{f.label}</b>{when(f) ? <><br /><span className="mute small">{when(f)}</span></> : null}</> },
           { key: 'g', head: 'Part', cell: (f) => f.group },
           { key: 'k', head: 'Kind', cell: (f) => KIND[f.control] ?? f.control },
-          { key: 'm', head: 'Must be filled', cell: (f) => (f.required ? 'Yes' : 'No') },
-          { key: 'l', head: 'In other languages', cell: (f) => (f.translations ? `${f.translations.languages.length}` : 'No') },
+          { key: 'm', head: 'Must be filled', cell: (f) => (f.required ? <span className="line"><Icon name="tick" size={18} /><span className="hide">Yes</span></span> : <span className="hide">No</span>) },
+          { key: 'l', head: 'In other languages', cell: (f) => (f.translations ? `${f.translations.languages.length}` : <span className="hide">No</span>) },
           { key: 'p', head: 'Name in the data', cell: (f) => <code>{f.path}</code> },
           ...(edits
             ? [

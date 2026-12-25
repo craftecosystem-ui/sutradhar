@@ -8,7 +8,7 @@ import { Bin } from './Bin'
 import type { Enquiry, Figures, VisitorComment, VisitorPrint } from '../../shared/types'
 import type { Manifest } from '../../shared/manifest'
 import { Sure } from '../controls/Dialog'
-import { LongField, SelectField } from '../controls/Field'
+import { LongField, Segments, SelectField } from '../controls/Field'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
 import { Tabs, tabId } from '../controls/Tabs'
@@ -68,7 +68,7 @@ function Numbers({ museum }: { museum: string }) {
   return (
     <>
       <div className="filters">
-        <Pill label="Time" value={days} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: '365', label: 'Last year' }]} onPick={(v) => setDays(v || '30')} />
+        <Segments label="Time" value={days} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '365', label: 'Year' }]} onPick={setDays} />
         <Pill label="Beside" value={other} empty="No other museum" options={(museums.data?.items ?? []).filter((x) => x.id !== museum && x.ready && may(me, x.id, 'figures')).map((x) => ({ value: x.id, label: x.name }))} onPick={setOther} />
         <button type="button" className="btn" disabled={!got.data} onClick={() => got.data && save(got.data)}>
           Export the figures

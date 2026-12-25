@@ -216,7 +216,7 @@ function OneRoom({ own, m, r, museum, works }: { own: boolean; m: Manifest; r: R
       {r.line ? <p>{r.line}</p> : null}
       <Facts rows={[['Level', m.levels.find((l) => l.id === r.level)?.name ?? r.level], ['Floor at', num(r.floor) + ' m'], ['Height', r.height ? num(r.height) + ' m' : r.outdoors ? 'Under the sky' : 'Not one number'], ['Doors to', next.map((x) => roomName(m, x)).join(', ') || 'None'], ['Stands', String(m.stands.filter((s) => s.room === r.id).length)], ['Works on them', works ? String(works.length) : 'Being read']]} />
       {own ? null : <p className="mute small">The rooms are built in the museum’s own program and cannot be moved here.</p>}
-      <ValuesHere museum={museum} scope={`room:${r.id}`} reach="room" title="Values of this room" />
+      {own ? null : <ValuesHere museum={museum} scope={`room:${r.id}`} reach="room" title="Values of this room" />}
       {works?.length ? (
         <>
           <h4>Works in this room</h4>

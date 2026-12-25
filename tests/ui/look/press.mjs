@@ -156,7 +156,8 @@ async function screen(route, shellToo, role) {
   // an earlier press used it up (the draft is published, the task is in the bin): laid out anew, and tried once more
   const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); await seed(role); queue.push(q); at = ['?']; return true }
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
-  const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
+  // a list of works goes on by itself when one comes to its end, so its "Show more" may have done its work before it is pressed
+  const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”' || q.key === 'button “Show more”'
   // what uses up the page comes last
   // (an "Undo" that stands there only just after its act is pressed while it is there; the tray's stays)
   const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
@@ -194,11 +195,15 @@ async function screen(route, shellToo, role) {
     if (x.moved) { at = ['?']; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); continue }
     const now = await layer()
     if (now > depth) { at = [...q.via, q.key]; depth = now; if (at.length <= DEEP) await find(at) }
-    else if (now < depth) { at = now === 0 ? [] : ['?']; depth = now; await list() }
+    else if (now < depth) {
+      at = now === 0 ? [] : ['?']; depth = now
+      // what a choice from a list brings with it is reached by the same choice again; then the page is begun anew
+      if (/^option/.test(q.key) && now === 0 && q.via.length < DEEP) { await find([], [...q.via, q.key]); at = ['?'] } else await list()
+    }
     else if (q.via.length < DEEP) {
       await find(q.chain, [...q.via, q.key])
       // a tick or a switch stays as pressed and changes what the rest does: begin again from the page as it opens
-      if (/^(checkbox|radio|select)/.test(q.key) || was?.toggles) at = ['?']
+      if (/^(checkbox|switch|radio|select)/.test(q.key) || was?.toggles) at = ['?']
     }
   }
   // only now is it known whether the same control was pressed under another name after all

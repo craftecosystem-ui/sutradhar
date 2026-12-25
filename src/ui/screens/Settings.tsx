@@ -5,6 +5,7 @@ import { href } from '../lib/pages'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Setting } from '../../shared/manifest'
+import { madeHere } from '../lib/shape'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl } from '../fields/FieldControl'
 import { useRecord } from '../fields/useRecord'
@@ -30,7 +31,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const n = shown.reduce((a, h) => a + h.settings.length, 0)
   return (
     <>
-      <Title right={<Link className="btn" href={href(museum, 'everything')}>Everything that can be changed</Link>}>Settings</Title>
+      <Title right={madeHere(m) ? null : <Link className="btn" href={href(museum, 'everything')}>Everything that can be changed</Link>}>Settings</Title>
       <div className="cols">
         <div style={{ flex: '1 1 220px', maxWidth: 300 }} className="stack">
           <div className="filters"><Seek label="Find a setting" hint="For example: light" value={q} onText={setQ} /></div>

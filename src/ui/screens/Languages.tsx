@@ -1,4 +1,5 @@
 'use client'
+import { Icon } from '../controls/icons'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useCallback, useState } from 'react'
@@ -56,6 +57,7 @@ function Add({ museum, m }: { museum: string; m: Manifest }) {
   return (
     <>
       <button type="button" className="btn" onClick={() => setOpen(true)}>
+        <Icon name="plus" size={18} />
         Add a language
       </button>
       {open ? <LanguageForm shape={shape} m={m} onClose={() => setOpen(false)} /> : null}
@@ -106,8 +108,9 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
         right={
           <>
             {madeHere(m) ? <Add museum={museum} m={m} /> : null}
-            {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}>Import a translation</button> : null}
+            {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}><Icon name="bring" size={18} />Import a translation</button> : null}
             <button type="button" className="btn" onClick={() => setOpen('out')}>
+              <Icon name="take" size={18} />
               Export for a translator
             </button>
           </>
@@ -186,7 +189,7 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
       <div className="line" style={{ flexWrap: 'nowrap' }}>
         {pic ? <div className="pic" aria-hidden="true" style={{ width: 84, height: 84, flex: 'none', borderRadius: 6, backgroundImage: pic }} /> : null}
         <div className="grow">
-          <h2 style={{ fontSize: '1.375rem' }}>{r.title}</h2>
+          <h2 style={{ fontSize: 'var(--t4)' }}>{r.title}</h2>
           <div className="mute">{[room, stand && 'stand ' + stand].filter(Boolean).join(', ')}</div>
         </div>
       </div>
@@ -209,13 +212,16 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
       {!fields.length ? <p>The museum has no place for {lang.name} here.</p> : null}
       <div className="line">
         <button type="button" className="btn" aria-pressed={!!read} disabled={!writes || !all || marks || edits.length > 0 || !marked.data} onClick={() => void mark()}>
+          <Icon name="check" size={18} />
           {read ? 'Read and right' : 'Mark as read and right'}
         </button>
         <button type="button" className="btn" disabled={!all} onClick={() => void speak(all, lang.id).then((ok) => ok || toast(`This computer has no voice for ${lang.name}.`))}>
+          <Icon name="sound" size={18} />
           Listen
         </button>
         <button type="button" className="btn" onClick={onNext}>
           Next language: {next.name}
+          <Icon name="next" size={18} />
         </button>
         <div role="status" className="mute">
           {read ? `${read.by}, ${when(read.at)}. ` : old ? `${old.by} had read it, but words have changed since. ` : ''}

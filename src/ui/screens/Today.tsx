@@ -1,7 +1,7 @@
 'use client'
 /** Where a day in the museum begins: what waits, what one was at, what others did. */
 import Link from 'next/link'
-import type { Batches, MuseumCard, Records } from '../../shared/types'
+import type { Batches, MuseumCard, Prepared, Records } from '../../shared/types'
 import { smallPictureOf, typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import { Loaded } from '../controls/State'
 import { may, useDrafts, useMe } from '../lib/me'
@@ -103,6 +103,7 @@ function Inside({ m }: { m: MuseumCard }) {
   const mine = [...Map.groupBy([...(drafts.data?.items ?? [])].filter((c) => c.by === me.person.email).sort((a, b) => b.id - a.id), (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()].slice(0, 5)
   const first = man && kinds(man).find((t) => t.many && may(me, m.id, needs(man, t)))
   const waits = m.counts.drafts > 0
+  const ready = useGet<{ items: Prepared[] }>(path(['museums', m.id, 'prepared'])).data?.items.filter((p) => p.state === 'waiting' && (p.kind === 'publication' || may(me, m.id, 'people'))) ?? []
   return (
     <>
       <header className="today-head" style={{ backgroundImage: cssUrl(m.picture) }}>
@@ -124,9 +125,10 @@ function Inside({ m }: { m: MuseumCard }) {
         {man && first ? <Missing m={m} man={man} t={first} /> : null}
         <Checked m={m} />
       </ul>
-      {asks || more.length ? (
+      {asks || ready.length || more.length ? (
         <div className="line also">
           {asks ? <Link className="btn" href={to('/people')}><Icon name="person" size={18} />{asks} {asks === 1 ? 'person asks for access' : 'people ask for access'}</Link> : null}
+          {ready.length ? <Link className="btn" href={href(m.id, ready.some((p) => p.kind === 'publication') ? 'publishing' : 'tasks')}><Icon name="publish" size={18} />{ready.length} made ready for your yes</Link> : null}
           {more.map(([n, what, slug]) => <Link key={slug} className="btn" href={href(m.id, slug)}><Icon name={PICTURE[slug]} size={18} />{n.toLocaleString('en-IN')} {what}</Link>)}
         </div>
       ) : null}

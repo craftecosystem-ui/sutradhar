@@ -1,5 +1,6 @@
 /** Settings: those the manifest names, under their headings. What no museum reads is not shown (docs/PLAN.md lists it). */
 import type { ContentType, Manifest, Setting } from '../../shared/manifest'
+import { madeHere } from './shape'
 
 
 export interface Heading {
@@ -15,4 +16,4 @@ export const holder = (m: Manifest, s: Pick<Setting, 'type' | 'item'>, t: Conten
 /** The settings on the screen “Behaviour”; the words and colours of the pages stand on their own screen. */
 export const behaves = (m: Manifest) => headings(m).filter((h) => !/look|words at the door|^welcome$/i.test(h.name))
 /** Screens that would have nothing in them for this museum are left out of the list. */
-export const empty = (m: Manifest | undefined, slug: string) => !!m && ((slug === 'behaviour' && !behaves(m).length) || (slug === 'films' && !m.walks.length))
+export const empty = (m: Manifest | undefined, slug: string) => !!m && ((slug === 'behaviour' && !behaves(m).length) || (slug === 'films' && !m.walks.length) || (slug === 'everything' && madeHere(m)))
