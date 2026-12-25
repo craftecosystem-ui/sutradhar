@@ -19,7 +19,7 @@ function wall(m: string) {
     const path = route.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(k === 'm' ? m : params[k])) + (o.query ? `?${o.query}` : '')
     const was = await photograph(db), v = await versionOf(db), r = await settled(me, m, await ask(method, path, o.as ?? (route.startsWith('/tell') ? null : me), body, o.extra)), now = await photograph(db)
     assert.equal(r.status, o.status ?? (r.status === 201 ? 201 : 200), `${method} ${path}: ${JSON.stringify(r.body).slice(0, 600)}`)
-    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (k !== m) assert.deepEqual(now[k], was[k], `rows of ${k} after ${method} ${path}`)
+    for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (k !== m) assert.deepEqual(m === '*' && k === 'shared' ? now[k].filter((x) => !x.startsWith('sd_log ') || was[k].includes(x)) : now[k], was[k], `rows of ${k} after ${method} ${path}`)
     if (r.status >= 400) { assert.deepEqual(now[m], was[m], 'a refusal writes nothing'); assert.equal(await versionOf(db), v) }
     else { const key = `${method} ${route.split('?')[0]}`; used.set(key, (used.get(key) ?? new Set()).add(m)) }
     return r
@@ -248,6 +248,7 @@ test('stone: a listing is made, published and taken away; a museum without its c
 })
 
 test('the key for all museums, and its limit: no row of any museum moves', async () => {
+  // what is done for all museums is written in the log as nobody's in particular
   const go = wall('*')
   await go('PUT', '/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/services/money', {}, { limit: 500 })
