@@ -1,5 +1,6 @@
 'use client'
 /** One value for everything chosen. The fields are those of the manifest that make sense for many at once. */
+import { MakeButton, MakeGuide, spoken } from '../guide/GuidePart'
 import { useState } from 'react'
 import type { ContentType, Field, Manifest } from '../../../shared/manifest'
 import type { Change, Edit, Json, RecordRow } from '../../../shared/types'
@@ -34,6 +35,7 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
   const [how, setHow] = useState<How>('set')
   const [find, setFind] = useState('')
   const [last, setLast] = useState<Change[]>([])
+  const [speak, setSpeak] = useState(false)
   const [goes, setGoes] = useState(false)
   const field = fields.find((f) => f.key === at)
   const run = async (f: () => Promise<void>) => {
@@ -100,6 +102,8 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
       <button type="button" className="btn" onClick={onClear}>
         Choose none
       </button>
+      {spoken(type) ? <MakeButton quiet museum={museum} onClick={() => setSpeak(true)}>Have them spoken</MakeButton> : null}
+      {speak ? <MakeGuide museum={museum} m={manifest} records={rows.map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition }))} onClose={() => setSpeak(false)} /> : null}
       <button type="button" className="btn danger" disabled={busy} onClick={() => setGoes(true)}>
         Take away
       </button>

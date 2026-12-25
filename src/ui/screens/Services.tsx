@@ -11,6 +11,7 @@ import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, ApiError, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
+import { Voices } from './guide/Voices'
 import { know, useGet } from '../lib/useGet'
 import { count, when } from '../lib/when'
 
@@ -83,6 +84,7 @@ export function Services({ museum }: { museum: string | null }) {
                       {u.allowed !== null ? (
                         <Tick swing label="It may also be sent what makers and visitors said" checked={u.allowed} disabled={!owner || !!busy} onFlip={(v) => void use(u, { allowed: v })} />
                       ) : null}
+                      {u.use === 'guide' && museum ? <Voices museum={museum} use={u} owner={owner} busy={!!busy} onUse={(b) => void use(u, b)} /> : null}
                     </div>
                   ))}
                 </div>

@@ -26,7 +26,7 @@ export function FileGrid({ museum, query, chosen, onPick, turn, begin }: { museu
             </span>
             <span className="t">{f.name}</span>
             <span className="s">
-              {kindOf(f)}, {size(f.size)}
+              {kindOf(f)}, {size(f.size)}{f.made ? ', made by a machine' : ''}
             </span>
           </button>
         ))}

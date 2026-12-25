@@ -17,6 +17,7 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
+import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
 
@@ -81,6 +82,7 @@ export function Agents() {
       <Title
         right={
           <>
+            <StopAll museum={museum} />
             <Link className="btn" href={href(museum, 'connections')}>
               Connections
             </Link>
@@ -89,6 +91,7 @@ export function Agents() {
       >
         Agents
       </Title>
+      <Held museum={museum} />
       <form className="line end panel" onSubmit={(e) => void start(e)}>
         <div style={{ flex: '3 1 320px' }}>
           <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: make the labels in the Nave shorter" onText={setAsk} />

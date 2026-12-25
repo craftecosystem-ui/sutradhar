@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { AREAS, type Area } from '../../../shared/control'
 import type { Manifest } from '../../../shared/manifest'
-import type { ControlLine, Controls } from '../../../shared/types'
+import type { ControlLine, Controls, Preset } from '../../../shared/types'
 import type { IconName } from '../../controls/icons'
 import { Icon } from '../../controls/icons'
 import { Pill } from '../../controls/Select'
@@ -18,6 +18,7 @@ import { count } from '../../lib/when'
 import { Seek } from '../../shell/Seek'
 import { Title } from '../../shell/Title'
 import { Beginning } from '../content/look'
+import { CopyValues, Presets } from './Copy'
 import { Lines } from './Lines'
 import { LinePanel } from './LinePanel'
 import { PlacePills } from './PlacePills'
@@ -54,6 +55,11 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const src = late ? found : all
   const differs = (l: ControlLine) => { const x = theirs.get(l.id); return !!x && !l.id.includes('*') && !eachOwn(m, l) && JSON.stringify(x.value) !== JSON.stringify(l.value) }
   const lines = (src.data?.items ?? []).filter((l) => (!area || l.area === area) && (show === 'differs' ? !beside || differs(l) : fits(l, show)))
+  const names = (x: string) => all.data?.items.find((l) => l.id === x)?.name ?? x
+  // only values Sutradhar holds itself can be copied, kept as a preset, or set in several museums
+  const many = !!all.data?.items.some((l) => l.by === 'value' && l.offered)
+  const [box, setBox] = useState<'copy' | 'presets' | null>(null)
+  const [preset, setPreset] = useState<Preset | null>(null)
   const open = id ? (all.data?.items.find((l) => l.id === id) ?? null) : null
   const at = open ? lines.findIndex((l) => l.id === open.id) : -1
   const listed = !!late || !!area || !!show
@@ -64,7 +70,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   )
   return (
     <>
-      <Title>Everything{listed && src.data ? <span className="n num" role="status">{lines.length.toLocaleString('en-IN')}<span className="hide"> shown</span></span> : null}</Title>
+      <Title right={many ? <><button type="button" className="btn" onClick={() => setBox('presets')}>Presets</button><button type="button" className="btn" onClick={() => setBox('copy')}><Icon name="copy" size={18} />Copy values</button></> : null}>Everything{listed && src.data ? <span className="n num" role="status">{lines.length.toLocaleString('en-IN')}<span className="hide"> shown</span></span> : null}</Title>
       <div className="filters">
         <Seek label="Find anything that can be changed" hint="Rain, speed, height of the eye" value={q} onText={(v) => { setQ(v); if (id) set({ id: '' }) }} />
         <Pill label="Part" empty="Every part" value={area} options={AREAS.map((a) => ({ value: a, label: AREA[a] }))} onPick={(v) => set({ area: v, id: '' })} />
@@ -78,7 +84,10 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       ) : (
         <Parts items={src.data.items} onPick={(a) => set({ area: a, show: src.data?.items.some((l) => l.area === a && l.offered) ? '' : 'not' })} />
       )}
-      {open ? <LinePanel key={open.id} beside={beside && theirs.has(open.id) ? { name: others.find((x) => x.id === beside)?.name ?? beside, line: theirs.get(open.id)! } : null} museum={museum} m={m} l={open} scope={scope} hours={all.data?.hours ?? []} qualities={all.data?.qualities ?? []} onScope={(s) => set({ for: s === 'museum' ? '' : s })} onClose={() => set({ id: '' })} onStep={at >= 0 && lines.length > 1 ? (by) => { const n = lines[at + by]; if (n) set({ id: n.id }) } : undefined} /> : null}
+      {box === 'copy' ? <CopyValues museum={museum} m={m} scope={scope} others={others} names={names} onClose={() => setBox(null)} /> : null}
+      {box === 'presets' ? <Presets museum={museum} m={m} scope={scope} names={names} onUse={(p) => { setBox(null); setPreset(p) }} onClose={() => setBox(null)} /> : null}
+      {preset ? <CopyValues museum={museum} m={m} scope={scope} others={others} preset={preset} names={names} onClose={() => setPreset(null)} /> : null}
+      {open ? <LinePanel others={others} key={open.id} beside={beside && theirs.has(open.id) ? { name: others.find((x) => x.id === beside)?.name ?? beside, line: theirs.get(open.id)! } : null} museum={museum} m={m} l={open} scope={scope} hours={all.data?.hours ?? []} qualities={all.data?.qualities ?? []} onScope={(s) => set({ for: s === 'museum' ? '' : s })} onClose={() => set({ id: '' })} onStep={at >= 0 && lines.length > 1 ? (by) => { const n = lines[at + by]; if (n) set({ id: n.id }) } : undefined} /> : null}
     </>
   )
 }

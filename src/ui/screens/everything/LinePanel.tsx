@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { typeOf, type Field, type Manifest } from '../../../shared/manifest'
 import { readScope } from '../../../shared/reach'
-import type { ControlLine, Task } from '../../../shared/types'
+import type { ControlLine, MuseumCard, Task } from '../../../shared/types'
 import { IconButton } from '../../controls/Button'
 import { SelectField } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
@@ -18,11 +18,12 @@ import { href } from '../../lib/pages'
 import { editOf } from '../../lib/record'
 import { refresh } from '../../lib/useGet'
 import { useSide } from '../../shell/side'
+import { InMuseums } from './Copy'
 import { Effect } from './Effect'
 import { PlacePills } from './PlacePills'
 import Link from 'next/link'
 
-type Way = { museum: string; m: Manifest; l: ControlLine; scope: string; hours: readonly string[]; qualities: readonly string[]; onScope: (s: string) => void; /** The same line in the museum it is compared with. */ beside: { name: string; line: ControlLine } | null }
+type Way = { /** The other museums one may see. */ others: MuseumCard[]; museum: string; m: Manifest; l: ControlLine; scope: string; hours: readonly string[]; qualities: readonly string[]; onScope: (s: string) => void; /** The same line in the museum it is compared with. */ beside: { name: string; line: ControlLine } | null }
 export function LinePanel({ onClose, onStep, ...p }: Way & { onClose: () => void; onStep?: (by: 1 | -1) => void }) {
   return (
     <SidePanel into={useSide()} title={AREA[p.l.area]} onClose={onClose} onStep={onStep}>
@@ -39,7 +40,7 @@ function fieldOf(m: Manifest, l: ControlLine): Field | null {
   const { notBelow: _, whole: __, ...form } = l.form
   return own ?? ({ ...form, path: 'value', label: l.name, group: 'Rules' } as Field)
 }
-function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
+function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
   const keep = useKeep(museum)
   const { state } = useOutbox(museum)
   const f = fieldOf(m, l)
@@ -52,6 +53,8 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
   const which = l.offered && l.can !== false && !l.edit && l.reach.includes('work') && !at?.work
   const back = l.inherited ? sayPlace(m, l.inherited.from) : sayPlace(m, l.from)
   const limits = sayLimits(l.form)
+  const me = useMe(), [spread, setSpread] = useState(false)
+  const mine = others.filter((x) => x.ready && (me.everywhere.includes('settings') || may(me, x.id, 'settings') || may(me, x.id, 'works')))
   return (
     <>
       <div>
@@ -85,6 +88,8 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
         </div>
       ) : null}
       {l.by === 'value' && l.offered && right ? <Effect museum={museum} m={m} scope={scope} name={named(l)[0]} newer={JSON.stringify(l.draft?.value ?? null)} /> : null}
+      {writes && l.by === 'value' && value !== null && mine.length ? <div><button type="button" className="btn" onClick={() => setSpread(true)}><Icon name="museum" size={18} />The same in other museums</button></div> : null}
+      {spread ? <InMuseums museum={museum} l={l} value={value} others={mine} onClose={() => setSpread(false)} /> : null}
       {beside ? (
         <div className="stack tight">
           <span className="name">In {beside.name}</span>
@@ -101,7 +106,7 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
           <ul className="plain rows">
             {l.set.map((s) => (
               <li key={s.scope} className="line setat">
-                {s.scope.startsWith('*') ? <span className="grow">{s.says}</span> : <button type="button" className="rowbtn grow" aria-current={s.scope === scope || undefined} onClick={() => onScope(s.scope)}>{s.says}</button>}
+                {s.scope.startsWith('*') ? <span className="grow">{s.says}</span> : <button type="button" className="rowbtn grow" aria-current={s.scope === scope || undefined} onClick={() => onScope(s.scope)}>{s.says}{s.holds ? null : <span className="bad small">Passed over: outside today’s limits or places</span>}</button>}
                 <b className="num">{sayValue(l, s.value)}</b>
                 {l.can && l.by === 'value' && l.base !== null && !s.scope.startsWith('*') && l.edit ? <IconButton icon="undo" size={18} label={`Take the value for ${s.says} away`} onClick={() => keep({ type: l.edit!.type, id: l.edit!.id, path: s.scope, op: 'unset', base: l.base as string })} /> : null}
               </li>

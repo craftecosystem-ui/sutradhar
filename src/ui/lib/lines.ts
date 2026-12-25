@@ -43,7 +43,7 @@ export function eachOwn(m: Pick<Manifest, 'types'>, l: ControlLine): { type: Con
 /** Where a change of this line goes. The record of an exhibition is that of the one looked at, not of the museum's first. */
 export function targetOf(m: Pick<Manifest, 'types'>, l: ControlLine, scope: string): Pick<Edit, 'type' | 'id' | 'exhibition'> & { path: string } | null {
   if (!l.edit) return null
-  const ex = l.by === 'record' && m.types.find((t) => t.id === l.edit!.type)?.of === 'exhibition' ? readScope(scope)?.exhibition : null
+  const ex = l.edit.exhibition ?? (l.by === 'record' && m.types.find((t) => t.id === l.edit!.type)?.of === 'exhibition' ? readScope(scope)?.exhibition : null)
   return { type: l.edit.type, id: l.edit.id, path: l.edit.path, ...(ex ? { exhibition: ex } : {}) }
 }
 /**

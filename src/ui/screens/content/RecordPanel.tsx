@@ -21,6 +21,7 @@ import { setAgent, useAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
 import { SidePanel, useNarrow } from '../../controls/SidePanel'
 import { useSide } from '../../shell/side'
+import { GuidePart, spoken } from '../guide/GuidePart'
 import { History } from '../editor-parts'
 import { StateChip } from './look'
 
@@ -125,6 +126,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
           const rest = all.filter((f) => f.group === g && !first.includes(f.path))
           return rest.length ? <Fold key={g} name={g === 'Label' && first.length ? 'More of the label' : g} keep={`${t.id}:${g}`} more={named(rest)}><div className="side-fields">{rest.map(one)}</div></Fold> : null
         })}
+        {spoken(t) && m.source ? <Fold name="Spoken guide" keep={`${t.id}:guide`}><GuidePart museum={museum} m={m} type={t.id} id={id} exhibition={exhibition} /></Fold> : null}
         <Fold name="History" keep={`${t.id}:history`} more={rec.updatedAt ? when(rec.updatedAt) : undefined}>
           <Few museum={museum} type={t.id} id={id} exhibition={exhibition} />
           <button type="button" className="btn small" onClick={() => setOld(true)}>All versions</button>

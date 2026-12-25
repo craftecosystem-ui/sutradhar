@@ -16,6 +16,7 @@ import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { askedFor } from './agent'
+import { Held, StopAll } from './Stop'
 import { IconButton } from '../controls/Button'
 import { Icon } from '../controls/icons'
 
@@ -69,8 +70,10 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
       <header>
         <span className="seal"><Icon name="agents" size={20} /></span>
         <h2>Agent</h2>
+        <StopAll museum={museum} quiet />
         <IconButton icon="close" label="Close the agent" onClick={onClose} />
       </header>
+      <Held museum={museum} />
       <div className="talk" aria-live="polite">
         {l.data ? (
           l.data.length ? (

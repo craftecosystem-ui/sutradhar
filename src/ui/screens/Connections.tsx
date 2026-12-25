@@ -10,6 +10,8 @@ import { api, path } from '../lib/api'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
 import { useMuseumId } from '../lib/museum'
+import { Held, StopAll } from '../shell/Stop'
+import { useMe } from '../lib/me'
 import { Title } from '../shell/Title'
 import { HelpersPart } from './HelpersPart'
 import { keptTo } from './LimitsPart'
@@ -44,6 +46,7 @@ const HOW: How[] = [
   },
 ]
 export function Connections() {
+  const me = useMe()
   const museum = useMuseumId()
   const toast = useToast()
   const got = useGet<{ items: Connection[]; address?: string }>('/connections')
@@ -122,6 +125,8 @@ export function Connections() {
       </div>
       <Services museum={museum} />
       <Services museum={null} />
+      <Held museum={null} />
+      {me.everywhere.includes('people') ? <div><StopAll museum={null} /></div> : null}
       {ask ? (
         <Sure title={`Disconnect ${ask.client}?`} yes="Disconnect" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['connections', ask.id]), { method: 'DELETE' }); refresh('/connections'); toast(`${ask.client} is disconnected.`) }}>
           <p>It can do nothing here from now on. What it proposed stays.</p>
