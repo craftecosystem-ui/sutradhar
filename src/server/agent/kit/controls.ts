@@ -13,7 +13,7 @@ export const IDS = { type: 'array', minItems: 1, maxItems: 500, items: { type: '
 const HELD = { value: ANY, says: { ...SN, description: 'In words, where it is not one value.' }, from: { ...S, description: 'The place it is set for; “record”; or “museum itself”: nobody has set it.' } }
 const LINE = obj({
   id: S, area: S, name: S, help: SN, form: { ...orNull(FREE), description: 'What kind of value it takes, with its limits, steps and choices.' }, reach: { ...list(S), description: 'By what the museum can tell it apart: only these can stand in a place.' },
-  by: S, can: { ...B, description: 'This connection may propose it.' }, why: { ...SN, description: 'Why it cannot be proposed.' }, ...HELD, inherited: orNull(obj(HELD)), draft: orNull(obj({ value: ANY })), waiting: N, base: { ...SN, description: 'Given back with a proposal.' }, setAt: { ...list(S), description: 'Every place it is set for.' },
+  instead: { ...SN, description: 'What does it where this line does not reach.' }, by: S, can: { ...B, description: 'This connection may propose it.' }, why: { ...SN, description: 'Why it cannot be proposed.' }, ...HELD, inherited: orNull(obj(HELD)), draft: orNull(obj({ value: ANY })), waiting: N, base: { ...SN, description: 'Given back with a proposal.' }, setAt: { ...list(S), description: 'Every place it is set for.' },
 })
 const PEOPLES = 'Only a person changes this.'
 const row = ({ offered: _o, wants: _w, edit: _e, words: _s, people, set, why, ...l }: ControlLine) => ({ ...l, why: people ? PEOPLES : why, setAt: set.map((x) => x.scope) })
