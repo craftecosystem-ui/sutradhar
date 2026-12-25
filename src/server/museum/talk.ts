@@ -40,7 +40,9 @@ async function say(c: Call): Promise<JobAnswer> {
     if (limit !== undefined) await q.run('UPDATE sd_jobs SET cost_limit = $2 WHERE id = $1', [j.id, limit])
     if (busy) await tell(q, j.id, more)
     else {
-      await goOnRun(q, c.museum.id, j.id, c.who.person.id, more, real && j.trial ? 'The trial is over: from now on you can propose changes.\n\n' : '')
+      await goOnRun(q, c.museum.id, j.id, c.who.person.id, more, real && j.trial ? 'The trial is over: from now on you can propose changes.\n\n' : '',
+        // what the company refused, for its length or its words, it would refuse again
+        j.state === 'failed')
       await q.run("UPDATE sd_jobs SET state = 'waiting', trial = trial AND NOT $2, updated_at = $3 WHERE id = $1", [j.id, real, nowIso()])
     }
     await log(q, c.museum.id, a, 'job', `Said to the agent: ${text.slice(0, 200)}`, { kind: 'job', id: j.id })
@@ -67,6 +69,8 @@ async function takeBack(c: Call): Promise<JobUndone> {
       else if (on) no(x, `${on.by_email} has changed it since.`)
       else back.push(x.id)
     }
+    // a sound is a file of the library, which people may have used elsewhere
+    for (const f of await q.query<{ filename: string }>('SELECT f.filename FROM sd_made x JOIN media f ON f.id = x.file AND f.site = x.museum WHERE x.museum = $1 AND x.job = $2 ORDER BY x.at, f.filename', [c.museum.id, j.id])) left.push({ title: f.filename, path: '', why: 'The sound stays in Files. It can be put in the bin there.' })
     await undo(q, c, back)
     // work under way ends too: it would only make new ones
     if (['waiting', 'running', 'paused', 'proposed'].includes(j.state)) {

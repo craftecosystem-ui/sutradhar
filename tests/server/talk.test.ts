@@ -139,6 +139,20 @@ test('taking a job back: what waits goes, what went out or was built on stays an
   // and it is refused at the door itself, not only by the loop
   const { put, readEdit, JOB_OVER } = await import('../../src/server/museum/changes'), { findMuseum } = await import('../../src/server/museum/registry'), { rightsOf } = await import('../../src/server/auth/access'), { toSignedIn } = await import('../../src/server/auth/session')
   const u2 = await db.one<never>('SELECT * FROM users WHERE email = $1', [OWNER]), who = toSignedIn(u2!), rights = await rightsOf(db, who), m = await findMuseum(db, 'clay')
-  const asker = { db, museum: m, access: rights.in('clay'), who: { person: who, rights, agent: { id: late, name: 'Sutradhar’s agent', scopes: ['read', 'propose'], limits: { museums: null, types: null, langs: null } } } } as never
+  const asker = { db, museum: m, access: rights.in('clay'), who: { person: who, rights, agent: { id: late, key: `${who.id} own`, name: 'Sutradhar’s agent', scopes: ['read', 'propose'], limits: { museums: null, types: null, langs: null } } } } as never
+  const other = { ...(asker as { who: { agent: object } }), who: { ...(asker as { who: { agent: object } }).who, agent: { ...(asker as { who: { agent: object } }).who.agent, key: 'a program with the same name' } } } as never
+  await assert.rejects(put(other, [await readEdit(other, e.edits[0], 0)], { proposal: true, job: late }), /museum’s own agent/)
   await assert.rejects(put(asker, [await readEdit(asker, e.edits[0], 0)], { proposal: true, job: late }), { message: JOB_OVER })
+})
+
+test('two jobs at once, each with its own talk; after a failure it begins anew from what was said', async () => {
+  let both = 0, open: () => void = () => {}
+  const together = new Promise<void>((ok) => { open = ok }), meet = async (p: Params) => { if (++both === 2) open(); await together; return says(`About: ${/(first|second) job$/.exec(last(p))![1]}`) }
+  turns = [meet, meet]
+  const [a, b] = await Promise.all([start('The first job'), start('The second job')])
+  assert.deepEqual([texts(await rest(a))[1][1], texts(await rest(b))[1][1]], ['About: first', 'About: second'])
+  turns = [() => message([{ type: 'text', text: 'No.' }], 'refusal')]
+  await say(a, 'And more'); assert.equal((await rest(a)).state, 'failed')
+  turns = [(p) => { assert.equal(p.messages.length, 2); assert.match(JSON.stringify(p.messages[0]), /You: About: first.*The person: And more/); assert.equal(last(p), 'Otherwise'); return says('Yes.') }]
+  await say(a, 'Otherwise'); assert.equal((await rest(a)).state, 'done')
 })

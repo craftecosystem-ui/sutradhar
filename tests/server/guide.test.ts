@@ -98,6 +98,8 @@ test('one stop is spoken: a marked sound in the library and a proposal; visitors
   const g = (await ask<{ items: Guide[] }>('GET', `${M}/guide?type=tour&id=tour&exhibition=${HOME.clay}`, me)).body.items; assert.deepEqual([g.length, g[0].path, g[0].old, g[0].read, g[0].made.taken], [1, 'stops[1].text', false, true, OWNER])
   // the same again is not paid again
   const again = (await ask<Estimate>('POST', `${M}/make/estimate`, me, stop)).body; assert.deepEqual([again.sounds, again.rupees], [0, 0]); assert.match(again.skipped[0].why, /already/); assert.equal((await ask('POST', `${M}/make`, me, { ...stop, most: 5 })).status, 409)
+  // all of it taken back: the draft goes, the sound stays and is named
+  const back = (await ask('POST', `${M}/jobs/${done.id}/undo`, me)).body; assert.equal(back.back, 1); assert.deepEqual(back.left.map((x: { why: string }) => /stays in Files/.test(x.why)), [true]); assert.equal(await files_(), n + 1)
 })
 
 test('stopped by a person: a guide under way waits and costs nothing, no other begins, and it goes on by itself', async () => {

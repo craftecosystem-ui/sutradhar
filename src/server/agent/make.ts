@@ -258,10 +258,11 @@ export async function goOnWithMakes(db: Db): Promise<number> {
 async function work(db: Db, id: string): Promise<void> {
   const began = Date.now()
   // once more when it was set going again while the last call was still under way
-  do await session(db, id); while (Date.now() - began < SESSION_MS && (await db.one("SELECT 1 FROM sd_jobs j WHERE id = $1 AND state = 'waiting' AND EXISTS (SELECT 1 FROM sd_makes r WHERE r.job = j.id AND (r.lease IS NULL OR r.lease < now()))", [id])))
+  // one clock for both: what is begun must end within the time the host gives
+  do await session(db, id, began); while (Date.now() - began < SESSION_MS && (await db.one("SELECT 1 FROM sd_jobs j WHERE id = $1 AND state = 'waiting' AND EXISTS (SELECT 1 FROM sd_makes r WHERE r.job = j.id AND (r.lease IS NULL OR r.lease < now()))", [id])))
 }
-async function session(db: Db, id: string): Promise<void> {
-  const began = Date.now(), until = () => new Date(Date.now() + LEASE_MS).toISOString()
+async function session(db: Db, id: string, began: number): Promise<void> {
+  const until = () => new Date(Date.now() + LEASE_MS).toISOString()
   const run = await db.one<{ museum: string; person: string; tasks: Task[]; tries: number }>('UPDATE sd_makes SET lease = $2 WHERE job = $1 AND (lease IS NULL OR lease < now()) RETURNING museum, person, tasks, tries', [id, until()])
   if (!run) return
   const { tasks, museum } = run, spoken = tasks[0]?.kind !== 'translate', job = () => db.one<JobRow>('SELECT * FROM sd_jobs WHERE id = $1', [id])

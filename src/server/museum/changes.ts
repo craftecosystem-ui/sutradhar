@@ -163,8 +163,9 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
   const { proposed, why, job } = o
   if (c.who.agent && job) {
     // what was stopped or taken back stays so, whatever was still under way
-    const j = await q.one<{ own: boolean; state: string; agent: string | null }>('SELECT own, state, agent FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
-    if (j?.own && j.agent !== c.who.agent.name) return clash('This job is with the museum’s own agent.')
+    const j = await q.one<{ own: boolean; state: string }>('SELECT own, state FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
+    // by its key and not by its name, which any program can give itself
+    if (j?.own && c.who.agent.key !== job && !c.who.agent.key.endsWith(' own')) return clash('This job is with the museum’s own agent.')
     if (j && (j.own ? !['running', 'paused'].includes(j.state) : j.state === 'stopped')) return clash(JOB_OVER)
   }
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
