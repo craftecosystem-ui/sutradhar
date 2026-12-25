@@ -51,6 +51,8 @@ await page.evaluateOnNewDocument(() => {
   HTMLAnchorElement.prototype.click = function () { if (this.download) window.__did.push('gives a file'); else a.call(this) }
   // a link that gives a file, pressed by hand
   document.addEventListener('click', (e) => { if (e.target.closest?.('a[download]')) window.__did.push('gives a file'); if (e.target.closest?.('a[href^="mailto:"], a[href^="tel:"]')) window.__did.push('opens the mail or the telephone') }, true)
+  // the browser's own way to take a colour from the screen: nothing is drawn without a window
+  if (window.EyeDropper) window.EyeDropper.prototype.open = async () => { window.__did.push('takes a colour from the screen'); throw new DOMException('left', 'AbortError') }
   if (navigator.clipboard) navigator.clipboard.writeText = async () => void window.__did.push('copies')
 })
 const quiet = async (ms = 200) => { await still(ms); await wait(80) }
