@@ -81,3 +81,12 @@ test('an owner of one museum learns nothing of an account that has left nothing 
   await db.run("INSERT INTO comments (id, user_id, body, site) VALUES ('c8', 'v9', 'Here too', 'clay')")
   assert.equal((await of('elsewhere@example.org')).name, 'Name From Elsewhere')
 })
+
+test('nobody changes the role they hold, also when the museums’ own list gave it', async () => {
+  const rights = async () => (await ask('GET', '/roles', me)).body.items?.find((r: { id: string }) => r.id === 'editor')?.rights as string[] | undefined, was = await rights() ?? ['read', 'words', 'works', 'publish']
+  assert.equal((await ask('PATCH', '/roles', me, { id: 'editor', rights: [...was, 'people'] })).status, 200)
+  await db.run("INSERT INTO access_list (pattern, role) VALUES ('listed@example.org', 'admin')")
+  const r = await ask('PATCH', '/roles', await signIn(db, 'listed@example.org'), { id: 'editor', name: 'Mine' })
+  assert.deepEqual([r.status, r.body.message], [403, 'Nobody changes their own role.'], JSON.stringify(r.body))
+  assert.equal((await ask('PATCH', '/roles', me, { id: 'editor', rights: was })).status, 200)
+})

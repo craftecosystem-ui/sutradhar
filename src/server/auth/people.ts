@@ -146,7 +146,7 @@ export async function patchRole(c: Call): Promise<{ items: Role[] }> {
     const have = c.who.rights.everywhere
     if (role.rights.some((r) => !have.includes(r))) return notAllowed('That role may do more than you may.')
     // one's own role: by address, by domain or by the museums' list
-    const held = await q.one("SELECT 1 FROM sd_grants WHERE role = $1 AND (pattern = $2 OR pattern = $3)", [id, c.who.person.email.toLowerCase(), c.who.person.email.toLowerCase().replace(/^.*@/, '@')])
+    const held = c.who.rights.roles.has(id)
     if (held && !have.includes('types')) return notAllowed('Nobody changes their own role.')
     let rights = role.rights
     if (b.rights !== undefined) {

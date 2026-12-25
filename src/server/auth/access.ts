@@ -28,6 +28,8 @@ export interface Rights {
   everywhere: Right[]
   /** On the roster at all. Without it nobody gets a session, and one they have ends at the next request. */
   admitted: boolean
+  /** The names of every role they have, wherever it comes from. */
+  roles: ReadonlySet<string>
   /** Why not, when the roster says something of them. */
   standing: Standing | null
 }
@@ -73,7 +75,7 @@ export async function rightsOf(q: Q, who: Pick<SignedIn, 'email' | 'verified'>):
     rights: RIGHTS.filter((r) => h.some((x) => x.rights.includes(r))),
     from: [...new Set(h.map((x) => x.from))],
   })
-  return { in: (m) => sum(hits.filter((h) => h.museum === EVERY || h.museum === m)), everywhere: sum(hits.filter((h) => h.museum === EVERY)).rights, admitted: hits.some((h) => h.rights.includes('read')), standing }
+  return { in: (m) => sum(hits.filter((h) => h.museum === EVERY || h.museum === m)), everywhere: sum(hits.filter((h) => h.museum === EVERY)).rights, admitted: hits.some((h) => h.rights.includes('read')), roles: new Set(hits.map((h) => h.role)), standing }
 }
 /** For work that goes on after its person has left the page, and costs: are they still on the roster, and may they still read this museum? */
 export async function mayStillBe(q: Q, person: string, museum: string): Promise<boolean> {
