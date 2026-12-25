@@ -12,6 +12,7 @@ import { json, nowIso } from '../db'
 import { bad, clash, HttpError, notAllowed, notFound } from '../errors'
 import { changesBy, readIds } from '../museum/changes'
 import type { ChangeRow } from '../museum/drafts'
+import { working } from '../museum/work'
 import { actorOf, log } from '../museum/log'
 import { stable } from '../museum/paths'
 import { check } from '../museum/publish'
@@ -48,6 +49,8 @@ async function list(c: Call): Promise<{ items: Prepared[] }> {
 }
 
 async function prepare(c: Call): Promise<PreparedNow> {
+  // it goes into what an owner has to decide, and into the log
+  working(c)
   const b = await c.json(), kind = b.kind === 'publication' || b.kind === 'rules' ? b.kind : bad('“kind” is publication or rules.', 'kind'), why = text(b.why, 'why', 2000) || bad('Say why, for the person who decides.', 'why')
   const row: Row = { id: randomUUID(), museum: c.museum.id, kind, person: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null, why, note: '', wished: null, ids: [], rules: null, seen: { changes: {}, records: {}, problems: [] }, state: 'waiting', at: nowIso(), ended_by: null }
   if (kind === 'rules') {
