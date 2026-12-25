@@ -247,10 +247,17 @@ test('stone: a listing is made, published and taken away; a museum without its c
   assert.equal((await db.one<{ n: number }>("SELECT count(*) AS n FROM content_items WHERE exhibition_id = $1", [HOMES.metal]))!.n, 0)
 })
 
+test('the key for all museums, and its limit: no row of any museum moves', async () => {
+  const go = wall('*')
+  await go('PUT', '/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
+  await go('PUT', '/services/money', {}, { limit: 500 })
+  await go('DELETE', '/services/:service', { service: 'anthropic' })
+})
+
 test('nothing that writes has been left out', () => {
   const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
-    const k = `${r.method} ${r.path}`, want = r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
+    const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)
   }
 })
