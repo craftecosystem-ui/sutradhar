@@ -18,7 +18,7 @@ import { config } from '../config'
 import { getDb, json, nowIso, type Db } from '../db'
 import { bad, clash, notFound } from '../errors'
 import { log } from '../museum/log'
-import { catalog, serverCard } from './found'
+import { catalog, proof, serverCard } from './found'
 import { clientOf, fits, goodRedirect, isLocal, nameOf } from './clients'
 
 const MINUTE = 60_000, ASK = 10 * MINUTE, CODE = MINUTE, TOKEN = 60 * MINUTE, RENEW = 60 * 24 * 60 * MINUTE
@@ -51,6 +51,7 @@ export async function oauth(req: Request, path: string): Promise<Response> {
     })
     if (req.method === 'GET' && path === 'server-card') return serverCard(me)
     if (req.method === 'GET' && path === 'ai-catalog') return catalog(me)
+    if (req.method === 'GET' && path === 'openai-apps-challenge') return proof()
     const db = await getDb()
     if (req.method === 'GET' && path === 'authorize') return await authorize(req, db, me)
     if (req.method === 'POST' && path === 'register') return await register(req, db)

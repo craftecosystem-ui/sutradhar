@@ -42,7 +42,7 @@ Sent in at platform.openai.com/plugins as a ZIP. Its pages: developers.openai.co
 |---|---|
 | The ZIP: `plugin.json`, `mcp.json`, `assets/`, `skills/` | `docs/listing/chatgpt/` holds the first two. Words in capitals are to be replaced |
 | The publisher's identity proved, and the right to send in ("Apps Management Write") | Only the owner |
-| Proof of the address: a word at `/.well-known/openai-apps-challenge` | The portal gives the word; the route is then a few lines |
+| Proof of the address: a word at `/.well-known/openai-apps-challenge` | Built. The portal gives the word: `node scripts/deploy/settings.mjs SUTRADHAR_OPENAI_CHALLENGE=<word>`, deploy again. Without it nothing stands there. To take it away again, remove the setting on Vercel and in Parameter Store |
 | Tools with hints, forms of question and answer, a strict rule on what a card may load | Yes, and tested. The card loads pictures from the museums' own addresses and nothing else |
 | An account for the reviewers, **without a second step, code or link by e-mail** | **Missing**: a person with a password in a museum made for this, with samples only. Never a real museum |
 | Five questions that must work, three that must be refused | In `plugin.json`. They speak of a "test museum" with a sample bell; try each before sending |

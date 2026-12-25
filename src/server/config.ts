@@ -39,6 +39,8 @@ export const config = {
     if (!config.live || !bucket || !publicBase) return null
     return { bucket, publicBase, prefix: text(`S3_PREFIX_${id}`).replace(/^\/+/, '').replace(/([^/])$/, '$1/'), region: text('AWS_REGION') || 'ap-south-1', endpoint: text('S3_ENDPOINT') }
   },
+  /** The word that proves this address to ChatGPT's directory; it is no secret. Empty, or not one word: nothing stands there. */
+  get openaiChallenge() { const w = text('SUTRADHAR_OPENAI_CHALLENGE'); return /^[\x21-\x7e]{1,500}$/.test(w) ? w : '' },
   /** The museums' own addresses that pass /sutradhar on to us (src/server/doors.ts). */
   get doors() { return text('SUTRADHAR_DOORS') },
   /** Locks what must be read again: a museum's key for agents, the word a call to another system is signed with. */

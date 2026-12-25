@@ -45,6 +45,7 @@ else { h.vercel[a[2]] = fs.readFileSync(0, 'utf8'); save() }`)
     // the seal is on the site and the store has lost it: nobody makes another
     const lost = now(); delete lost.aws[`${P}SUTRADHAR_SEAL`]; fs.writeFileSync(held, JSON.stringify(lost))
     assert.equal(run('SUTRADHAR_SEAL').status, 1); assert.equal(now().vercel.SUTRADHAR_SEAL, h.vercel.SUTRADHAR_SEAL)
+    assert.equal(run('SUTRADHAR_OPENAI_CHALLENGE=a word').status, 1); assert.equal(run('SUTRADHAR_OPENAI_CHALLENGE=a-word').status, 0); assert.equal(now().vercel.SUTRADHAR_OPENAI_CHALLENGE, 'a-word')
     assert.equal(run('DATABASE_URL=postgres://x').status, 1, 'no secret on the command line')
     fs.writeFileSync(path.join(at, '.vercel/project.json'), '{"projectName":"carved-mountain"}'); assert.equal(run().status, 1, 'another project’s folder')
   } finally { fs.rmSync(top, { recursive: true, force: true }) }

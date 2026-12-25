@@ -15,6 +15,8 @@ export interface Caller {
   links?: boolean
   /** What the person answered, when it asks again. */
   answers?: Record<string, unknown>
+  /** Told each time the tool has got an answer to one of its questions. */
+  step?: () => void
 }
 export const TASKS = 'io.modelcontextprotocol/tasks'
 export const NOBODY: Caller = { person: '', modern: false, extensions: {} }

@@ -33,6 +33,7 @@ export const listTools = (o: { for?: 'own' } = {}) => TOOLS.filter((t) => o.for 
 const takes = (t: Tool): Schema => ({ type: 'object', properties: t.input, ...(t.required ? { required: t.required } : {}), additionalProperties: false })
 const gives = (t: Tool): Schema => (t.others ? { ...t.output, properties: { notice: { type: 'string' }, ...(t.output.properties as Schema) } } : t.output)
 export const waitsAsTask = (name: string) => TOOLS.some((t) => t.name === name && t.tasks)
+export const titleOf = (name: string) => TOOLS.find((t) => t.name === name)?.title ?? name
 export const scopeOf = (name: string): AgentScope | undefined => TOOLS.find((t) => t.name === name)?.scope
 
 /** What to do next, where the message alone does not say it. */
@@ -62,6 +63,7 @@ export async function callTool(name: string, args: Args, at: { origin: string; t
     if (!t.routes.some((r) => fits(r, method, path))) throw new Error(`the tool ${t.name} does not name ${method} ${path.split('?')[0]}`)
     const url = `${at.origin}/api${path}`, res = await handle(new Request(url, { method, headers: { authorization: `Bearer ${at.token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) }), new URL(url).pathname.split('/').slice(2).map(decodeURIComponent))
     if (res.status >= 400) throw new Refused(res.status, (await res.json()) as Record<string, unknown>)
+    who.step?.()
     return res
   }
   const ask = Object.assign(async (method: string, path: string, body?: unknown) => (await send(method, path, body)).json(), {

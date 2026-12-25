@@ -8,6 +8,7 @@ import type { Db } from '../../src/server/db'
 import { setEventPace, setSettled } from '../../src/server/agent/events'
 import { ALL } from '../../src/server/agent/kit/skills'
 import { setPace } from '../../src/server/agent/listen'
+import { setProgressPace } from '../../src/server/agent/progress'
 import { oauth } from '../../src/server/agent/oauth'
 import { TOOLS } from '../../src/server/agent/tools'
 import nextConfig from '../../next.config'
@@ -185,4 +186,32 @@ test('the server card and the catalog say what the server itself says', async ()
   assert.equal(cat.headers.get('content-type'), 'application/ai-catalog+json')
   const ways = (await nextConfig.rewrites!()) as { source: string; destination: string }[]
   assert.ok(ways.some((w) => w.source === new URL(url).pathname && w.destination === '/oauth/server-card')); assert.ok(ways.some((w) => w.source === '/.well-known/ai-catalog.json' && w.destination === '/oauth/ai-catalog'))
+})
+
+test('the word for ChatGPT’s directory: the word alone, and nothing where there is none', async () => {
+  const get = () => oauth(new Request(`${s.url}/oauth/openai-apps-challenge`), 'openai-apps-challenge'), env = process.env as Record<string, string | undefined>
+  try {
+    assert.equal((await get()).status, 404)
+    env.SUTRADHAR_OPENAI_CHALLENGE = ' a-word_123 '; const r = await get(); assert.deepEqual([r.status, await r.text(), r.headers.get('content-type')], [200, 'a-word_123', 'text/plain; charset=utf-8'])
+    env.SUTRADHAR_OPENAI_CHALLENGE = 'two words'; assert.equal((await get()).status, 404)
+  } finally { delete env.SUTRADHAR_OPENAI_CHALLENGE }
+  assert.ok(((await nextConfig.rewrites!()) as { source: string; destination: string }[]).some((w) => w.source === '/.well-known/openai-apps-challenge' && w.destination === '/oauth/openai-apps-challenge'))
+})
+
+test('how far a tool is: told to who asks and takes a stream, rising, before the answer; to nobody else', async () => {
+  const c = await today(s.url, all), o = await before(s.url, all), ask1 = { name: 'list_changes', arguments: { museum: 'clay' } }
+  const post = (progressToken: unknown, accept = 'application/json, text/event-stream', args: object = { museum: 'clay' }) => fetch(`${s.url}/agent`, { method: 'POST', headers: { authorization: `Bearer ${all}`, 'content-type': 'application/json', accept }, body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'list_changes', arguments: args, _meta: { progressToken } } }) })
+  try {
+    setProgressPace(-1, 5)
+    for (const call of [(f: (p: { progress: number; message?: string }) => void) => c.callTool(ask1, { onprogress: f }), (f: (p: { progress: number; message?: string }) => void) => o.callTool(ask1, undefined, { onprogress: f })]) {
+      const heard: { progress: number; message?: string }[] = [], r = await call((p) => heard.push(p)) as { isError?: boolean; structuredContent?: { items: unknown[] } }
+      assert.ok(!r.isError && Array.isArray(r.structuredContent?.items)); assert.ok(heard.length > 0); assert.ok(heard.every((p, i) => p.progress > (heard[i - 1]?.progress ?? 0))); assert.match(heard[0].message!, /steps? done$/)
+    }
+    const kind = async (r: Promise<Response>) => { const x = await r; await x.text(); return x.headers.get('content-type') }
+    assert.equal(await kind(post('t')), 'text/event-stream'); assert.equal(await kind(post(0)), 'text/event-stream')
+    assert.deepEqual([await kind(post(undefined)), await kind(post('t', 'application/json')), await kind(post({})), await kind(post('t'.repeat(300)))], Array(4).fill('application/json'))
+    // a refusal comes the same way
+    const no = await (await post('t', undefined, { museum: 'nowhere' })).text(); assert.match(no, /"isError":true/); assert.match(no, /"id":7/); assert.equal(no.match(/^data: /gm)!.length, 1, 'a step that was refused is not done')
+    setProgressPace(60_000); assert.equal(await kind(post('t')), 'application/json', 'what is quick is answered as ever')
+  } finally { setProgressPace(); await c.close(); await o.close() }
 })
