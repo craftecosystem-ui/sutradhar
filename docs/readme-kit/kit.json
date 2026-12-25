@@ -62,7 +62,7 @@
       {
         "icon": "pen-tool",
         "title": "Change",
-        "sub": "By hand, or proposed by an agent"
+        "sub": "By hand, or by an agent"
       },
       {
         "icon": "file-text",
@@ -117,7 +117,7 @@
     ]
   },
   "timeline": {
-    "label": "Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open; metal and the first real agent next",
+    "label": "Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block and clay open and stone released with it; metal and the first real agent next",
     "items": [
       {
         "date": "24 Dec",
@@ -137,7 +137,7 @@
       {
         "date": "25 Dec",
         "title": "Stone",
-        "sub": "Open with its release",
+        "sub": "Released with Sutradhar",
         "now": true
       },
       {

@@ -9,7 +9,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 | | Counted in the code | Where |
 |---|---|---|
-| Museums | 4: stone, clay and hand block released with Sutradhar and open; metal being built, only looked at and drafted in | `museums/<id>/manifest.json` |
+| Museums | 4: stone, clay and hand block released with Sutradhar; metal being built, only looked at and drafted in | `museums/<id>/manifest.json` |
 | Languages of the museums | 23 in stone, clay and hand block (English and the 22 scheduled languages of India); 3 in metal (English, Hindi, Bengali) | the same |
 | Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125; metal 844 of 880 after its release | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |

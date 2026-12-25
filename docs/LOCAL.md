@@ -17,7 +17,7 @@ npm run local
 
 ## What is in it
 
-The works, rooms, walks and makers of clay, hand block and stone as their own builds bring them; metal has its rooms only, as it has no works yet. What curators changed in the live museums is not in it. What you plan is published by itself, once a minute. After twelve hours publishing asks for a new sign-in: stop it and start it again.
+The works, rooms, walks and makers of all four museums as their own builds bring them; those of metal come from the code it is being built with. What curators changed in the live museums is not in it. What you plan is published by itself, once a minute. After twelve hours publishing asks for a new sign-in: stop it and start it again.
 
 ## What it cannot touch
 
@@ -28,7 +28,7 @@ It has a database and a folder for files of its own, in `.data/local`, and never
 - Signing in with Google.
 - Showing drafts in a museum's own rooms.
 - Walking through a museum inside Sutradhar. The museums allow this only from Sutradhar's own address online.
-- Connecting Claude or ChatGPT: they have to reach Sutradhar over the internet.
+- Connecting Claude or ChatGPT in the browser: they cannot reach a computer of your own. A program that runs on the same computer can.
 
 ## Memory
 
@@ -45,6 +45,6 @@ The first start took 52 seconds there and a later one 7; a laptop takes longer. 
 
 ## While you change the program
 
-- `npm run dev` starts it with every change shown at once, with a database of its own in `.data/`. Nothing has to be set; `.env.example` says what can be.
+- `npm run dev` starts it with every change shown at once, on port 3400, with a database of its own in `.data/`. To sign in there without Google, put two lines into `.env.local`: `SUTRADHAR_DEV_SIGNIN=1` and `MASTER_ADMIN_EMAILS=owner@example.org`. A new database holds a few samples; `SUTRADHAR_LOCAL_CONTENT=real` fills it with the museums' works. `.env.example` says what else can be set.
 - `npm run check` runs the types, the rules of writing and all tests. The tests need no database and no network.
 - The tests of the screens in Chrome run on GitHub: `ui.yml`, `controls.yml` and `days.yml`, started by hand.

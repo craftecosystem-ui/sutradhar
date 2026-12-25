@@ -148,8 +148,8 @@ the 22 scheduled languages of India. The lines that cannot be changed have their
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=nextjs,react,ts,nodejs,postgres,aws,vercel,githubactions&theme=dark&perline=8">
-    <img src="https://skillicons.dev/icons?i=nextjs,react,ts,nodejs,postgres,aws,vercel,githubactions&theme=light&perline=8" alt="Next.js, React, TypeScript, Node.js, Postgres, AWS, Vercel, GitHub Actions">
+    <source media="(prefers-color-scheme: dark)" srcset="https://skillicons.dev/icons?i=nextjs%2Creact%2Cts%2Cnodejs%2Cpostgres%2Caws%2Cvercel%2Cgithubactions&theme=dark&perline=8">
+    <img src="https://skillicons.dev/icons?i=nextjs%2Creact%2Cts%2Cnodejs%2Cpostgres%2Caws%2Cvercel%2Cgithubactions&theme=light&perline=8" alt="Next.js, React, TypeScript, Node.js, Postgres, AWS, Vercel, GitHub Actions">
   </picture>
 </p>
 
@@ -185,7 +185,7 @@ program and wants about 1.5 GB of free memory. More, with what works there and w
 | Command | Does |
 |---|---|
 | `npm run local` | The built program with the museums' content, on port 3400 |
-| `npm run dev` | The program while you change it |
+| `npm run dev` | The program while you change it; signing in needs two settings, see [docs/LOCAL.md](docs/LOCAL.md#while-you-change-the-program) |
 | `npm run check` | Types, rules of writing and all tests |
 
 ## <img src="docs/readme-kit/assets/icons/git-branch.svg" width="32" align="top" alt="">&nbsp; Checks and releases
@@ -220,12 +220,12 @@ A push deploys nothing. A release is made by hand, its database migrations first
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-kit/assets/timeline-dark.svg">
-  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open; metal and the first real agent next">
+  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block and clay open and stone released with it; metal and the first real agent next">
 </picture>
 
 Live at [sutradhar-museums.vercel.app](https://sutradhar-museums.vercel.app) since 25 December 2026, for the people on its
-list. Stone, clay and hand block are open: what is published there is in the live museum at once. Metal can be looked
-at and drafted in until its own release.
+list. Stone, clay and hand block have been released with Sutradhar: what is published reaches the live museum at once.
+Metal can be looked at and drafted in until its own release. An owner can close any museum in the same way.
 
 Not proved yet: no real Claude or ChatGPT has been connected, and no real key of a company has been used for the
 museum's own agent, translations or voices. All of these were tested against stand-ins. The whole list of what is

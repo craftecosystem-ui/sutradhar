@@ -54,7 +54,10 @@ A role holds for one museum or for all. What your role does not allow is not off
 4. "Beside English" shows a second language next to the first.
 5. Look at the bar at the foot, then "Check" and "Publish".
 
-![A work open beside the list, its title in English and Hindi, and the bar with one change](pictures/record-light.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="pictures/record-dark.webp">
+  <img src="pictures/record-light.webp" width="100%" alt="A work open beside the list, its title in English and Hindi">
+</picture>
 
 - **Many at once:** in the table a press chooses a cell, Shift chooses several; copy and paste go to and from a spreadsheet.
 - **A work you delete** goes to "Taken away", in the menu with the three dots, and can be put back.
@@ -100,7 +103,7 @@ Tasks are for people: who, what, by when. Stories come from makers, each with th
 
 ![One change ready to be published, and the texts still missing in each language](pictures/publishing.webp)
 
-Stone, clay and hand block show it to visitors at once. Metal is still being built: there you can look and draft, and nothing goes out.
+What is published is with the visitors at once. Where a museum can only be looked at and drafted in, its pages say so, and nothing goes out: metal is like that until its release.
 
 An owner can ask for more under Review, Tasks, for example that a second person looks before something is published.
 
