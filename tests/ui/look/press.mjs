@@ -69,7 +69,7 @@ const list = () => page.evaluate(() => {
     const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
     e.setAttribute('data-press', key)
     const row = e.closest('tbody tr, .rows > *, .works a, .checks > *, .entry, [role=option], .pick > *, article, li, .grid > *')
-    const shell = e.closest('.head-bar, nav, .nav')
+    const shell = e.closest('.head-bar, nav, .nav, .tray')
     return {
       key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
@@ -106,6 +106,8 @@ async function press(key) {
     await el.select(v)
   } else {
     await el.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
+    // a message that may lie over it is put away first, as a person does
+    await page.evaluate(() => document.querySelectorAll('.toast .shut').forEach((b) => b.click()))
     const over = await el.evaluate((e) => { const r = e.getClientRects()[0], t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !t ? 'out of sight' : e.contains(t) || t.closest('label')?.contains(e) ? null : `${t.tagName}.${String(t.className?.baseVal ?? t.className)}` })
     if (over) return { covered: over }
     await el.click()
@@ -152,7 +154,7 @@ async function screen(route, shellToo, role) {
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
   // what uses up the page comes last
-  const last = (k) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(k) ? 1 : 0
+  const last = (k) => /sign out|delete|take away|take back|undo|disconnect|publish|forget/i.test(k) ? 1 : 0
   while (queue.length) {
     queue.sort((a, b) => last(a.key) - last(b.key))
     // stay where we are as long as there is something to press here
