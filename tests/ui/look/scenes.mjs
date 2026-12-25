@@ -174,10 +174,16 @@ export const scenes = [
   { name: 'people', route: '/people', at: M + '/people', before: roster, test: async (k) => {
     await k.click('Add people', '#page button'); await k.fill('Addresses', 'New Person <new.person@example.org>'); await k.click('Check the list'); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')
-    await k.click('Let them in: asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
+    await k.click('Let them in: asks@example.org'); await k.click('Hand Block Printing', 'dialog label')
+    await k.fill('Until, for a guest', 'sometime'); await k.click('Let them in', 'dialog button'); await k.wait(700); must((await k.api('GET', '/people')).body.people.find((p) => p.pattern === 'asks@example.org')?.state === 'waiting', 'they were let in with a last day that cannot be read')
+    await k.fill('Until, for a guest', ''); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
   } },
   { name: 'people-one', route: '/people', at: M + '/people', act: async (k) => { await k.click('Asha Rao', '.roster button') }, test: async (k) => {
     await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
+    await k.fill('A note for the other owners', 'a guest'); await k.fill('Access until', 'sometime'); await k.click('Save', '.onperson button'); await k.wait(700)
+    must((await k.api('GET', '/people')).body.people.find((p) => p.pattern === 'asha@example.org')?.note === '', 'it was saved with a last day that cannot be read')
+    await k.fill('Access until', '31 Mar 2031'); await k.click('Save', '.onperson button'); await k.has('Saved.')
+    must(String((await k.api('GET', '/people')).body.people.find((p) => p.pattern === 'asha@example.org')?.ends).startsWith('2031-03-31'), 'the last day was not kept')
     await k.click('Suspend', '.onperson button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', '.onperson button'); await k.has('can come in again')
   } },
   { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') }, test: async (k) => {
