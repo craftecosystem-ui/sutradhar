@@ -14,7 +14,7 @@ export const NONE: ConnectionLimits = { museums: null, types: null, langs: null 
 export function limitsOf(v: unknown): ConnectionLimits {
   if (v === null || v === undefined) return NONE
   const x = (typeof v === 'object' ? v : {}) as Record<string, unknown>, of = (k: string) => (x[k] === null ? null : Array.isArray(x[k]) ? (x[k] as unknown[]).filter((y): y is string => typeof y === 'string') : [])
-  return { museums: of('museums'), types: of('types'), langs: of('langs') }
+  return { museums: of('museums'), types: of('types'), langs: of('langs'), ...('areas' in x ? { areas: of('areas') as ConnectionLimits['areas'] } : {}) }
 }
 /** A helper works while nobody looks: whatever its maker may do, it has no part in access, money or publishing. */
 const FOR_HELPERS: Right[] = ['read', 'works', 'words', 'settings']

@@ -14,6 +14,7 @@ import { endJob, type JobRow } from '../museum/work'
 import { afterAnswer } from '../museum/whole'
 import { COMPANIES, setClaude, setGpt, type AgentService, type Asked, type Company, type Done, type Part } from './companies'
 import { houseOf, houseWords } from '../museum/house'
+import { dayIsPaid, keptTo } from './limits'
 import { noRoom, spend } from './money'
 import { choose, SERVICES } from './services'
 import { NOT_HELD, notStopped, stopped } from './stop'
@@ -73,7 +74,7 @@ async function mayBegin(q: Q, museum: string): Promise<AgentService> {
   await notStopped(q, museum)
   const chosen = await choose(q, museum, 'agent')
   if (typeof chosen === 'string') return clash(`${chosen} An owner sets this under Connections.`)
-  const why = await noRoom(q, museum, chosen.shared)
+  const why = (await noRoom(q, museum, chosen.shared)) ?? (await dayIsPaid(q, museum))
   if (why) throw new HttpError(409, 'no_money', why)
   return chosen.service as AgentService
 }
@@ -100,7 +101,7 @@ async function session(db: Db, id: string, began: number): Promise<void> {
   const job = () => db.one<JobRow>('SELECT * FROM sd_jobs WHERE id = $1', [id]), token = randomBytes(32).toString('base64url'), tokenId = randomUUID()
   const step = (text: string) => db.run("UPDATE sd_jobs SET steps = steps || $2::jsonb, updated_at = $3 WHERE id = $1 AND state = 'running'", [id, json([{ at: nowIso(), text: text.slice(0, 4000) }]), nowIso()])
   const talk = (text: string, q: Q = db) => q.run('UPDATE sd_runs SET talk = talk || $2::jsonb WHERE job = $1 AND round = $3', [id, json([{ by: 'agent', who: NAME, at: nowIso(), text: text.slice(0, 20_000) } satisfies Said]), run.round])
-  const end = (state: 'proposed' | 'done' | 'failed' | 'stopped', text?: string) => db.tx((q) => endJob(q, id, state, text))
+  const end = (state: 'proposed' | 'done' | 'failed' | 'stopped' | 'paused', text?: string) => db.tx((q) => endJob(q, id, state, text))
   try {
     let j = await job()
     if (!j || !['waiting', 'running'].includes(j.state)) return
@@ -126,6 +127,8 @@ async function session(db: Db, id: string, began: number): Promise<void> {
       // held by a person: it stays where it is, and the scheduler asks again
       const held = await stopped(db, run.museum)
       if (held) { if (j.steps.at(-1)?.text !== held) await step(held); return }
+      const now = await keptTo(db, run.museum)
+      await db.run('UPDATE sd_tokens SET limits = $2 WHERE id = $1', [tokenId, json(now)])
       const calls = co.waiting(history)
       if (!calls.length) {
         // what a person has said meanwhile, or in answer to the end
@@ -140,6 +143,9 @@ async function session(db: Db, id: string, began: number): Promise<void> {
         if (!(await mayStillBe(db, run.person, run.museum))) return await end('stopped', 'Stopped: whoever asked for this has no access here any more.')
         const none = await noRoom(db, run.museum, by.shared), cost = Number(j.cost ?? 0)
         if (none) return await end('stopped', `Stopped: ${none}`)
+        // tomorrow it can go on where it was
+        const day = await dayIsPaid(db, run.museum)
+        if (day) return await end('paused', day)
         if (j.cost_limit !== null && cost >= Number(j.cost_limit)) return await end('stopped', 'Stopped: it reached the limit of its cost.')
         if (run.turns >= TURNS) return await end('stopped', 'Stopped: this has become too long. Ask for a smaller part of it.')
         if (run.tries >= TRIES) return await end('failed', 'It did not get an answer, several times. Please try again later.')

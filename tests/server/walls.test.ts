@@ -6,6 +6,7 @@ import { ROUTES } from '../../src/server/api/routes'
 import { setClaude } from '../../src/server/agent/own'
 import { setSpeech } from '../../src/server/agent/speech'
 import { goOnWithMakes } from '../../src/server/agent/make'
+import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
 import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
@@ -66,6 +67,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: b.title })
   assert.equal(files.all.has(`${m}/${key}`), false)
   // walk and review
+  const some = (await ask('GET', `/museums/${m}/records?limit=1`, me)).body.items[0], mine = { type: some.type, id: some.id }
+  await go('PUT', '/museums/:m/holds/:type/:id', mine, {}); await go('DELETE', '/museums/:m/holds/:type/:id', mine)
   const room = (await ask('GET', `/museums/${m}/manifest`, me)).body.rooms[0].id
   const p = await go('POST', '/museums/:m/points', {}, { room, kind: 'light', words: 'Too dark here', picture: 'data:image/png;base64,AAAA', place: { x: 1 } })
   await go('PATCH', '/museums/:m/points/:id', { id: p.body.id }, { state: 'done' })
@@ -117,12 +120,17 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
   const plan = await go('POST', '/museums/:m/routines', {}, { name: 'Weekly', request: 'Look', when: { every: 'week', day: 1, at: '09:30' }, limit: 5 })
   await go('PATCH', '/museums/:m/routines/:id', { id: plan.body.id }, { on: false }); await go('DELETE', '/museums/:m/routines/:id', { id: plan.body.id })
+  // the links in its texts: nobody is called here
+  setCaller(async () => ({ status: 200, to: null })); await go('POST', '/museums/:m/links'); await db.run("UPDATE sd_link_checks SET state = 'running' WHERE museum = $1", [m]); await go('PATCH', '/museums/:m/links', {}, { state: 'stopped' })
+  // what went on after the answer ends before the next is looked at
+  for (let i = 0; i < 400 && (await db.one("SELECT 1 FROM sd_values WHERE scope = 'clock' AND key = 'links' AND (json->>'until')::numeric > 0")); i++) await new Promise((ok) => setTimeout(ok, 25))
   // a conversation with the museum's own agent, and all of it taken back
   setClaude({ probe: async () => {}, turn: async () => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: 'Yes.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) as never })
   const own = await go('POST', '/museums/:m/jobs', {}, { request: 'Look', own: true }), quiet = async () => { for (let i = 0; i < 400 && !(await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state = 'done' AND r.lease IS NULL", [own.body.id])); i++) await new Promise((r) => setTimeout(r, 25)) }
   await quiet(); await go('POST', '/museums/:m/jobs/:id/say', { id: own.body.id }, { text: 'And that?' }); await quiet()
   assert.equal((await ask('GET', `/museums/${m}/jobs/${own.body.id}`, me)).body.talk.length, 4)
   await go('POST', '/museums/:m/jobs/:id/undo', { id: own.body.id })
+  await go('PUT', '/museums/:m/agent/limits', {}, { money: 50, acts: 100, areas: ['sky'] })
   await go('DELETE', '/museums/:m/key')
   await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })

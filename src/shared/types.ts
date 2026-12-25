@@ -305,6 +305,8 @@ export interface RecordAnswer {
   /** What visitors see, when the museum shows releases or has its own live copy; otherwise the same as `published`. */
   seen: Item | null
   base: string
+  /** Somebody has taken it over from the agents. */
+  hold: Hold | null
   updatedAt: string | null
   updatedBy: string | null
   /** One for every field of the type that is a single value (no "[]" and no "*" in its path). */
@@ -368,7 +370,7 @@ export interface Change {
   made?: MadeBy
 }
 /** The answer to POST /changes: the changes, and the new stamps by "type/id". */
-export interface ChangesAnswer { changes: Change[]; bases: Record<string, string>; /** It was only tried: the changes have the number 0 and `bases` is empty. */ dryRun?: true }
+export interface ChangesAnswer { changes: Change[]; bases: Record<string, string>; /** To an agent: these a person has taken over, so what it sent for them are proposals. */ held?: Hold[]; /** It was only tried: the changes have the number 0 and `bases` is empty. */ dryRun?: true }
 /** POST /museums/:m/changes/decide */
 export interface DecideBody { ids: number[]; take: boolean }
 
@@ -820,18 +822,38 @@ export interface Stop { on: boolean; all: boolean; by: string | null; at: string
 
 /** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. The work is done with the rights of whoever saved it last. On an event: all that is new together, at most once an hour, and not while the job before still works. `when.day`: 1 is Monday. `when.at` is "HH:MM" in India's time. */
 export type RoutineWhen = { every: 'week'; day: 1 | 2 | 3 | 4 | 5 | 6 | 7; at: string } | { every: 'day'; at: string } | { on: string; at: string } | { event: 'point' | 'comment' | 'published' }
-export interface Routine { id: string; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
-export type RoutineBody = Partial<Pick<Routine, 'name' | 'request' | 'when' | 'limit' | 'on'>>
+export interface Routine { id: string; /** "links": it looks at the links (LinkCheck), asks no company and costs nothing; `request` is then empty, `limit` 0, and `last.job` the check. */ does: 'agent' | 'links'; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
+export type RoutineBody = Partial<Pick<Routine, 'does' | 'name' | 'request' | 'when' | 'limit' | 'on'>>
 
 /** GET|PUT /museums/:m/house (right `words`): what every agent and every translation here is told. `never`: stays as it is, in every language. `in`: language → the word to use. */
 export interface House { style: string; glossary: Term[]; base: string; by: string | null; at: string | null }
 export interface Term { word: string; about: string; never: boolean; in: Record<string, string> }
 
-/** What an agent or a connection may touch in a museum; null: everything its person may. Beside each connection, and for the museum's own agent. */
-export interface AgentLimits { types: string[] | null; rooms: string[] | null; langs: string[] | null; month: number | null; how: 'propose' | 'draft' }
+/**
+ * What the museum's own agent is kept to; null: no limit of that kind. PUT the whole of it (left out is null), right `people`, after a fresh sign-in; never by an agent.
+ * `money`: rupees a day, beside the month's limit. `acts`: how many changes, points, tasks and the like it writes in a day. `types`: kinds of record, "value" for what the ledger lists.
+ * `langs`: it then changes only words in these languages. `areas`: of the ledger; it then changes nothing but the lines of these areas, and in records what is in no area only if `types` names their kind too. A day begins at midnight in India.
+ */
+export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }
+/** GET|PUT /museums/:m/agent/limits. When the day's money is used up a job is paused, and goes on where it was with PATCH "waiting". */
+export interface AgentLimits extends Required<AgentLimitsBody> { by: string | null; at: string | null; today: { money: number; acts: number } }
 
-/** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over". Agents are told; what they send for it stays beside as proposals. */
-export interface Hold { record: RecordRef; title: string; by: string; at: string }
+/**
+ * GET /museums/:m/links: the last check, null before the first. POST starts one (everybody but a viewer; 409 while one is under way), PATCH { state: "stopped" } ends it. Ask again every few seconds while it is waiting or running; a big one goes on with the scheduler.
+ * ok, moved (for good: `to` is where), dead (the site itself says 404 or 410), refused (it answers, but not to a program), trouble (5xx, a bad certificate), none (no answer: that is not dead), skipped (not looked at; `said` has why).
+ */
+export type LinkFound = 'ok' | 'moved' | 'dead' | 'refused' | 'trouble' | 'none' | 'skipped'
+export interface LinkPlace { type: string; id: string; exhibition: string | null; title: string; path: string; /** Only in a draft. */ draft: boolean }
+export interface LinkCheck {
+  id: string; state: 'waiting' | 'running' | 'done' | 'stopped'; by: string; at: string; endedAt: string | null
+  total: number; looked: number; /** More than 2000 addresses: so many were left out. */ leftOut: number
+  counts: Record<LinkFound, number>
+  /** The worst first; `found` null: not looked at yet. At most 20 places each. */
+  items: { url: string; found: LinkFound | null; code: number | null; said: string | null; to: string | null; at: string | null; places: LinkPlace[] }[]
+}
+
+/** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
+export interface Hold { record: RecordRef; title: string; /** The address; to an agent the name. */ by: string; at: string }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
 /** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
@@ -1003,7 +1025,7 @@ export interface ConnectAsk { id: string; client: string; host: string; here: bo
 /** `limits`: left out or null, everything the person may. */
 export interface ConnectBody { allow: boolean; scopes?: AgentScope[]; limits?: Partial<ConnectionLimits> }
 /** What one connection is kept to, beside its scopes; null: no limit of that kind. `museums`: it sees no other. `types`, `langs`: it changes nothing else, and adds no files; with `langs` only words in those languages. */
-export interface ConnectionLimits { museums: string[] | null; types: string[] | null; langs: string[] | null }
+export interface ConnectionLimits { museums: string[] | null; types: string[] | null; langs: string[] | null; /** Of the ledger; only the museum's own agent has it (AgentLimits). */ areas?: Area[] | null }
 export interface ConnectChoices { museums: { id: string; name: string; types: { id: string; name: string }[] }[]; langs: { id: string; name: string }[] }
 /** GET /museums/:m/helpers (right `people`): programs that work here while nobody is there. POST HelperBody makes one; its word (`secret`) is shown this once, and is null where a public key was given. DELETE …/:id ends it at once. Making and ending: after a fresh sign-in. */
 export interface Helper { id: string; name: string; by: string; at: string; lastUsed: string | null; scopes: AgentScope[]; types: string[] | null; langs: string[] | null; proves: 'key' | 'secret' }
@@ -1159,6 +1181,14 @@ export interface Api {
   'GET /museums/:m/routines': { items: Routine[] }
   'POST /museums/:m/routines': Routine
   'PATCH /museums/:m/routines/:id': Routine
+  'GET /museums/:m/agent/limits': AgentLimits
+  'PUT /museums/:m/agent/limits': AgentLimits
+  'GET /museums/:m/links': { check: LinkCheck | null }
+  'POST /museums/:m/links': { check: LinkCheck | null }
+  'PATCH /museums/:m/links': { check: LinkCheck | null }
+  'GET /museums/:m/holds': { items: Hold[] }
+  'PUT /museums/:m/holds/:type/:id': Hold
+  'DELETE /museums/:m/holds/:type/:id': { ok: true }
   'GET /museums/:m/stop': Stop
   'PUT /museums/:m/stop': Stop
   'GET /stop': Stop
