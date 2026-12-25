@@ -3,7 +3,7 @@ import 'server-only'
 import type { Line } from '@/shared/control'
 import type { ContentType } from '@/shared/manifest'
 import { isScope, readScope } from '@/shared/reach'
-import type { Change, ChangeOp, ChangesAnswer, Conflict, Json, Page, Right } from '@/shared/types'
+import type { Change, ChangeOp, ChangesAnswer, Conflict, Json, MadeBy, Page, Right } from '@/shared/types'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Tx } from '../db'
 import { bad, HttpError, notAllowed, notFound } from '../errors'
@@ -114,11 +114,11 @@ async function measured(c: Call, e: Edit): Promise<Edit[]> {
   return [e, { ...e, path: 'dims', op: dims ? 'set' : 'unset', value: (dims ?? null) as Json }]
 }
 
-const insert = (q: Tx, c: Asker, e: Edit, x: { title: string; before: Json; state: 'draft' | 'proposed'; stamp: string; why: string | null; job: string | null }) =>
+const insert = (q: Tx, c: Asker, e: Edit, x: { title: string; before: Json; state: 'draft' | 'proposed'; stamp: string; why: string | null; job: string | null; made?: MadeBy }) =>
   q.one<ChangeRow>(
-    `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
-    [c.museum.id, e.ex, e.t.id, e.id, x.title, e.path, json(x.before), json(e.value), e.op, x.state, x.stamp, x.why, c.who.person.id, c.who.person.email, c.who.agent?.name ?? null, x.job, nowIso()])
+    `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at, made)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING *`,
+    [c.museum.id, e.ex, e.t.id, e.id, x.title, e.path, json(x.before), json(e.value), e.op, x.state, x.stamp, x.why, c.who.person.id, c.who.person.email, c.who.agent?.name ?? null, x.job, nowIso(), x.made ? json(x.made) : null])
 
 const undo = (q: Tx, c: Asker, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
 /** Drafts that the new one makes meaningless: of the same place, or of something inside it. */
@@ -144,12 +144,12 @@ export async function edit(c: Call): Promise<ChangesAnswer> {
   return put(c, edits, b)
 }
 /** Edits that have been read, as drafts or proposals. `b`: { proposal, why, job, dryRun } of the request. */
-export async function put(c: Asker, edits: Edit[], b: Record<string, unknown>): Promise<ChangesAnswer> {
+export async function put(c: Asker, edits: Edit[], b: Record<string, unknown>, made?: MadeBy): Promise<ChangesAnswer> {
   // an agent proposes, unless its person has allowed it to make drafts
   const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
   const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
-  if (b.dryRun === true) return tried(c, edits, { proposed, why, job })
-  return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job }) })
+  if (b.dryRun === true) return tried(c, edits, { proposed, why, job, made })
+  return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job, made }) })
 }
 class Tried extends Error { constructor(readonly answer: ChangesAnswer) { super('only tried') } }
 /** Goes the whole way and turns back at the end: the same checks and the same refusals, and nothing is kept or logged. */
@@ -158,7 +158,7 @@ async function tried(c: Asker, edits: Edit[], o: Parameters<typeof keep>[3]): Pr
   catch (e) { if (e instanceof Tried) return { changes: e.answer.changes.map((x) => ({ ...x, id: 0 })), bases: {}, dryRun: true }; throw e }
 }
 /** Writes edits down as drafts or proposals: all, or none. The museum is locked. */
-export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null }): Promise<ChangesAnswer> {
+export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null; /** A machine wrote it. */ made?: MadeBy }): Promise<ChangesAnswer> {
   const { proposed, why, job } = o
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
   for (const group of groups.values()) {
@@ -179,7 +179,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
         if (e.op === 'delete' ? !s.item : same(now && (getAt(now, e.path) ?? null), e.value) && (now !== null || e.value === null)) continue
       }
       if (e.op === 'set') { const now = apply(t, id, s.item, open.filter((x) => x.state === 'draft')) ?? { id }; if (!setAt(now, e.path, e.value)) return bad('There is no such place in this record.', e.path) }
-      const row = (await insert(q, c, e, { title, before, state: proposed ? 'proposed' : 'draft', stamp: s.stamp, why, job }))!
+      const row = (await insert(q, c, e, { title, before, state: proposed ? 'proposed' : 'draft', stamp: s.stamp, why, job, made: o.made }))!
       open.push(row); made.push(row)
     }
     const counted = open.filter((x) => x.state === 'draft' || made.includes(x))
@@ -230,8 +230,8 @@ export async function decide(c: Call): Promise<ChangesAnswer> {
         await undo(q, c, replaced(open, x.path))
         // it comes last, after any draft made meanwhile
         const row = (await q.one<ChangeRow>(
-          `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at, decided_by, decided_at)
-           SELECT museum, exhibition, type, item, title, path, before, after, op, 'draft', $2, why, by_id, by_email, agent, job, at, $3, $4 FROM sd_changes WHERE id = $1 RETURNING *`, [x.id, s.stamp, c.who.person.email, nowIso()]))!
+          `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at, decided_by, decided_at, made)
+           SELECT museum, exhibition, type, item, title, path, before, after, op, 'draft', $2, why, by_id, by_email, agent, job, at, $3, $4, made || jsonb_build_object('taken', $3::text) FROM sd_changes WHERE id = $1 RETURNING *`, [x.id, s.stamp, c.who.person.email, nowIso()]))!
         await q.run("UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE id = $1", [x.id, c.who.person.email, nowIso()])
         const now = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
         await checkDraft(c, t, s.item, apply(t, x.item, s.item, now.filter((y) => y.state === 'draft')), [x.path], x.op === 'restore')

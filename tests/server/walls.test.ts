@@ -120,6 +120,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/services/:service', { service: 'sarvam' }, { key: 's'.repeat(40) })
   const say = { service: 'elevenlabs', model: 'eleven_v4', voice: 'v1' }
   await go('PUT', '/museums/:m/services/:service', { service: 'elevenlabs' }, { key: 'e'.repeat(40) })
+  await go('PUT', '/museums/:m/house', {}, { style: 'Short', base: 'none' })
   await go('PUT', '/museums/:m/stop', {}, { on: true, why: 'A test' }); await go('PUT', '/museums/:m/stop', {}, { on: false })
   await go('POST', '/museums/:m/voices/hear', {}, { ...say, lang: 'en', text: 'Hello' })
   // the two museums whose stops play a sound

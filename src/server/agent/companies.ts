@@ -22,13 +22,15 @@ export interface Answer {
   tokens: { in: number; again: number; out: number }
   rupees: number
 }
-export interface Ask { model: string; system: string; tools: Tool[]; history: unknown[] }
+export interface Ask { model: string; system: string; tools: Tool[]; history: unknown[]; /** The longest answer in tokens, thinking included. */ most?: number }
 /** key: it is not accepted. credit: nothing left to pay with. no: this will never be answered. later: worth another try. */
 export type Trouble = 'key' | 'model' | 'credit' | 'refused' | 'no' | 'later'
 export interface Company {
   name: string
   /** The first is the one we suggest. */
   models: string[]
+  /** Rupees, at the dearest, for so many tokens read and written. */
+  atMost(model: string, read: number, written: number): number
   /** In the company's own words, for the screen. */
   price(model: string): string
   /** What the company itself lists for this key. */
@@ -79,9 +81,10 @@ const anthropic: Company = {
   name: 'Anthropic', models: Object.keys(CLAUDE), key: /^sk-ant-[\w-]{20,300}$/, keyLooks: 'it begins with “sk-ant-”',
   price: (m) => (m.includes('haiku') ? 'up to 100,000 tokens $0.1 read and $0.5 written, above that $0.5 and $2.5, for a million; counted at the higher price' : says(CLAUDE[m])), list: (key) => claude.list(key),
   probe: (key, model) => claude.probe(key, model),
+  atMost: (m, read, out) => { const p = m.includes('haiku') ? CLAUDE[m] : CLAUDE_DEAREST; return rupees(read * p.in * KEEPING + out * p.out) },
   async turn(key, a) {
     const m = await claude.turn(key, {
-      model: a.model, max_tokens: 16_000, system: a.system, messages: a.history as Param[], cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' },
+      model: a.model, max_tokens: a.most ?? 16_000, system: a.system, messages: a.history as Param[], cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' },
       tools: a.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema as Anthropic.Beta.Messages.BetaTool['input_schema'] })),
       // a mistaken refusal is answered by another model; Haiku has none that steps in
       ...(a.model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
@@ -156,13 +159,14 @@ const openai: Company = {
   name: 'OpenAI', models: Object.keys(GPT), key: /^sk-(?!ant-)[\w-]{20,300}$/, keyLooks: 'it begins with “sk-”',
   price: (m) => says(GPT[m]), list: (key) => gpt.list(key),
   probe: (key, model) => gpt.probe(key, model),
+  atMost: (m, read, out) => rupees(REGION * (read * GPT[m].in * KEEPING + out * GPT[m].out)),
   async turn(key, a) {
     const r = await gpt.turn(key, {
       model: a.model, instructions: a.system, input: a.history,
       // our schemas have fields that may be left out, which the strict kind does not know; what comes is checked by the API behind the tools
       tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema, strict: false })),
       // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
-      store: false, reasoning: { effort: 'medium' }, max_output_tokens: 32_000, service_tier: 'default',
+      store: false, reasoning: { effort: 'medium' }, max_output_tokens: a.most ?? 32_000, service_tier: 'default',
     })
     if (r.status === 'failed') throw new GptError(r.error?.code === 'invalid_prompt' ? 400 : 500, r.error?.code ?? 'failed')
     const u = r.usage, all = u?.input_tokens ?? 0, again = u?.input_tokens_details?.cached_tokens ?? 0, kept = u?.input_tokens_details?.cache_write_tokens ?? 0, out = u?.output_tokens ?? 0
@@ -246,11 +250,12 @@ const google: Company = {
   name: 'Google', models: Object.keys(GEMINI), key: /^(?!sk-)[\w.-]{30,300}$/, keyLooks: 'it is one long word, as Google AI Studio shows it',
   price: (m) => says(GEMINI[m]), list: (key) => gemini.list(key),
   probe: (key, model) => gemini.probe(key, model),
+  atMost: (m, read, out) => rupees(read * GEMINI[m].in * KEEPING + out * GEMINI[m].out),
   async turn(key, a) {
     const r = await gemini.turn(key, {
       model: a.model, system_instruction: a.system, input: a.history, tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema })),
       // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
-      store: false, generation_config: { thinking_level: 'medium', max_output_tokens: 32_768 }, service_tier: 'standard',
+      store: false, generation_config: { thinking_level: 'medium', max_output_tokens: a.most ?? 32_768 }, service_tier: 'standard',
     })
     if (['failed', 'cancelled', 'in_progress'].includes(r.status)) { const code = r.error?.code ?? r.status; throw new GeminiError(GEMINI_BLOCKED.test(code) ? 400 : 500, code) }
     const u = r.usage ?? {}, again = u.total_cached_tokens ?? 0, read = Math.max(0, (u.total_input_tokens ?? 0) + (u.total_tool_use_tokens ?? 0) - again), out = (u.total_output_tokens ?? 0) + (u.total_thought_tokens ?? 0)

@@ -40,6 +40,8 @@ async function call(company: string, url: string, headers: Record<string, string
   const e = (await r.json().catch(() => null)) as { detail?: { code?: string; status?: string; request_id?: string }; error?: { code?: string; request_id?: string } } | null
   throw new SpeechError(company, r.status, String(e?.detail?.code ?? e?.detail?.status ?? e?.error?.code ?? '').slice(0, 80), String(e?.detail?.request_id ?? e?.error?.request_id ?? '').slice(0, 80))
 }
+/** What else Sarvam does with a text (translate.ts). */
+export const sarvamCall = async (key: string, path: string, body: object): Promise<unknown> => (await call('Sarvam', `${SARVAM}/${path}`, { 'api-subscription-key': key }, 60_000, body)).json()
 /** `answered` false: nobody said no, so it may have been done, and paid. */
 export function speechTrouble(e: unknown): { kind: Trouble; log: string; answered: boolean } | null {
   if (!(e instanceof SpeechError)) return e instanceof TypeError || (e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)) ? { kind: 'later', log: e.name, answered: false } : null

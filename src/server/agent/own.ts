@@ -12,6 +12,7 @@ import { clash, HttpError } from '../errors'
 import { endJob, type JobRow } from '../museum/work'
 import { afterAnswer } from '../museum/whole'
 import { COMPANIES, setClaude, setGpt, type AgentService, type Asked, type Company, type Done, type Part } from './companies'
+import { houseOf, houseWords } from '../museum/house'
 import { noRoom, spend } from './money'
 import { choose, SERVICES } from './services'
 import { NOT_HELD, notStopped, stopped } from './stop'
@@ -82,7 +83,8 @@ async function work(db: Db, id: string): Promise<void> {
     const history = run.messages, save = () => db.run('UPDATE sd_runs SET messages = $2, turns = $3, tries = $4, lease = $5 WHERE job = $1', [id, json(history), run.turns, run.tries, until()])
     if (!history.length) {
       const points = (await db.query<{ id: string }>('SELECT id FROM sd_points WHERE museum = $1 AND job = $2', [run.museum, id])).map((p) => p.id)
-      history.push(...co.begin(`Museum: ${run.museum}\n${j.place ? `Where: ${JSON.stringify(j.place)}\n` : ''}${points.length ? `Points from the walk that belong to this: ${points.join(', ')}\n` : ''}Job: ${id} (what you proposed for it before, if anything: list_changes with this job)\n\n${j.request}`))
+      const house = houseWords(await houseOf(db, run.museum))
+      history.push(...co.begin(`${house ? `${house}\n\n` : ''}Museum: ${run.museum}\n${j.place ? `Where: ${JSON.stringify(j.place)}\n` : ''}${points.length ? `Points from the walk that belong to this: ${points.join(', ')}\n` : ''}Job: ${id} (what you proposed for it before, if anything: list_changes with this job)\n\n${j.request}`))
     }
 
     const k = await kit()

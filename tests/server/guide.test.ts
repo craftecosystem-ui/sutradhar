@@ -79,7 +79,7 @@ test('nothing is asked of a company before a limit is set; the estimate says the
   assert.equal(sent.length, 0)
   await ask('PUT', `${M}/money`, me, { limit: 1000 }); assert.equal((await ask<Estimate>('POST', `${M}/make/estimate`, me, body)).body.room, true)
   assert.equal((await ask('POST', `${M}/make`, me, { ...body, most: 0.01 })).status, 409, 'dearer than agreed'); assert.equal((await ask('POST', `${M}/make`, me, body)).body.field, 'most')
-  assert.equal((await ask('POST', `${M}/make/estimate`, me, { ...body, kind: 'translate' })).status, 501)
+  assert.equal((await ask('POST', `${M}/make/estimate`, me, { ...body, kind: 'describe' })).status, 501)
 })
 
 test('one stop is spoken: a marked sound in the library and a proposal; visitors and other museums see nothing of it', async () => {

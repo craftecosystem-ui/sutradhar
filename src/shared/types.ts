@@ -780,7 +780,8 @@ export interface RecordRef { type: string; id: string; exhibition?: string | nul
  *   translate  the words of `records` into `langs`, with the glossary: proposals, marked as not read
  *   describe   what the pictures of `records` show, as the text for who cannot see them: proposals
  *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
- * Today only `guide`; the others answer 501 not_ready.
+ *              `paths`: only these fields ("title", "stops[].text"). What has a translation already is left out unless `again`; what waits as a draft or proposal always
+ * Today `guide` (right `works`) and `translate` (right `words`); the others answer 501 not_ready.
  */
 export type MakeBody =
   | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
@@ -788,7 +789,7 @@ export type MakeBody =
   | { kind: 'describe'; records: RecordRef[]; again?: boolean }
   | { kind: 'listen'; stories: string[] }
 /** `rupees`: what it will cost at most, by today's prices, without tax: send it back as `most`. `by`: at which company. `skipped`: what is left out, and why (`again` takes what has been spoken already). `room` false: the month's limit does not allow it, `why` says so. */
-export interface Estimate { rupees: number; sounds: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
+export interface Estimate { rupees: number; sounds: number; /** Of a translation: records, each counted once for a language. */ records: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
 export type MakeStart = MakeBody & { /** What the person saw and agreed to, in rupees. It stops there. */ most: number }
 /** Everything a machine made says so. In FileAnswer and in Change; `taken`: the person who took it. */
 export interface MadeBy { how: 'voice' | 'sound' | 'picture' | 'translation' | 'description' | 'transcript'; service: Service; model: string; voice: string | null; at: string; taken: string | null }
@@ -1137,6 +1138,8 @@ export interface Api {
   'GET /museums/:m/voices': { items: Voice[] }
   'POST /museums/:m/voices/hear': VoiceSample
   'GET /museums/:m/guide': { items: Guide[] }
+  'GET /museums/:m/house': House
+  'PUT /museums/:m/house': House
   'GET /museums/:m/stop': Stop
   'PUT /museums/:m/stop': Stop
   'GET /stop': Stop

@@ -1,7 +1,7 @@
 /** Changes that wait (`sd_changes`) and what a record becomes with them. */
 import 'server-only'
 import type { ContentType, Item } from '@/shared/manifest'
-import type { Change, ChangeOp, ChangeState, Conflict, Json } from '@/shared/types'
+import type { Change, ChangeOp, ChangeState, Conflict, Json, MadeBy } from '@/shared/types'
 import type { Q, Tx } from '../db'
 import { sayScope, VALUE } from './controls'
 import { getAt, labelOf, same, setAt, unsetAt } from './paths'
@@ -10,7 +10,7 @@ import { NEW, type Stored } from './stores'
 
 export interface ChangeRow {
   id: number; museum: string; exhibition: string | null; type: string; item: string; title: string; path: string; before: Json; after: Json; op: ChangeOp; state: ChangeState
-  base: string; why: string | null; batch: number | null; by_id: string | null; by_email: string; agent: string | null; job: string | null; at: string; decided_by: string | null; decided_at: string | null
+  base: string; why: string | null; batch: number | null; by_id: string | null; by_email: string; agent: string | null; job: string | null; at: string; decided_by: string | null; decided_at: string | null; made?: MadeBy | null
 }
 
 const EDIT_LOCK = 72_2703
@@ -57,7 +57,7 @@ export const toChange = (m: MuseumInfo, c: ChangeRow, stale = false): Change => 
   const t = m.manifest?.types.find((x) => x.id === c.type)
   return {
     id: c.id, museum: c.museum, exhibition: c.exhibition, type: c.type, item: c.item, title: c.title, path: c.path, label: t ? labelOf(t, c.path) : c.type === VALUE ? sayScope(m, c.path) : c.path, before: c.before, after: c.after, op: c.op,
-    state: c.state, why: c.why, batch: c.batch, stale, by: c.by_email, agent: c.agent, job: c.job, at: c.at, decidedBy: c.decided_by, decidedAt: c.decided_at,
+    state: c.state, why: c.why, batch: c.batch, stale, by: c.by_email, agent: c.agent, job: c.job, at: c.at, decidedBy: c.decided_by, decidedAt: c.decided_at, ...(c.made ? { made: c.made } : {}),
   }
 }
 export { same }

@@ -267,4 +267,9 @@ create table if not exists sd_made (
 alter table sd_made enable row level security;
 create index if not exists sd_made_item on sd_made(museum, type, item)`,
   },
+  {
+    // of a change that a machine made: how, with which company and model, and who took it
+    name: '014_made_words',
+    sql: 'alter table sd_changes add column if not exists made jsonb',
+  },
 ]

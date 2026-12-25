@@ -13,6 +13,7 @@ import { bad, HttpError, notFound } from '../errors'
 import { actorOf, log } from '../museum/log'
 import { COMPANIES, isCompany, type AgentService, type Trouble } from './companies'
 import { ALL, moneyOf, readLimit, setLimit, spending } from './money'
+import { SARVAM_TRANSLATES } from './translate'
 import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 interface Def {
@@ -32,20 +33,21 @@ interface Def {
 const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
 const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = COMPANIES[id]
-  return { ...more, name: c.name, key: c.key, uses: { agent: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
+  return { ...more, name: c.name, key: c.key, uses: { agent: c.models, translate: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
 }
 const forSpeech = (id: SpeechService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = SPEAKERS[id]
   // what their keys look like is written nowhere, so little is asked of it here: the company itself says whether it holds
   return { ...more, name: c.name, key: /^[!-~]{20,300}$/, uses: { guide: c.models }, price: c.price, probe: c.probe, list: c.list, trouble: speechTrouble }
 }
+const sarvamDef = (d: Def): Def => ({ ...d, uses: { ...d.uses, translate: [SARVAM_TRANSLATES] }, price: (m) => (m === SARVAM_TRANSLATES ? '₹2 for 1,000 letters, without GST' : d.price(m)) })
 const AGENT_SENDS = (name: string) => `What you ask, and the records and pictures the agent reads for it, are sent to ${name}.`
 export const SERVICES: Record<Service, Def> = {
   anthropic: forAgents('anthropic', { sends: AGENT_SENDS('Anthropic'), looks: 'sk-ant-…', from: 'https://platform.claude.com/settings/keys' }),
   openai: forAgents('openai', { sends: AGENT_SENDS('OpenAI'), looks: 'sk-…', from: 'https://platform.openai.com/api-keys' }),
   google: forAgents('google', { sends: `${AGENT_SENDS('Google')} Use a key of a project with billing: with Google’s free tier, Google uses what is sent to improve its products, and people there may read it.`, looks: 'one long word', from: 'https://aistudio.google.com/api-keys' }),
   elevenlabs: forSpeech('elevenlabs', { sends: 'The texts you have spoken are sent to ElevenLabs. Its sounds may be used by a museum only with a paid plan there.', looks: 'one long word', from: 'https://elevenlabs.io/app/developers/api-keys' }),
-  sarvam: forSpeech('sarvam', { sends: 'The texts you have spoken are sent to Sarvam, in India.', looks: 'one long word', from: 'https://indus.sarvam.ai' }),
+  sarvam: sarvamDef(forSpeech('sarvam', { sends: 'The texts you have spoken or translated are sent to Sarvam, in India.', looks: 'one long word', from: 'https://indus.sarvam.ai' })),
 }
 const IDS = Object.keys(SERVICES) as Service[]
 /** `asks`: what makers or visitors said may be in it, so an owner allows it first. */
