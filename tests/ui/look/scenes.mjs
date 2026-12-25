@@ -934,5 +934,5 @@ export const scenes = [
 /** The seven screens that are judged first, and the ways between them. */
 const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest and PART=rest-2: all others, in two halves of about the same time. */
-const HALF = scenes.findIndex((s) => s.name === 'plan-stone')
+const HALF = scenes.findIndex((s) => s.name === 'links-planned')
 export const inPart = (name, part) => !part || (FIRST.includes(name) ? 'core' : scenes.findIndex((s) => s.name === name) < HALF ? 'rest' : 'rest-2') === part
