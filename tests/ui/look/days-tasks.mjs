@@ -32,15 +32,16 @@ export const DAYS = [
     await k.press('Indigo Abstraction'); if (!(await k.is('Image: choose another'))) await k.press('Media')
     await k.press('Image: choose another'); await k.snap('the files'); await k.file('Upload', 'public/sutradhar/museums/hand-block.jpg'); await k.snap('it is uploaded')
     if (!(await drafts(k)).length) await k.press('hand-block.jpg'); if (!(await drafts(k)).length) await k.press('Use')
-    k.must((await drafts(k)).length > 0, 'no picture is in the draft')
+    const [d] = await drafts(k); k.must(d && String(d.after).includes('hand-block'), 'the new picture is not in the draft: ' + JSON.stringify(d?.after ?? null))
+    await k.wait(1500); await k.snap('the new picture'); k.must(await k.page.evaluate((u) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i.naturalWidth > 0); i.onerror = () => yes(false); i.src = u }), String(d.after)), 'the new picture does not load: ' + d.after)
   } },
   { name: '03-lamp', from: '/m/clay/today', before: (k) => clear(k, 'clay'), walk: async (k) => {
-    await k.press('Museum', 'a'); await k.type('Find:', 'Lantern'); if (!(await k.is('Lantern', 'a'))) { await k.wrong('the search says there is no Lantern: it looks only among artworks'); await k.press('Kind'); await k.press('Objects', 'option') }
+    await k.press('Museum', 'a'); await k.type('Find:', 'Lantern'); await k.wait(1500); if (await k.is('in Objects', 'button')) await k.press('in Objects', 'button'); else if (!(await k.is('Lantern', 'a'))) { await k.wrong('the search says there is no Lantern: it looks only among artworks'); await k.press('Kind'); await k.press('Objects', 'option') }
     if (!(await k.is('Lantern', 'a'))) await k.type('Find:', 'Lantern'); await k.press('Lantern', 'a', 1); await k.press('Place'); await k.snap('its place'); await k.type('Across (m)', '2.6')
     k.must((await drafts(k, 'clay')).length > 0, 'the lamp has not moved')
   } },
   { name: '04-tomorrow', before: async (k) => { await clear(k); await change(k, works[0].id, 'title', works[0].title + ', renamed') }, walk: async (k) => {
-    await k.press('Publish', 'a'); await k.press('Later'); if (await k.is('Tomorrow')) await k.press('Tomorrow'); else { await k.press('On show from: open the calendar'); const t = new Date(Date.now() + 864e5); await k.press(new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(t).replace(',', ''), 'button') } await k.press('Publish then')
+    await k.press('Publish', 'a'); await k.press('Later'); if (await k.is('Tomorrow')) await k.press('Tomorrow'); else { await k.press('On show from: open the calendar'); const t = new Date(Date.now() + 864e5); await k.press(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(t), 'button') } await k.press('Publish then')
     k.must((await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned' && new Date(b.plannedFor).toDateString() === new Date(Date.now() + 864e5).toDateString()), 'nothing is planned for tomorrow')
   } },
   { name: '05-undo', walk: async (k) => {
@@ -48,7 +49,7 @@ export const DAYS = [
     k.must(!(await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned'), 'it is still planned')
   } },
   { name: '06-translator', walk: async (k) => {
-    if (!(await k.is('Settings', 'a'))) await k.press('More'); await k.press('Settings', 'a'); await k.press('People', 'a'); await k.press('Add people'); await k.type('Addresses', 'meera@example.org'); await k.press('Museum', 'combobox'); await k.press('Hand Block', 'option'); await k.press('Role', 'combobox'); await k.press('Translator', 'option'); await k.press('Check the list'); await k.press('Add 1')
+    if (!(await k.is('Settings', 'a'))) await k.press('More'); await k.press('Settings', 'a'); await k.press('People', 'a'); await k.press('Add people'); await k.type('Addresses', 'meera@example.org'); if (!(await k.page.evaluate(() => window.__find('Museum', 'combobox').textContent.includes('Hand Block')))) { await k.press('Museum', 'combobox'); await k.press('Hand Block', 'option') } await k.press('Role', 'combobox'); await k.press('Translator', 'option'); await k.press('Check the list'); await k.press('Add 1')
     k.must(JSON.stringify(await good(k, 'GET', '/people')).includes('meera@example.org'), 'nobody was added')
   } },
   { name: '07-agent-labels', before: async (k) => { await clear(k); k.as = await tenLabels(k) }, walk: async (k) => {
@@ -63,7 +64,7 @@ export const DAYS = [
     k.must(JSON.stringify(await good(k, 'GET', `${A}/remarks?kind=record&type=artworks&id=${works[1].id}`)).includes('maker’s book'), 'the answer is not there')
   } },
   { name: '09-compare', walk: async (k) => {
-    await k.press('Museum', 'a'); await k.press('Everything', 'a'); await k.press('Beside'); await k.press('Clay Traditions'); await k.press('Sky and weather')
+    await k.press('Museum', 'a'); await k.press('Everything', 'a'); await k.press('Beside'); await k.press('Clay Traditions'); await k.wait(1500); await k.snap('beside each other')
     k.must(await k.says('Clay Traditions'), 'the other museum is not beside it')
   } },
   { name: '10-story-off', before: async (k) => {

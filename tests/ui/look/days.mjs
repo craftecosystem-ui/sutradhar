@@ -52,7 +52,7 @@ async function walk(task) {
     for (let i = 0; i < 260; i++) {
       if (await focused()) return true
       if (inGroup && (await page.evaluate(() => window.__group.contains(document.activeElement) || document.activeElement?.getAttribute('aria-controls') === window.__group.id))) {
-        for (const [k, most] of [['ArrowDown', 24], ['ArrowUp', 48], ['ArrowRight', 45]]) for (let j = 0; j < most; j++) { await page.keyboard.press(k); r.tabs++; if (await focused() || (await page.evaluate(() => document.activeElement?.getAttribute('aria-activedescendant') === window.__want.id && !!window.__want.id))) return true }
+        for (const [k, most] of (await page.evaluate(() => window.__group.matches('[role=grid]'))) ? [['ArrowRight', 40]] : [['ArrowDown', 24], ['ArrowUp', 48], ['ArrowRight', 45]]) for (let j = 0; j < most; j++) { await page.keyboard.press(k); r.tabs++; if (await focused() || (await page.evaluate(() => document.activeElement?.getAttribute('aria-activedescendant') === window.__want.id && !!window.__want.id))) return true }
         return false
       }
       // back, when it lies before where one is
