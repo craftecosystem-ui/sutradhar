@@ -44,6 +44,17 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
       window.removeEventListener('offline', line)
     }
   }, [])
+  // a page that changes under a press can leave the next field below the bars at the top; whatever has the focus comes out from there
+  useEffect(() => {
+    const seen = (e: FocusEvent) => {
+      const on = e.target
+      if (!(on instanceof HTMLElement) || on.closest('.head-bar, .pages, dialog, .float, .side-place, .agent, .tray, .rail')) return
+      const under = Math.max(0, ...[...document.querySelectorAll('.head-bar, .pages')].map((b) => b.getBoundingClientRect().bottom)), box = on.getBoundingClientRect()
+      if (box.height && box.top < under && box.bottom > 0 && box.height < window.innerHeight - under) window.scrollBy(0, box.top - under - 28)
+    }
+    document.addEventListener('focusin', seen)
+    return () => document.removeEventListener('focusin', seen)
+  }, [])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {

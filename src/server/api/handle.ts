@@ -4,6 +4,7 @@
  */
 import 'server-only'
 import type { Access, AgentScope } from '@/shared/types'
+import { countActs, isOwn } from '../agent/limits'
 import { notStopped } from '../agent/stop'
 import { rightsOf, turnAway } from '../auth/access'
 import { endSession, personOf } from '../auth/session'
@@ -119,6 +120,9 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
 
     // held by a person: an agent may look, and no more. Where the address names no museum, the stop of all counts here and each museum's in its own turn
     if (who?.agent && route.writes) await notStopped(db, museum?.id ?? '*')
+
+    // changes are counted one by one where they are written; whatever else it writes is one act
+    if (museum && who && route.writes && (route.writes !== 'changes' || route.method === 'DELETE') && isOwn(who.agent)) await countActs(db, museum.id, 1)
 
     const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024, any) => readJson(req, max, any) }
     const out = await route.run(call)

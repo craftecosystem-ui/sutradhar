@@ -45,23 +45,23 @@ export function Routines({ museum, able, onClose }: { museum: string; /** The mu
   }
   const drop = (r: Routine) => run(async () => {
     await api(path(['museums', museum, 'routines', r.id]), { method: 'DELETE' })
-    toast({ text: `“${r.name}” is gone.`, undo: () => void run(() => api(at, { method: 'POST', body: { name: r.name, request: r.request, when: r.when, limit: r.limit, on: r.on } satisfies RoutineBody })) })
+    toast({ text: `“${r.name}” is gone.`, undo: () => void run(() => api(at, { method: 'POST', body: (r.does === 'links' ? { does: 'links', name: r.name, when: r.when, on: r.on } : { name: r.name, request: r.request, when: r.when, limit: r.limit, on: r.on }) satisfies RoutineBody })) })
   })
-  if (open) return <One key={open === 'new' ? 'new' : open.id} museum={museum} r={open === 'new' ? null : open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); got.again() }} />
+  if (open) return <One key={open === 'new' ? 'new' : open.id} able={able} museum={museum} r={open === 'new' ? null : open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); got.again() }} />
   return (
-    <Dialog title="Jobs that begin by themselves" wide onClose={onClose} foot={sets && able ? <button type="button" className="btn main" onClick={() => setOpen('new')}><Icon name="plus" size={18} />New planned job</button> : null}>
-      <p>The museum’s own agent does them, and what it does waits as a proposal. Times are India’s; a job begins within about five minutes of its time.</p>
-      {!able ? <p>This needs an agent of the museum’s own, with a key. <Link className="btn small" href={href(museum, 'connections')}>Connections</Link></p> : null}
+    <Dialog title="Jobs that begin by themselves" wide onClose={onClose} foot={sets ? <button type="button" className="btn main" onClick={() => setOpen('new')}><Icon name="plus" size={18} />New planned job</button> : null}>
+      <p>The museum’s own agent does what you write, and what it does waits as a proposal. Looking at the links asks no company and costs nothing. Times are India’s; a job begins within about five minutes of its time.</p>
+      {!able ? <p>For work by an agent the museum needs one of its own, with a key. <Link className="btn small" href={href(museum, 'connections')}>Connections</Link></p> : null}
       {got.error ? <Refused error={got.error} again={got.again} /> : !got.data ? <Wait what="Reading the planned jobs" /> : !got.data.items.length ? <p className="s">Nothing is planned.</p> : (
         <ul className="plain rows">
           {got.data.items.map((r) => (
             <li key={r.id} className="line">
               <span className="grow wrap">
                 <b>{r.name}</b><br />
-                <span className="s">{sayRoutine(r.when)}, for at most ₹{r.limit}. {r.on ? (r.next ? `Next: ${inIndia(r.next)}. ` : '') : 'Switched off. '}{r.last ? `Last: ${when(r.last.at)}.` : 'It has not begun yet.'}</span>
+                <span className="s">{r.does === 'links' ? 'Looks at the links. ' : ''}{sayRoutine(r.when)}{r.does === 'links' ? '' : `, for at most ₹${r.limit}`}. {r.on ? (r.next ? `Next: ${inIndia(r.next)}. ` : '') : 'Switched off. '}{r.last ? `Last: ${when(r.last.at)}.` : 'It has not begun yet.'}</span>
                 {r.failed ? <><br /><span className="bad">The last time it did not begin: {r.failed}</span></> : null}
               </span>
-              {r.last ? <Link className="btn small" aria-label={`What came of ${r.name}`} href={href(museum, 'agents') + '?job=' + encodeURIComponent(r.last.job)} onClick={onClose}>What came of it</Link> : null}
+              {r.last ? <Link className="btn small" aria-label={`What came of ${r.name}`} href={r.does === 'links' ? href(museum, 'checks') + '#links' : href(museum, 'agents') + '?job=' + encodeURIComponent(r.last.job)} onClick={onClose}>What came of it</Link> : null}
               {sets ? (
                 <>
                   <Tick swing label={<>On<span className="hide">: {r.name}</span></>} checked={r.on} disabled={busy} onFlip={(on) => void run(() => api(path(['museums', museum, 'routines', r.id]), { method: 'PATCH', body: { on } satisfies RoutineBody }))} />
@@ -76,8 +76,9 @@ export function Routines({ museum, able, onClose }: { museum: string; /** The mu
     </Dialog>
   )
 }
-function One({ museum, r, onClose, onSaved }: { museum: string; r: Routine | null; onClose: () => void; onSaved: () => void }) {
+function One({ museum, able, r, onClose, onSaved }: { museum: string; able: boolean; r: Routine | null; onClose: () => void; onSaved: () => void }) {
   const w = r?.when
+  const [does, setDoes] = useState<Routine['does']>(r?.does ?? (able ? 'agent' : 'links')), links = does === 'links'
   const [name, setName] = useState(r?.name ?? '')
   const [request, setRequest] = useState(r?.request ?? '')
   const [way, setWay] = useState<Way>(!w ? 'week' : 'event' in w ? w.event : 'on' in w ? 'once' : w.every)
@@ -89,7 +90,7 @@ function One({ museum, r, onClose, onSaved }: { museum: string; r: Routine | nul
   const [wrong, setWrong] = useState('')
   const time = readTime(at), event = way in EVENTS
   const whenOf = (): RoutineWhen | null => (event ? { event: way as keyof typeof EVENTS } : !time ? null : way === 'day' ? { every: 'day', at: time } : way === 'week' ? { every: 'week', day: Number(day) as 1, at: time } : on ? { on, at: time } : null)
-  const ready = name.trim() && request.trim() && limit && whenOf()
+  const ready = name.trim() && (links || (request.trim() && limit)) && whenOf()
   const save = async () => {
     const begins = whenOf()
     if (!begins) return
@@ -97,7 +98,7 @@ function One({ museum, r, onClose, onSaved }: { museum: string; r: Routine | nul
     setWrong('')
     try {
       // a job for one day is switched off once it has begun: with another day it is on again
-      const body: RoutineBody = { name: name.trim(), request: request.trim(), when: begins, limit, ...(r && JSON.stringify(begins) !== JSON.stringify(r.when) ? { on: true } : {}) }
+      const body: RoutineBody = { name: name.trim(), when: begins, ...(links ? (r ? {} : { does }) : { request: request.trim(), limit }), ...(r && JSON.stringify(begins) !== JSON.stringify(r.when) ? { on: true } : {}) }
       await api(path(['museums', museum, 'routines', ...(r ? [r.id] : [])]), { method: r ? 'PATCH' : 'POST', body })
       onSaved()
     } catch (e) {
@@ -107,8 +108,9 @@ function One({ museum, r, onClose, onSaved }: { museum: string; r: Routine | nul
   }
   return (
     <Dialog title={r ? r.name : 'New planned job'} fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !ready} onClick={() => void save()}>{busy ? 'Saving' : 'Save'}</button>}>
-      <TextField label="Name" must maxLength={80} value={name} onText={setName} placeholder="For example: labels without Hindi" />
-      <LongField label="What should be done" must rows={4} maxLength={6000} value={request} onText={setRequest} />
+      {r ? null : able ? <SelectField label="What it is" value={does} options={[{ value: 'agent', label: 'Work for the museum’s own agent' }, { value: 'links', label: 'Look at the links in the texts' }]} onPick={(v) => setDoes(v || does)} /> : <p>It looks at the links in the texts. What it finds stands under Checks.</p>}
+      <TextField label="Name" must maxLength={80} value={name} onText={setName} placeholder={links ? 'For example: links, every week' : 'For example: labels without Hindi'} />
+      {links ? null : <LongField label="What should be done" must rows={4} maxLength={6000} value={request} onText={setRequest} />}
       <SelectField label="When" value={way} options={[{ value: 'week', label: 'Every week' }, { value: 'day', label: 'Every day' }, { value: 'once', label: 'Once, on a day' }, ...Object.entries(EVENTS).map(([value, label]) => ({ value: value as Way, label }))]} onPick={(v) => setWay(v || way)} />
       {event ? <p className="s">All that is new is done together, at most once an hour.</p> : (
         <div className="pair">
@@ -117,8 +119,8 @@ function One({ museum, r, onClose, onSaved }: { museum: string; r: Routine | nul
           <TextField label="Time in India" must value={at} onText={setAt} wrong={at.trim() && !time ? 'This is no hour. For example: 9:30 pm.' : undefined} onBlur={() => time && setAt(sayTime(time))} />
         </div>
       )}
-      <NumberField label="At most, each time" unit="₹" must min={1} value={limit} onValue={setLimit} />
-      <p className="s">It costs money each time, and is done with the rights of whoever saved it last{way === 'once' && on ? `. On ${sayDay(on)}, then it is off` : ''}.</p>
+      {links ? null : <NumberField label="At most, each time" unit="₹" must min={1} value={limit} onValue={setLimit} />}
+      {links ? <p className="s">It costs nothing.</p> : <p className="s">It costs money each time, and is done with the rights of whoever saved it last{way === 'once' && on ? `. On ${sayDay(on)}, then it is off` : ''}.</p>}
       <div role="alert" className="bad bold">{wrong}</div>
     </Dialog>
   )

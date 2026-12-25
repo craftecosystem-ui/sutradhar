@@ -18,6 +18,7 @@ import { useToast } from '../controls/Toast'
 import { api, ApiError, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { sayMade } from '../lib/made'
+import { Pictured } from './guide/Described'
 import { may, mayTakeBack, useMe, useOutbox } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { editOf } from '../lib/record'
@@ -254,7 +255,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             </button>
           </div>
           <Said museum={museum} m={m} near={loose} far={far.length} changes={changes} />
-          {c ? <Compare c={c} m={m} /> : null}
+          {c ? <Compare museum={museum} c={c} m={m} /> : null}
         </>
       ) : (
         <Empty title="Nothing waits to be published">
@@ -275,7 +276,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
 }
 const Shown = ({ src }: { src: string }) => <div style={{ aspectRatio: '16 / 9', background: `var(--empty) ${src} center / contain no-repeat` }} />
 /** One change, before and after. Two pictures lie on each other, with a slider between. */
-function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
+function Compare({ museum, c, m }: { museum: string; c: Change; m: Manifest | undefined }) {
   const f = fieldOf(m, c.type, c.path)
   const parts = putBack(c, m && typeOf(m, c.type))
   const a = f?.accept === 'image' ? cssUrl(c.before, m?.address) : undefined
@@ -288,6 +289,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
         {c.title}: {c.op === 'restore' ? 'an older version put back' : c.label || 'the whole record'}, before and after
       </h2>
       {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
+      <Pictured museum={museum} m={m} c={c} />
       {a && b ? (
         <>
           <Beside label={c.title} says={['Now', 'After']} before={<Shown src={a} />} after={<Shown src={b} />} />

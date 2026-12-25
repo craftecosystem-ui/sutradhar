@@ -5,7 +5,7 @@ import type { ConnectChoices, ConnectionLimits } from '../../shared/types'
 
 export const ALL: ConnectionLimits = { museums: null, types: null, langs: null }
 type One = { id: string; name: string }
-function Ticks({ name, note, all, chosen, busy, onChoose }: { name: string; note: string; all: One[]; chosen: string[] | null; busy: boolean; onChoose: (v: string[] | null) => void }) {
+export function Ticks({ name, note, all, chosen, busy, onChoose }: { name: string; note: string; all: One[]; chosen: string[] | null; busy: boolean; onChoose: (v: string[] | null) => void }) {
   const flip = (id: string, on: boolean) => { const next = on ? [...(chosen ?? []), id] : (chosen ?? []).filter((x) => x !== id); onChoose(next.length ? next : null) }
   return (
     <fieldset className="stack tight">

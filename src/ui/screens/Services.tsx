@@ -12,6 +12,7 @@ import { useToast } from '../controls/Toast'
 import { api, ApiError, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { Voices } from './guide/Voices'
+import { DayLimits } from './agents/DayLimits'
 import { know, useGet } from '../lib/useGet'
 import { count, when } from '../lib/when'
 
@@ -89,6 +90,7 @@ export function Services({ museum }: { museum: string | null }) {
                   ))}
                 </div>
               ) : null}
+              {museum && s.uses.some((u) => u.use === 'agent' && u.usable) ? <DayLimits museum={museum} /> : null}
               {limit ? <Limit money={s.money} onClose={() => setLimit(false)} onSave={async (n) => { await put('PUT', museum ? ['money'] : ['services', 'money'], { limit: n }); toast('Saved.') }} /> : null}
               {give ? <Key x={give} onClose={() => setGive(null)} onSave={async (k) => { await put('PUT', ['services', give.id], { key: k }); toast(`${give.name} accepts the key.`); if (s.money.limit === null) setLimit(true) }} /> : null}
             </>

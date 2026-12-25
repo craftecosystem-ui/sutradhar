@@ -20,6 +20,7 @@ import { keepCheck, lastCheck } from '../lib/lastCheck'
 import { useGet } from '../lib/useGet'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
+import { LinksPart } from './LinksPart'
 
 /** Lines under one kind; whoever mended these asks again. */
 const MOST = 60
@@ -169,6 +170,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
             <Beginning title="Check the museum">{before ? `You checked ${when(before.at)} and found ${before.kinds ? count(before.kinds, 'kind') + ' of things to look at' : 'nothing to look at'}. ` : ''}The museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</Beginning>
           )}
         </section>
+        <LinksPart museum={museum} />
         <Speed museum={museum} />
       </div>
     </>

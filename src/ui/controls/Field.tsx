@@ -1,6 +1,6 @@
 'use client'
 /** A label tied to its control, the note under it, and what is wrong. The control gets its id and descriptions as arguments. */
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Icon } from './icons'
 import { Select, type Choice, type SelectProps } from './Select'
 
@@ -46,10 +46,30 @@ export function TextField({ label, note, wrong, must, className, onText, ...rest
     </Field>
   )
 }
-export function LongField({ label, note, wrong, must, className, onText, code, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
+function grow(e: HTMLTextAreaElement) {
+  if (CSS.supports('field-sizing', 'content') || !e.offsetWidth) return
+  // measuring makes it small for a moment: whatever is scrolled stays where it was
+  const was: [Element, number][] = []
+  for (let p: Element | null = e; p; p = p.parentElement) if (p.scrollTop) was.push([p, p.scrollTop])
+  e.style.height = 'auto'
+  e.style.height = `${e.scrollHeight + 2}px`
+  for (const [p, top] of was) p.scrollTop = top
+}
+export function LongField({ label, note, wrong, must, className, onText, code, rows = 4, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
+  const box = useRef<HTMLTextAreaElement>(null)
+  // it grows with its text; a browser that cannot do that by itself is helped, also when the field appears later or becomes narrower
+  useLayoutEffect(() => { if (box.current) grow(box.current) }, [rest.value])
+  useEffect(() => {
+    const e = box.current
+    if (!e || CSS.supports('field-sizing', 'content')) return
+    let w = 0
+    const see = new ResizeObserver(() => { if (e.offsetWidth !== w) { w = e.offsetWidth; grow(e) } })
+    see.observe(e)
+    return () => see.disconnect()
+  }, [])
   return (
     <Field {...{ label, note, wrong, must, className }}>
-      {(t) => <textarea rows={4} {...rest} {...t} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
+      {(t) => <textarea {...rest} {...t} ref={box} rows={rows} style={{ '--rows': rows } as CSSProperties} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
     </Field>
   )
 }

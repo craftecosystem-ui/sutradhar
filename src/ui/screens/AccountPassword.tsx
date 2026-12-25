@@ -9,6 +9,8 @@ import { to } from '../lib/base'
 import { useMe } from '../lib/me'
 import { refresh, useGet } from '../lib/useGet'
 
+/** The button that opened it is gone: the focus goes to the first field. */
+const first = (f: HTMLFormElement | null) => f?.querySelector<HTMLElement>('input:not([hidden])')?.focus()
 /** The first password, or another one. */
 export function AccountPassword() {
   const me = useMe(), toast = useToast()
@@ -44,7 +46,7 @@ export function AccountPassword() {
       <Loaded got={got}>
         {(w) =>
           open ? (
-            <form className="stack" onSubmit={(e) => void save(e)}>
+            <form className="stack" ref={first} onSubmit={(e) => void save(e)}>
               <input type="email" name="email" autoComplete="username" readOnly hidden value={me.person.email} />
               {w.password ? <PasswordField label="Your password now" name="password" autoComplete="current-password" value={now} onText={setNow} wrong={wrong?.at === 'now' ? wrong.text : ''} /> : null}
               <PasswordField label="New password" name="new-password" autoComplete="new-password" strength={strengthOf(next, about)} value={next} onText={setNext} wrong={wrong && wrong.at !== 'now' ? wrong.text : ''} />

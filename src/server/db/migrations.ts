@@ -305,4 +305,35 @@ create table if not exists sd_named (remark text not null references sd_remarks(
 alter table sd_named enable row level security;
 create index if not exists sd_named_box on sd_named(box, museum)`,
   },
+  {
+    // records a person has taken over from the agents
+    name: '018_holds',
+    sql: `create table if not exists sd_holds (
+  museum text not null, type text not null, item text not null, exhibition text not null default '', title text not null default '', by_id text not null, by_email text not null,
+  at timestamptz not null default now(), primary key (museum, type, item, exhibition));
+alter table sd_holds enable row level security`,
+  },
+  {
+    // how much the own agent of a museum did on a day
+    name: '019_acts',
+    sql: `create table if not exists sd_acts (museum text not null, day text not null, n integer not null, primary key (museum, day));
+alter table sd_acts enable row level security`,
+  },
+  {
+    // do the links in the texts still lead somewhere
+    name: '020_links',
+    sql: `create table if not exists sd_link_checks (
+  id text primary key, museum text not null, state text not null check (state in ('waiting', 'running', 'done', 'stopped')), by_email text not null, at timestamptz not null default now(), ended_at timestamptz, left_out integer not null default 0);
+alter table sd_link_checks enable row level security;
+create index if not exists sd_link_checks_museum on sd_link_checks(museum);
+create table if not exists sd_links_seen (
+  check_id text not null references sd_link_checks(id) on delete cascade, museum text not null, url text not null, places jsonb not null, found text, code integer, said text, leads_to text, at timestamptz, primary key (check_id, url));
+alter table sd_links_seen enable row level security`,
+  },
+  {
+    // what the museum's own agent is saying at this moment: only for the eye
+    name: '021_says',
+    sql: `create table if not exists sd_says (job text primary key, museum text not null, text text not null, at timestamptz not null default now());
+alter table sd_says enable row level security`,
+  },
 ]

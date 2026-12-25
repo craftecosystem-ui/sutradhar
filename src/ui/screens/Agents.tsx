@@ -17,9 +17,11 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { sayMade } from '../lib/made'
+import { Pictured } from './guide/Described'
 import { count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
+import { AllHeld } from './content/TakeOver'
 import { Routines } from './agents/Routines'
 import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
@@ -165,6 +167,7 @@ export function Agents() {
       ) : (
         <Wait what="Reading the jobs" />
       )}
+      <AllHeld museum={museum} />
     </>
   )
 }
@@ -232,9 +235,9 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
           columns={[
             { key: 'w', head: 'Where', cell: (c) => <Link className="rowlink" prefetch={false} href={recordHref(museum, c.type, c.item, c.exhibition)}>{c.title || c.item}</Link> },
             { key: 'f', head: 'What', cell: (c) => <>{c.label || 'The whole record'}{c.made ? <span className="mute small"><br />{sayMade(c.made)}</span> : null}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
-            { key: 'n', head: 'Now', cell: (c) => <span className="mute clip">{sayBefore(c, fieldOf(m, c.type, c.path))}</span> },
-            { key: 'p', head: 'Proposal', cell: (c) => <span className={c.made?.how === 'translation' ? 'wrap' : 'clip'}>{sayAfter(c, fieldOf(m, c.type, c.path))}</span> },
-            { key: 's', head: 'State', cell: (c) => (c.stale ? 'Overtaken' : { proposed: 'Waits', draft: 'In the draft', published: 'Published', refused: 'Sent back', undone: 'Taken back' }[c.state]) },
+            { key: 'n', head: 'Now', width: '18%', cell: (c) => <span className="mute clip">{sayBefore(c, fieldOf(m, c.type, c.path))}</span> },
+            { key: 'p', head: 'Proposal', cell: (c) => <><Pictured museum={museum} m={m} c={c} /><span className={c.made?.how === 'translation' || c.made?.how === 'description' ? 'wrap' : 'clip'}>{sayAfter(c, fieldOf(m, c.type, c.path))}</span></> },
+            { key: 's', head: 'State', width: '7.5rem', cell: (c) => (c.stale ? 'Overtaken' : { proposed: 'Waits', draft: 'In the draft', published: 'Published', refused: 'Sent back', undone: 'Taken back' }[c.state]) },
           ]}
         />
       ) : null}

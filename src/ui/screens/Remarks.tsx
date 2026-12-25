@@ -1,6 +1,6 @@
 'use client'
 /** What people write to one another on a record, a task or a point. Whoever is named sees it on Today and beside their own letter in the head. */
-import { useEffect, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import type { Named, People, Remark, RemarkBody, RemarkOn } from '../../shared/types'
 import { IconButton } from '../controls/Button'
 import { Sure } from '../controls/Dialog'
@@ -9,7 +9,7 @@ import { Face } from '../controls/Person'
 import { Refused } from '../controls/State'
 import { TagsField } from '../controls/TagsField'
 import { api, ApiError, path, words } from '../lib/api'
-import { may, useMe } from '../lib/me'
+import { may, mayWork, useMe } from '../lib/me'
 import { namedIn } from '../lib/remarks'
 import { know, useGet } from '../lib/useGet'
 import { when } from '../lib/when'
@@ -19,6 +19,12 @@ const KEPT = 'sutradhar.remark:'
 const read = (k: string): string => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
 const keep = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* for this visit only */ } }
 
+/** A person by name; a press says the address. Without a name the address stands there. */
+function Who({ address, name }: { address: string; name: string | null | undefined }) {
+  const [all, setAll] = useState(false)
+  if (!name) return <>{address}</>
+  return <><button type="button" className="word who-is" aria-expanded={all} aria-label={`${name}: ${all ? 'hide' : 'say'} the address`} onClick={() => setAll(!all)}>{name}</button>{all ? ` (${address})` : ''}</>
+}
 export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; /** The rank of its heading in the page. */ under?: 'h2' | 'h3' }) {
   const me = useMe()
   const head = useId(), Heading = under
@@ -39,7 +45,8 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
   useEffect(() => {
     if (fresh) void api<Named>('/me/named', { method: 'PATCH', body: { read: fresh.split(',') } }).then((n) => know('/me/named', n), () => undefined)
   }, [fresh])
-  const writes = (me.access[museum]?.rights ?? me.everywhere).some((r) => r !== 'read')
+  const writes = mayWork(me, museum)
+  const called = (address: string) => people?.find((p) => p.pattern === address)?.name
   const known = [...new Set([...(items ?? []).flatMap((r) => [r.by, ...r.people.map((p) => p.address)]), ...(people ?? []).map((p) => p.pattern)])].filter((a) => a.includes('@') && !a.startsWith('@') && a !== me.person.email).sort()
   const send = async () => {
     if (!text.trim()) return setWrong({ field: 'text', says: 'Write something first.' })
@@ -64,11 +71,11 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
         <ol className="plain" aria-live="polite">
           {items.map((r) => (
             <li key={r.id}>
-              <Face name={r.by} size={28} />
+              <Face name={called(r.by) || r.by} size={28} />
               <div className="grow">
-                <div className="s wrap"><b>{r.mine ? 'You' : r.by}</b>, {when(r.at)}</div>
+                <div className="s wrap"><b>{r.mine ? 'You' : <Who address={r.by} name={called(r.by)} />}</b>, {when(r.at)}</div>
                 <p className="wrap" dir="auto">{r.text}</p>
-                {r.people.length ? <div className="s wrap">For {r.people.map((p) => (p.address === me.person.email ? 'you' : p.name || p.address)).join(', ')}</div> : null}
+                {r.people.length ? <div className="s wrap">For {r.people.map((p, i) => <Fragment key={p.address}>{i ? ', ' : ''}{p.address === me.person.email ? 'you' : <Who address={p.address} name={p.name || called(p.address)} />}</Fragment>)}</div> : null}
               </div>
               {r.mine || gives ? <IconButton icon="bin" size={18} label={`Delete the remark of ${r.mine ? 'your own' : r.by}, ${when(r.at)}`} onClick={() => setAway(r)} /> : null}
             </li>

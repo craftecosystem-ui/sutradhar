@@ -51,6 +51,21 @@ const SERVICES = () => {
     return real(...a)
   }
 }
+/** A look at the links that is over; begun again it is under way. The real one would call other sites, and no test leaves this machine. */
+export const LINKS = () => {
+  const real = window.fetch, at = '2026-12-25T05:00:00.000Z', place = (title, id) => ({ type: 'artworks', id, exhibition: null, title, path: 'context', draft: false }); window.links = []
+  const none = { ok: 0, moved: 0, dead: 0, refused: 0, trouble: 0, none: 0, skipped: 0 }, one = (url, found, code, said, to, places) => ({ url, found, code, said, to, at, places })
+  let check = { id: 'played', state: 'done', by: 'owner@example.org', at, endedAt: at, total: 42, looked: 42, leftOut: 0, counts: { ...none, ok: 39, dead: 1, moved: 1, none: 1 }, items: [
+    one('https://example.org/an-old-page', 'dead', 404, 'The site says that this page is not there.', null, [place('Mihrab Arches', 'hero-01'), place('Indigo Abstraction', 'feature-04')]),
+    one('https://example.org/moved', 'moved', 301, 'The site says that it has moved for good.', 'https://example.org/new', [place('Fragment', 'study-04')]),
+    one('https://slow.example.org/', 'none', null, 'No answer within 5 seconds. That does not mean that it is gone.', null, [place('Panel', 'study-03')]) ] }
+  window.fetch = async (...a) => {
+    if (!/\/museums\/[^/]+\/links$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
+    const method = a[1]?.method ?? 'GET'
+    if (method !== 'GET') { window.links.push(method); check = method === 'POST' ? { ...check, state: 'running', endedAt: null, looked: 3, counts: { ...none, ok: 3 }, items: [] } : { ...check, state: 'stopped', endedAt: at } }
+    return new Response(JSON.stringify({ check }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+}
 const askedLast = (k) => k.page.evaluate(() => window.asked.at(-1))
 /** Every change that waits was made by a machine, and the first work has a proposal of one: the screens must say so. */
 const MACHINE = () => {
@@ -63,7 +78,7 @@ const MACHINE = () => {
     if (/\/changes\/decide$/.test(u)) { window.asked.push(body); open = false; return say({ changes: [], bases: {} }) }
     if (/\/jobs\/played/.test(u)) { if (method !== 'GET') { window.asked.push({ u: u.split('/played')[1], method, body }); if (body?.state) job.state = body.state } return say(method === 'PATCH' ? job : { ...job, talk: [{ by: 'agent', who: null, at, text: 'One title is ready.' }], plan: [], writing: null, changes: { proposed: open ? 1 : 0, draft: 0, published: 0 }, pausedBy: null }) }
     if (/\/hand-block\/jobs(\?|$)/.test(u)) { if (method === 'GET') return say({ items: [job], next: null, total: 1 }); window.asked.push(body); return say({ ...job, trial: !!body.trial }) }
-    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: open ? [offer('x')] : [], next: null, total: open ? 1 : 0 })
+    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: open ? [offer('hero-01')] : [], next: null, total: open ? 1 : 0 })
     if (method !== 'GET' || !(one || /\/hand-block\/changes\?/.test(u))) return real(...a)
     const r = await real(...a); if (!r.ok) return r
     const b = await r.json()
@@ -73,6 +88,30 @@ const MACHINE = () => {
   }
 }
 const BY_MACHINE = 'Translated by a machine (example)'
+/** The poster of a film described by a machine, as if a key were there; with the first film's own picture, as the museum has it. */
+const DESCRIBED = () => {
+  const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
+  const made = { how: 'description', service: 'google', model: 'example', voice: null, at, taken: null }
+  const offer = { id: 900002, museum: 'hand-block', exhibition: null, type: 'videos', item: 'process-film-1', title: 'Process Film – Printing', path: 'alt', label: 'In words, for people who cannot see it', before: null, after: 'Two hands press a carved wooden block onto a white cloth that lies on a long table.', op: 'set', state: 'proposed', why: 'Described by a machine: Google, example. Look at the picture before you take it.', batch: null, stale: false, by: 'owner@example.org', agent: null, job: 'played', at, decidedBy: null, decidedAt: null, made }
+  const job = { id: 'played', museum: 'hand-block', by: 'owner@example.org', agent: 'The describer of pictures', agentId: 'service', kind: 'describe', request: '1 picture described: Process Film – Printing', where: null, state: 'proposed', steps: [{ at, text: 'Begun' }, { at, text: 'Process Film – Printing: described' }], cost: 0.4, plan: [], trial: false, updatedAt: at, at }
+  window.fetch = async (...a) => {
+    const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+    if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'pictures'), { use: 'pictures', name: 'What pictures show', usable: true, why: null, service: 'google', model: 'example', voices: {}, chosen: true, allowed: null, offers: [{ service: 'google', name: 'Google', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; return say(b) }
+    if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 0.4, sounds: 0, pictures: body.records.length, records: 0, pieces: 1, by: [], sends: 'These pictures, each with the title of its record, are sent to Google.', skipped: [], room: true, why: null }) }
+    if (/\/make$/.test(u) || /\/changes\/decide$/.test(u)) { window.asked.push(body); return say(/make$/.test(u) ? job : { changes: [], bases: {} }) }
+    if (/\/changes\/900002$/.test(u)) return say(offer)
+    if (/\/jobs\/played/.test(u)) return say({ ...job, talk: [], writing: null, changes: { proposed: 1, draft: 0, published: 0 }, pausedBy: null })
+    if (/\/hand-block\/jobs(\?|$)/.test(u) && method === 'GET') return say({ items: [job], next: null, total: 1 })
+    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: [offer], next: null, total: 1 })
+    if (method === 'GET' && /\/records\/videos\/process-film-1(\?|$)/.test(u)) { const b = await (await real(...a)).json(); b.changes = [...b.changes, offer]; return say(b) }
+    return real(...a)
+  }
+}
+const priced = async (k) => {
+  if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
+  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('are sent to Google')
+}
+const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.querySelector(w + ' .pictured img'); return !!i && i.complete && i.naturalWidth > 0 }, { timeout: 20000 }, where)
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
@@ -189,7 +228,8 @@ export const scenes = [
     must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
     await k.click('Larger text', 'label')
   } },
-  { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven') } },
+  { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven')
+    const free = await k.page.evaluate(() => document.activeElement.getBoundingClientRect().top - document.querySelector('.head-bar').getBoundingClientRect().bottom); must(free >= 0, 'the field one writes in lies under the bar at the top: ' + free) } },
   { name: 'account-second', at: '/account', before: async (k) => {
     await k.go('/account'); await k.api('POST', '/people/add', { entries: [{ pattern: PHONE.who, museum: 'hand-block', role: 'viewer' }] })
     must((await k.api('POST', '/auth/dev', { email: PHONE.who })).status === 200, 'they cannot sign in')
@@ -384,7 +424,7 @@ export const scenes = [
       const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
       const job = { id: 'played', museum: 'hand-block', request: 'Make the labels of the first room shorter', where: null, by: 'owner@example.org', agent: null, own: true, kind: null, trial: true, state: 'proposed', steps: [], cost: 1.2, limit: null, at, updated: at }
       const talk = [{ by: 'person', who: 'owner@example.org', at, text: job.request }, { by: 'agent', who: null, at, text: 'I would shorten three labels. Shall I?' }], plan = [{ text: 'Read the labels', done: true }, { text: 'Write shorter ones', done: false }]
-      const answer = () => say({ ...job, talk, plan, writing: null, changes: { proposed: 3, draft: 0, published: 0 }, pausedBy: null })
+      const answer = () => say({ ...job, talk, plan, writing: job.state === 'running' ? 'I read the second label. It could' : null, changes: { proposed: 3, draft: 0, published: 0 }, pausedBy: null })
       window.fetch = async (...a) => {
         const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
         if (/\/jobs\/played/.test(u) && method !== 'GET') window.asked.push({ u: u.split('/played')[1], method, body })
@@ -399,6 +439,7 @@ export const scenes = [
     const last = () => k.page.evaluate(() => window.asked.at(-1))
       await k.has('Only a trial'); await k.has('Shall I?'); await k.has('Write shorter ones');
       await k.click('Do it for real'); await k.wait(400); must((await last()).body.trial === false, 'the trial did not become a real job')
+      await k.has('It could'); await k.has('The agent is writing'); await k.page.screenshot({ path: k.out + '/agents-talk-writing-1440.png' })
       await k.click('Pause'); await k.wait(400); must((await last()).body.state === 'paused', 'it was not paused'); await k.click('Go on'); await k.wait(400); must((await last()).body.state === 'waiting', 'it does not go on')
       await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
       await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')
@@ -409,8 +450,12 @@ export const scenes = [
     await k.api('POST', '/people/add', { entries: [{ pattern: 'asha@example.org', name: 'Asha Rao', museum: 'hand-block', role: 'editor' }] })
     for (const r of (await k.api('GET', on)).body.items) await k.api('DELETE', `${A}/remarks/${r.id}`)
     const r = await k.api('POST', on, { text: 'The date on the label is the year of the block, not of the cloth. Please look.', people: ['asha@example.org'] }); must(r.status === 201, 'no remark was kept: ' + JSON.stringify(r))
-  }, act: async (k, w) => { await k.has('the year of the block'); await k.page.evaluate(() => document.querySelector('.remarks').scrollIntoView({ block: 'center' })); await k.wait(200); await k.page.screenshot({ path: `${k.out}/remarks-seen-${w}.png` }); await k.page.evaluate(() => { for (let e = document.querySelector('.remarks'); e; e = e.parentElement) e.scrollTop = 0 }) }, test: async (k) => {
+  }, act: async (k, w) => { await k.has('the year of the block'); await k.has('For Asha Rao'); await k.page.evaluate(() => document.querySelector('.remarks').scrollIntoView({ block: 'center' })); await k.wait(200); await k.page.screenshot({ path: `${k.out}/remarks-seen-${w}.png` }); await k.page.evaluate(() => { for (let e = document.querySelector('.remarks'); e; e = e.parentElement) e.scrollTop = 0 }) }, test: async (k) => {
       const on = `${A}/remarks?kind=record&type=artworks&id=${ONE.id}`, all = async () => (await k.api('GET', on)).body.items
+      await k.click('Asha Rao: say', '.remarks button'); await k.wait(200); await k.has('(asha@example.org)')
+      // the field grows with its text, and has no corner of the browser's to pull
+      const tall = () => k.page.evaluate(() => { const e = document.querySelector('.remarks textarea'); return [e.offsetHeight, getComputedStyle(e).resize] }), was = await tall()
+      await k.fill('Write a remark', Array(9).fill('A long remark that goes on and on, over the end of its line.').join(' ')); const now = await tall(); must(now[0] > was[0] + 40 && now[1] === 'none', `the field does not grow: ${was} ${now}`)
       await k.fill('Write a remark', 'Done, @asha@example.org.'); await k.click('Write it'); await k.wait(700); await k.quiet(); let l = await all(); must(l.length === 2 && l[1].people[0]?.address === 'asha@example.org', 'the second is not there, or names nobody: ' + JSON.stringify(l))
       await k.fill('Write a remark', 'For a stranger'); await k.fill('Who should know', 'nobody@example.net'); await k.click('Write it'); await k.wait(700); await k.quiet(); await k.has('cannot see this museum'); must((await all()).length === 2, 'it was kept all the same')
       await k.page.reload({ waitUntil: 'load' }); await k.quiet(); must(await k.page.evaluate(() => [...document.querySelectorAll('.remarks textarea')].some((x) => x.value === 'For a stranger')), 'what was not sent is lost after a reload'); await k.fill('Write a remark', '')
@@ -424,10 +469,20 @@ export const scenes = [
       }
       await k.api('DELETE', `${A}/tasks/${t.id}`); await k.api('PATCH', `${A}/points/${p.id}`, { state: 'done' })
   } },
+  // a browser that cannot let a field grow by itself is helped: also here it grows, keeps its place, and is right when it was hidden at first
+  { name: 'long-fields', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: (k) => k.play(() => {
+    const real = CSS.supports.bind(CSS); CSS.supports = (...a) => (a[0] === 'field-sizing' ? false : real(...a))
+    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'textarea { field-sizing: fixed !important }'; document.head.append(s) })
+  }), test: async (k) => {
+      const of = () => k.page.evaluate(() => { const e = document.querySelector('.remarks textarea'), box = e.closest('.details'); return { h: e.offsetHeight, need: e.scrollHeight, top: e.scrollTop, y: scrollY, box: box?.scrollTop ?? 0 } })
+      const least = await of(); await k.fill('Write a remark', Array(12).fill('A long remark that goes on and on, over the end of its line.').join(' ')); const much = await of(); must(much.h > least.h + 60 && much.need <= much.h, 'it does not grow: ' + JSON.stringify([least, much]))
+      const was = await of(); await k.page.keyboard.type(' x'); await k.wait(200); const now = await of(); must(Math.abs(now.y - was.y) < 3 && Math.abs(now.box - was.box) < 3, 'the page jumps as one types: ' + JSON.stringify([was, now]))
+      await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); const thin = await of(); must(thin.need <= thin.h + 2 || thin.h >= 844 * 0.59, 'narrower, it is too low: ' + JSON.stringify(thin)); await k.page.setViewport({ width: 1440, height: 900 }); await k.fill('Write a remark', '')
+  } },
   // who is named sees it at once: the answer is played, for one's own remarks never stand here
   { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {
     const real = window.fetch, at = '2026-12-25T05:00:00.000Z', one = (id, kind, type, id_of, title, read) => ({ id, museum: 'hand-block', kind, type, id_of, exhibition: null, title, by: 'asha@example.org', at, read }); window.asked = []
-    let items = [one('r1', 'record', 'artworks', 'x', 'Mihrab Arches', false), one('r2', 'task', null, 't', 'Photograph the indigo cloths again', false), one('r3', 'point', null, 'p', 'The lamp over this cloth is too weak', true)]
+    let items = [one('r1', 'record', 'artworks', 'hero-01', 'Mihrab Arches', false), one('r2', 'task', null, 't', 'Photograph the indigo cloths again', false), one('r3', 'point', null, 'p', 'The lamp over this cloth is too weak', true)]
     window.fetch = async (...a) => {
       if (!/\/me\/named$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
       if (a[1]?.method === 'PATCH') { const { read } = JSON.parse(a[1].body); window.asked.push(read); items = items.map((x) => ({ ...x, read: x.read || read === 'all' || read.includes(x.id) })) }
@@ -436,6 +491,29 @@ export const scenes = [
   }), act: async (k) => { await k.has('Remarks for you'); must(await k.page.evaluate(() => document.querySelector('.you .num')?.dataset.n === '2'), 'the head does not say how many') }, test: async (k) => {
       await k.click('You:'); await k.wait(200); await k.has('A remark for you'); await k.page.screenshot({ path: k.out + '/remarks-named-menu-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
       await k.click('All of them are read'); await k.wait(400); must((await askedLast(k)).join() === 'r1,r2', 'they were not marked'); must(await k.page.evaluate(() => !document.querySelector('.you .num')), 'the number stays')
+  } },
+  // a record is taken over from the agents and let go again, by the real server
+  { name: 'take-over', museum: 'hand-block', route: A + '/holds', at: M + '/content?open=%2F' + ONE.id, before: async (k) => { await k.api('PUT', `${A}/holds/artworks/${ONE.id}`, {}) }, act: (k) => k.has('You have taken this over'), test: async (k) => {
+      const all = async () => (await k.api('GET', A + '/holds')).body.items
+      await k.go(M + '/agents'); await k.has('Taken over by people'); await k.page.screenshot({ path: k.out + '/take-over-agents-1440.png' }); await k.click('Let it go'); await k.wait(700); must(!(await all()).length, 'it was not let go')
+      await k.go(M + '/content?open=%2F' + ONE.id); await k.wait(400); await k.quiet(); await k.click('Take over', '.side-acts button'); await k.wait(700); await k.quiet(); must((await all()).length === 1, 'it was not taken over'); await k.has('You have taken this over')
+      await k.click('Let it go'); await k.wait(700); must(!(await all()).length, 'it is still taken over')
+  } },
+  // the day's limits of the museum's own agent: kept by the real server
+  { name: 'day-limits', museum: 'hand-block', route: A + '/agent/limits', at: M + '/connections', before: (k) => k.play(OWN_AGENT), act: async (k) => { await k.click('Change the limits'); await k.wait(300) }, test: async (k) => {
+      const now = async () => (await k.api('GET', A + '/agent/limits')).body
+      await k.click('Change the limits'); await k.wait(300); await k.fill('Money in a day', '50'); await k.fill('Acts in a day', '200'); await k.click('Artworks', 'dialog label'); await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet()
+      const l = await now(); must(l.money === 50 && l.acts === 200 && l.types?.join() === 'artworks' && l.langs === null, 'they were not kept: ' + JSON.stringify(l)); await k.has('of ₹50'); await k.has('Changes only: Artworks'); await k.page.screenshot({ path: k.out + '/day-limits-kept-1440.png' })
+      await k.click('Change the limits'); await k.wait(300); await k.fill('Money in a day', ''); await k.fill('Acts in a day', ''); await k.click('Artworks', 'dialog label'); await k.click('Save', 'dialog button'); await k.wait(900); const e = await now(); must(e.money === null && e.acts === null && e.types === null, 'they were not taken away: ' + JSON.stringify(e))
+  } },
+  { name: 'links', museum: 'hand-block', route: A + '/links', at: M + '/checks', before: (k) => k.play(LINKS), act: async (k) => { await k.has('39 of 42 links lead somewhere'); await k.has('The page is gone') }, test: async (k) => {
+      await k.click('Look at the links again'); await k.wait(400); await k.has('3 of 42 links looked at'); await k.click('Stop looking'); await k.wait(400); await k.has('Stopped'); must((await k.page.evaluate(() => window.links.join())) === 'POST,PATCH', 'something else was sent')
+  } },
+  // a planned look at the links needs no agent and no money
+  { name: 'links-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', act: async (k) => { await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300) }, test: async (k) => {
+      const all = async () => (await k.api('GET', A + '/routines')).body.items; for (const r of await all()) await k.api('DELETE', A + '/routines/' + r.id)
+      await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300); await k.fill('Name', 'Links, every week'); await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet()
+      const l = await all(); must(l.length === 1 && l[0].does === 'links' && l[0].limit === 0, 'it was not kept: ' + JSON.stringify(l)); await k.has('Looks at the links'); await k.api('DELETE', A + '/routines/' + l[0].id)
   } },
   // the same talk beside a page: what a machine made says so in the panel and on the record; a refusal opens the talk
   { name: 'agents-panel', museum: 'hand-block', route: A + '/jobs', at: M + '/content?open=%2F' + ONE.id, before: (k) => k.play(MACHINE), act: async (k, w) => {
@@ -451,6 +529,17 @@ export const scenes = [
   { name: 'agents-try', museum: 'hand-block', route: A + '/jobs', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); await k.play(MACHINE) }, act: (k) => k.fill('What should be done', 'Shorten the labels'), test: async (k) => {
       await k.fill('What should be done', 'Shorten the labels'); await k.click('Try it first'); await k.wait(500)
       const a = await k.page.evaluate(() => window.asked.find((x) => x.request)); must(a?.own === true && a.trial === true && a.request === 'Shorten the labels', 'no trial was asked for: ' + JSON.stringify(a))
+  } },
+  // a picture without words: the way to have it described says the price and who gets the picture, and the words are judged beside the picture
+  { name: 'describe', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/welcome-film'), before: (k) => k.play(DESCRIBED), act: priced, test: async (k) => {
+      await priced(k)
+      await k.click('Begin', 'dialog button'); await k.wait(400); const l = await k.page.evaluate(() => window.asked), last = l.at(-1)
+      must(last.kind === 'describe' && last.most === 0.4 && last.records[0].id === 'welcome-film' && !('langs' in last), 'something else was asked for: ' + JSON.stringify(last))
+      await see(k, 'table'); await k.go(M + '/content?type=videos'); await k.quiet(); await k.page.click('thead input[type=checkbox]'); await k.quiet(); await k.click('Have pictures described'); await k.wait(700); await k.quiet(); await k.page.screenshot({ path: k.out + '/describe-many-1440.png' }); await see(k, 'pictures')
+  } },
+  { name: 'described', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/process-film-1'), before: (k) => k.play(DESCRIBED), act: async (k) => { await k.has('Described by a machine (example)'); await SEEN(k, '.offers') }, test: async (k) => {
+      await k.go(M + '/agents?job=played'); await k.quiet(); await SEEN(k, 'table'); await k.page.screenshot({ path: k.out + '/described-job-1440.png', fullPage: true })
+      await k.go('/decide/hand-block?ids=900002'); await k.quiet(); await SEEN(k, 'main'); await k.page.screenshot({ path: k.out + '/described-decide-1440.png', fullPage: true })
   } },
   { name: 'publishing-made', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.has(BY_MACHINE) } },
   { name: 'tray-made', museum: 'hand-block', at: M + '/content', before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.page.click('.tray-face'); await k.wait(300); must(await k.page.evaluate((t) => document.querySelector('.tray').innerText.includes(t), BY_MACHINE), 'the tray does not say that a machine made it') }, test: clear },

@@ -33,7 +33,7 @@ interface Def {
 const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
 const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = COMPANIES[id]
-  return { ...more, name: c.name, key: c.key, uses: { agent: c.models, translate: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
+  return { ...more, name: c.name, key: c.key, uses: { agent: c.models, translate: c.models, pictures: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
 }
 const forSpeech = (id: SpeechService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = SPEAKERS[id]

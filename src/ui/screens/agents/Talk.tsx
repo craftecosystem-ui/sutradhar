@@ -25,9 +25,9 @@ export function Talk({ museum, job, small, onChanged }: { museum: string; job: J
   const now = j?.state ?? job.state, works = now === 'waiting' || now === 'running'
   useEffect(() => {
     if (!works) return
-    const t = setInterval(() => document.visibilityState === 'visible' && again(), 3000)
+    const t = setInterval(() => document.visibilityState === 'visible' && again(), now === 'running' ? 1200 : 3000)
     return () => clearInterval(t)
-  }, [works, again])
+  }, [works, now, again])
   // the list beside it, and what it proposed, follow when it moves
   const [was, setWas] = useState(job.state)
   useEffect(() => {
@@ -74,6 +74,8 @@ export function Talk({ museum, job, small, onChanged }: { museum: string; job: J
           {said.map((s, i) => <li key={i} data-by={s.by}><span className="wrap" dir="auto">{s.text}</span><span className="s">{s.by === 'agent' ? 'The agent' : (s.who ?? 'Somebody')}, {when(s.at)}</span></li>)}
         </ol>
       ) : null}
+      {/* what it is saying just now: read aloud only once it is said */}
+      {works && j?.writing ? <div className="plain jobsaid"><div data-by="agent"><span className="wrap" dir="auto">{j.writing}</span><span className="s">The agent is writing</span></div></div> : null}
       {j?.pausedBy ? <p className="notice" role="status">{j.pausedBy}</p> : null}
       <form className="stack tight" onSubmit={send}>
         <LongField label="Say more" rows={small ? 2 : 3} maxLength={8000} value={text} onText={setText} placeholder={works ? 'It hears this at its next step' : 'It goes on from here'} />

@@ -18,6 +18,7 @@ import { count, when } from '../lib/when'
 import { Talk, talks } from '../screens/agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { sayMade } from '../lib/made'
+import { Pictured } from '../screens/guide/Described'
 import { askedFor } from './agent'
 import { Held, StopAll } from './Stop'
 import { IconButton } from '../controls/Button'
@@ -138,6 +139,7 @@ function One({ museum, m, job, turn, busy, run, changed }: { changed: () => void
             <div className="f"><b>{c.title || c.item}</b> {c.label}</div>
             <del>{sayBefore(c, f, t)}</del>
             <ins>{sayAfter(c, f, t)}</ins>
+            <Pictured museum={museum} m={m} c={c} />
             {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
             {c.why ? <p className="s">{c.why}</p> : null}
             <div className="line">

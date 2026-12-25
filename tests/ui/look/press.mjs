@@ -4,6 +4,7 @@
  * screen offers it, and what cannot be pressed at all. A row that repeats is pressed in its first two lines; the rest is counted.
  * Never leaves this machine: every other host has no address here. Exit 1 when something offered does nothing or breaks.
  */
+import { LINKS } from './scenes.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -43,6 +44,8 @@ page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 400)
 page.on('pageerror', (e) => broke.push(e.message.slice(0, 200)))
 page.on('dialog', (d) => void d.accept().catch(() => {}))
 browser.on('targetcreated', async (t) => { if (t.type() !== 'page') return; const p = await t.page().catch(() => null); if (p && p !== page) { popups++; await p.close().catch(() => {}) } })
+// a look at the links would call other sites: its answer is played
+await page.evaluateOnNewDocument(LINKS)
 await page.evaluateOnNewDocument(() => {
   window.__did = []
   const file = HTMLInputElement.prototype.click

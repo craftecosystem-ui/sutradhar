@@ -6,7 +6,7 @@ import 'server-only'
 import { AREAS, REACHES } from '@/shared/control'
 import type { ChangesAnswer, ControlLine, Controls } from '@/shared/types'
 import { briefChange, decideAt, DECIDE_AT } from './look'
-import { ANY, at, B, CHANGE, CURSOR, FREE, limit, list, MUSEUM, N, obj, oneOf, only, orNull, query, refuse, S, SN, text, yes, type Args, type Ask, type Tool } from './tool'
+import { ANY, at, B, CHANGE, CURSOR, FREE, TAKEN, limit, list, MUSEUM, N, obj, oneOf, only, orNull, query, refuse, S, SN, text, yes, type Args, type Ask, type Tool } from './tool'
 
 export const PLACE = text('Where: “museum”, “exhibition:<id>”, “room:<id>” or “work:<type>/<id>”, then, if wanted and in this order, “;lang:<id>”, “;hour:<id>”, “;quality:<id>”. For example “room:hall;hour:night”. Left out: “museum”.', { maxLength: 400 })
 export const IDS = { type: 'array', minItems: 1, maxItems: 500, items: { type: 'string' }, description: 'Ids of controls, from find_controls.' }
@@ -37,7 +37,7 @@ export function rank<T extends { id: string; name: string; help?: string | null;
 }
 
 const EDITS = { type: 'array', minItems: 1, maxItems: 500, description: 'What is to change.', items: { type: 'object', properties: { id: text('The id of the control.'), at: PLACE, value: { description: 'The new value.' }, inherit: yes('True, in place of `value`: takes away what is set at this place, so that the wider value holds again.'), base: text('`base` of the control as it was read.') }, required: ['id', 'base'] } }
-const GIVEN = obj({ changes: list(CHANGE), bases: FREE, 'dryRun?': B, 'decideAt?': DECIDE_AT })
+const GIVEN = obj({ changes: list(CHANGE), bases: FREE, 'dryRun?': B, 'held?': TAKEN, 'decideAt?': DECIDE_AT })
 export const WHY = text('Why, in a sentence, for the person who decides.', { maxLength: 2000 }), DRY = yes('True: only try. Every check is made, before and after are shown, nothing is kept.'), JOB = text('The job this belongs to.')
 type Edit = { type: 'value'; id: string; path: string; op: 'set' | 'unset'; value?: unknown; base: string }
 /** Always a proposal, even where the person has allowed drafts. */
