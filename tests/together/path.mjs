@@ -1,62 +1,73 @@
 /**
  * node path.mjs <museum> <out> <modules>: one text, from the first page to the visitors and back, as somebody goes who has never seen
- * Sutradhar: at the size of a desk and of a telephone, a picture of every step.
+ * Sutradhar: at the size of a desk and of a telephone, a picture of every step. Everything is pressed on the screen; the API makes only
+ * a colleague's draft, which must not go out, and tidies up. Exit 1 when a step cannot be done, or when visitors do not read the old
+ * words, the new ones and the old ones again.
  */
+import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { A, api, click, go, good, inner, museum, out, open, says, signIn, step, text, untilTrue, wait, browser } from './hand.mjs'
-import { MUSEUMS, OFFICE, site } from './museums.mjs'
+import { A, SITE, api, browser, click, go, good, inner, museum, open, out, says, signIn, step, text, untilTrue, wait } from './hand.mjs'
+import { MUSEUMS, OFFICE } from './museums.mjs'
 
-const M = MUSEUMS[museum], log = []
+const M = MUSEUMS[museum], log = [], bad = []
+const visitor = await open(), visitors = async () => { await go(visitor, SITE + M.content); return text(visitor) }
 for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844, isMobile: true, hasTouch: true }]]) {
   const page = await open(); await page.setViewport(viewport)
   let n = 0
   const seen = async (what) => {
     await wait(1200); const file = `${name}-${String(++n).padStart(2, '0')}-${what.replace(/\W+/g, '-')}`
-    await page.screenshot({ path: `${out}/${file}.png` })
-    const words = await page.evaluate(() => [...document.querySelectorAll('button, a, input, textarea, [role=option]')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().top < innerHeight).map((e) => `${e.tagName[0]}:${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 50) || e.labels?.[0]?.textContent}`))
-    log.push({ file, url: page.url(), words }); fs.writeFileSync(`${out}/path.json`, JSON.stringify(log, null, 1)); step(file)
+    await page.screenshot({ path: `${out}/${file}.png` }); log.push({ file, url: page.url() }); fs.writeFileSync(`${out}/path.json`, JSON.stringify(log, null, 1)); step(file)
   }
-  const tried = async (what, f) => { try { await f() } catch (e) { log.push({ failed: `${name}: ${what}`, why: e.message }); console.log('FAILED', name, what, e.message) } await seen(what) }
+  const does = async (what, f) => { try { await f() } catch (e) { bad.push(`${name}: ${what}: ${e.message}`); console.log('STOPPED', name, what, e.message) } await seen(what) }
+  /** The field called Story, where it can be seen; what was typed is what it holds. */
+  const story = () => page.evaluateHandle(() => [...document.querySelectorAll('textarea, input')].find((e) => /^Story/.test(e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? document.getElementById(e.getAttribute('aria-labelledby') ?? '')?.textContent ?? '') && e.getClientRects().length) ?? null).then((h) => h.asElement())
   await signIn(page, OFFICE); await seen('first page')
   const list = (await good(page, 'GET', `${A}/records?type=${M.type}`)).items, one = list[0], other = list[5]
-  const story = (await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(one.id)}`)).draft?.text ?? ''
-  console.log(one.title, '|', story)
-  // a colleague's draft that must not go out
+  const old = (await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(one.id)}`)).draft.text, few = old.split(' ').slice(0, 5).join(' '), fresh = 'New words of the ' + name, theirs = 'Not this one, ' + name
   const r = await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(other.id)}`)
-  await good(page, 'POST', `${A}/changes`, { edits: [{ type: M.type, id: other.id, path: 'title', value: 'Not this one, ' + name, base: r.base }] })
-  await tried('museums', async () => { await go(page, `${OFFICE}/sutradhar/?all=1`); await click(page, 'The Carved Mountain') })
-  await tried('today', () => click(page, 'Open'))
-  await tried('search words of the text', async () => { await click(page, 'Search'); await wait(500); await page.keyboard.type(story.split(' ').slice(0, 5).join(' ')); await wait(2500) })
-  await tried('search the title', async () => { await page.evaluate(() => { const i = document.querySelector('[role=combobox]'); i.focus(); i.select() }); await page.keyboard.type(one.title); await wait(2500) })
-  await tried('found', async () => { await page.evaluate((t) => [...document.querySelectorAll('[role=option]')].find((x) => x.textContent.startsWith(t)).click(), one.title); await wait(3500) })
-  await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await seen('content')
-  await tried('content story searched', async () => { await page.type('.find input', story.split(' ').slice(0, 5).join(' ')); await wait(2000) })
-  await go(page, `${OFFICE}/sutradhar/m/${museum}/content?open=%2F${encodeURIComponent(one.id)}`); await wait(2500); await seen('panel')
-  const NEW = 'New words, ' + name
-  await tried('changed', async () => {
-    const f = await page.evaluateHandle(() => [...document.querySelectorAll('.sidepanel textarea, .sidepanel input')].find((e) => /Story/.test(e.labels?.[0]?.textContent ?? '')) ?? null)
-    await f.asElement().click({ clickCount: 3 }); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(NEW); await page.keyboard.press('Tab'); await wait(3000)
+  await good(page, 'POST', `${A}/changes`, { edits: [{ type: M.type, id: other.id, path: 'title', value: theirs, base: r.base }] })
+  assert.ok((await visitors()).includes(few), 'the visitors do not read the old words before')
+  await does('stone opened', async () => { await go(page, `${OFFICE}/sutradhar/`); await click(page, 'The Carved Mountain').catch(() => undefined); await click(page, 'Open') })
+  await does('its words searched', async () => { await click(page, 'Search'); await wait(500); await page.keyboard.type(few); await wait(2500) })
+  await does('found', async () => { await page.keyboard.press('Enter'); await wait(4000); if (!(await story())) throw new Error('what was searched is not on the screen') })
+  // the other way: through the list
+  await does('content', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await says(page, one.title) })
+  await does('opened beside', async () => { await page.evaluate((t) => [...document.querySelectorAll('a')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title); await wait(3000); if (!(await story())) throw new Error('the text is not on the screen') })
+  await does('changed', async () => {
+    if (!(await story())) { await click(page, 'Words'); await wait(800) }
+    const f = await story(); assert.ok(f, 'no text to change'); await f.evaluate((e) => e.scrollIntoView({ block: 'center' })); await f.click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(fresh); await wait(4000)
   })
-  await go(page, `${OFFICE}/sutradhar/m/${museum}/edit/${M.type}/${encodeURIComponent(one.id)}`); await wait(2500); await seen('whole editor')
-  await tried('in the museum', async () => {
-    await click(page, 'In the museum', 30_000)
+  await does('looked at in the museum', async () => {
+    await click(page, 'See it in the museum', 4000).catch(async () => { bad.push(`${name}: nothing beside the text leads to the museum`); await click(page, 'Open whole'); await wait(4000); await seen('whole editor'); await click(page, 'In the museum', 30_000) })
     const frame = await untilTrue('the museum in its frame', 60_000, () => inner(page))
-    await says(frame, 'Drafts. Visitors do not see this yet.', 120_000)
-    await frame.evaluate(() => { window.__paint = true }); await says(frame, NEW, 200_000); await wait(20_000)
+    await says(frame, 'Drafts. Visitors do not see this yet.', 120_000); await frame.evaluate(() => { window.__paint = true }); await says(frame, fresh, 150_000); await wait(15_000)
+    const lies = await frame.evaluate((w) => { const e = [...document.querySelectorAll('p, span, div')].filter((x) => x.textContent.includes(w)).at(-1), b = e.getBoundingClientRect(), at = document.elementFromPoint(b.x + b.width / 2, b.y + 8); return { box: [b.x, b.y, b.width, b.height].map(Math.round), window: [innerWidth, innerHeight], free: !!at && (e.contains(at) || at.contains(e)) } }, fresh)
+    console.log('the words in the museum', JSON.stringify(lies)); assert.ok(lies.free, 'the new words are there and cannot be seen')
   })
-  const frame = inner(page); await frame?.evaluate(() => { window.__paint = false }).catch(() => {})
-  await go(page, `${OFFICE}/sutradhar/m/${museum}/content?open=%2F${encodeURIComponent(one.id)}`); await wait(2500); await seen('back to the panel')
-  await tried('publish pressed', async () => { await click(page, 'Publish'); await wait(2500) })
-  await tried('publish below', async () => { await page.evaluate(() => window.scrollBy(0, 600)); await wait(300) })
-  await tried('only this ticked', async () => { await page.evaluate(() => { const row = [...document.querySelectorAll('tr, [data-row]')].find((x) => x.textContent.includes('Not this one')); row.querySelector('input[type=checkbox], [role=checkbox]').click(); window.scrollTo(0, 0) }); await wait(500) })
-  await tried('published', async () => { await click(page, 'Publish now'); await wait(7000) })
-  await tried('publish pressed again', async () => { if ((await text(page)).includes('Press again')) { await click(page, 'Publish now'); await wait(9000) } })
-  await tried('earlier publications', async () => { await page.evaluate(() => document.getElementById('old')?.scrollIntoView()) })
-  const p = await api(page, 'GET', `${A}/batches`); console.log(JSON.stringify(p.body.items.slice(0, 3)))
+  await inner(page)?.evaluate(() => { window.__paint = false }).catch(() => undefined)
+  await does('back beside its list', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await says(page, one.title); await page.evaluate((t) => [...document.querySelectorAll('a')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title); await wait(3000) })
+  await does('publish pressed', async () => { await click(page, 'Publish this', 4000).catch(async () => { bad.push(`${name}: nothing beside the text publishes only it`); await click(page, 'Publish', 4000).catch(async () => { await click(page, 'Close'); await wait(800); await click(page, 'Publish') }) }); await untilTrue('the page Publishing', 20_000, () => page.url().includes('/publishing')); await wait(2500) })
+  await does('only this', async () => {
+    const ticked = await page.evaluate((t) => { const row = [...document.querySelectorAll('tr')].find((x) => x.textContent.includes(t)), box = row.querySelector('input[type=checkbox], [role=checkbox]'), on = box.checked ?? box.getAttribute('aria-checked') === 'true'; if (on) box.click(); return on }, theirs)
+    if (ticked) bad.push(`${name}: a colleague's change was ticked too`)
+    await wait(500); await says(page, '1 change to publish')
+  })
+  await does('published', async () => {
+    await page.evaluate(() => scrollTo(0, 0)); await click(page, 'Publish now'); await untilTrue('it is on show', 150_000, async () => { const t = await text(page); if (t.includes('Press again')) await click(page, 'Publish now').catch(() => undefined); return /Publication \d+ is on show now/.test(t) })
+    const v = await visitors(); assert.ok(v.includes(fresh), 'visitors do not read the new words'); assert.ok(!v.includes(theirs), 'a colleague’s change went out too')
+  })
+  await does('undone', async () => {
+    await click(page, 'Undo', 5000); await wait(1200); await seen('undo asked'); await click(page, 'Take it back now', 8000)
+    await untilTrue('visitors read the old words again', 150_000, async () => { const v = await visitors(); return v.includes(few) && !v.includes(fresh) })
+    await wait(2000)
+  })
+  await does('earlier publications', async () => { await page.evaluate(() => document.getElementById('old').scrollIntoView()) })
   // so that the next one begins where this one did
-  const back = await api(page, 'POST', `${A}/batches/${name === 'desk' ? 0 : p.body.items[1]?.number ?? 0}/back`, {}); console.log('back', back.status, JSON.stringify(back.body).slice(0, 300)); await wait(4000)
-  const now = (await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(one.id)}`)).published?.text; console.log('as before:', now === story)
+  if (!(await visitors()).includes(few)) { const l = (await api(page, 'GET', `${A}/batches`)).body.items.filter((b) => b.state === 'published'); const b = await api(page, 'POST', `${A}/batches/${l[1]?.number ?? 0}/back`, {}); console.log('tidied', b.status, JSON.stringify(b.body).slice(0, 200)); await wait(20_000) }
+  const left = (await good(page, 'GET', `${A}/changes?state=draft`)).items; console.log('waits', left.map((c) => c.title + ': ' + c.label).join('; '))
+  assert.ok(left.some((c) => c.item === other.id), 'the colleague’s draft is gone')
   await page.close()
 }
 await browser.close()
-process.exit(0)
+console.log(bad.length ? 'STOPS\n' + bad.join('\n') : 'the whole path, twice')
+process.exit(bad.length ? 1 : 0)
