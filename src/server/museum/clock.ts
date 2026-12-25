@@ -15,14 +15,15 @@ import { goOnWithLinks } from './links'
 import { tellOthers } from './outside'
 import { forget } from './privacy'
 import { publishDue } from './publish'
+import { looksDue } from './site'
 import { beginRoutines } from './routines'
 
 export async function doWhatIsDue(db: Db) {
   const items = await publishDue(db)
   // each for itself: one that fails holds up none of the others
   const also = async (what: string, f: (db: Db) => Promise<number>) => { try { return what === 'agents' || what === 'guide' || what === 'looking at links' ? await f(db) : await alone(db, what, () => f(db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
-  // the links last: whatever costs money or waits for somebody comes before them
-  return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), letters: await also('letters', sendPost), door: await also('door', tidyDoor), bin: await also('bin', emptyBin), given: await also('given', clearGiven), begun: await also('planned jobs', beginRoutines), agents: await also('agents', goOnWithRuns), guide: await also('guide', goOnWithMakes), links: await also('looking at links', goOnWithLinks) }
+  // the links and the sites last: whatever costs money or waits for somebody comes before them
+  return { items, copies: await also('copies', copiesDue), forgotten: await also('cleaning', forget), told: await also('messages', tellOthers), mails: await also('e-mails', sendMail), letters: await also('letters', sendPost), door: await also('door', tidyDoor), bin: await also('bin', emptyBin), given: await also('given', clearGiven), begun: await also('planned jobs', beginRoutines), agents: await also('agents', goOnWithRuns), guide: await also('guide', goOnWithMakes), links: await also('looking at links', goOnWithLinks), sites: await also('looking at the sites', looksDue) }
 }
 
 const EVERY = 60_000, g = globalThis as { __sutradharClock?: { on: boolean; timer?: ReturnType<typeof setTimeout>; round?: Promise<void> } }
