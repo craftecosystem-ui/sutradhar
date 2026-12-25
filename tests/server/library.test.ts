@@ -35,6 +35,10 @@ for (const m of REAL) test(`${m}: every room has a plan, with every stand of it,
   for (const t of man.types.filter((x) => x.many && (x.standPath || x.roomPath))) for (const r of man.rooms) want += (await ask('GET', `/museums/${m}/records?type=${t.id}&room=${r.id}&limit=1`, me)).body.total as number
   assert.equal(on.length, want)
   await refused('room_plan', { museum: m, room: 'nowhere' }, /Rooms here: /)
+  // the same room by its address, and its name while somebody types
+  const r = man.rooms[0], uri = `sutradhar://museum/${m}/room/${encodeURIComponent(r.id)}`, typed = async (name: string, value: string) => (await c.today.complete({ ref: { type: 'ref/prompt', name: 'translate_room' }, argument: { name, value }, context: { arguments: { museum: m } } })).completion.values
+  assert.equal((JSON.parse(((await c.today.readResource({ uri })).contents[0] as { text: string }).text) as { room: { id: string } }).room.id, r.id)
+  assert.ok((await typed('room', r.name)).includes(r.id)); assert.deepEqual((await typed('lang', '')).sort(), man.languages.map((l) => l.id).sort().slice(0, 100))
 })
 
 test('a program that sends bytes itself: an address, the bytes, the library, and the file looked at with its picture', async () => {

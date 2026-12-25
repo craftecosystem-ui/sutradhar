@@ -1016,6 +1016,7 @@ export interface Api {
   'GET /museums/:m/drops/:id': Drop & { row: FileRow | null }
   'POST /museums/:m/drops/:id/file': Drop
   'GET /drops/:id': Drop
+  'GET /museums/:m/changes/:id': Change
   'GET /museums/:m/prepared': { items: Prepared[] }
   'POST /museums/:m/prepared': PreparedNow
   'GET /museums/:m/prepared/:id': PreparedNow

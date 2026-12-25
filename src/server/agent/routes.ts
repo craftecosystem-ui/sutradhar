@@ -1,8 +1,11 @@
 /** Addresses that are there for the connector: what a tool needs and no screen asks. */
 import 'server-only'
+import type { Change } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { HttpError, notFound, notReady } from '../errors'
+import { isStale, toChange, type ChangeRow } from '../museum/drafts'
 import { filesOf } from '../museum/storage'
+import { readOne } from '../museum/stores'
 import { giveRoutes } from './give'
 import { prepareRoutes } from './prepare'
 
@@ -14,7 +17,13 @@ async function picture(c: Call): Promise<Response> {
   const f = filesOf(c.museum.id) ?? notReady('The place for this museum’s files is not set up here.'), b = (await f.read(`${r.folder}/${r.stored_name}`)) ?? notFound('The file is missing.')
   return new Response(new Uint8Array(b), { headers: { 'content-type': r.mime, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } })
 }
+async function change(c: Call): Promise<Change> {
+  const id = /^\d{1,15}$/.test(c.params.id) ? Number(c.params.id) : 0, r = (await c.db.one<ChangeRow>('SELECT * FROM sd_changes WHERE museum = $1 AND id = $2', [c.museum.id, id])) ?? notFound('There is no such change.')
+  const t = c.museum.manifest?.types.find((x) => x.id === r.type), waits = r.state === 'draft' || r.state === 'proposed'
+  return toChange(c.museum, r, waits && (!t || isStale(await readOne(c.db, c.museum, t, r.exhibition, r.item), r)))
+}
 export const connectorRoutes: Route[] = [
+  { method: 'GET', path: '/museums/:m/changes/:id', for: 'read', agents: 'read', writes: null, run: change },
   { method: 'GET', path: '/museums/:m/files/:id/picture', for: 'read', agents: 'read', writes: null, run: picture },
   ...giveRoutes,
   ...prepareRoutes,

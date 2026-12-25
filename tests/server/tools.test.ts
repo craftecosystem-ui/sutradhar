@@ -46,7 +46,7 @@ who_am_i: () => [{}], list_museums: () => [{}], describe_museum: (museum, type) 
   translations: (museum) => [{ museum }], reading_marks: (museum) => [{ museum }], list_jobs: (museum) => [{ museum }], list_points: (museum) => [{ museum }], list_walks: (museum) => [{ museum }], list_tasks: (museum) => [{ museum }], find_files: (museum) => [{ museum }, { museum, unused: true, kind: 'image' }],
   visitor_figures: (museum) => [{ museum }, { museum, days: 7 }], room_speed: (museum) => [{ museum }], visitor_comments: (museum) => [{ museum }], visitor_prints: (museum) => [{ museum }], maker_stories: (museum) => [{ museum }], search: () => [{ q: 'clay' }], what_was_done: (museum) => [{}, { museum, agents: true }],
 }
-const ELSEWHERE = ['room_plan', 'read_point', 'read_file', 'see_asked_file', 'read_prepared']
+const ELSEWHERE = ['room_plan', 'read_point', 'read_file', 'see_asked_file', 'read_prepared', 'read_change']
 test('every tool that looks answers as it says, to the clients of both ages', async () => {
   const [a, b] = [await today(s.url, all), await before(s.url, all)]
   assert.equal(a.getNegotiatedProtocolVersion(), '2026-07-28')
