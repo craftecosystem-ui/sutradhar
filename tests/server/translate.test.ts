@@ -15,14 +15,14 @@ import { ask, OWNER, signIn } from './world'
 const M = '/museums/clay', KETTLE = { type: 'artworks', id: 'clay-c-01', exhibition: HOME.clay }, BODY = { kind: 'translate', records: [KETTLE], langs: ['hi'], paths: ['title', 'description'], again: true }
 interface Sent { url: string; body: Record<string, string> }
 const turns: ClaudeParams[] = []
-let db: Db, me: string, translator: string, sent: Sent[] = [], fail: (() => Response | Error) | null = null, answer: (texts: string[]) => string = (t) => JSON.stringify(t.map((x) => `अ ${x}`))
+let db: Db, me: string, translator: string, sent: Sent[] = [], fail: (() => Response | Error | Promise<Response>) | null = null, answer: (texts: string[]) => string = (t) => JSON.stringify(t.map((x) => `अ ${x}`))
 before(async () => {
   db = await realWorld(); me = await signIn(db, OWNER); await grant(db, 'words@example.org', 'clay', 'translator'); translator = await signIn(db, 'words@example.org')
   process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'; process.env.SUTRADHAR_RUPEES_PER_DOLLAR = '100'
   setSpeech(async (url, o) => {
     if (!o!.body) return Response.json({ dictionaries: [] })
     const s = { url: String(url), body: JSON.parse(o!.body as string) }; sent.push(s)
-    if (fail) { const x = fail(); if (x instanceof Error) throw x; return x }
+    if (fail) { const x = await fail(); if (x instanceof Error) throw x; return x }
     return Response.json({ request_id: 'r', translated_text: `क ${s.body.input}`, source_language_code: 'en-IN' })
   })
   setClaude({ probe: async () => {}, turn: async (_k, p) => {
@@ -112,4 +112,20 @@ test('a model of the agents’ companies gets the record together, with the muse
   // an answer that is no list of as many texts is paid and thrown away
   const before = await spent(); answer = () => 'Here is your translation!'; const k = await make(); assert.equal(k.state, 'failed'); assert.match(JSON.stringify(k.steps), /no translation that can be used/); assert.ok((await spent()) > before); assert.equal((await proposals(k.id)).length, 0)
   assert.equal((await db.one<{ n: number }>('SELECT count(*) AS n FROM sd_make_parts'))!.n, 0); assert.equal((await db.one<{ n: number }>('SELECT count(*) AS n FROM sd_spend WHERE held'))!.n, 0)
+})
+
+test('paused and set going within one call: nothing is paid twice; taken back during a call: nothing comes after it', async () => {
+  let id = '', n = 0
+  const begin = async () => { const r = await ask('POST', `${M}/make`, me, { ...BODY, most: 100 }); assert.equal(r.status, 201, JSON.stringify(r.body)); id = r.body.id }, state = (s: string) => ask('PATCH', `${M}/jobs/${id}`, me, { state: s }), ready = async () => { while (!id) await new Promise((r) => setTimeout(r, 5)) }
+  const words = () => Response.json({ request_id: 'r', translated_text: 'क', source_language_code: 'en-IN' })
+  assert.equal((await ask('PUT', `${M}/uses/translate`, me, { service: 'sarvam', model: 'sarvam-translate:v1' })).status, 200)
+  sent = []; fail = async () => { if (!n++) { await ready(); await state('paused'); assert.equal((await state('waiting')).status, 200) } return words() }
+  try {
+    await begin(); const j = await settled(id), l = await proposals(id)
+    assert.equal(j.state, 'proposed', JSON.stringify(j.steps)); assert.equal(new Set(sent.map((s) => s.body.input)).size, sent.length); assert.equal(l.length, 2); await refuse(l)
+    id = ''; n = 0; fail = async () => { if (!n++) { await ready(); assert.equal((await ask('POST', `${M}/jobs/${id}/undo`, me)).status, 200) } return words() }
+    await begin(); assert.equal((await settled(id)).state, 'stopped')
+    for (let i = 0; i < 100 && (await db.one('SELECT 1 FROM sd_makes WHERE job = $1 AND lease IS NOT NULL', [id])); i++) await new Promise((r) => setTimeout(r, 25))
+    assert.deepEqual([n, (await proposals(id)).length], [1, 0])
+  } finally { fail = null }
 })

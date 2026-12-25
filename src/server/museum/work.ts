@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import type { Job, JobState, Page, Point, PointState, Task, Walk } from '@/shared/types'
 import type { Call } from '../api/call'
 import { readyMake, startMake } from '../agent/make'
-import { readyRun, startRun } from '../agent/own'
+import { goOnRun, readyRun, startRun } from '../agent/own'
 import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, notAllowed, notFound, personOnly } from '../errors'
 import { toBin } from './bin'
@@ -148,16 +148,18 @@ export async function deleteTask(c: Call) {
 }
 
 /* ------------------------------------------------------------------ jobs */
-export interface JobRow { own: boolean; id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string }
+export interface JobRow { own: boolean; id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string; trial?: boolean; kind?: 'guide' | 'translate' | null }
+/** With what a service makes in it, if it is such a job. */
+export const JOB = "*, (SELECT coalesce(tasks->0->>'kind', 'guide') FROM sd_makes k WHERE k.job = sd_jobs.id) AS kind"
 const num = (v: number | string | null) => (v === null ? null : Number(v))
-export const toJob = (r: JobRow): Job => ({ own: r.own, id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
+export const toJob = (r: JobRow): Job => ({ own: r.own, ...(r.kind ? { kind: r.kind } : {}), ...(r.trial ? { trial: true } : {}), id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
 /** What may follow what. An agent takes a job, tells its steps, and ends in "proposed": a person says it is done. */
-const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], paused: ['waiting', 'stopped'], done: [] }
+const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'paused', 'stopped'], running: ['proposed', 'paused', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], paused: ['waiting', 'stopped'], done: [] }
 const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
 
 export async function jobs(c: Call): Promise<Page<Job>> {
   const s = c.url.searchParams.get('state'), from = Math.max(0, Number(c.url.searchParams.get('cursor')) || 0), W = `museum = $1${s ? ' AND state = $2' : ''}`, p: Param[] = [c.museum.id, ...(s ? [Object.hasOwn(NEXT, s) ? s : bad('There is no such state.', 'state')] : [])]
-  const rows = await c.db.query<JobRow>(`SELECT * FROM sd_jobs WHERE ${W} ORDER BY at DESC, id LIMIT 51 OFFSET ${from}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_jobs WHERE ${W}`, p)
+  const rows = await c.db.query<JobRow>(`SELECT ${JOB} FROM sd_jobs WHERE ${W} ORDER BY at DESC, id LIMIT 51 OFFSET ${from}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_jobs WHERE ${W}`, p)
   return { items: rows.slice(0, 50).map(toJob), next: rows.length > 50 ? String(from + 50) : null, total: n!.n }
 }
 export async function addJob(c: Call): Promise<Job> {
@@ -167,10 +169,12 @@ export async function addJob(c: Call): Promise<Job> {
   // it costs the museum money
   if (own && a.agent) return personOnly()
   if (own) c.fresh()
+  const trial = b.trial === true
+  if (trial && !own) return bad('Only the museum’s own agent makes a trial.', 'trial')
   const r = await c.db.tx(async (q) => {
-    const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso(), own]))!
-    if (own) await readyRun(q, c.museum.id, row.id, c.who.person.id)
-    const points = Array.isArray(b.points) ? b.points.filter((x): x is string => typeof x === 'string').slice(0, 200) : []
+    const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, place, cost_limit, by_email, at, updated_at, own, trial) VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9) RETURNING *', [randomUUID(), c.museum.id, request, jsonOrNull(small(b.where, 'where')), limit, a.email, nowIso(), own, trial]))!
+    if (own) await readyRun(q, c.museum.id, row.id, c.who.person.id, { by: 'person', who: a.email, at: nowIso(), text: request })
+    const points = !trial && Array.isArray(b.points) ? b.points.filter((x): x is string => typeof x === 'string').slice(0, 200) : []
     for (const id of points) await q.run("UPDATE sd_points SET job = $3, state = 'working', updated_at = $4 WHERE museum = $1 AND id = $2", [c.museum.id, id, row.id, nowIso()])
     await log(q, c.museum.id, a, 'job', `Asked an agent: ${request.slice(0, 200)}`, { kind: 'job', id: row.id })
     return row
@@ -194,28 +198,29 @@ export async function patchJob(c: Call): Promise<Job> {
       if (!moves && was.state !== 'running') return clash(`This job is ${was.state}. Stop working on it.`)
     }
     if (was.own && moves && state === 'running') return clash('It begins by itself.')
+    if (!was.own && moves && state === 'paused') return clash('An agent from outside is stopped, not paused.')
     // begun again, it costs money again
     if (was.own && moves && state === 'waiting') c.fresh()
-    if (was.own && moves && state === 'waiting' && !(await readyMake(q, was.id, c.who.person.id))) await readyRun(q, c.museum.id, was.id, c.who.person.id)
+    if (was.own && moves && state === 'waiting' && !(await readyMake(q, was.id, c.who.person.id))) await (was.state === 'paused' ? goOnRun : readyRun)(q, c.museum.id, was.id, c.who.person.id)
     const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped', paused: 'Paused' }[state] }] : [])].slice(-200)
     const cost = b.cost === undefined ? num(was.cost) : a.agent && typeof b.cost === 'number' && b.cost >= (num(was.cost) ?? 0) ? b.cost : bad('What it has cost is told by the agent, and only rises.', 'cost'), limit = num(was.cost_limit)
     const over = limit !== null && cost !== null && cost > limit && state === 'running'
     if (over) steps.push({ at: nowIso(), text: 'Stopped: it reached the limit of its cost' })
     const now: JobState = over ? 'stopped' : state, r = (await q.one<JobRow>('UPDATE sd_jobs SET state = $3, steps = $4, cost = $5, agent = $6, updated_at = $7 WHERE museum = $1 AND id = $2 RETURNING *', [c.museum.id, was.id, now, json(steps), cost, now === 'waiting' ? null : (a.agent ?? was.agent), nowIso()]))!
     if (now !== was.state) await moved(q, was, now, a)
-    return toJob(r)
+    return toJob((await q.one<JobRow>(`SELECT ${JOB} FROM sd_jobs WHERE id = $1`, [r.id]))!)
   })
   // each finds only what is its own
   if (out.own && out.state === 'waiting') { await startRun(c.db, out.id); await startMake(c.db, out.id) }
   return out
 }
-async function moved(q: Q, j: JobRow, now: JobState, a: Pick<Actor, 'id' | 'email' | 'agent'>) {
+export async function moved(q: Q, j: JobRow, now: JobState, a: Pick<Actor, 'id' | 'email' | 'agent'>) {
   await log(q, j.museum, a, 'job', `A job is ${now}: ${j.request.slice(0, 200)}`, { kind: 'job', id: j.id })
   const p = { proposed: 'proposed', done: 'done', failed: 'open', stopped: 'open' }[now as string]
   if (p) await q.run("UPDATE sd_points SET state = $3, updated_at = $4 WHERE museum = $1 AND job = $2 AND state IN ('working', 'proposed')", [j.museum, j.id, p, nowIso()])
 }
 /** The museum's own agent ends its job, unless a person has stopped it meanwhile. */
-export async function endJob(q: Q, id: string, state: JobState, said?: string): Promise<void> {
-  const j = await q.one<JobRow>("UPDATE sd_jobs SET state = $2, steps = steps || $3::jsonb, updated_at = $4 WHERE id = $1 AND state = 'running' RETURNING *", [id, state, json(said ? [{ at: nowIso(), text: said.slice(0, 4000) }] : []), nowIso()])
+export async function endJob(q: Q, id: string, state: JobState, said?: string, from: JobState[] = ['running']): Promise<void> {
+  const j = await q.one<JobRow>(`UPDATE sd_jobs SET state = $2, steps = steps || $3::jsonb, updated_at = $4 WHERE id = $1 AND state IN (${from.map((s) => `'${s}'`).join(', ')}) RETURNING *`, [id, state, json(said ? [{ at: nowIso(), text: said.slice(0, 4000) }] : []), nowIso()])
   if (j) await moved(q, j, state, { id: null, email: j.by_email, agent: j.agent })
 }

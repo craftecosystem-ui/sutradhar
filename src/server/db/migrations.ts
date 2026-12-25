@@ -272,4 +272,16 @@ create index if not exists sd_made_item on sd_made(museum, type, item)`,
     name: '014_made_words',
     sql: 'alter table sd_changes add column if not exists made jsonb',
   },
+  {
+    // a job one goes on talking with: what was said, what a person said meanwhile, its plan; jobs that pause, and those that only say what they would do
+    name: '015_talk',
+    sql: `alter table sd_runs add column if not exists talk jsonb not null default '[]';
+alter table sd_runs add column if not exists inbox jsonb not null default '[]';
+alter table sd_runs add column if not exists plan jsonb not null default '[]';
+alter table sd_runs add column if not exists round integer not null default 0;
+alter table sd_runs add column if not exists last_read integer not null default 0;
+alter table sd_jobs add column if not exists trial boolean not null default false;
+alter table sd_jobs drop constraint if exists sd_jobs_state_check;
+alter table sd_jobs add constraint sd_jobs_state_check check (state in ('waiting', 'running', 'paused', 'proposed', 'done', 'failed', 'stopped'))`,
+  },
 ]

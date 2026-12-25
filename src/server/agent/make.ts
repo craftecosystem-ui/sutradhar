@@ -15,7 +15,7 @@ import { toSignedIn, type UserRow } from '../auth/session'
 import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, HttpError, notAllowed, notReady } from '../errors'
-import { put, readEdit, type Asker } from '../museum/changes'
+import { JOB_OVER, put, readEdit, type Asker } from '../museum/changes'
 import { baseOf, openChanges } from '../museum/drafts'
 import { keepSound, madeOf } from '../museum/files'
 import { actorOf, log } from '../museum/log'
@@ -256,6 +256,11 @@ export async function goOnWithMakes(db: Db): Promise<number> {
 }
 
 async function work(db: Db, id: string): Promise<void> {
+  const began = Date.now()
+  // once more when it was set going again while the last call was still under way
+  do await session(db, id); while (Date.now() - began < SESSION_MS && (await db.one("SELECT 1 FROM sd_jobs j WHERE id = $1 AND state = 'waiting' AND EXISTS (SELECT 1 FROM sd_makes r WHERE r.job = j.id AND (r.lease IS NULL OR r.lease < now()))", [id])))
+}
+async function session(db: Db, id: string): Promise<void> {
   const began = Date.now(), until = () => new Date(Date.now() + LEASE_MS).toISOString()
   const run = await db.one<{ museum: string; person: string; tasks: Task[]; tries: number }>('UPDATE sd_makes SET lease = $2 WHERE job = $1 AND (lease IS NULL OR lease < now()) RETURNING museum, person, tasks, tries', [id, until()])
   if (!run) return
@@ -316,8 +321,10 @@ async function work(db: Db, id: string): Promise<void> {
       }
       if (t.kind === 'translate') {
         if (t.left) continue
-        if (await heldBack((await job())!)) return
+        j = await job()
+        if (j?.state !== 'running' || (await heldBack(j))) return
         const words = (d as ReturnType<typeof translating>).result(await kept(n)), no = await proposeWords(db, run.person, id, m, t, words, house)
+        if (no.includes(JOB_OVER)) return
         t.asked = true
         await db.tx(async (q) => { await q.run('DELETE FROM sd_make_parts WHERE job = $1 AND task = $2', [id, n]); await save(q) })
         await step(`${t.title}, ${t.lang}: ${no.length < t.texts.length ? `${t.texts.length - no.length} ${t.texts.length - no.length === 1 ? 'text' : 'texts'} proposed` : 'nothing proposed'}${no.length ? `. The museum did not take ${no.length}: ${[...new Set(no)].join(' ')}` : ''}`)
@@ -335,8 +342,10 @@ async function work(db: Db, id: string): Promise<void> {
         await step(`${t.title}, ${t.lang}: ${Math.round(all.seconds)} seconds`)
       }
       if (t.file && t.field && !t.asked) {
-        if (await heldBack((await job())!)) return
+        j = await job()
+        if (j?.state !== 'running' || (await heldBack(j))) return
         const no = await propose(db, run.person, id, m, t)
+        if (no === JOB_OVER) return
         t.asked = true
         await save()
         if (no) await step(`${t.title}, ${t.lang}: the sound is in the library. The museum did not take it as a proposal: ${no}`)

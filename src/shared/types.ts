@@ -798,7 +798,7 @@ export interface Guide { record: RecordRef; title: string; path: string; lang: s
 
 /* ------------------------------------------------------------------ an agent's job: the talk, the plan, stopping */
 
-/** GET /museums/:m/jobs/:id: ask every second or so while it runs. `writing`: what it is saying just now. */
+/** GET /museums/:m/jobs/:id: ask every second or so while it runs. `writing`: what it is saying just now; always null today, an answer comes whole. */
 export interface JobAnswer extends Job {
   talk: Said[]
   writing: string | null
@@ -810,8 +810,8 @@ export interface JobAnswer extends Job {
 }
 export interface Said { by: 'person' | 'agent'; who: string | null; at: string; text: string }
 export interface PlanStep { text: string; done: boolean }
-/** POST /museums/:m/jobs/:id/say { text } → JobAnswer: goes on with the same talk. PATCH state "paused", and "waiting" to go on where it was. */
-export interface SayBody { text: string }
+/** POST /museums/:m/jobs/:id/say { text } → JobAnswer: goes on with the same talk. PATCH state "paused", and "waiting" to go on where it was. Only the museum's own agent; while it works it hears this at its next step. `limit`: what the whole job may cost from now on. `trial` false: a trial becomes a real job. */
+export interface SayBody { text: string; limit?: number; trial?: false }
 /** POST /museums/:m/jobs/:id/undo → what was taken back. What was published or changed by a person since stays, and is named. */
 export interface JobUndone { back: number; left: { title: string; path: string; why: string }[] }
 
@@ -1138,6 +1138,9 @@ export interface Api {
   'GET /museums/:m/voices': { items: Voice[] }
   'POST /museums/:m/voices/hear': VoiceSample
   'GET /museums/:m/guide': { items: Guide[] }
+  'GET /museums/:m/jobs/:id': JobAnswer
+  'POST /museums/:m/jobs/:id/say': JobAnswer
+  'POST /museums/:m/jobs/:id/undo': JobUndone
   'GET /museums/:m/house': House
   'PUT /museums/:m/house': House
   'GET /museums/:m/stop': Stop

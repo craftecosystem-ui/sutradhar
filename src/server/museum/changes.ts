@@ -6,7 +6,7 @@ import { isScope, readScope } from '@/shared/reach'
 import type { Change, ChangeOp, ChangesAnswer, Conflict, Json, MadeBy, Page, Right } from '@/shared/types'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Tx } from '../db'
-import { bad, HttpError, notAllowed, notFound } from '../errors'
+import { clash, bad, HttpError, notAllowed, notFound } from '../errors'
 import { isValue, lineFor, personOnly, rightsFor, VALUE, valuesOfMuseum, wrongScope, wrongValue } from './controls'
 import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
 import { log } from './log'
@@ -120,7 +120,7 @@ const insert = (q: Tx, c: Asker, e: Edit, x: { title: string; before: Json; stat
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18) RETURNING *`,
     [c.museum.id, e.ex, e.t.id, e.id, x.title, e.path, json(x.before), json(e.value), e.op, x.state, x.stamp, x.why, c.who.person.id, c.who.person.email, c.who.agent?.name ?? null, x.job, nowIso(), x.made ? json(x.made) : null])
 
-const undo = (q: Tx, c: Asker, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
+export const undo = (q: Tx, c: Asker, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
 /** Drafts that the new one makes meaningless: of the same place, or of something inside it. */
 const replaced = (open: ChangeRow[], path: string) => open.filter((x) => x.state === 'draft' && (path === '' || (x.path !== '' && x.path.length >= path.length && overlap(path, x.path)))).map((x) => x.id)
 
@@ -157,9 +157,16 @@ async function tried(c: Asker, edits: Edit[], o: Parameters<typeof keep>[3]): Pr
   try { return await c.db.tx(async (q): Promise<ChangesAnswer> => { await lockMuseum(q, c.museum.id); throw new Tried(await keep(q, c, edits, o)) }) }
   catch (e) { if (e instanceof Tried) return { changes: e.answer.changes.map((x) => ({ ...x, id: 0 })), bases: {}, dryRun: true }; throw e }
 }
+export const JOB_OVER = 'This job does not run any more.'
 /** Writes edits down as drafts or proposals: all, or none. The museum is locked. */
 export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null; /** A machine wrote it. */ made?: MadeBy }): Promise<ChangesAnswer> {
   const { proposed, why, job } = o
+  if (c.who.agent && job) {
+    // what was stopped or taken back stays so, whatever was still under way
+    const j = await q.one<{ own: boolean; state: string; agent: string | null }>('SELECT own, state, agent FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
+    if (j?.own && j.agent !== c.who.agent.name) return clash('This job is with the museum’s own agent.')
+    if (j && (j.own ? !['running', 'paused'].includes(j.state) : j.state === 'stopped')) return clash(JOB_OVER)
+  }
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
   for (const group of groups.values()) {
     const { t, ex, id } = group[0], s = await readOne(q, c.museum, t, ex, id)

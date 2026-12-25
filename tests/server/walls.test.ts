@@ -113,6 +113,12 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('POST', '/controls/fill', {}, { museums: [m], values: { [line]: 'x' } })
   // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
+  // a conversation with the museum's own agent, and all of it taken back
+  setClaude({ probe: async () => {}, turn: async () => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: 'Yes.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) as never })
+  const own = await go('POST', '/museums/:m/jobs', {}, { request: 'Look', own: true }), quiet = async () => { for (let i = 0; i < 400 && !(await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state = 'done' AND r.lease IS NULL", [own.body.id])); i++) await new Promise((r) => setTimeout(r, 25)) }
+  await quiet(); await go('POST', '/museums/:m/jobs/:id/say', { id: own.body.id }, { text: 'And that?' }); await quiet()
+  assert.equal((await ask('GET', `/museums/${m}/jobs/${own.body.id}`, me)).body.talk.length, 4)
+  await go('POST', '/museums/:m/jobs/:id/undo', { id: own.body.id })
   await go('DELETE', '/museums/:m/key')
   await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })
