@@ -13,8 +13,8 @@ export function Tray({ title, items, onClose }: { title: string; items: readonly
   const live = items.filter((x) => !x.done && !x.wrong), bad = items.filter((x) => x.wrong).length
   const says = live.length ? `${items.length - live.length - bad} of ${items.length}` : bad ? `${bad} did not arrive` : 'All done'
   return (
-    <section className="tray" aria-labelledby={id}>
-      <div className="trayhead">
+    <section className="going" aria-labelledby={id}>
+      <div className="goinghead">
         <span id={id} className="bold">{title}</span>
         <span className="mute small num grow" role="status">{says}</span>
         <IconButton icon={folded ? 'up' : 'down'} label={folded ? 'Show each' : 'Fold'} small aria-expanded={!folded} onClick={() => setFolded(!folded)} />
@@ -25,7 +25,7 @@ export function Tray({ title, items, onClose }: { title: string; items: readonly
           {items.map((x) => (
             <li key={x.key}>
               <div className="grow">{x.done || x.wrong ? <span className="cut small">{x.label}</span> : <Progress label={x.label} part={x.part} />}{x.wrong ? <span className="bad small">{x.wrong}</span> : null}</div>
-              {x.done ? <span className="traydone"><Icon name="check" size={18} /><span className="hide">Done</span></span> : x.wrong ? (x.onAgain ? <IconButton icon="undo" label={`Try again: ${x.label}`} small onClick={x.onAgain} /> : null) : x.onStop ? <IconButton icon="close" label={`Stop: ${x.label}`} small onClick={x.onStop} /> : null}
+              {x.done ? <span className="goingdone"><Icon name="check" size={18} /><span className="hide">Done</span></span> : x.wrong ? (x.onAgain ? <IconButton icon="undo" label={`Try again: ${x.label}`} small onClick={x.onAgain} /> : null) : x.onStop ? <IconButton icon="close" label={`Stop: ${x.label}`} small onClick={x.onStop} /> : null}
             </li>
           ))}
         </ul>

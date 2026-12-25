@@ -17,10 +17,10 @@ export interface Voice {
 export function Voices({ label, voices, value, onPick, onHear, disabled }: { label: string; voices: readonly Voice[]; value: string | null; onPick: (v: string) => void; onHear?: (v: string) => void; disabled?: boolean }) {
   const id = useId()
   return (
-    <fieldset className="radios voices">
+    <fieldset className="radios voicelist">
       <legend className="name">{label}</legend>
       {voices.map((v) => (
-        <div key={v.value} className="voice">
+        <div key={v.value} className="voiceline">
           <label className="tick grow">
             <input type="radio" name={id} checked={v.value === value} disabled={disabled} onChange={() => onPick(v.value)} aria-labelledby={`${id}${v.value}`} aria-describedby={v.more ? `${id}${v.value}m` : undefined} />
             <span>

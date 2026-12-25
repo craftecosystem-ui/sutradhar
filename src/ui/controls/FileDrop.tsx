@@ -40,7 +40,7 @@ export function FileDrop({ label, hint, button = many => (many ? 'Choose files' 
     setOver(depth.current > 0)
   }
   return (
-    <div className="drop" role="group" aria-labelledby={id} data-over={over || undefined} data-off={disabled || undefined} onDragEnter={move(1)} onDragLeave={move(-1)} onDragOver={(e) => !disabled && e.dataTransfer.types.includes('Files') && e.preventDefault()} onDrop={(e) => {
+    <div className="filedrop" role="group" aria-labelledby={id} data-over={over || undefined} data-off={disabled || undefined} onDragEnter={move(1)} onDragLeave={move(-1)} onDragOver={(e) => !disabled && e.dataTransfer.types.includes('Files') && e.preventDefault()} onDrop={(e) => {
       if (disabled) return
       e.preventDefault()
       depth.current = 0

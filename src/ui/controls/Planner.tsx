@@ -18,7 +18,7 @@ export function Planner({ label, items, onOpen, begin, view: first = 'month' }: 
   const turn = (n: number) => setAt((d) => (view === 'month' ? months(d.slice(0, 8) + '01', n) : plus(d, 7 * n)))
   const most = view === 'month' ? 3 : 100
   const one = (x: Planned) => (
-    <button key={x.key} type="button" className="planned" data-ground={x.ground} onClick={() => onOpen(x.key)}>
+    <button key={x.key} type="button" className="planitem" data-ground={x.ground} onClick={() => onOpen(x.key)}>
       {x.time ? <span className="num">{sayTime(x.time)} </span> : null}{x.label}
     </button>
   )
@@ -39,7 +39,7 @@ export function Planner({ label, items, onOpen, begin, view: first = 'month' }: 
             <li key={d} data-other={(view === 'month' && d.slice(0, 7) !== at.slice(0, 7)) || undefined} data-empty={!all.length || undefined} aria-current={d === now ? 'date' : undefined}>
               <span className="plannerday num"><span className="hide">{sayFull(d)}{all.length ? '' : ', nothing planned'}</span><span aria-hidden="true">{Number(d.slice(8))}<i> {WEEK[days.indexOf(d) % 7].long}</i></span></span>
               {shown.map(one)}
-              {all.length > shown.length ? <Popover label={sayFull(d)} button={(p) => <button {...p} type="button" className="planned more">{all.length - shown.length} more</button>}><div className="bold small">{sayFull(d)}</div><div className="stack tight">{all.map(one)}</div></Popover> : null}
+              {all.length > shown.length ? <Popover label={sayFull(d)} button={(p) => <button {...p} type="button" className="planitem more">{all.length - shown.length} more</button>}><div className="bold small">{sayFull(d)}</div><div className="stack tight">{all.map(one)}</div></Popover> : null}
             </li>
           )
         })}

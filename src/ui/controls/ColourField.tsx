@@ -47,7 +47,7 @@ export function ColourField({ label, note, wrong, must, className, value, onColo
     <Field {...{ label, note, must, className }} wrong={bad || wrong}>
       {(t) => (
         <span className="colourbox">
-          <button ref={at} type="button" className="swatch" disabled={disabled || readOnly} aria-label={`${called}: ${good ? sayColour(good) : 'no colour'}, choose`} aria-haspopup="dialog" aria-expanded={f.open} data-none={!good || undefined} style={{ background: good ?? undefined }} onClick={() => (f.open ? f.hide() : f.show())} />
+          <button ref={at} type="button" className="colourdot" disabled={disabled || readOnly} aria-label={`${called}: ${good ? sayColour(good) : 'no colour'}, choose`} aria-haspopup="dialog" aria-expanded={f.open} data-none={!good || undefined} style={{ background: good ?? undefined }} onClick={() => (f.open ? f.hide() : f.show())} />
           <input {...t} className="in num" type="text" dir="ltr" spellCheck={false} autoComplete="off" placeholder={disabled || readOnly ? undefined : '#rrggbb'} disabled={disabled} readOnly={readOnly} value={typed ?? value} onChange={(e) => {
             setTyped(e.target.value)
             const c = readColour(e.target.value)
@@ -62,9 +62,9 @@ export function ColourField({ label, note, wrong, must, className, value, onColo
               <Slider bare className="hue" label="Hue" min={0} max={359} value={Math.round(now.h)} say={(h) => sayColour(toHex({ h, s: 1, v: 1 }))} onValue={(h) => put(tint(now, h))} />
             </div>
             {own.length ? (
-              <div className="swatches" role="group" aria-label="The museum’s own colours">
+              <div className="colourdots" role="group" aria-label="The museum’s own colours">
                 {own.map((c) => (
-                  <button key={c.name + c.value} type="button" className="swatch" aria-label={c.name} aria-pressed={readColour(c.value) === good} style={{ background: c.value }} onClick={() => pick(readColour(c.value) ?? c.value)} />
+                  <button key={c.name + c.value} type="button" className="colourdot" aria-label={c.name} aria-pressed={readColour(c.value) === good} style={{ background: c.value }} onClick={() => pick(readColour(c.value) ?? c.value)} />
                 ))}
               </div>
             ) : null}
