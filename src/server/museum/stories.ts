@@ -317,7 +317,7 @@ async function mayBe(c: Call, m: MuseumInfo, gone: NonNullable<Awaited<ReturnTyp
 const M = '/museums/:m'
 export const storyRoutes: Route[] = [
   { method: 'GET', path: `${M}/stories/off`, for: 'read', agents: 'never', writes: null, run: off },
-  { method: 'POST', path: `${M}/stories/off`, for: 'publish', agents: 'never', fresh: true, writes: 'content', run: takeOff },
+  { method: 'POST', path: `${M}/stories/off`, for: 'publish', agents: 'never', fresh: true, writes: 'content', locked: true, run: takeOff },
   { method: 'POST', path: `${M}/stories/:id/put`, for: 'read', agents: 'never', writes: 'changes', run: putWords },
   { method: 'POST', path: `${M}/stories/:id/places`, for: 'works', agents: 'never', writes: 'stories', run: placeOfStory },
   { method: 'DELETE', path: `${M}/stories/:id/consent`, for: 'works', agents: 'never', writes: 'stories', run: endFor },

@@ -53,6 +53,8 @@ export interface Route {
   bare?(req: Request): unknown
   /** Which rows it writes; null for one that only reads. The isolation test walks over every route that names something. */
   writes: string | null
+  /** Passes the lock of a museum that can only be looked at. Only for taking off what makers took back. */
+  locked?: true
   /** Leads to a file in the museum's store, though no row is written yet. */
   files?: true
   run(c: Call): Promise<unknown>

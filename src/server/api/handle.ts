@@ -116,7 +116,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     if (typeof route.for === 'object') { if (!who!.rights.everywhere.includes(route.for.everywhere)) notAllowed() }
     else if (route.for !== 'open' && route.for !== 'signed-in') need(route.for)
 
-    const shut = museum && (THEIRS.has(route.writes) || route.files) && lookOnly(museum)
+    const shut = museum && !route.locked && (THEIRS.has(route.writes) || route.files) && lookOnly(museum)
     if (shut) throw new HttpError(409, 'look_only', shut)
 
     // held by a person: an agent may look, and no more. Where the address names no museum, the stop of all counts here and each museum's in its own turn

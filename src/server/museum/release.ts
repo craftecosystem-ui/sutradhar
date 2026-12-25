@@ -45,6 +45,13 @@ export function fromRelease(content: Snapshot, part: Part, type: ContentType, id
   return { id: type.id, ...content.texts }
 }
 
+/** The copy visitors read, where it is another one than the row people work on; null: not on show. undefined: the row itself is what they read. */
+export async function shownOf(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, s: Stored): Promise<Item | null | undefined> {
+  if (t.shows === 'own') return s.live ?? null
+  const part = partOf(m, t), live = part && ex ? (await onShow(q, m, ex)).content : null
+  return part && live ? fromRelease(live, part, t, s.id) : undefined
+}
+
 /** The film the museum's build brings, used when nobody has saved one yet; from its walk when its records are not here. */
 export function bundledFilm(m: MuseumInfo): Json {
   const own = ownRecords(m)?.film?.[0]?.stops

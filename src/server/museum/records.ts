@@ -140,7 +140,7 @@ export async function atVersion(q: Q, m: MuseumInfo, t: ContentType, ex: string 
   if (!r?.json) return notFound('That version is no longer kept.')
   // words that a maker took back do not come back with it
   const item: Item = { ...r.json, id }, gone = await goneOf(q, m.id)
-  return gone ? gone.strip(item, { type: t.id, exhibition: ex, id }, true) : item
+  return gone ? gone.strip(item, { type: t.id, exhibition: ex, id }, true, (await readOne(q, m, t, ex, id)).item) : item
 }
 
 export async function trash(c: Call): Promise<{ items: TrashItem[] }> {

@@ -6,25 +6,25 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import type { ContentType, Gate, Item, Problem } from '@/shared/manifest'
-import type { Batch, Batches, CheckAnswer, Conflict } from '@/shared/types'
+import type { Batch, Batches, CheckAnswer, Conflict, StoriesOffDone } from '@/shared/types'
 import type { Call, Who } from '../api/call'
 import { rightsOf } from '../auth/access'
 import { toSignedIn, type UserRow } from '../auth/session'
 import { json, nowIso, type Db, type Q, type Tx } from '../db'
 import { config } from '../config'
-import { bad, clash, HttpError, notAllowed, notFound } from '../errors'
+import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors'
 import { changesBy, readIds } from './changes'
 import { askValues, isValue } from './controls'
 import { copyBefore } from './copies'
 import { apply, byRecord, conflictOf, isStale, lockMuseum, openChanges, type ChangeRow } from './drafts'
 import { actorOf, log, type Actor } from './log'
-import { same, stable, titleOf } from './paths'
+import { labelOf, same, stable, titleOf } from './paths'
 import { gateFor, tryClean, type Held } from './records'
-import { findMuseum, type MuseumInfo } from './registry'
-import { asContent, compose, hasReleases, lockReleases, onShow, partOf, storeRelease, unpublishedInStudio } from './release'
+import { findMuseum, lookOnly, type MuseumInfo } from './registry'
+import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf, storeRelease, unpublishedInStudio } from './release'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
-import { goneOf, settle, type Gone } from './consent'
+import { asBefore, goneOf, settle, type Gone } from './consent'
 import { askRules } from './rules'
 import { bumpVersion, exhibitionOf, lockRecord, readAll, readOne, typeIn, write, type Op, type Stored, type Write } from './stores'
 
@@ -52,7 +52,7 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
   const p: Plan = { writes: [], problems: [], conflicts: [], exhibition: ex, digest: '', adminOnly: false, whole: true }
   const live = hasReleases(m) ? (await onShow(q, m, ex)).content : null
   for (const t of sorted) {
-    const s = await readOne(q, m, t.type, t.exhibition, t.id, !!tx), back = t.to !== undefined, raw = back ? t.to! : apply(t.type, t.id, s.item, t.changes), clean = gone && !isValue(t.type) ? gone.strip(raw, { type: t.type.id, exhibition: t.exhibition, id: t.id }, back) : raw
+    const s = await readOne(q, m, t.type, t.exhibition, t.id, !!tx), back = t.to !== undefined, raw = back ? t.to! : apply(t.type, t.id, s.item, t.changes), clean = gone && !isValue(t.type) ? gone.strip(raw, { type: t.type.id, exhibition: t.exhibition, id: t.id }, back, back ? s.item : null) : raw
     for (const c of t.changes) if (isStale(s, c)) p.conflicts.push(conflictOf(t.type, s, c, t.changes))
     const restoring = back || t.changes.some((c) => c.op === 'restore'), title = titleOf(t.type, raw ?? s.item, t.id)
     let next = clean
@@ -68,12 +68,16 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next, raw, op, title, changes: t.changes.map((c) => c.id) })
   }
   for (const t of off) {
-    const s = await readOne(q, m, t.type, t.exhibition, t.id, !!tx), clean = gone!.strip(s.item, { type: t.type.id, exhibition: t.exhibition, id: t.id }, false), title = titleOf(t.type, s.item, t.id)
-    if (!clean || same(clean, s.item)) continue
-    const r = tryClean(gate, t.type, clean, s.item, { admin })
+    const s = await readOne(q, m, t.type, t.exhibition, t.id, !!tx), at = { type: t.type.id, exhibition: t.exhibition, id: t.id }, seen = await shownOf(q, m, t.type, t.exhibition, s), title = titleOf(t.type, s.item ?? seen ?? null, t.id)
+    let clean = gone!.strip(s.item, at, false), shown = seen && gone!.strip(seen, at, false)
+    if (same(clean, s.item) && (!seen || same(shown ?? null, seen))) continue
+    const ask = () => tryClean(gate, t.type, (shown ?? clean)!, s.item, { admin })
+    let r = ask()
+    // the museum cannot do without a text there: then the one from before the story
+    if (r.problem) { clean = await asBefore(q, m.id, gone!, s.item, at); shown = seen && (await asBefore(q, m.id, gone!, seen, at)); r = ask() }
     // other work is not held up by it; asked for by itself, it says why
     if (r.problem) { if (!targets.length) p.problems.push({ ...r.problem, on: t.id }); continue }
-    p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next: r.item ?? clean, raw: clean, op: 'update', title, changes: [], off: true })
+    p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next: clean, shown, raw: clean, op: 'update', title, changes: [], off: true }) // to the letter what stood there, without these words
     if (targets.length) p.problems.push({ level: 'warn', on: t.id, type: t.type.id, message: `“${title}”: words that a maker took back leave the site with this.` })
   }
   await files(q, m, p)
@@ -88,9 +92,11 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
 const takenBack = (m: MuseumInfo, gone: Gone, targets: Target[], ex: string): Target[] => [...new Map(gone.open.filter((x) => (x.exhibition === null || x.exhibition === ex) && !targets.some((t) => t.type.id === x.type && t.id === x.item && t.exhibition === x.exhibition)).map((x) => [`${x.type}|${x.exhibition}|${x.item}`, x])).values()]
   .flatMap((x) => (m.manifest?.types.some((t) => t.id === x.type) ? [{ type: typeIn(m, x.type), exhibition: x.exhibition, id: x.item, changes: [] }] : []))
 
+/** What visitors get of it. */
+const visible = (w: Write) => (w.shown === undefined ? w.next : w.shown)
 /** The museum with the changes in it, and what its own checks say of that. */
 async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, look: Look): Promise<Problem[]> {
-  const out: Problem[] = [], content: Record<string, Item[]> = {}, over = p.writes.map((w) => ({ type: w.type, id: w.id, next: w.next }))
+  const out: Problem[] = [], content: Record<string, Item[]> = {}, over = p.writes.map((w) => ({ type: w.type, id: w.id, next: visible(w) }))
   if (hasReleases(m)) Object.assign(content, asContent(m, await compose(q, m, p.exhibition, over, (t, i) => tryClean(gate, t, i, i).item)))
   for (const t of m.manifest!.types) {
     if (content[t.id] || !gate.types.includes(t.id)) continue
@@ -102,7 +108,7 @@ async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, look: Look): Prom
       if (r.item) list.push(r.item)
       else out.push({ ...r.problem!, level: 'warn', message: `${titleOf(t, s.item, s.id)}: ${r.problem!.message}` }) // an old fault, not of this publication
     }
-    for (const w of mine.values()) if (w.next) list.push(w.next)
+    for (const w of mine.values()) { const x = visible(w); if (x) list.push(x) }
     if (list.length || t.many) content[t.id] = list
   }
   const said = look === 'quick' || look === 'known' ? await known(q, keyOf(gate, content)) : look === 'soon' ? await soon(q, m, gate, content) : await make(q, m, gate, content)
@@ -146,9 +152,10 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
   const number = await nextNumber(q, m.id), held: Held[] = [], began = nowIso()
   await copyBefore(q, m, actor.email)
   // made before the rows change: it reads what is on show
-  const release = hasReleases(m) && p.writes.some((w) => partOf(m, w.type)) ? await compose(q, m, p.exhibition, p.writes.map((w) => ({ type: w.type, id: w.id, next: w.next })), cleaner(await gateFor(m))) : null
+  const release = hasReleases(m) && p.writes.some((w) => partOf(m, w.type)) ? await compose(q, m, p.exhibition, p.writes.map((w) => ({ type: w.type, id: w.id, next: visible(w) })), cleaner(await gateFor(m))) : null
   for (const w of p.writes) {
-    const stamp = await write(q, m, w, actor, { batch: number })
+    // on show still, and gone from the studio: only the release changes
+    const stamp = w.off && !w.stored.item ? w.stored.stamp : await write(q, m, w, actor, { batch: number })
     held.push({ type: w.type.id, id: w.id, exhibition: w.exhibition, title: w.title, op: w.op, before: w.stored.item, after: w.next, since: { at: w.stored.at, by: w.stored.by, began } })
     // what still waits on this record was made on the version we have just replaced, by us: it goes on from the new one
     await q.run(`UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed') AND base = $6`, [m.id, w.type.id, w.id, w.exhibition, stamp, w.stored.stamp])
@@ -209,10 +216,15 @@ export async function publish(c: Call): Promise<Batch> {
 }
 /**
  * POST /stories/off: takes off the site what makers took back, and nothing else: one publication for each exhibition that has such words.
- * It passes the same checks as every publication, and may go on after the answer: then its batch is `checking`.
+ * It passes the same checks as every publication, and may go on after the answer: then its batch is `checking`. It passes the lock of
+ * a museum that can only be looked at, since a maker does not wait for a release; so it takes nothing from the request, and
+ * writes only records of which nothing but these words has gone.
  */
-export async function takeOff(c: Call): Promise<{ batches: Batch[] }> {
-  const m = c.museum, actor = actorOf(c.who, m.id), exs = [...new Set((await goneOf(c.db, m.id))?.open.map((x) => x.exhibition) ?? [])], out: Batch[] = []
+export async function takeOff(c: Call): Promise<StoriesOffDone> {
+  const b = c.req.body ? await c.json(65536, true) : {}, shut = lookOnly(c.museum)
+  if (Object.keys(b).length) return bad('This takes off what makers took back, and nothing else can be sent with it.')
+  if (!c.museum.manifest || !(await gateFor(c.museum))) return notReady(`Sutradhar has no way to the site of ${c.museum.name} yet, so nothing was taken off. Ask an owner of the museum to have it done there.`)
+  const m = c.museum, actor = actorOf(c.who, m.id), all = await goneOf(c.db, m.id), exs = [...new Set(all?.open.map((x) => x.exhibition) ?? [])], out: Batch[] = []
   for (const ex of exs.length > 1 ? exs.filter((x) => x !== null) : exs) {
     await plan(c.db, null, m, [], true, ex, 'soon', actor.email)
     const b = await c.db.tx(async (q) => {
@@ -220,16 +232,18 @@ export async function takeOff(c: Call): Promise<{ batches: Batch[] }> {
       await still(q, c)
       const p = await plan(q, q, m, [], true, ex, 'known', actor.email)
       if (p.conflicts.length || blocks(p).length) return refuse(p)
+      if (p.writes.some((w) => !w.off)) throw new Error('more than what was taken back')
       // somebody has written something else there meanwhile: then nothing of it is left
       if (!p.writes.length) { await settle(q, m); return null }
       if (await q.one("SELECT 1 FROM sd_batches WHERE museum = $1 AND state = 'planned' AND change_ids = '[]' AND restored IS NULL", [m.id])) return clash('It is on its way already.')
+      if (shut) await log(q, m.id, actor, 'lock-passed', `Passed the lock of a museum that can only be looked at, because a maker took back a story: emptied ${p.writes.map((w) => `“${w.title}” (${[...new Set((all?.found(w.stored.item, { type: w.type.id, exhibition: w.exhibition, id: w.id }, false) ?? []).map((f) => labelOf(w.type, f.path)))].join(', ') || 'on show'})`).join(', ')}, and nothing else`)
       return p.whole ? carryOut(q, m, p, actor, '') : writeDown(q, m, p, actor, '', nowIso(), [], null)
     })
     if (!b) continue
     out.push(b)
     if (b.state === 'planned') await afterAnswer(goOn(c.db, m.id, b.number))
   }
-  return { batches: out }
+  return { batches: out, look: shut === null ? null : `It is taken out of what Sutradhar and ${m.name} keep. The site of this museum is not tied to Sutradhar yet: please look there whether the words are gone. If they still stand there, ask an owner of the museum to have it released.` }
 }
 /** The look before may have taken long: whoever has lost the role meanwhile publishes nothing. */
 const still = async (q: Q, c: Call) => { if (!(await rightsOf(q, c.who.person)).in(c.museum.id).rights.includes('publish')) notAllowed('Your role here was changed meanwhile.') }
@@ -249,9 +263,9 @@ async function waiting(q: Tx, c: Pick<Call, 'museum'>, ids: number[]) {
 type Outcome = { museum: string; number: number; state: 'published' | 'failed'; why?: string }
 /** Publishes what is due, each in its own transaction, as the person who planned it: if they may no longer publish, it fails. */
 export async function publishDue(db: Db, now = nowIso()): Promise<Outcome[]> {
-  const due = await db.query<{ museum: string; number: number }>("SELECT museum, number FROM sd_batches WHERE state = 'planned' AND planned_for <= $1 ORDER BY planned_for, museum, number", [now]), out: Outcome[] = []
-  // one that was planned before its museum was closed to us waits
-  for (const d of due) if (!config.lookOnly(d.museum)) { const done = await goOn(db, d.museum, d.number); if (done) out.push(done) }
+  const due = await db.query<{ museum: string; number: number; off: boolean }>("SELECT museum, number, change_ids = '[]' AND restored IS NULL AS off FROM sd_batches WHERE state = 'planned' AND planned_for <= $1 ORDER BY planned_for, museum, number", [now]), out: Outcome[] = []
+  // one that was planned before its museum was closed to us waits; only what makers took back goes out all the same
+  for (const d of due) if (!config.lookOnly(d.museum) || d.off) { const done = await goOn(db, d.museum, d.number); if (done) out.push(done) }
   return out
 }
 /** Carries one through that is written down: the whole check first, without a lock, then all in one go. null: somebody else did, or it was called off. */

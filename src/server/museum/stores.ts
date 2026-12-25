@@ -132,7 +132,7 @@ export async function lockRecord(q: Tx, t: ContentType, ex: string | null, id: s
   if (t.store.table === 'content_items') await q.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [ITEM_LOCK, `${ex}/${t.store.collection}/${t.many ? id : (t.store.id ?? t.id)}`])
 }
 
-export interface Write { type: ContentType; exhibition: string | null; id: string; stored: Stored; next: Item | null; op: Op }
+export interface Write { type: ContentType; exhibition: string | null; id: string; stored: Stored; next: Item | null; op: Op; /** What visitors get, when it is not `next`: only for taking words off. */ shown?: Item | null }
 const SINGULAR: Record<string, string> = { artworks: 'artwork', exhibits: 'exhibit', infographics: 'infographic', videos: 'video', objects: 'object' }
 const VERB: Record<Op, string> = { create: 'Added', update: 'Saved', delete: 'Deleted', restore: 'Restored an earlier version of' }
 const REVISIONS_KEPT = 100, LISTING_REVISIONS_KEPT = 50
@@ -279,12 +279,14 @@ async function writeListing(q: Tx, museum: MuseumInfo, w: Write, actor: Actor) {
     await note('archive', w.stored.item!, 'Archived')
     return NEW
   }
-  if (there) await q.run('UPDATE market_listings SET draft = $3, live = $3, archived = 0, published_at = $4, updated_at = $4, updated_by = $5 WHERE site = $1 AND id = $2', [museum.id, w.id, json(w.next), at, actor.email])
+  // only words taken off: what the museum has begun in its own studio does not go out by it
+  if (there && w.shown !== undefined) await q.run('UPDATE market_listings SET draft = $3, live = $4, updated_at = $5, updated_by = $6 WHERE site = $1 AND id = $2', [museum.id, w.id, json(w.next), w.shown && json(w.shown), at, actor.email])
+  else if (there) await q.run('UPDATE market_listings SET draft = $3, live = $3, archived = 0, published_at = $4, updated_at = $4, updated_by = $5 WHERE site = $1 AND id = $2', [museum.id, w.id, json(w.next), at, actor.email])
   else await q.run(
     `INSERT INTO market_listings (site, id, draft, live, sort, created_at, updated_at, updated_by, published_at)
      VALUES ($1, $2, $3, $3, (SELECT coalesce(max(sort), -1) + 1 FROM market_listings WHERE site = $1), $4, $4, $5, $4)`, [museum.id, w.id, json(w.next), at, actor.email])
   await note(there ? 'update' : 'create', w.next, there ? 'Saved' : 'Added')
-  await note('publish', w.next, 'Published')
+  if (w.shown !== null) await note('publish', w.shown ?? w.next, 'Published')
   return at
 }
 

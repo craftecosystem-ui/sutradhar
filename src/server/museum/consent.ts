@@ -11,9 +11,10 @@ import { CONSENT_USES } from '@/shared/tell-words'
 import { STORY_GONE, type ConsentUse, type Json, type StoryConsent } from '@/shared/types'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { bad, clash, HttpError } from '../errors'
-import { getAt, overlap, placeOf, unsetAt } from './paths'
+import { getAt, overlap, placeOf, setAt, unsetAt } from './paths'
 import type { MuseumInfo } from './registry'
 import { filesOf } from './storage'
+import { shownOf } from './release'
 import { readOne } from './stores'
 
 export const USES = CONSENT_USES
@@ -81,8 +82,16 @@ export class Gone {
     strings(item, '', (path, text) => { const x = this.sets.find((s) => (everywhere || here.has(s.e.story)) && from(s.p, text, here.has(s.e.story)) && !this.free(s.e, r, path)); if (x) out.push({ path, e: x.e }) })
     return out
   }
-  /** The record without these words. From the last to the first, so that no entry of a list slips. */
-  strip<T extends Item | null>(item: T, r: At, everywhere: boolean): T { return item && this.found(item, r, everywhere).reverse().reduce<T>((x, f) => unsetAt(x, f.path), item) }
+  /**
+   * The record without these words. From the last to the first, so that no entry of a list slips. `now`: for what comes from an old
+   * version, the record as it stands: such a place keeps what stands there now, if that is another text and the same entry of a list.
+   */
+  strip<T extends Item | null>(item: T, r: At, everywhere: boolean, now?: Item | null): T {
+    return item && this.found(item, r, everywhere).reverse().reduce<T>((x, f) => {
+      const v = now && getAt(now, f.path), entry = /^(.*\[\d+\])/.exec(f.path)?.[1], idAt = (y: Item) => (entry && entry !== f.path ? getAt(y, `${entry}.id`) : null)
+      return (typeof v === 'string' && v.trim() && !this.of(v) && idAt(now!) === idAt(x!) ? setAt(x, f.path, v) : unsetAt(x, f.path)) as T
+    }, item)
+  }
   /** An answer in which such words are replaced by the fact. */
   hide<T>(v: T): T {
     const go = (x: unknown): unknown => { if (typeof x === 'string') { const e = x.length > 11 ? this.of(x, false) : null; return e ? says(e) : x } if (Array.isArray(x)) return x.map(go); return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, go(y)])) : x }
@@ -129,15 +138,14 @@ export async function putPlace(q: Tx, x: Pick<PlaceRow, 'museum' | 'story' | 'ty
 async function comeFrom(q: Q, m: MuseumInfo, p: PlaceRow, words: string | null): Promise<string[]> {
   const t = m.manifest?.types.find((x) => x.id === p.type), out: string[] = []
   if (!t) return out
-  const { all, first } = family(t, p.path), paths = first ? all : [p.path], item = (await readOne(q, m, t, p.exhibition, p.item)).item
+  const { all, first } = family(t, p.path), paths = first ? all : [p.path], s = await readOne(q, m, t, p.exhibition, p.item), items = [s.item, (await shownOf(q, m, t, p.exhibition, s)) ?? null]
   // somebody may have written something else there since: that is not the story's, and stays
   const mine = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && (words === null || p.kind !== 'words' || kin(words, v))
-  const now = item && getAt(item, p.path), still = now === undefined || now === null || mine(now)
-  if (mine(now)) out.push(now)
+  const stands = items.filter((i) => { const now = i && getAt(i, p.path); if (mine(now)) out.push(now); return now === undefined || now === null || mine(now) })
   for (const c of await q.query<{ path: string; after: Json }>('SELECT path, after FROM sd_changes WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND at >= $5 ORDER BY id', [m.id, p.type, p.item, p.exhibition, p.at])) if (typeof c.after === 'string' && paths.includes(c.path) && (c.path !== p.path || mine(c.after))) out.push(c.after)
-  if (!still) return out
-  for (const x of paths) if (x !== p.path) { const v = item && getAt(item, x); if (typeof v === 'string' && v.trim()) out.push(v) }
-  const f = await q.query<{ folder: string; stored_name: string }>(`SELECT f.folder, f.stored_name FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = 'voice' AND d.type = $2 AND d.item = $3 AND d.exhibition IS NOT DISTINCT FROM $4 AND d.at >= $5 AND d.path IN (${all.map((_, i) => `$${i + 6}`).join(', ')})`, [m.id, p.type, p.item, p.exhibition, p.at, ...all])
+  if (!stands.length) return out
+  for (const item of stands) for (const x of paths) if (x !== p.path) { const v = item && getAt(item, x); if (typeof v === 'string' && v.trim()) out.push(v) }
+  const f = await q.query<{ folder: string; stored_name: string }>(`SELECT f.folder, f.stored_name FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = 'voice' AND d.type = $2 AND d.item = $3 AND d.exhibition IS NOT DISTINCT FROM $4 AND (d.at >= $5 OR d.hash IN (SELECT jsonb_array_elements_text($6::jsonb))) AND d.path IN (${all.map((_, i) => `$${i + 7}`).join(', ')})`, [m.id, p.type, p.item, p.exhibition, p.at, json(out.map((x) => createHash('sha256').update(x.trim()).digest('hex'))), ...all])
   out.push(...f.map((x) => filesOf(m.id)?.urlOf(`${x.folder}/${x.stored_name}`) ?? '').filter(Boolean))
   return out
 }
@@ -163,8 +171,19 @@ export async function settle(q: Tx, m: MuseumInfo) {
   const gone = await goneOf(q, m.id)
   for (const x of gone?.open ?? []) {
     const t = m.manifest?.types.find((y) => y.id === x.type), at = { type: x.type, exhibition: x.exhibition, id: x.item }
-    if (!t || !gone!.found((await readOne(q, m, t, x.exhibition, x.item)).item, at, false).some((f) => f.e.story === x.story)) await q.run('UPDATE sd_story_places SET cleared_at = $2 WHERE id = $1', [x.id, nowIso()])
+    const s = t && (await readOne(q, m, t, x.exhibition, x.item))
+    if (!s || ![s.item, await shownOf(q, m, t, x.exhibition, s)].some((i) => gone!.found(i, at, false).some((f) => f.e.story === x.story))) await q.run('UPDATE sd_story_places SET cleared_at = $2 WHERE id = $1', [x.id, nowIso()])
   }
+}
+/** Where the museum cannot do without a value: the record with what stood there before the story, and nothing newer. Same as emptied where nothing is known. */
+export async function asBefore<T extends Item | null>(q: Q, museum: string, gone: Gone, item: T, r: At): Promise<T> {
+  let out = item
+  for (const f of gone.found(item, r, false).reverse()) {
+    const came = (await q.query<{ after: Json; held: { type: string; id: string; exhibition: string | null; before: Item | null }[] }>("SELECT c.after, b.held FROM sd_changes c JOIN sd_batches b ON b.museum = c.museum AND b.number = c.batch WHERE c.museum = $1 AND c.type = $2 AND c.item = $3 AND c.exhibition IS NOT DISTINCT FROM $4 AND c.path = $5 AND c.state = 'published' ORDER BY c.id", [museum, r.type, r.id, r.exhibition, f.path])).find((c) => typeof c.after === 'string' && gone.of(c.after, true, f.e.story))
+    const old = came?.held.find((h) => h.type === r.type && h.id === r.id && h.exhibition === r.exhibition)?.before, v = old && getAt(old, f.path)
+    out = (typeof v === 'string' && v.trim() && !gone.of(v) ? setAt(out!, f.path, v) : unsetAt(out!, f.path)) as T
+  }
+  return out
 }
 /** What waits and has these words in it does not wait any more. */
 export async function dropWaiting(q: Tx, museum: string, e: EndRow) {
