@@ -515,9 +515,9 @@ td .pictured { width: 180px; margin-bottom: 8px; }
 .urgent > .line > .icon, .urgent.line > .icon { color: var(--red); }
 .urgent .s { color: var(--ink); }
 @media (max-width: 640px) {
-  .urgent > .top { flex-wrap: wrap; }
-  .urgent > .top > h2 { flex: 1 1 calc(100% - 44px); }
-  .urgent > .top > .btn { width: 100%; }
+  .urgent > .urgent-head { flex-wrap: wrap; }
+  .urgent > .urgent-head > h2 { flex: 1 1 calc(100% - 44px); }
+  .urgent > .urgent-head > .btn { width: 100%; }
 }
 .allowed blockquote { margin: 8px 0; white-space: pre-wrap; }
 .pagewords { white-space: normal; }
