@@ -232,7 +232,7 @@ const seed = async (role) => { if (role !== 'Owner') return; laid++
   if (task?.id) await api('DELETE', `${A}/tasks/${task.id}`)
   for (const e of (await api('GET', `${A}/enquiries`)).body?.items ?? []) if (e.state !== 'new') await api('PATCH', `${A}/enquiries/${e.id}`, { state: 'new' })
   // agents that an earlier press holds go on
-  for (const p of [`${A}/stop`, '/stop']) await api('PUT', p, { on: false })
+  for (const p of [...((await api('GET', '/museums')).body.items ?? []).map((m) => `/museums/${m.id}/stop`), '/stop']) await api('PUT', p, { on: false })
   const now = await its()
   await api('POST', '/people/suspend', { pattern: 'translator@example.org', on: false }) // 409 when nobody suspended them
   for (const [m, p, b] of [
