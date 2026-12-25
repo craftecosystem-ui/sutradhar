@@ -24,6 +24,8 @@ import { setAgent, useAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
 import { SidePanel, useNarrow } from '../../controls/SidePanel'
 import { useSide } from '../../shell/side'
+import { altFields } from '../../lib/describe'
+import { DescribePart, Pictured } from '../guide/Described'
 import { GuidePart, spoken } from '../guide/GuidePart'
 import { History } from '../editor-parts'
 import { StateChip } from './look'
@@ -112,6 +114,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
                 <div className="s">{c.agent ?? c.by} proposes: {c.label || 'the whole record'}</div>
                 {c.before !== null && c.before !== undefined && c.path ? <del>{say(c.before, f)}</del> : null}
                 <ins>{c.path ? say(c.after, f) : 'See it in the whole editor'}</ins>
+                <Pictured museum={museum} m={m} c={c} />
                 {c.made ? <p className="s">{sayMade(c.made)}</p> : null}
                 {c.why ? <p className="s">{c.why}</p> : null}
                 {writes ? (
@@ -129,7 +132,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
       <div className="folds">
         {GROUPS.map((g) => {
           const rest = all.filter((f) => f.group === g && !first.includes(f.path))
-          return rest.length ? <Fold key={g} name={g === 'Label' && first.length ? 'More of the label' : g} keep={`${t.id}:${g}`} more={named(rest)}><div className="side-fields">{rest.map(one)}</div></Fold> : null
+          return rest.length ? <Fold key={g} name={g === 'Label' && first.length ? 'More of the label' : g} keep={`${t.id}:${g}`} more={named(rest)}><div className="side-fields">{rest.map(one)}{rest.some((f) => altFields(t).includes(f)) ? <DescribePart {...{ museum, m, t, id, exhibition }} item={r.item} /> : null}</div></Fold> : null
         })}
         {spoken(t) && m.source ? <Fold name="Spoken guide" keep={`${t.id}:guide`}><GuidePart museum={museum} m={m} type={t.id} id={id} exhibition={exhibition} /></Fold> : null}
         <Remarks key={id} museum={museum} on={{ kind: 'record', id, type: t.id, exhibition }} />

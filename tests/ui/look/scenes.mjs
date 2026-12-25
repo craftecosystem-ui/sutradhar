@@ -78,7 +78,7 @@ const MACHINE = () => {
     if (/\/changes\/decide$/.test(u)) { window.asked.push(body); open = false; return say({ changes: [], bases: {} }) }
     if (/\/jobs\/played/.test(u)) { if (method !== 'GET') { window.asked.push({ u: u.split('/played')[1], method, body }); if (body?.state) job.state = body.state } return say(method === 'PATCH' ? job : { ...job, talk: [{ by: 'agent', who: null, at, text: 'One title is ready.' }], plan: [], writing: null, changes: { proposed: open ? 1 : 0, draft: 0, published: 0 }, pausedBy: null }) }
     if (/\/hand-block\/jobs(\?|$)/.test(u)) { if (method === 'GET') return say({ items: [job], next: null, total: 1 }); window.asked.push(body); return say({ ...job, trial: !!body.trial }) }
-    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: open ? [offer('x')] : [], next: null, total: open ? 1 : 0 })
+    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: open ? [offer('hero-01')] : [], next: null, total: open ? 1 : 0 })
     if (method !== 'GET' || !(one || /\/hand-block\/changes\?/.test(u))) return real(...a)
     const r = await real(...a); if (!r.ok) return r
     const b = await r.json()
@@ -88,6 +88,26 @@ const MACHINE = () => {
   }
 }
 const BY_MACHINE = 'Translated by a machine (example)'
+/** The poster of a film described by a machine, as if a key were there; with the first film's own picture, as the museum has it. */
+const DESCRIBED = () => {
+  const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
+  const made = { how: 'description', service: 'google', model: 'example', voice: null, at, taken: null }
+  const offer = { id: 900002, museum: 'hand-block', exhibition: null, type: 'videos', item: 'process-film-1', title: 'Process Film – Printing', path: 'alt', label: 'In words, for people who cannot see it', before: null, after: 'Two hands press a carved wooden block onto a white cloth that lies on a long table.', op: 'set', state: 'proposed', why: 'Described by a machine: Google, example. Look at the picture before you take it.', batch: null, stale: false, by: 'owner@example.org', agent: null, job: 'played', at, decidedBy: null, decidedAt: null, made }
+  const job = { id: 'played', museum: 'hand-block', by: 'owner@example.org', agent: 'The describer of pictures', agentId: 'service', kind: 'describe', request: '1 picture described: Process Film – Printing', where: null, state: 'proposed', steps: [{ at, text: 'Begun' }, { at, text: 'Process Film – Printing: described' }], cost: 0.4, plan: [], trial: false, updatedAt: at, at }
+  window.fetch = async (...a) => {
+    const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+    if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'pictures'), { use: 'pictures', name: 'What pictures show', usable: true, why: null, service: 'google', model: 'example', voices: {}, chosen: true, allowed: null, offers: [{ service: 'google', name: 'Google', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; return say(b) }
+    if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 0.4, sounds: 0, pictures: body.records.length, records: 0, pieces: 1, by: [], sends: 'These pictures, each with the title of its record, are sent to Google.', skipped: [], room: true, why: null }) }
+    if (/\/make$/.test(u) || /\/changes\/decide$/.test(u)) { window.asked.push(body); return say(/make$/.test(u) ? job : { changes: [], bases: {} }) }
+    if (/\/changes\/900002$/.test(u)) return say(offer)
+    if (/\/jobs\/played/.test(u)) return say({ ...job, talk: [], writing: null, changes: { proposed: 1, draft: 0, published: 0 }, pausedBy: null })
+    if (/\/hand-block\/jobs(\?|$)/.test(u) && method === 'GET') return say({ items: [job], next: null, total: 1 })
+    if (/\/hand-block\/changes\?/.test(u) && u.includes('job=played')) return say({ items: [offer], next: null, total: 1 })
+    if (method === 'GET' && /\/records\/videos\/process-film-1(\?|$)/.test(u)) { const b = await (await real(...a)).json(); b.changes = [...b.changes, offer]; return say(b) }
+    return real(...a)
+  }
+}
+const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.querySelector(w + ' .pictured img'); return !!i && i.complete && i.naturalWidth > 0 }, { timeout: 20000 }, where)
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
 let secret = ''
@@ -504,6 +524,19 @@ export const scenes = [
   { name: 'agents-try', museum: 'hand-block', route: A + '/jobs', at: M + '/agents', before: async (k) => { await k.play(OWN_AGENT); await k.play(MACHINE) }, act: (k) => k.fill('What should be done', 'Shorten the labels'), test: async (k) => {
       await k.fill('What should be done', 'Shorten the labels'); await k.click('Try it first'); await k.wait(500)
       const a = await k.page.evaluate(() => window.asked.find((x) => x.request)); must(a?.own === true && a.trial === true && a.request === 'Shorten the labels', 'no trial was asked for: ' + JSON.stringify(a))
+  } },
+  // a picture without words: the way to have it described says the price and who gets the picture, and the words are judged beside the picture
+  { name: 'describe', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/welcome-film'), before: (k) => k.play(DESCRIBED), act: async (k) => {
+      if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
+      await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('are sent to Google')
+    }, test: async (k) => {
+      await k.click('Begin', 'dialog button'); await k.wait(400); const l = await k.page.evaluate(() => window.asked), last = l.at(-1)
+      must(last.kind === 'describe' && last.most === 0.4 && last.records[0].id === 'welcome-film' && !('langs' in last), 'something else was asked for: ' + JSON.stringify(last))
+      await k.go(M + '/content?type=videos'); await k.quiet(); await see(k, 'table'); await k.wait(300); await k.page.click('thead input[type=checkbox]'); await k.quiet(); await k.click('Have pictures described'); await k.wait(700); await k.quiet(); await k.page.screenshot({ path: k.out + '/describe-many-1440.png' }); await see(k, 'pictures')
+  } },
+  { name: 'described', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/process-film-1'), before: (k) => k.play(DESCRIBED), act: async (k) => { await k.has('Described by a machine (example)'); await SEEN(k, '.offers') }, test: async (k) => {
+      await k.go(M + '/agents?job=played'); await k.quiet(); await SEEN(k, 'table'); await k.page.screenshot({ path: k.out + '/described-job-1440.png', fullPage: true })
+      await k.go('/decide/hand-block?ids=900002'); await k.quiet(); await SEEN(k, 'main'); await k.page.screenshot({ path: k.out + '/described-decide-1440.png', fullPage: true })
   } },
   { name: 'publishing-made', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.has(BY_MACHINE) } },
   { name: 'tray-made', museum: 'hand-block', at: M + '/content', before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k); await k.play(MACHINE) }, act: async (k) => { await k.page.click('.tray-face'); await k.wait(300); must(await k.page.evaluate((t) => document.querySelector('.tray').innerText.includes(t), BY_MACHINE), 'the tray does not say that a machine made it') }, test: clear },

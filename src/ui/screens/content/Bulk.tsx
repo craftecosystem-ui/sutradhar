@@ -17,6 +17,7 @@ import { change, takeBack, type Outcome } from '../../lib/edits'
 import { editOf } from '../../lib/record'
 import { inCell, reckon, waysOf, type How } from '../../lib/sheet'
 import { applies, at as valueAt, say as say2 } from '../../lib/value'
+import { altFields } from '../../lib/describe'
 import { worded } from '../../lib/translate'
 import { count } from '../../lib/when'
 
@@ -106,6 +107,7 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
       </button>
       {spoken(type) ? <MakeButton quiet small={false} museum={museum} kind="guide" onClick={() => setMake('guide')}>Have them spoken</MakeButton> : null}
       {worded(type).length ? <MakeButton quiet small={false} museum={museum} kind="translate" onClick={() => setMake('translate')}>Have them translated</MakeButton> : null}
+      {altFields(type).length ? <MakeButton quiet small={false} museum={museum} kind="describe" onClick={() => setMake('describe')}>Have pictures described</MakeButton> : null}
       {make ? <Make museum={museum} m={manifest} kind={make} records={rows.map((r) => ({ type: r.type, id: r.id, exhibition: r.exhibition }))} onClose={() => setMake(null)} /> : null}
       <button type="button" className="btn danger" disabled={busy} onClick={() => setGoes(true)}>
         Take away

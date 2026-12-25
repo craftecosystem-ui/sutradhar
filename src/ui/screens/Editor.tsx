@@ -30,6 +30,8 @@ import { count } from '../lib/when'
 import { usePages } from '../lib/usePages'
 import { applies, at, say } from '../lib/value'
 import { Icon } from '../controls/icons'
+import { altFields } from '../lib/describe'
+import { DescribePart } from './guide/Described'
 import { GuidePart, spoken } from './guide/GuidePart'
 import { History } from './editor-parts'
 import { Remarks } from './Remarks'
@@ -165,6 +167,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
                   </div>
                 )
               })}
+            {!old && altFields(t).some((f) => f.group === group) ? <DescribePart museum={museum} m={m} t={t} id={rec.id} exhibition={exhibition} item={item} /> : null}
             {group === 'Words' && spoken(t) && m.source ? <section className="stack tight" aria-labelledby="spoken"><h2 id="spoken">Spoken guide</h2><GuidePart museum={museum} m={m} type={t.id} id={rec.id} exhibition={exhibition} /></section> : null}
             <InSettings museum={museum} m={m} t={t} id={rec.id} />
           </div>

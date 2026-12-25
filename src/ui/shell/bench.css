@@ -506,3 +506,8 @@ dialog .remarks { padding-top: 14px; border-top: 1px solid var(--line); }
 .linklist .line { padding: 4px 0; }
 .takenover { flex-wrap: nowrap; padding: 10px 14px; }
 .who-is { padding: 0; }
+.pictured { display: block; width: min(100%, 260px); border-radius: var(--r2); overflow: hidden; background: var(--empty); }
+.pictured img { display: block; width: 100%; max-height: 240px; object-fit: contain; }
+.bone.pictured { height: 150px; }
+td .pictured { width: 180px; margin-bottom: 8px; }
+.tray-line .pictured { grid-column: 1 / -1; order: 1; }
