@@ -19,7 +19,7 @@ import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { editOf, laidOver, ofRecord } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
 import { speak } from '../lib/speech'
-import { hasWords, HEAD, worded, wordsIn, wordsOut, type Word } from '../lib/translate'
+import { firstLang, hasWords, HEAD, worded, wordsIn, wordsOut, type Word } from '../lib/translate'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, inLanguage } from '../lib/value'
@@ -73,7 +73,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
   const types = hasWords(m)
   const type = types.find((t) => t.id === url.get('type')) ?? types[0]
   const exhibition = url.get('exhibition')
-  const lang = langs.find((l) => l.id === url.get('lang')) ?? langs[0]
+  const lang = langs.find((l) => l.id === url.get('lang')) ?? firstLang(langs)
   const first = usePages<RecordRow>(path(['museums', museum, 'records'], { type: type.id, exhibition, limit: 1 }))
   const id = url.get('id') ?? (first.data?.[0]?.type === type.id ? first.data[0].id : null)
   const [open, setOpen] = useState<'out' | 'in' | 'many' | 'house' | null>(null)

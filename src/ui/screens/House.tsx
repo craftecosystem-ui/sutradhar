@@ -11,6 +11,7 @@ import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
+import { firstLang } from '../lib/translate'
 import { know, useGet } from '../lib/useGet'
 import { when } from '../lib/when'
 
@@ -54,7 +55,7 @@ function Inside({ museum, m, h, lang: first, onClose, onSaved, again }: { museum
   const [wrong, setWrong] = useState('')
   const changed = JSON.stringify([d.style, d.glossary]) !== JSON.stringify([h.style, h.glossary]), late = d.base !== h.base
   useEffect(() => { if (writes) keepDraft(museum, changed ? d : null) }, [writes, museum, changed, d])
-  const langs = m.languages.filter((l) => l.id !== 'en'), l = langs.find((x) => x.id === lang) ?? langs[0]
+  const langs = m.languages.filter((l) => l.id !== 'en'), l = langs.find((x) => x.id === lang) ?? firstLang(langs)
   const put = (i: number, t: Partial<Term>) => setD({ ...d, glossary: d.glossary.map((x, k) => (k === i ? { ...x, ...t } : x)) })
   const q = find.trim().toLowerCase()
   const shown = d.glossary.map((t, i) => ({ t, i })).filter(({ t }) => !q || [t.word, t.about, ...Object.values(t.in)].some((x) => x.toLowerCase().includes(q)))

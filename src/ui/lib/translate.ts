@@ -4,6 +4,8 @@ import type { RecordRow } from '../../shared/types'
 import { at, inLanguage } from './value'
 
 export const worded = (t: ContentType): Field[] => t.fields.filter((f) => f.translations && !f.path.includes('[]') && !f.path.includes('*'))
+/** Which one to begin with, where nobody has chosen: Hindi, which most of them read; else the first of the list. */
+export const firstLang = <L extends { id: string }>(langs: readonly L[]) => langs.find((l) => l.id === 'hi') ?? langs[0]
 export const hasWords = (m: Manifest) => m.types.filter((t) => worded(t).length)
 export const HEAD = ['type', 'exhibition', 'id', 'path', 'what', 'English', 'translation']
 const text = (v: unknown) => (typeof v === 'string' ? v : '')

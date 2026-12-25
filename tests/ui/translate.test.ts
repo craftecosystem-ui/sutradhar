@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Manifest } from '../../src/shared/manifest'
 import type { RecordRow } from '../../src/shared/types'
 import { fromCsv, toCsv } from '../../src/ui/lib/csv'
-import { HEAD, wordsIn, wordsOut } from '../../src/ui/lib/translate'
+import { firstLang, HEAD, wordsIn, wordsOut } from '../../src/ui/lib/translate'
 
 const type = { id: 'piece', fields: [
   { path: 'title', label: 'Title', control: 'text', group: 'Label', maxLength: 20, translations: { path: 'i18n.{lang}.title', languages: ['ta', 'ur'] } },
@@ -32,4 +32,7 @@ test('mistakes are named with their line', () => {
   assert.equal(r.found.length, 1)
   assert.equal(r.wrong.length, 3)
   assert.equal(wordsIn(m, [['id']], rows, 'ta').wrong.length, 1)
+})
+test('where nobody has chosen, Hindi is the first language, else the first of the list', () => {
+  assert.equal(firstLang([{ id: 'as' }, { id: 'hi' }])?.id, 'hi'); assert.equal(firstLang([{ id: 'ur' }, { id: 'ta' }])?.id, 'ur'); assert.equal(firstLang<{ id: string }>([]), undefined)
 })
