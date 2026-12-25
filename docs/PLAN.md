@@ -286,6 +286,18 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 Not a gap: the choices about e-mail do not show on a server that sends none.
 
+### Known and left as it is
+
+Looked at in the review of December 2026 and left: each is small, or its cure would cost more than it brings.
+
+- A direct link to a file of the library works for 75 minutes, and the word that shows drafts in a museum up to 55 minutes after its person was removed.
+- The limit on many tries takes the place from the first entry of `x-forwarded-for` (`src/server/auth/door.ts`), and counts in each server process for itself.
+- A `.gltf` may name files elsewhere, and a file field takes any https address (`src/server/museum/plain.ts`); the museums' own gates decide what they load.
+- Whoever only looks sees the last four signs of a company's key and who set it.
+- The talk of an older job over all museums may still quote another museum.
+- A translator with the right to settings can plan a job that is refused when it starts.
+- A translator's yes for what the museum pays for stays when their role changes through the museum's own list or a domain. It counts only while they are a translator.
+
 ## Order
 
 1. Ground: database, sign-in, grants, museums, manifests and gates, shell. 2. Content, editor, publishing, history, languages, files, people, account.
