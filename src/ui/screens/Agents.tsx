@@ -22,6 +22,7 @@ import { count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
 import { AllHeld } from './content/TakeOver'
+import { useAsking } from './agents/Askers'
 import { Routines } from './agents/Routines'
 import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
@@ -40,7 +41,8 @@ export function Agents() {
   const paid = useGet<Services>(path(['museums', museum, 'services'])).data
   const key = paid?.uses.find((u) => u.use === 'agent' && u.usable), money = paid?.money
   const [who, setWho] = useState<'own' | 'mine' | ''>('')
-  const own = !!key && (who || 'own') === 'own'
+  const asks = useAsking(museum), able = !!key && !!asks?.may
+  const own = able && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
   const [ask, setAsk] = useState('')
@@ -70,12 +72,13 @@ export function Agents() {
     else n.delete('job')
     router[id && !picked ? 'push' : 'replace']('?' + n.toString(), { scroll: false })
   }
+  const all = own && !!asks?.all && where === 'all'
   const start = async (e: FormEvent | null, trial = false) => {
     e?.preventDefault()
     if (!ask.trim()) return
     setBusy(true)
     try {
-      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where ? { room: where } : null, ...(own ? { own: true, ...(trial ? { trial } : {}) } : {}) } })
+      const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where && where !== 'all' ? { room: where } : null, ...(own ? { own: true, ...(all ? { wide: true } : trial ? { trial } : {}) } : {}) } })
       setAsk('')
       setTurn((n) => n + 1)
       pick(j.id)
@@ -106,9 +109,9 @@ export function Agents() {
           <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: make the labels in the Nave shorter" onText={setAsk} />
         </div>
         <div style={{ flex: '1 1 160px' }}>
-          <SelectField label="Where" value={where} empty="This museum" options={[...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
+          <SelectField label="Where" value={where === 'all' && !all ? '' : where} empty="This museum" options={[...(own && asks?.all ? [{ value: 'all', label: 'All museums' }] : []), ...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
         </div>
-        {key ? (
+        {able ? (
           <div style={{ flex: '1 1 160px' }}>
             <SelectField label="Who does it" value={own ? 'own' : 'mine'} options={[{ value: 'own', label: 'The museum’s own agent' }, { value: 'mine', label: 'An agent connected to me' }]} onPick={setWho} />
           </div>
@@ -116,16 +119,17 @@ export function Agents() {
         <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
           {busy ? 'One moment' : 'Start'}
         </button>
-        {own ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
+        {own && !all ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}. “Try it first” costs too, and only says what it would do.`}
+            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''} ${all ? 'It looks into every museum, changes nothing, and answers here. Only owners of every museum see it.' : '“Try it first” costs too, and only says what it would do.'}`}
           </p>
         ) : live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             The first of your connected agents that asks for work takes it: {live.map((c) => c.client).join(', ')}.
           </p>
         ) : null}
+        {key && asks && !asks.may ? <p className="mute" style={{ flexBasis: '100%' }}>{asks.why}</p> : null}
         {!own && agents.data && !live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             No agent is connected to you yet. What you write here waits until one is. <Link className="btn small" href={href(museum, 'connections')}>Connect one</Link>
@@ -141,7 +145,7 @@ export function Agents() {
                   <span>
                     <span className="t">{j.request}</span>
                     <span className="s">
-                      {j.agent ?? (j.own ? 'The museum’s own agent' : 'No agent yet')}, {SAID[j.state]}
+                      {j.agent ?? (j.own ? 'The museum’s own agent' : 'No agent yet')}, {SAID[j.state]}{j.wide ? ', all museums' : ''}
                     </span>
                   </span>
                 </button>
@@ -175,7 +179,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
   const toast = useToast()
   const m = useManifest(museum).data
   const me = useMe()
-  const drafts = useDrafts(museum)
+  const drafts = useDrafts(museum), may = useAsking(museum)?.may
   const l = usePages<Change>(path(['museums', museum, 'changes'], { job: job.id, state: 'proposed,draft,published,refused', limit: 200 }), turn)
   const [off, setOff] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
@@ -208,7 +212,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
       <div>
         <h2 className="wrap">{job.request}</h2>
         <div className="mute">
-          {job.by}, {when(job.at)}. {SAID[job.state][0].toUpperCase() + SAID[job.state].slice(1)}.{job.cost !== null ? ` Cost so far: ₹${job.cost}.` : ''}
+          {job.by}, {when(job.at)}. {SAID[job.state][0].toUpperCase() + SAID[job.state].slice(1)}.{job.cost !== null ? ` Cost so far: ₹${job.cost}.` : ''}{job.wide ? ' About all museums: only owners of every museum see this.' : ''}
         </div>
       </div>
       {job.steps.length ? (
@@ -267,7 +271,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
             Stop
           </button>
         ) : null}
-        {job.state === 'failed' || job.state === 'stopped' ? (
+        {(job.state === 'failed' || job.state === 'stopped') && (!talks(job) || may) ? (
           <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await set('waiting'); return 'It waits for an agent again.' })}>
             Let it try again
           </button>

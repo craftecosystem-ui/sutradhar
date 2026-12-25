@@ -15,6 +15,7 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
+import { useAsking } from '../screens/agents/Askers'
 import { Talk, talks } from '../screens/agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { sayMade } from '../lib/made'
@@ -32,6 +33,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   const here = about?.museum === museum ? about : null
   const [whole, setWhole] = useState(false)
   const key = useGet<OwnKey>(path(['museums', museum, 'key'])).data
+  const asks = useAsking(museum), own = !!key?.last4 && !!asks?.may
   const mine = (useGet<{ items: Connection[] }>('/connections').data?.items ?? []).filter((c) => !c.revoked)
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
@@ -65,11 +67,11 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
     if (!ask.trim() || busy) return
     const where = !here || whole ? null : 'room' in here ? { room: here.room } : { type: here.type, id: here.id }
     void run(async () => {
-      await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where, ...(key?.last4 ? { own: true } : {}) } })
+      await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where, ...(own ? { own: true } : {}) } })
       setAsk('')
     })
   }
-  const none = !key?.last4 && !mine.length
+  const none = !!key && !!asks && !own && !mine.length
   return (
     <aside className="agent" aria-label="Agent" onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open], .float')) { e.stopPropagation(); onClose() } }}>
       <header>
@@ -92,7 +94,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading what was asked" />}
       </div>
       <form onSubmit={start}>
-        {none ? <p className="s">No agent works here yet: connect one, or give the museum a key of its own. <Link className="btn small" href={href(museum, 'connections')}>Connections</Link></p> : null}
+        {none ? <p className="s">{key?.last4 ? asks?.why : 'No agent works here yet: connect one, or give the museum a key of its own.'} <Link className="btn small" href={href(museum, 'connections')}>Connections</Link></p> : null}
         <div className="ask-box">
           {here ? (
             <button type="button" className="chip" aria-pressed={!whole} onClick={() => setWhole(!whole)}>
@@ -102,7 +104,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
           ) : null}
           <textarea ref={field} rows={3} aria-label="What should be done" maxLength={2000} value={ask} placeholder={here && !whole ? 'What should it do here?' : 'For example: make the labels in the first room shorter'} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() } }} />
           <div className="line">
-            <span className="s grow">{key?.last4 ? `Paid by use: ₹${key.spent ?? 0} this month${key.limit === null ? '' : ` of ₹${key.limit}`}` : mine.length ? `Goes to ${mine.map((c) => c.client).join(' or ')}` : ''}</span>
+            <span className="s grow">{own ? `Paid by use: ₹${key.spent ?? 0} this month${key.limit === null ? '' : ` of ₹${key.limit}`}` : mine.length ? `Goes to ${mine.map((c) => c.client).join(' or ')}` : ''}</span>
             <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
               {busy ? 'One moment' : 'Send'}
             </button>
