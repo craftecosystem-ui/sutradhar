@@ -333,8 +333,11 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .calmonths [aria-selected='true'] button { background: var(--fill); color: var(--on-fill); font-weight: 600; }
 .calmonths button:disabled { color: var(--mute); opacity: 0.45; cursor: not-allowed; }
 .calfoot { display: flex; align-items: center; gap: 4px; min-height: var(--hs); padding-block-start: 8px; border-top: 1px solid var(--line); }
-.ready { display: flex; flex-direction: column; margin: -4px; padding-block-end: 6px; border-bottom: 1px solid var(--line); }
-.daytime { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.ready { display: flex; flex-direction: column; margin-block-start: -4px; padding-block-end: 6px; border-bottom: 1px solid var(--line); }
+.daytime { display: grid; grid-template-columns: minmax(0, 1fr) 7.6rem; gap: 6px; }
+.daytime .inbox > .in { padding-inline-start: 10px; }
+.inbox.time > .in { padding-inline-end: 2.2rem; }
+.calfoot > .small:not(.btn) { padding-inline: 9px; }
 .inbox:focus { outline: none; }
 
 /* a word that stays; somebody */

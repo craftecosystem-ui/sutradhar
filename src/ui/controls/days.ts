@@ -48,7 +48,7 @@ export function readDay(text: string, now: Day = today()): Day | null {
   const year = (y: string | undefined) => (!y ? Number(now.slice(0, 4)) : y.length === 2 ? 2000 + Number(y) : Number(y))
   const f = /^(\d{1,2})[./\- ](\d{1,2})(?:[./\- ](\d{4}|\d{2})?)?$/.exec(t)
   if (f) return make(year(f[3]), Number(f[2]), Number(f[1]))
-  const w = /^(\d{1,2})[ .\-]*([a-z]{3,})[ .\-]*(\d{4}|\d{2})?$/.exec(t), v = /^([a-z]{3,})[ .]*(\d{1,2})(?: (\d{4}))?$/.exec(t)
+  const w = /^(\d{1,2})[ .-]*([a-z]{3,})[ .-]*(\d{4}|\d{2})?$/.exec(t), v = /^([a-z]{3,})[ .]*(\d{1,2})(?: (\d{4}))?$/.exec(t)
   const [d, name, y] = w ? [w[1], w[2], w[3]] : v ? [v[2], v[1], v[3]] : []
   const m = name ? LONG.findIndex((x) => x.startsWith(name.slice(0, 4) === 'sept' ? 'sep' : name)) : -1
   return m >= 0 && d ? make(year(y), m + 1, Number(d)) : null

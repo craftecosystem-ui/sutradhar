@@ -45,7 +45,7 @@ function DayBox({ tied, value, onText, ends, w, disabled, readOnly, empty, name,
   const now = today()
   return (
     <span ref={box} className="inbox" onFocus={(e) => e.target === box.current && input.current?.focus()} tabIndex={-1}>
-      <input {...tied} ref={input} className="in num" type="text" autoComplete="off" spellCheck={false} placeholder="31 Dec 2026" disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
+      <input {...tied} ref={input} className="in num" type="text" autoComplete="off" spellCheck={false} placeholder={disabled || readOnly ? undefined : 'Day, month, year'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
         if (e.key === 'Enter') w.done()
         if (e.key !== 'ArrowDown' || readOnly) return
         e.preventDefault()
@@ -99,7 +99,7 @@ export function TimeBox({ label, value, onText, disabled, readOnly, tied, w }: {
   }
   return (
     <span ref={box} className="inbox time">
-      <input {...tied} ref={input} className="in num" type="text" role="spinbutton" aria-label={label} aria-valuenow={value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : undefined} aria-valuetext={value ? sayTime(value) : 'Not set'} autoComplete="off" placeholder="9:00 pm" disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
+      <input {...tied} ref={input} className="in num" type="text" role="spinbutton" aria-label={label} aria-valuenow={value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : undefined} aria-valuetext={value ? sayTime(value) : 'Not set'} autoComplete="off" placeholder={disabled || readOnly ? undefined : 'Hour'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
         if (e.key === 'Enter') w.done()
         if (readOnly || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
         e.preventDefault()
@@ -158,7 +158,7 @@ export function RangeField({ label, note, wrong, must, className, value, onRange
     <Field {...{ label, note, wrong, must, className }}>
       {(t) => (
         <>
-          <button id={t.id} aria-describedby={t['aria-describedby']} ref={from} type="button" className="in select" disabled={disabled} aria-haspopup="dialog" aria-expanded={f.open} aria-label={`${called(label)}: ${has ? `${sayDay(value.from)} to ${sayDay(value.to)}` : 'not chosen'}`} onClick={() => { setHalf(null); if (f.open) f.hide(); else f.show() }}>
+          <button id={t.id} aria-describedby={t['aria-describedby']} ref={from} type="button" className="in select" disabled={disabled} aria-haspopup="dialog" aria-expanded={f.open} aria-label={`${called(label)}: ${has ? `${sayDay(value.from)} – ${sayDay(value.to)}` : 'Choose the days'}`} onClick={() => { setHalf(null); if (f.open) f.hide(); else f.show() }}>
             <Icon name="calendar" size={18} />
             <span className={'grow cut num' + (has ? '' : ' mute')}>{has ? `${sayDay(value.from)} – ${sayDay(value.to)}` : 'Choose the days'}</span>
           </button>
