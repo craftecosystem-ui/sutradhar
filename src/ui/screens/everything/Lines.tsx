@@ -45,7 +45,7 @@ export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine
               <button type="button" className="foundrow vhead" aria-expanded={shown} onClick={() => setTurned((s) => new Set(s.has(k) ? [...s].filter((x) => x !== k) : [...s, k]))}>
                 <Icon name="next" size={18} />
                 <span className="grow">{name}</span>
-                <span className="num s">{list.length}</span>
+                <span className="num s">{list.length.toLocaleString('en-IN')}</span>
               </button>
             </h2>
             {shown ? <ul className="plain">{list.slice(0, far).map((l) => <Line key={l.id} l={l} whose={!area} {...p} />)}</ul> : null}
