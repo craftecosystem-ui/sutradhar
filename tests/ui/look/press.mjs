@@ -173,7 +173,7 @@ async function screen(route, shellToo, role) {
     if (was?.here) { r.already++; continue }
     let x
     stands = `${role} ${route} ${q.key}`
-    try { x = await press(q.key) } catch (e) { x = { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
+    try { x = await press(q.key) } catch (e) { x = /detached/.test(e.message) ? { gone: true } : { broke: [String(e.message).slice(0, 200)], did: 'breaks' } }
     if (x.gone && (await again(q))) continue
     // the same control was pressed in another line, or in a scene of its own; this one is used up
     if (x.gone && used(q)) { r.repeated++; at = ['?']; continue }
