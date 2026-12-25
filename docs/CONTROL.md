@@ -7,7 +7,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
 | metal | 45a4138 | 880 | 0 | 844 | 33 | 3 | 60 |
-| stone | d9627c3 | 1792 | 0 | 1762 | 29 | 1 | 10 |
+| stone | aff195e | 1792 | 0 | 1762 | 29 | 1 | 10 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -1444,7 +1444,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `works.title` | Its title in one language | the title of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
 | `works.text` | Its text in one language | the text of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
 | `works.spoken` | Recording of its text | the voice of the device | work, lang |  | after its release | src/stone/sutradhar/shown.ts:80 |
-| `works.lamp` | Its lamp | true | museum, exhibition, work, hour |  | after its release | src/stone/sutradhar/light.ts:55 |
+| `works.lamp` | Its lamp | true | museum, exhibition, work, hour |  | after its release | src/stone/sutradhar/light.ts:58 |
 | `works.press` | What a press on it does | panel | museum, exhibition, work |  | after its release | src/stone/sutradhar/shown.ts:77 |
 | `works.from` | Shown from | always | work |  | after its release | src/stone/sutradhar/shown.ts:68 |
 | `works.until` | Shown until | always | work |  | after its release | src/stone/sutradhar/shown.ts:68 |
@@ -1464,11 +1464,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rooms.light` | Brightness of the room | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:21 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, hour, quality |  | after its release | src/stone/sutradhar/light.ts:62 |
-| `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:62 |
-| `rooms.haze` | Haze | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:65 |
-| `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room, work, hour |  | after its release | src/stone/sutradhar/light.ts:55 |
-| `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room, work, hour |  | after its release | src/stone/sutradhar/light.ts:55 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, hour, quality |  | after its release | src/stone/sutradhar/light.ts:65 |
+| `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:65 |
+| `rooms.haze` | Haze | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:68 |
+| `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room, work, hour |  | after its release | src/stone/sutradhar/light.ts:58 |
+| `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room, work, hour |  | after its release | src/stone/sutradhar/light.ts:58 |
 | `rooms.decorLamps` | Strength of the oil lamps | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:21 |
 | `rooms.sounds` | Loudness of the room’s own sounds | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sound/index.ts:202 |
 | `rooms.echo` | Echo of the room | 1 | museum, exhibition, room |  | after its release | src/stone/sound/index.ts:203 |
@@ -1481,8 +1481,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.arrive` | Where one arrives | as built | room |  | after its release | src/stone/sutradhar/shown.ts:26 |
 | `rooms.turn` | Turned on arriving by | 0 | room |  | after its release | src/stone/sutradhar/shown.ts:26 |
 | `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:13 |
-| `rooms.water` | Waves on the water | 1 | museum, exhibition, room |  | after its release | src/stone/sutradhar/light.ts:91 |
-| `rooms.life` | Pigeons, birds and fish | true | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:59 |
+| `rooms.water` | Waves on the water | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:94 |
+| `rooms.life` | Pigeons, birds and fish | true | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:62 |
 | `rooms.doors` | Doors open or closed |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:50 |
 | `rooms.limits` | Where one can walk | 0.64 |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | src/stone/world/collide.ts:14 |
 | `rooms.building` | Shape and size of the rooms |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/base.ts:13 |
@@ -1494,12 +1494,12 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sky.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | after its release | src/stone/sutradhar/light.ts:72 |
-| `sky.sunset` | Colour of the evening sun | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:72 |
-| `sky.night` | Light of the night | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:72 |
+| `sky.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | after its release | src/stone/sutradhar/light.ts:75 |
+| `sky.sunset` | Colour of the evening sun | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:75 |
+| `sky.night` | Light of the night | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:75 |
 | `sky.moon` | Size of the moon | 1 | museum, exhibition |  | after its release | src/stone/engine/engine.ts:613 |
 | `sky.moonPhase` | Phase of the moon | made | museum, exhibition |  | after its release | src/stone/engine/moon.ts:43 |
-| `sky.clouds` | Clouds | 0 | museum, exhibition, hour |  | after its release | src/stone/sutradhar/light.ts:73 |
+| `sky.clouds` | Clouds | 0 | museum, exhibition, hour |  | after its release | src/stone/sutradhar/light.ts:76 |
 | `sky.rain` | Visitors may choose rain | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:44 |
 | `sky.rainStrength` | Strength of the rain | 1 | museum, exhibition |  | after its release | src/stone/engine/rain.ts:49 |
 | `sky.hourChoice` | Visitors may choose the hour | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:44 |
@@ -1540,10 +1540,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.start` | Quality at the start | auto | museum, exhibition |  | after its release | src/stone/ui/prefs.ts:48 |
 | `quality.startPhone` | Quality at the start on telephones | auto | museum, exhibition |  | after its release | src/stone/ui/prefs.ts:48 |
 | `quality.finest` | Ultra can be chosen | true | museum, exhibition |  | after its release | src/stone/ui/Menus.tsx:43 |
-| `quality.mirrors` | Mirrors in the water | true | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:84 |
+| `quality.mirrors` | Mirrors in the water | true | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:87 |
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | after its release | src/stone/engine/post.ts:81 |
-| `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:84 |
-| `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:88 |
+| `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:87 |
+| `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:91 |
 | `quality.shadows` | Shadows of the sun | as the code has it |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:82 |
 | `quality.levels` | What else each level holds | as the code has it |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/stone/engine/engine.ts:82 |
 | `quality.pause` | Rest while nobody moves | {"low":0,"medium":1,"high":3} |  |  | A safety limit of the engine: it saves the battery and is not seen. | src/stone/engine/engine.ts:81 |

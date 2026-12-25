@@ -29,6 +29,7 @@ export const INSTEAD = {
     [/^exhibitions\./, [X], 'Each exhibition has its own already.'],
     [/^makers\.(portrait|contact|website|shopUrl|commissionUrl|verified|placeholder|sort)$/, [L], 'It is not words: the same for every language.'],
     [/^rooms\.closed$/, [R], 'It is itself a list of rooms.'],
+    [/^rooms\.water$/, [R], 'All water is drawn by one program. A program of its own for each room would have to be made while visitors walk, and could hold the picture.'],
     [/^sky\.sunset$/, [H], 'Only the evening sun has this colour, so there is no other hour to set it for.'],
     [/^sky\.night$/, [R], 'There is one sky over all rooms. For one room: “Brightness of the room”, for that room and the night.'],
     [/^quality\.finest$/, [Q], 'It is itself about one level of quality.'],
