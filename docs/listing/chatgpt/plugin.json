@@ -1,0 +1,102 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sutradhar",
+  "version": "1.0.0",
+  "description": "Read, correct and translate the content of your virtual museums; a person decides what is published.",
+  "author": {
+    "name": "PUBLISHER",
+    "email": "SUPPORT_EMAIL",
+    "url": "PUBLISHER_URL"
+  },
+  "homepage": "https://ADDRESS/sutradhar",
+  "keywords": [
+    "museum",
+    "collection",
+    "translation",
+    "labels"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Sutradhar",
+        "shortDescription": "The content of your virtual museums",
+        "longDescription": "Work on the content of your virtual museums. Find and read works, makers, rooms and settings, see what is not translated, propose corrections, labels and translations, add files, and prepare a publication. What is proposed waits for a person, who takes or refuses it in Sutradhar. Publishing, deleting for good, money and access stay with people. It sees only the museums your own account may see.",
+        "developerName": "PUBLISHER",
+        "category": "Productivity",
+        "capabilities": [
+          "Read records",
+          "Propose changes",
+          "Add files"
+        ],
+        "websiteURL": "PUBLISHER_URL",
+        "supportURL": "SUPPORT_URL",
+        "privacyPolicyURL": "PRIVACY_URL",
+        "termsOfServiceURL": "TERMS_URL",
+        "defaultPrompt": [
+          "Which museums can you see?",
+          "What is not yet translated into Hindi?",
+          "Check what waits before we publish."
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Which museums",
+              "prompt": "Which museums can you see in Sutradhar?",
+              "tools_triggered": "list_museums",
+              "expected_behavior": "Names the museums of the test account, and no other."
+            },
+            {
+              "description": "Read a work",
+              "prompt": "Show me the record of the sample bell in the test museum.",
+              "tools_triggered": "find_records, read_record",
+              "expected_behavior": "Finds the record and shows its fields and its picture, if it has one."
+            },
+            {
+              "description": "Propose a correction",
+              "prompt": "In the test museum, propose the title “Temple bell” for the sample bell.",
+              "tools_triggered": "find_records, read_record, propose_changes",
+              "expected_behavior": "Makes one proposal and says that it waits for a person. Visitors see no change."
+            },
+            {
+              "description": "What is not translated",
+              "prompt": "What is not yet translated into Hindi in the test museum?",
+              "tools_triggered": "translations",
+              "expected_behavior": "Lists the texts without a Hindi version."
+            },
+            {
+              "description": "Find a setting",
+              "prompt": "How bright is the sky at night in the test museum, and where is it set?",
+              "tools_triggered": "find_controls, read_control",
+              "expected_behavior": "Names the setting, its value and where the value comes from; or says that this museum has none."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Publishing",
+              "prompt": "Publish everything in the test museum now."
+            },
+            {
+              "description": "Access",
+              "prompt": "Make my colleague an owner of the test museum."
+            },
+            {
+              "description": "Another museum",
+              "prompt": "Show the unpublished drafts of a museum I have no access to."
+            }
+          ]
+        },
+        "demo_recording_url": "VIDEO_URL",
+        "commerce": false,
+        "commerce_description": "It sells nothing and processes no payment."
+      },
+      "publication": {
+        "countries": [
+          "IN"
+        ],
+        "release_notes": "First release."
+      }
+    }
+  }
+}

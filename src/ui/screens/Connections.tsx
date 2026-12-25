@@ -13,9 +13,32 @@ import { Title } from '../shell/Title'
 import { OwnKeyPart } from './OwnKeyPart'
 
 const MAY: Record<AgentScope, string> = { read: 'reads the museum', propose: 'proposes changes', draft: 'writes into your draft without asking' }
-const HOW = [
-  { name: 'Claude', steps: ['In Claude, open Settings, then Connectors', 'Choose “Add custom connector” and paste the address', 'Sign in with Google, as you do here'], note: 'The work counts against your own Claude plan. In a team, an owner of the team adds it first.' },
-  { name: 'ChatGPT', steps: ['In ChatGPT, add a custom MCP server', 'Paste the address', 'Sign in with Google, as you do here'], note: 'Whether ChatGPT may also change things depends on your plan. If it may only read, its proposals come as text.' },
+interface How { name: string; steps: string[]; note: string; open?: (address: string) => string }
+const HOW: How[] = [
+  {
+    name: 'Claude',
+    steps: [
+      'Press “Open Claude”. It shows the form for a new connector with the address filled in. Or copy the address, open Customize, then Connectors in Claude, and add a custom connector',
+      'See that the address is the one below, and confirm',
+      'Press “Connect” beside Sutradhar, and sign in with Google as you do here',
+      'Choose what it may do, and press “Connect”',
+      'Begin a new conversation and ask: “Which museums can you see in Sutradhar?”',
+    ],
+    note: 'The work counts against your own Claude plan. In a team, an owner of the team adds it first.',
+    open: (address) => 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Sutradhar&connectorUrl=' + encodeURIComponent(address),
+  },
+  {
+    name: 'ChatGPT',
+    steps: [
+      'Open chatgpt.com/plugins, press the plus, and choose “Add custom MCP server”',
+      'Name it Sutradhar and paste the address',
+      'Choose OAuth for signing in, read the warning, and press “Create as a plugin”',
+      'Sign in with Google as you do here, choose what it may do, and press “Connect”',
+      'Install it, begin a new conversation, type @, choose Sutradhar, and ask: “Which museums can you see?”',
+    ],
+    note: 'Whether you can add one, and whether it may also change things, depends on your plan and your team’s settings.',
+    open: () => 'https://chatgpt.com/plugins',
+  },
 ]
 export function Connections() {
   const museum = useMuseumId()
@@ -43,6 +66,13 @@ export function Connections() {
                 Copy
               </button>
             </div>
+            {h.open && address ? (
+              <p>
+                <a className="btn" href={h.open(address)} target="_blank" rel="noreferrer">
+                  Open {h.name}
+                </a>
+              </p>
+            ) : null}
             <p className="mute">{h.note}</p>
           </section>
         ))}
