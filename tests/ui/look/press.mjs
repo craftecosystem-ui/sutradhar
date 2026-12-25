@@ -113,6 +113,15 @@ async function press(key) {
     if (over) return { covered: over }
     // what loads by itself when it comes into sight may be gone before the pointer is there
     try { await el.click() } catch (e) { if (/detached/.test(e.message)) return { gone: true }; throw e }
+    // a grip says that it goes by the arrow keys: then they are what has to move it, the press alone counts for nothing
+    const place = key.match(/place (\d+) of (\d+): move with the arrow keys/)
+    if (place) {
+      if (place[2] === '1') return { did: 'is the only one' }
+      await quiet(150); await el.focus(); await page.evaluate(() => { window.__did = []; window.__mut = 0 })
+      await page.keyboard.press(place[1] === '1' ? 'ArrowDown' : 'ArrowUp'); await wait(120)
+      const now = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')
+      return now !== key.slice(key.indexOf('\u201c') + 1, -1) && /place \d+ of/.test(now) ? { did: 'moves', answers, broke } : { answers, broke }
+    }
   }
   await wait(120); await quiet(150)
   // what is typed or moved goes out a little later
