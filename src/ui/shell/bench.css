@@ -319,6 +319,8 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 /* a row of the table */
 .named { display: flex; align-items: center; min-width: 0; }
 .named .t { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+/* on a narrow screen the other columns do not press the name into a column of letters: the table is moved sideways in its own box */
+@media (max-width: 1199.9px) { .table .named { min-width: 190px; } }
 .named .thumb { width: 52px; height: 40px; border-radius: 6px; }
 
 /* the plan is drawn with the page's own colours */
