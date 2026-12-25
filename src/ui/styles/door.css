@@ -35,7 +35,7 @@
   .roster td .brief { display: inline; color: var(--mute); }
 }
 /* one person, at the side of the page */
-dialog.dialog:has(> .body > .onperson) { width: min(520px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0; margin-inline-start: auto; border-radius: 0; }
+dialog.dialog:has(> .body > .onperson) { width: min(520px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; margin-inline-start: auto; border-radius: 0; }
 .onperson { display: flex; flex-direction: column; gap: 26px; }
 .onperson section { display: flex; flex-direction: column; gap: 12px; }
 .onperson h3 { border-top: 1px solid var(--line); padding-top: 16px; }

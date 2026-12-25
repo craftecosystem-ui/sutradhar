@@ -101,6 +101,16 @@ test('one address from many connections, and one connection for many addresses, 
   for (let i = 0; i < 70 && s !== 429; i++) s = (await enter(`many${i}@example.org`, 'x', '10.6.6.6')).status
   assert.equal(s, 429)
 })
+test('a school behind one connection: right ones do not count, and wrong ones are forgotten with time', async () => {
+  await grant(db, 'pupil@example.org', 'clay', 'viewer'); await atMuseum('pupil@example.org', { proved: true, password: GOOD })
+  const at = '10.4.4.4', n = async () => (await db.one<{ n: number }>("SELECT n FROM sd_tries WHERE kind = 'place'"))!.n
+  for (let i = 0; i < 4; i++) assert.equal((await enter('pupil@example.org', GOOD, at)).status, 200)
+  assert.equal(await n(), 0)
+  for (let i = 0; i < 4; i++) await enter(`wrong${i}@example.org`, 'x', at)
+  assert.equal(await n(), 4)
+  await db.run("UPDATE sd_tries SET at = at - interval '150 seconds' WHERE kind = 'place'"); await enter('wrong9@example.org', 'x', at)
+  assert.equal(await n(), 3, 'two of four forgotten, one more')
+})
 test('forgotten: one answer for all, and a letter only to who may come in; at most three an hour', async () => {
   await grant(db, 'forgets@example.org', 'clay', 'viewer'); await atMuseum('outsider@example.org', { proved: true, password: GOOD })
   const a = []

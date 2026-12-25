@@ -25,7 +25,7 @@ import { fits, hashPassword } from './password'
 import { prefsOf } from './prefs'
 import { endSessions, hashOf, makeAccount, proved, readCookie, type UserRow, type Way } from './session'
 import { endTokens } from './tokens'
-import { ADDRESS, clear, count, forgetTries, hourly, PAIR, PLACE, tooMany } from './tries'
+import { ADDRESS, clear, count, forgetTries, giveBack, hourly, PAIR, PLACE, tooMany } from './tries'
 
 export type Enter = (c: Call, u: UserRow, way: Way) => Promise<Me>
 type WithHash = UserRow & { password_hash: string }
@@ -44,6 +44,7 @@ export const withPassword = (enter: Enter) => async (c: Call): Promise<Me> => {
   const u = await c.db.one<WithHash>('SELECT * FROM users WHERE email = $1', [email])
   const ok = await fits(password.slice(0, 1000), u && Number(u.email_verified) === 1 ? u.password_hash : null)
   if (!u || !ok) throw new HttpError(401, 'wrong_password', WRONG)
+  await giveBack(c.db, PLACE, place)
   await mustBeOnList(c.db, u.email)
   await clear(c.db, PAIR, `${place} ${email}`); await clear(c.db, ADDRESS, email)
   await c.db.run('UPDATE users SET last_login_at = $1 WHERE id = $2', [nowIso(), u.id])
