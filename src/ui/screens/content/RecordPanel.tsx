@@ -17,9 +17,9 @@ import { safeUrl } from '../../lib/safeUrl'
 import { useGet } from '../../lib/useGet'
 import { applies, at, say } from '../../lib/value'
 import { when } from '../../lib/when'
-import { setAgent } from '../../shell/agent'
+import { setAgent, useAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
-import { SidePanel } from '../../controls/SidePanel'
+import { SidePanel, useNarrow } from '../../controls/SidePanel'
 import { useSide } from '../../shell/side'
 import { History } from '../editor-parts'
 import { StateChip } from './look'
@@ -38,6 +38,10 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClo
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
   const whole = recordHref(museum, t.id, id, exhibition)
   const into = useSide()
+  const phone = useNarrow()
+  const [agent] = useAgent()
+  // on a telephone the agent takes the whole page; the sheet comes back when it goes
+  if (phone && agent) return null
   return (
     <SidePanel
       into={into}
