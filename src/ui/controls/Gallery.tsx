@@ -9,6 +9,7 @@ import { FileDrop, Progress } from './FileDrop'
 import { RadioField } from './Radio'
 import { Compare, Slider } from './Slider'
 import { TagsField } from './TagsField'
+import { Columns } from './Columns'
 import { DateField, DateTimeField, RangeField, type Range } from './DateField'
 import { months, plus, today } from './days'
 import { Dialog, Sure } from './Dialog'
@@ -58,6 +59,7 @@ export function Gallery() {
   const [w, setW] = useState('Mihrab Arches')
   const say = useToast()
   const [ink, setInk] = useState('#1d3a8a'), [tags, setTags] = useState<string[]>(['ajrakh', 'indigo']), [lamp, setLamp] = useState(40), [start, setStart] = useState<'empty' | 'clay' | 'old'>('empty'), [files, setFiles] = useState<string[]>([])
+  const [sheet, setSheet] = useState(() => works(12)), [shown, setShown] = useState<string[]>(['title', 'room', 'maker', 'year']), [widths, setWidths] = useState<Record<string, number>>({})
   const [day, setDay] = useState('2026-12-31'), [hour, setHour] = useState('2026-12-25T21:00'), [span, setSpan] = useState<Range>({ from: '2026-12-08', to: '2026-12-19' })
   const [sound, setSound] = useState(true)
   const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
@@ -194,6 +196,23 @@ export function Gallery() {
             <SelectField label="Room" options={ROOMS} value={rows[at].room} onPick={nothing} />
           </SidePanel>
         ) : null}
+      </Part>
+      <Part name="A sheet">
+        <div className="line">
+          <span className="mute small grow">Type into a cell, choose several with Shift, copy from a spreadsheet and paste here.</span>
+          <Columns all={[{ key: 'title', label: 'Title', always: true }, { key: 'room', label: 'Room' }, { key: 'maker', label: 'Maker' }, { key: 'year', label: 'Year' }]} shown={shown} onShown={setShown} usual={['title', 'room', 'maker', 'year']} />
+        </div>
+        <Table label="Works as a sheet" tight oneLine rows={sheet} id={(r) => r.id} title={(r) => r.title} minWidth={640} widths={widths} onWidths={setWidths}
+          onCells={(all) => {
+            setSheet((s) => s.map((r) => { const mine = all.filter((x) => x.row.id === r.id); return mine.length ? mine.reduce((a, x) => ({ ...a, [x.column]: x.column === 'year' ? Number(x.text) || a.year : x.text }), r) : r }))
+            say(all.length === 1 ? 'One cell changed.' : `${all.length} cells changed.`)
+          }}
+          columns={shown.map((k) => ({
+            title: { key: 'title', head: 'Title', cell: (r: Work) => <span className="bold">{r.title}</span>, text: (r: Work) => r.title },
+            room: { key: 'room', head: 'Room', cell: (r: Work) => r.room, text: (r: Work) => r.room, choices: ROOMS.map((x) => x.label) },
+            maker: { key: 'maker', head: 'Maker', cell: (r: Work) => r.maker, text: (r: Work) => r.maker },
+            year: { key: 'year', head: 'Year', number: true, cell: (r: Work) => r.year, text: (r: Work) => String(r.year) },
+          })[k]!)} />
       </Part>
       <Part name="In a narrow place">
         <div className="gallery-box" role="region" aria-label="A box that scrolls" tabIndex={0}>

@@ -4,7 +4,7 @@
  * to), so that no scrolling box cuts it off; it turns upward when there is more room above, and it goes when its button has
  * scrolled out of sight. On a telephone it can come up from below as a sheet. Escape and a press outside close only the topmost.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref, type RefObject, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref, type RefObject, type KeyboardEvent as Key } from 'react'
 import { createPortal } from 'react-dom'
 
 export interface Place {
@@ -147,7 +147,7 @@ export function Popover({ label, button, children, atEnd, width = 260, want = 48
   )
 }
 /** Tab goes round inside what floats: it stands at the end of the page, far from its field. */
-export function trap(e: KeyboardEvent<HTMLElement>) {
+export function trap(e: Key<HTMLElement>) {
   if (e.key !== 'Tab') return
   const all = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [role=slider]')].filter((x) => x.tabIndex >= 0)
   const last = e.shiftKey ? all[0] : all.at(-1)

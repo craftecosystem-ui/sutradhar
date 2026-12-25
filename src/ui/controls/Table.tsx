@@ -4,9 +4,13 @@
  * for when the end comes near. The page scrolls, not the table: its head stays under the bar above (--head). Order and search
  * are the server's. With `onOpen` the whole line is the way in. The arrow keys go from line to line, Space chooses, Shift with
  * a click or Space chooses all between.
+ * With `onCells` it is a sheet: one stop for the Tab key, the arrows go from cell to cell, Shift chooses several, typing or Enter
+ * writes, Delete empties, and copy and paste speak with every spreadsheet.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { part, tick } from '../lib/rows'
+import { area, fromSheet, spread, toSheet, within, type Spot } from './cells'
+import { CellEdit, type Leave } from './CellEdit'
 
 export interface Column<R> {
   key: string
@@ -16,7 +20,12 @@ export interface Column<R> {
   width?: number | string
   /** The server can put rows in this order. */
   sorts?: boolean
+  /** With `onCells`: what stands in the cell as words, and null where nothing can be written. */
+  text?: (r: R) => string | null
+  /** The only words the cell takes. */
+  choices?: readonly string[]
 }
+export interface CellChange<R> { row: R; column: string; text: string }
 export type Order = { key: string; down: boolean } | null
 export interface TableProps<R> {
   label: string
@@ -46,6 +55,11 @@ export interface TableProps<R> {
   open?: string | null
   /** Icon buttons at the end of a line: there under the pointer and the focus, and always for a finger. */
   acts?: (r: R) => ReactNode
+  /** Written, pasted or emptied cells, all of one deed together. Reading the words and saying what is wrong is the screen's. */
+  onCells?: (changes: CellChange<R>[]) => void
+  /** Widths drawn by hand, by column. */
+  widths?: Readonly<Record<string, number>>
+  onWidths?: (w: Record<string, number>) => void
 }
 /** What scrolls around it: a box, or the window. */
 function scrollerOf(e: HTMLElement): HTMLElement {
@@ -54,8 +68,15 @@ function scrollerOf(e: HTMLElement): HTMLElement {
 }
 const WINDOW_FROM = 80
 
-export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height, onOpen, href, open, acts }: TableProps<R>) {
+export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height, onOpen: opens, href, open, acts, onCells, widths, onWidths }: TableProps<R>) {
   const box = useRef<HTMLDivElement>(null)
+  const gid = useId()
+  // in a sheet a press chooses the cell; the way into the record is at the end of the line
+  const onOpen = onCells ? undefined : opens
+  const [cell, setCell] = useState<Spot | null>(null)
+  const [from, setFrom] = useState<Spot | null>(null)
+  const [write, setWrite] = useState<string | null>(null)
+  const [drawing, setDrawing] = useState<{ key: string; w: number } | null>(null)
   const last = useRef<string | null>(null)
   const shift = useRef(false)
   const [seen, setSeen] = useState({ from: 0, to: 40 })
@@ -137,6 +158,84 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
       requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(go)))
     }
   }
+  const sheet = useRef<HTMLTableElement>(null)
+  const now = cell && cell.r < rows.length && cell.c < columns.length ? cell : null
+  const picked = now ? area(from ?? now, now) : null
+  const words = (at: Spot) => columns[at.c].text?.(rows[at.r]) ?? null
+  const seek = (r: number) => {
+    const b = box.current, t = b?.querySelector<HTMLElement>(`tr[data-row="${r}"]`)
+    if (t) return t.scrollIntoView({ block: 'nearest' })
+    if (!b) return
+    const e = own ? b : scrollerOf(b)
+    e.scrollBy({ top: (b.querySelector('tbody')?.getBoundingClientRect().top ?? 0) + r * rowH - (e === document.documentElement ? 0 : e.getBoundingClientRect().top) - e.clientHeight / 2, behavior: 'instant' })
+  }
+  const walk = (r: number, c: number, more = false) => {
+    const to = { r: Math.max(0, Math.min(rows.length - 1, r)), c: Math.max(0, Math.min(columns.length - 1, c)) }
+    if (!more) setFrom(null)
+    else if (!from) setFrom(now)
+    setCell(to)
+    seek(to.r)
+    requestAnimationFrame(() => document.getElementById(`${gid}${to.r}-${to.c}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  }
+  const give = (all: (Spot & { text: string })[]) => {
+    const out = all.flatMap((x) => { const was = words(x); return was === null || was === x.text ? [] : [{ row: rows[x.r], column: columns[x.c].key, text: x.text }] })
+    if (out.length) onCells?.(out)
+  }
+  const wrote = (text: string, go: Leave) => {
+    if (!now) return
+    setWrite(null)
+    give([{ ...now, text }])
+    if (go !== 'stay') { sheet.current?.focus({ preventScroll: true }); walk(now.r + (go === 'down' ? 1 : go === 'up' ? -1 : 0), now.c + (go === 'next' ? 1 : go === 'back' ? -1 : 0)) }
+  }
+  const eachPicked = () => { const out: Spot[] = []; if (picked) for (let r = picked.top; r <= picked.bottom; r++) for (let c = picked.left; c <= picked.right; c++) out.push({ r, c }); return out }
+  const sheetKey = (e: KeyboardEvent<HTMLTableElement>) => {
+    if (e.target !== e.currentTarget || !rows.length) return
+    const at = now ?? { r: 0, c: 0 }, side = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1, far = e.ctrlKey || e.metaKey
+    const many = Math.max(1, Math.floor((own ? (box.current?.clientHeight ?? 0) : window.innerHeight) / rowH) - 3)
+    const to: Record<string, [number, number]> = {
+      ArrowDown: [far ? rows.length - 1 : at.r + 1, at.c], ArrowUp: [far ? 0 : at.r - 1, at.c],
+      ArrowRight: [at.r, far ? (side > 0 ? columns.length - 1 : 0) : at.c + side], ArrowLeft: [at.r, far ? (side > 0 ? 0 : columns.length - 1) : at.c - side],
+      Home: [far ? 0 : at.r, 0], End: [far ? rows.length - 1 : at.r, columns.length - 1], PageDown: [at.r + many, at.c], PageUp: [at.r - many, at.c],
+    }
+    if (to[e.key]) { e.preventDefault(); return walk(to[e.key][0], to[e.key][1], e.shiftKey) }
+    if (e.key === 'Escape' && from) { e.preventDefault(); e.stopPropagation(); return setFrom(null) }
+    if (far && e.key.toLowerCase() === 'a') { e.preventDefault(); setFrom({ r: 0, c: 0 }); return setCell({ r: rows.length - 1, c: columns.length - 1 }) }
+    if (e.key === ' ' && onChosen) { e.preventDefault(); return flip(ids[at.r], !chosen?.has(ids[at.r]), e.shiftKey) }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); return give(eachPicked().map((x) => ({ ...x, text: '' }))) }
+    if (far || e.altKey || words(at) === null) return
+    if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); setFrom(null); setCell(at); setWrite(words(at)) }
+    else if (e.key.length === 1 && !e.nativeEvent.isComposing) { e.preventDefault(); setFrom(null); setCell(at); setWrite(e.key) }
+  }
+  const copy = (e: ClipboardEvent<HTMLTableElement>, cut: boolean) => {
+    if (e.target !== e.currentTarget && !(e.target as HTMLElement).contains(sheet.current) || write !== null || !picked) return
+    e.preventDefault()
+    const lines: string[][] = []
+    for (let r = picked.top; r <= picked.bottom; r++) lines.push(columns.slice(picked.left, picked.right + 1).map((c) => c.text?.(rows[r]) ?? ''))
+    e.clipboardData.setData('text/plain', toSheet(lines))
+    if (cut) give(eachPicked().map((x) => ({ ...x, text: '' })))
+  }
+  const paste = (e: ClipboardEvent<HTMLTableElement>) => {
+    const text = e.clipboardData.getData('text/plain')
+    if (write !== null || !picked || !text) return
+    e.preventDefault()
+    const all = spread(fromSheet(text), picked, rows.length, columns.length)
+    give(all)
+    const last = all.at(-1)
+    if (last && all.length > 1) { setFrom({ r: picked.top, c: picked.left }); setCell({ r: last.r, c: last.c }) }
+  }
+  const press = (e: MouseEvent, r: number, c: number) => {
+    if (e.button || (e.target as HTMLElement).closest('a, button, input, label')) return
+    e.preventDefault()
+    if (write !== null) (document.activeElement as HTMLElement | null)?.blur()
+    const again = now?.r === r && now.c === c && !e.shiftKey && !from
+    sheet.current?.focus({ preventScroll: true })
+    if (e.shiftKey) setFrom(from ?? now)
+    else setFrom(null)
+    setCell({ r, c })
+    if (again && words({ r, c }) !== null) setWrite(words({ r, c }))
+  }
+  const wide = (k: string) => (drawing?.key === k ? drawing.w : widths?.[k])
+  const setWide = (k: string, w: number) => onWidths?.({ ...widths, [k]: Math.max(64, Math.min(900, Math.round(w))) })
   const way = (r: R, on: boolean) => {
     if (!onOpen) return null
     const same = { className: 'go', 'aria-label': title(r), 'aria-current': on || undefined }
@@ -153,7 +252,7 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
   }
   return (
     <div ref={box} className={'tablebox' + (fits && !own ? ' flat' : '')} role="region" aria-label={label} tabIndex={fits && !own ? undefined : 0} style={own ? { maxHeight: height, overflow: 'auto' } : undefined}>
-      <table className={'table' + (tight ? ' tight' : '') + (oneLine ? ' oneline' : '')} style={{ minWidth: fits ? undefined : minWidth }} aria-rowcount={rows.length + 1}>
+      <table ref={sheet} {...(onCells ? { id: gid, role: 'grid', 'aria-label': label, 'aria-multiselectable': true, tabIndex: write === null ? 0 : -1, 'aria-activedescendant': now && now.r >= p.from && now.r < p.to ? `${gid}${now.r}-${now.c}` : undefined, onKeyDown: sheetKey, onCopy: (e: ClipboardEvent<HTMLTableElement>) => copy(e, false), onCut: (e: ClipboardEvent<HTMLTableElement>) => copy(e, true), onPaste: paste, onFocus: () => { if (!cell && rows.length) setCell({ r: p.from, c: 0 }) } } : {})} data-sheet={onCells ? true : undefined} className={'table' + (tight ? ' tight' : '') + (oneLine ? ' oneline' : '')} style={{ minWidth: fits ? undefined : minWidth }} aria-rowcount={rows.length + 1}>
         <thead>
           <tr>
             {onChosen ? (
@@ -175,7 +274,7 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
             {columns.map((c) => {
               const on = order?.key === c.key
               return (
-                <th key={c.key} scope="col" className={c.number ? 'n' : undefined} style={{ width: c.width }} aria-sort={c.sorts && onOrder ? (on ? (order.down ? 'descending' : 'ascending') : 'none') : undefined}>
+                <th key={c.key} scope="col" className={c.number ? 'n' : undefined} style={{ width: wide(c.key) ?? c.width }} aria-sort={c.sorts && onOrder ? (on ? (order.down ? 'descending' : 'ascending') : 'none') : undefined}>
                   {c.sorts && onOrder ? (
                     <button type="button" className="sort" onClick={() => onOrder(!on ? { key: c.key, down: false } : order.down ? null : { key: c.key, down: true })}>
                       {c.head}
@@ -187,13 +286,28 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
                   ) : (
                     c.head
                   )}
+                  {onWidths ? (
+                    <span className="widen" role="separator" aria-orientation="vertical" tabIndex={0} aria-label={`Width of ${c.head}`} aria-valuemin={64} aria-valuemax={900} aria-valuenow={wide(c.key) ?? (typeof c.width === 'number' ? c.width : 160)}
+                      onKeyDown={(e) => {
+                        const side = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1, by = { ArrowRight: 16 * side, ArrowLeft: -16 * side }[e.key]
+                        if (!by) return
+                        e.preventDefault()
+                        setWide(c.key, (e.currentTarget.parentElement?.offsetWidth ?? 160) + by)
+                      }}
+                      onDoubleClick={() => { const next = { ...widths }; delete next[c.key]; onWidths(next) }}
+                      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDrawing({ key: c.key, w: e.currentTarget.parentElement?.offsetWidth ?? 160 }) }}
+                      onPointerMove={(e) => { if (drawing?.key !== c.key) return; const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect(); setDrawing({ key: c.key, w: Math.max(64, getComputedStyle(e.currentTarget).direction === 'rtl' ? r.right - e.clientX : e.clientX - r.left) }) }}
+                      onPointerUp={() => { if (drawing) setWide(drawing.key, drawing.w); setDrawing(null) }}
+                      onPointerCancel={() => setDrawing(null)}
+                    />
+                  ) : null}
                 </th>
               )
             })}
             {acts ? <th scope="col" className="actscol"><span className="hide">What can be done</span></th> : null}
           </tr>
         </thead>
-        <tbody onKeyDown={key}>
+        <tbody onKeyDown={onCells ? undefined : key}>
           {above ? (
             <tr aria-hidden="true">
               <td className="gap" colSpan={span} style={{ height: above }} />
@@ -224,8 +338,9 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
                   </td>
                 ) : null}
                 {columns.map((c, k) => (
-                  <td key={c.key} className={c.number ? 'n' : undefined}>
+                  <td key={c.key} className={c.number ? 'n' : undefined} {...(onCells ? { id: `${gid}${i}-${k}`, role: 'gridcell', 'aria-readonly': c.text?.(r) == null || undefined, 'aria-selected': !!picked && within(picked, i, k), 'data-at': (now?.r === i && now.c === k) || undefined, onMouseDown: (e: MouseEvent) => press(e, i, k), onMouseEnter: (e: MouseEvent) => { if (e.buttons !== 1 || write !== null || !now || drawing || document.activeElement !== sheet.current) return; if (!from) setFrom(now); setCell({ r: i, c: k }) } } : {})}>
                     {k ? null : way(r, open === ids[i])}
+                    {write !== null && now?.r === i && now.c === k ? <CellEdit label={`${c.head}, ${title(r)}`} start={write} choices={c.choices} number={c.number} onDone={wrote} onDrop={() => { setWrite(null); sheet.current?.focus({ preventScroll: true }) }} /> : null}
                     {c.cell(r)}
                   </td>
                 ))}

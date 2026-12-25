@@ -1,0 +1,53 @@
+'use client'
+/** What stands in a cell while it is written in. Enter goes down, Tab to the side, Escape leaves it as it was. */
+import { useEffect, useRef, useState } from 'react'
+import { best, step } from '../lib/find'
+import { Floating, useFloat } from './float'
+import { Icon } from './icons'
+
+export type Leave = 'down' | 'up' | 'next' | 'back' | 'stay'
+export function CellEdit({ label, start, choices, number, onDone, onDrop }: { label: string; start: string; choices?: readonly string[]; number?: boolean; onDone: (text: string, go: Leave) => void; onDrop: () => void }) {
+  const box = useRef<HTMLInputElement>(null), over = useRef(false)
+  const [text, setText] = useState(start)
+  const [all, setAll] = useState(true)
+  const [active, setActive] = useState(-1)
+  const f = useFloat(box, { want: 280 })
+  const { show } = f
+  const found = choices ? (all ? [...choices] : best(choices, text, (x) => x, 60)) : []
+  useEffect(() => {
+    const b = box.current
+    b?.focus({ preventScroll: true })
+    b?.setSelectionRange(b.value.length, b.value.length)
+    if (choices) show()
+    // only when it appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const done = (t: string, go: Leave) => {
+    if (over.current) return
+    over.current = true
+    onDone(t, go)
+  }
+  const best1 = () => (choices ? (found[active] ?? (all ? text : (choices.find((c) => c.toLowerCase() === text.trim().toLowerCase()) ?? (text.trim() ? (found[0] ?? text) : '')))) : text)
+  return (
+    <>
+      <input ref={box} className={'celledit' + (number ? ' num' : '')} type="text" inputMode={number ? 'decimal' : undefined} aria-label={label} role={choices ? 'combobox' : undefined} aria-expanded={choices ? f.open : undefined} aria-autocomplete={choices ? 'list' : undefined} aria-controls={f.open ? 'cellchoices' : undefined} aria-activedescendant={f.open && found[active] !== undefined ? `cellchoice${active}` : undefined} autoComplete="off" value={text} onChange={(e) => { setText(e.target.value); setAll(false); setActive(-1); if (choices && !f.open) show() }} onKeyDown={(e) => {
+        e.stopPropagation()
+        if (e.nativeEvent.isComposing) return
+        if (e.key === 'Escape') { e.preventDefault(); over.current = true; onDrop() }
+        else if (e.key === 'Enter') { e.preventDefault(); done(best1(), e.shiftKey ? 'up' : 'down') }
+        else if (e.key === 'Tab') { e.preventDefault(); done(best1(), e.shiftKey ? 'back' : 'next') }
+        else if (choices && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(step(active, e.key, found.length)) }
+      }} onBlur={() => done(best1(), 'stay')} />
+      <Floating f={f} hidden={!found.length}>
+        <div role="listbox" id="cellchoices" aria-label={label} className="scrolls">
+          {found.map((o, i) => (
+            <div key={o} id={`cellchoice${i}`} role="option" aria-selected={o === start} data-active={i === active} className="menurow" onMouseDown={(e) => e.preventDefault()} onClick={() => done(o, 'stay')}>
+              <span className="grow wrap" dir="auto">{o || 'Not chosen'}</span>
+              <span className="tickplace">{o === start ? <Icon name="tick" size={18} /> : null}</span>
+            </div>
+          ))}
+        </div>
+      </Floating>
+    </>
+  )
+}

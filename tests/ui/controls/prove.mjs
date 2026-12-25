@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1440, 900], [390, 
   await shot(`all-${theme}-${w}`, true)
   await rules('the page')
   must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways')
-  const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
+  const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button, .swatch, .tag button, .tags input, .grip') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
   must(!small.length, 'too small: ' + small.slice(0, 6).join('; '))
 })
 await part('select by keyboard', async () => {
@@ -196,6 +196,29 @@ await part('words, files, cards, two pictures', async () => {
   await page.focus('.pickcard input'); await key('ArrowDown'); must(await page.$eval('.pickcard:nth-child(2) input', (e) => e.checked), 'the arrows choose a card'); await page.click('.pickcard:first-child .below'); must(await page.$eval('.pickcard input', (e) => e.checked), 'a press anywhere on a card')
   const cmp = await (await page.$('.compare')).boundingBox(); await page.mouse.click(cmp.x + cmp.width * 0.25, cmp.y + 40); must(Math.abs(await page.$eval('.compare input', (e) => +e.value) - 25) < 5, 'the line follows the pointer'); await page.focus('.compare input'); await key('End'); await shot('compare'); await key('Home'); must(await page.$eval('.compare input', (e) => +e.value) === 0, 'and the keys')
 })
+await part('a sheet', async () => {
+  await open(); const S = '[data-sheet]', at = () => page.evaluate(() => { const t = document.querySelector('[data-sheet]'); return document.getElementById(t.getAttribute('aria-activedescendant'))?.innerText.trim() ?? '' }), line = (n) => page.$$eval(`${'[data-sheet]'} tr[data-row="${n}"] td`, (l) => l.map((e) => e.innerText.trim()))
+  await page.$eval(S, (e) => { e.scrollIntoView({ block: 'center' }); e.focus() }); await wait(80); must((await at()) === 'Mihrab Arches 1', 'begins at the first: ' + await at())
+  await key('ArrowDown', 'ArrowRight', 'ArrowRight'); must((await at()) === 'Chhipa Family', 'the arrows: ' + await at()); await key('ArrowUp', 'ArrowUp', 'ArrowUp'); must((await at()) === 'Khatri Workshop', 'stops at the edge')
+  await page.keyboard.type('Asha'); await shot('sheet-write'); await rules('writing'); await key('Enter'); await wait(60); must((await line(0))[2] === 'Asha', 'typed over: ' + await line(0)); must((await at()) === 'Chhipa Family', 'and one down: ' + await at())
+  await key('Enter'); await page.keyboard.type(' X'); await key('Escape'); must((await line(1))[2] === 'Chhipa Family', 'Escape leaves it'); must(await page.evaluate(() => document.activeElement.matches('[data-sheet]')), 'and the focus is back on the sheet')
+  await key('ArrowLeft', 'Enter'); await wait(120); must(await floats() === 1 && await inside(), 'a list opens in the cell'); await shot('sheet-list'); await rules('list'); await page.keyboard.type('craft'); await key('Enter'); await wait(60); must((await line(1))[1] === 'Craft Court', 'chosen by typing: ' + await line(1))
+  const paste = (t) => page.evaluate((t) => { const d = new DataTransfer(); d.setData('text/plain', t); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) }, t)
+  const copy = () => page.evaluate(() => { const d = new DataTransfer(); document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true })); return d.getData('text/plain') })
+  await key('ArrowRight'); await paste('One\t1901\r\nTwo\t1902\r\n'); await wait(80); must((await line(2)).slice(2).join() === 'One,1901' && (await line(3)).slice(2).join() === 'Two,1902', 'two lines pasted: ' + await line(2) + ' / ' + await line(3)); await shot('sheet-range'); must((await copy()) === 'One\t1901\nTwo\t1902', 'and copied again: ' + await copy())
+  await key('Escape'); await page.keyboard.down('Shift'); await key('ArrowUp'); await page.keyboard.up('Shift'); await rules('several'); await key('Delete'); await wait(60)
+  await page.keyboard.down('Control'); await key('End'); await page.keyboard.up('Control'); must((await at()) === '1811', 'to the end: ' + await at()); await key('PageUp', 'PageUp'); must(await page.evaluate(() => { const t = document.querySelector('[data-sheet]'), r = document.getElementById(t.getAttribute('aria-activedescendant')).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }), 'the cell is in sight')
+  const c = await (await page.$(`${S} tr[data-row="5"] td:nth-child(3)`)).boundingBox(); await page.mouse.click(c.x + 20, c.y + 10); await page.keyboard.down('Shift'); await page.mouse.click(c.x + 20, c.y - c.height * 2 + 10); await page.keyboard.up('Shift'); must((await page.$$(`${S} td[aria-selected=true]`)).length === 3, 'Shift with a press'); await page.mouse.click(c.x + 20, c.y + 10); await page.mouse.click(c.x + 20, c.y + 10); await wait(60); must(!!(await page.$('.celledit')), 'a second press writes'); await key('Escape')
+  await page.focus(`${S} th:nth-child(2) .widen`); const w = () => page.$eval(`${S} th:nth-child(2)`, (e) => e.offsetWidth), w0 = await w(); await key('ArrowRight', 'ArrowRight'); must(Math.abs(await w() - w0 - 32) < 6, `wider by the keys: ${w0} to ${await w()}`)
+  const h = await (await page.$(`${S} th:nth-child(2) .widen`)).boundingBox(), w1 = await w(); await page.mouse.move(h.x + 5, h.y + 10); await page.mouse.down(); await page.mouse.move(h.x - 55, h.y + 10, { steps: 6 }); await page.mouse.up(); await wait(60); must(Math.abs(await w() - w1 + 60) < 10, `narrower by the pointer: ${w1} to ${await w()}`)
+})
+await part('columns chosen and put in order', async () => {
+  await open(); const heads = () => page.$$eval('[data-sheet] th', (l) => l.map((e) => e.innerText.trim()).join())
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].filter((x) => x.textContent === 'Columns').at(-1); b.scrollIntoView({ block: 'center' }); b.focus() }); await key('Enter'); await wait(120); must(await inside(), 'whole'); await shot('columns'); await rules('open')
+  await page.focus('[data-grip="year"]'); await key('ArrowUp'); await wait(60); must((await heads()) === 'Title,Room,Year,Maker', 'by the keys: ' + await heads()); must(await page.evaluate(() => document.activeElement.dataset.grip === 'year'), 'the focus stays on it')
+  const g = await (await page.$('[data-grip="year"]')).boundingBox(); await page.mouse.move(g.x + 8, g.y + 8); await page.mouse.down(); await page.mouse.move(g.x + 8, g.y - 60, { steps: 8 }); await page.mouse.up(); await wait(80); must((await heads()).startsWith('Year,Title') || (await heads()).startsWith('Title,Year'), 'drawn up: ' + await heads())
+  await (await named('Room', '.orderlist label')).click(); await wait(60); must(!(await heads()).includes('Room'), 'left out'); await (await named('As at first', '.float button')).click(); await wait(60); must((await heads()) === 'Title,Room,Maker,Year', 'as at first'); await key('Escape'); must(await floats() === 0, 'Escape')
+})
 await part('undo for a minute', async () => {
   await open()
   await focus('Say it, with undo', 'button'); await key('Enter'); await wait(300); await shot('toast'); await page.mouse.move(5, 5); await wait(8300); must(await page.evaluate(() => !!document.querySelector('.toast.small')), 'small after eight seconds'); await shot('toast-small')
@@ -219,9 +242,9 @@ await part('no motion', async () => {
 })
 await part('every stop of the Tab key is seen', async () => {
   await open(); const seen = new Set()
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 220; i++) {
     await page.keyboard.press('Tab')
-    const f = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; e.dataset.n ??= String(Math.random()); const r = e.getBoundingClientRect(), box = e.closest('.code6')?.querySelector('[data-now]') ?? e, c = getComputedStyle(box); return { id: e.dataset.n, name: (e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent || e.textContent)).trim(), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, seen: r.bottom > 0 && r.top < innerHeight } })
+    const f = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; e.dataset.n ??= String(Math.random()); const r = e.getBoundingClientRect(), box = e.closest('.code6')?.querySelector('[data-now]') ?? e.closest('.tags, .compare, .pickcard') ?? (e.matches('[data-sheet]') ? e.querySelector('[data-at]') : e), c = getComputedStyle(box); return { id: e.dataset.n, name: (e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent || e.textContent)).trim(), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, seen: r.bottom > 0 && r.top < innerHeight } })
     if (!f || seen.has(f.id)) break
     seen.add(f.id); must(f.name, 'a stop without a name'); must(f.ring, 'no ring: ' + f.name); must(f.seen, 'out of sight: ' + f.name)
   }

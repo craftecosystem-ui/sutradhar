@@ -111,7 +111,8 @@ async function press(key) {
     await page.evaluate(() => document.querySelectorAll('.toast .shut').forEach((b) => b.click()))
     const over = await el.evaluate((e) => { const r = e.getClientRects()[0], t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !t ? 'out of sight' : e.contains(t) || t.closest('label')?.contains(e) ? null : `${t.tagName}.${String(t.className?.baseVal ?? t.className)}` })
     if (over) return { covered: over }
-    await el.click()
+    // what loads by itself when it comes into sight may be gone before the pointer is there
+    try { await el.click() } catch (e) { if (/detached/.test(e.message)) return { gone: true }; throw e }
   }
   await wait(120); await quiet(150)
   // what is typed or moved goes out a little later
