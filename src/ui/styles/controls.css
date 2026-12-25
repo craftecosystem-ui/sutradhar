@@ -317,7 +317,8 @@ kbd { min-width: 1.35rem; padding: 0 5px; border-radius: 4px; background: color-
 .panelhead { flex: none; display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--line); }
 [dir='rtl'] .panelhead { padding: 8px 20px 8px 12px; }
 .panelhead h2:focus { outline: none; }
-.panelbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+/* its hidden words belong to it and not to the sheet, or the sheet itself could be scrolled and lose its head */
+.panelbody { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
 .panelfoot { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 dialog.dialog.sheet { width: 100%; max-width: none; margin: auto 0 0; height: 90dvh; max-height: 90dvh; border-radius: 16px 16px 0 0; overflow: hidden; }
 dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-name: sheet; }
