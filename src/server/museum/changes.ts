@@ -182,7 +182,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
   for (const group of groups.values()) {
     const { t, ex, id } = group[0], s = await readOne(q, c.museum, t, ex, id)
     let open = await openChanges(q, c.museum.id, { type: t.id, exhibition: ex, id })
-    const seenUpTo = open.at(-1)?.id ?? 0, made: ChangeRow[] = [], taken = c.who.agent ? await holdOf(q, c.museum.id, t.id, ex, id) : null
+    const seenUpTo = open.at(-1)?.id ?? 0, made: ChangeRow[] = [], taken = c.who.agent ? await holdOf(q, c.museum.id, t.id, ex, id, true) : null
     if (taken) held.push(taken)
     // a person works there: whatever an agent may do elsewhere, here it proposes
     const proposed = o.proposed || !!taken
@@ -246,7 +246,7 @@ export async function decide(c: Call): Promise<ChangesAnswer> {
       if (x.state !== 'proposed') throw new HttpError(409, 'conflict', `“${x.title}” has been decided already.`)
       const t = typeIn(c.museum, x.type)
       mayEdit(c, t, x.path, x.op, x.item)
-      const taken = c.who.agent && (await holdOf(q, c.museum.id, x.type, x.exhibition, x.item))
+      const taken = c.who.agent && (await holdOf(q, c.museum.id, x.type, x.exhibition, x.item, true))
       if (taken) return clash(`${taken.by} has taken over “${x.title}” and decides about it.`)
       const s = await readOne(q, c.museum, t, x.exhibition, x.item), open = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
       if (b.take) {

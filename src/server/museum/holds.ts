@@ -17,9 +17,12 @@ const toHold = (r: Row): Hold => ({ record: { type: r.type, id: r.item, exhibiti
 const KEY = 'museum = $1 AND type = $2 AND item = $3 AND exhibition = $4'
 
 export const holdsOf = async (q: Q, museum: string): Promise<Hold[]> => (await q.query<Row>('SELECT * FROM sd_holds WHERE museum = $1 ORDER BY at DESC, type, item', [museum])).map(toHold)
-export async function holdOf(q: Q, museum: string, type: string, ex: string | null, id: string): Promise<Hold | null> {
+/** An agent is told a name and never an address. */
+export async function holdOf(q: Q, museum: string, type: string, ex: string | null, id: string, agent: boolean): Promise<Hold | null> {
   const r = await q.one<Row>(`SELECT * FROM sd_holds WHERE ${KEY}`, [museum, type, id, ex ?? ''])
-  return r ? toHold(r) : null
+  if (!r) return null
+  const name = agent ? (await q.one<{ display_name: string | null }>('SELECT display_name FROM users WHERE id = $1', [r.by_id]))?.display_name?.trim() : null
+  return { ...toHold(r), ...(agent ? { by: name && !name.includes('@') ? name : 'Somebody who works here' } : {}) }
 }
 
 async function which(c: Call): Promise<{ t: ContentType; id: string; ex: string | null; key: string[] }> {

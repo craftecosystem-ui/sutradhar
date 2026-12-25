@@ -853,7 +853,7 @@ export interface LinkCheck {
 }
 
 /** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
-export interface Hold { record: RecordRef; title: string; by: string; at: string }
+export interface Hold { record: RecordRef; title: string; /** The address; to an agent the name. */ by: string; at: string }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
 /** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
