@@ -2,7 +2,7 @@
 /** A colour: written, taken from the museum's own, drawn in the field of shades, or picked up from anywhere on the screen. */
 import { useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { Button } from './Button'
-import { readColour, sayColour, toHex, toHsv, type Hsv } from './colour'
+import { readColour, sayColour, tint, toHex, toHsv, type Hsv } from './colour'
 import { Field, type FieldText } from './Field'
 import { Floating, trap, useFloat } from './float'
 import { Slider } from './Slider'
@@ -59,7 +59,7 @@ export function ColourField({ label, note, wrong, must, className, value, onColo
               <i style={{ left: `${now.s * 100}%`, top: `${(1 - now.v) * 100}%`, background: toHex(now) }} />
             </div>
             <div dir="ltr">
-              <Slider bare className="hue" label="Hue" min={0} max={359} value={Math.round(now.h)} say={(h) => sayColour(toHex({ h, s: 1, v: 1 }))} onValue={(h) => put({ ...now, h })} />
+              <Slider bare className="hue" label="Hue" min={0} max={359} value={Math.round(now.h)} say={(h) => sayColour(toHex({ h, s: 1, v: 1 }))} onValue={(h) => put(tint(now, h))} />
             </div>
             {own.length ? (
               <div className="swatches" role="group" aria-label="The museum’s own colours">

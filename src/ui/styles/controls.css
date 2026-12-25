@@ -177,6 +177,9 @@ input[type='range']:disabled { cursor: not-allowed; opacity: 0.5; }
 .celledit { position: absolute; z-index: 2; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); min-width: 0; padding: 0 10px; border: 0; border-radius: 0; outline: 0 !important; background: var(--paper); color: var(--ink); font: inherit; font-size: max(var(--t2), 16px); user-select: text; }
 @media (pointer: fine) { .celledit { font-size: var(--t2); } }
 .celledit.num { text-align: end; }
+.celledit[aria-invalid] { box-shadow: inset 0 0 0 2px var(--red); }
+.table[data-sheet] td:has(.cellwrong) { overflow: visible; z-index: 2; }
+.cellwrong { position: absolute; z-index: 3; top: calc(100% + 4px); inset-inline-start: 0; width: max-content; max-width: 18rem; padding: 5px 10px; border-radius: var(--r1); background: var(--red-soft); box-shadow: 0 0 0 1px var(--red), var(--lift); color: var(--red); font-size: var(--t1); font-weight: 560; text-align: start; white-space: normal; }
 /* the width of a column, drawn at its end */
 .table th:has(.widen) { position: relative; }
 .widen { position: absolute; inset-block: 0; inset-inline-end: -5px; z-index: 2; width: 11px; border-radius: 4px; cursor: col-resize; touch-action: none; }
@@ -532,13 +535,13 @@ li[aria-expanded='true']:dir(rtl) > .twist .icon { rotate: -90deg; }
 .plannerhead { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-block-start: 10px; font-size: var(--t1); color: var(--mute); }
 .plannerhead span { padding: 4px 8px; }
 .plannerdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r2); overflow: clip; background: var(--line); gap: 1px; }
-.plannerdays > li { display: flex; flex-direction: column; gap: 3px; min-height: 6.25rem; padding: 5px; background: var(--paper); }
+.plannerdays > li { display: flex; flex-direction: column; gap: 3px; min-height: 7.5rem; padding: 5px; background: var(--paper); }
 [data-view='week'] .plannerdays > li { min-height: 12rem; }
 .plannerdays > li[data-other] .plannerday { color: var(--mute); }
 .plannerday { align-self: flex-start; min-width: 1.6rem; padding: 1px 4px; border-radius: var(--r1); font-size: var(--t1); font-weight: 560; text-align: center; }
 .plannerday i { display: none; font-style: normal; font-weight: 400; }
 .plannerdays > li[aria-current] .plannerday { background: var(--fill); color: var(--on-fill); }
-.planned { display: block; width: 100%; min-height: 24px; padding: 2px 6px; overflow: hidden; border: 0; border-radius: var(--r1); background: var(--tint); color: var(--ink); font-size: var(--t1); line-height: 1.35; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.planned { display: block; width: 100%; min-height: var(--hs); padding: 2px 6px; overflow: hidden; border: 0; border-radius: var(--r1); background: var(--tint); color: var(--ink); font-size: var(--t1); line-height: 1.35; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .planned:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .planned[data-ground='good'] { background: var(--green-soft); } .planned[data-ground='warn'] { background: var(--amber-soft); }
 .planned.more { background: none; color: var(--mute); }

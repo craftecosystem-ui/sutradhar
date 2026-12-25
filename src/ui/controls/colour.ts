@@ -21,6 +21,8 @@ export function toHex({ h, s, v }: Hsv): string {
   }
   return '#' + f(5) + f(3) + f(1)
 }
+/** Another hue. A grey or a black takes on enough of it to be seen; anything else keeps its fullness and brightness. */
+export const tint = (c: Hsv, h: number): Hsv => (c.s < 0.02 || c.v < 0.08 ? { h, s: Math.max(c.s, 0.6), v: Math.max(c.v, 0.5) } : { ...c, h })
 /** Each name up to its hue. */
 const HUES: [number, string][] = [[14, 'red'], [44, 'orange'], [68, 'yellow'], [95, 'lime green'], [150, 'green'], [172, 'sea green'], [192, 'turquoise'], [210, 'sky blue'], [252, 'blue'], [288, 'violet'], [320, 'magenta'], [345, 'pink'], [361, 'red']]
 /** For those who do not see it: "dark dull blue". */

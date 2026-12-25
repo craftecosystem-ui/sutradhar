@@ -38,11 +38,11 @@ export function Tree({ label, branches, value, onPick, begin = [] }: { label: st
   return (
     <ul ref={box} role="tree" aria-label={label} className="tree">
       {seen.map((s, i) => (
-        <li key={s.b.key} role="treeitem" data-key={s.b.key} aria-level={s.deep} aria-posinset={s.place} aria-setsize={s.of} aria-expanded={s.b.in ? open.has(s.b.key) : undefined} aria-selected={s.b.key === value} aria-label={s.b.label} tabIndex={s.b.key === here ? 0 : -1} style={{ paddingInlineStart: `${(s.deep - 1) * 1.25 + 0.25}rem` }} onFocus={() => setAt(s.b.key)} onKeyDown={(e) => key(e, i)} onClick={() => { setAt(s.b.key); onPick(s.b.key) }}>
+        <li key={s.b.key} role="treeitem" data-key={s.b.key} aria-level={s.deep} aria-posinset={s.place} aria-setsize={s.of} aria-expanded={s.b.in ? open.has(s.b.key) : undefined} aria-selected={s.b.key === value} tabIndex={s.b.key === here ? 0 : -1} style={{ paddingInlineStart: `${(s.deep - 1) * 1.25 + 0.25}rem` }} onFocus={() => setAt(s.b.key)} onKeyDown={(e) => key(e, i)} onClick={() => { setAt(s.b.key); onPick(s.b.key) }}>
           <span className="twist" aria-hidden="true" onClick={(e) => { if (!s.b.in) return; e.stopPropagation(); flip(s.b.key, !open.has(s.b.key)) }}>{s.b.in ? <Icon name="next" size={16} /> : null}</span>
           {s.b.mark}
           <span className="grow cut">{s.b.label}</span>
-          {s.b.more ? <span className="s num">{s.b.more}</span> : null}
+          {s.b.more === undefined ? null : <span className="s num"> {s.b.more}</span>}
         </li>
       ))}
     </ul>

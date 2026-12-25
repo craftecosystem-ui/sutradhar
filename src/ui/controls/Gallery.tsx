@@ -216,11 +216,12 @@ export function Gallery() {
             setSheet((s) => s.map((r) => { const mine = all.filter((x) => x.row.id === r.id); return mine.length ? mine.reduce((a, x) => ({ ...a, [x.column]: x.column === 'year' ? Number(x.text) || a.year : x.text }), r) : r }))
             say(all.length === 1 ? 'One cell changed.' : `${all.length} cells changed.`)
           }}
+          onLeftOut={(l) => say({ text: `${l.length} not taken: ${l[0].why}`, bad: true })}
           columns={shown.map((k) => ({
             title: { key: 'title', head: 'Title', cell: (r: Work) => <span className="bold">{r.title}</span>, text: (r: Work) => r.title },
             room: { key: 'room', head: 'Room', cell: (r: Work) => r.room, text: (r: Work) => r.room, choices: ROOMS.map((x) => x.label) },
             maker: { key: 'maker', head: 'Maker', cell: (r: Work) => r.maker, text: (r: Work) => r.maker },
-            year: { key: 'year', head: 'Year', number: true, cell: (r: Work) => r.year, text: (r: Work) => String(r.year) },
+            year: { key: 'year', head: 'Year', number: true, cell: (r: Work) => r.year, text: (r: Work) => String(r.year), wrong: (_: Work, t: string) => (/^\d{4}$/.test(t) ? null : 'Four figures, for example 1890.') },
           })[k]!)} />
       </Part>
       <Part name="In a narrow place">

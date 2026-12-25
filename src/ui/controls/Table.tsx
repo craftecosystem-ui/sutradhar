@@ -8,6 +8,7 @@
  * writes, Delete empties, and copy and paste speak with every spreadsheet.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { part, tick } from '../lib/rows'
 import { area, fromSheet, spread, toSheet, within, type Spot } from './cells'
 import { CellEdit, type Leave } from './CellEdit'
@@ -24,6 +25,8 @@ export interface Column<R> {
   text?: (r: R) => string | null
   /** The only words the cell takes. */
   choices?: readonly string[]
+  /** With `onCells`: what is wrong with these words here, or null. They then stay in the cell with the reason; pasted ones are left out. */
+  wrong?: (r: R, text: string) => string | null
 }
 export interface CellChange<R> { row: R; column: string; text: string }
 export type Order = { key: string; down: boolean } | null
@@ -57,6 +60,8 @@ export interface TableProps<R> {
   acts?: (r: R) => ReactNode
   /** Written, pasted or emptied cells, all of one deed together. Reading the words and saying what is wrong is the screen's. */
   onCells?: (changes: CellChange<R>[]) => void
+  /** Pasted or emptied cells that could not be taken, each with its reason. */
+  onLeftOut?: (cells: (CellChange<R> & { why: string })[]) => void
   /** Widths drawn by hand, by column. */
   widths?: Readonly<Record<string, number>>
   onWidths?: (w: Record<string, number>) => void
@@ -68,7 +73,7 @@ function scrollerOf(e: HTMLElement): HTMLElement {
 }
 const WINDOW_FROM = 80
 
-export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height, onOpen: opens, href, open, acts, onCells, widths, onWidths }: TableProps<R>) {
+export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height, onOpen: opens, href, open, acts, onCells, onLeftOut, widths, onWidths }: TableProps<R>) {
   const box = useRef<HTMLDivElement>(null)
   const gid = useId()
   // in a sheet a press chooses the cell; the way into the record is at the end of the line
@@ -179,13 +184,19 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
   }
   const give = (all: (Spot & { text: string })[]) => {
     const out = all.flatMap((x) => { const was = words(x); return was === null || was === x.text ? [] : [{ row: rows[x.r], column: columns[x.c].key, text: x.text }] })
-    if (out.length) onCells?.(out)
+    const why = (x: CellChange<R>) => columns.find((c) => c.key === x.column)?.wrong?.(x.row, x.text) ?? null
+    const bad = out.flatMap((x) => { const w = why(x); return w === null ? [] : [{ ...x, why: w }] }), good = out.filter((x) => why(x) === null)
+    if (good.length) onCells?.(good)
+    if (bad.length) onLeftOut?.(bad)
   }
-  const wrote = (text: string, go: Leave) => {
-    if (!now) return
+  const wrote = (text: string, go: Leave): string | null => {
+    if (!now) return null
+    const why = text === words(now) ? null : (columns[now.c].wrong?.(rows[now.r], text) ?? null)
+    if (why !== null) return why
     setWrite(null)
     give([{ ...now, text }])
     if (go !== 'stay') { sheet.current?.focus({ preventScroll: true }); walk(now.r + (go === 'down' ? 1 : go === 'up' ? -1 : 0), now.c + (go === 'next' ? 1 : go === 'back' ? -1 : 0)) }
+    return null
   }
   const eachPicked = () => { const out: Spot[] = []; if (picked) for (let r = picked.top; r <= picked.bottom; r++) for (let c = picked.left; c <= picked.right; c++) out.push({ r, c }); return out }
   const sheetKey = (e: KeyboardEvent<HTMLTableElement>) => {
@@ -226,7 +237,12 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
   const press = (e: MouseEvent, r: number, c: number) => {
     if (e.button || (e.target as HTMLElement).closest('a, button, input, label')) return
     e.preventDefault()
-    if (write !== null) (document.activeElement as HTMLElement | null)?.blur()
+    if (write !== null) {
+      const field = sheet.current?.querySelector<HTMLElement>('.celledit')
+      flushSync(() => { if (document.activeElement === field) field?.blur(); else field?.focus() })
+      // refused: nothing else is chosen until it is put right or left with Escape
+      if (sheet.current?.querySelector('.celledit[aria-invalid]')) return field?.focus()
+    }
     const again = now?.r === r && now.c === c && !e.shiftKey && !from
     sheet.current?.focus({ preventScroll: true })
     if (e.shiftKey) setFrom(from ?? now)
