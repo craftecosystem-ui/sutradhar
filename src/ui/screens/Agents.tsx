@@ -234,7 +234,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
           onChosen={(s) => setOff(new Set(open.filter((c) => !s.has(String(c.id))).map((c) => c.id)))}
           columns={[
             { key: 'w', head: 'Where', cell: (c) => <Link className="rowlink" prefetch={false} href={recordHref(museum, c.type, c.item, c.exhibition)}>{c.title || c.item}</Link> },
-            { key: 'f', head: 'What', cell: (c) => <>{c.label || 'The whole record'}{c.made ? <span className="mute small"><br />{sayMade(c.made)}</span> : null}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
+            { key: 'f', head: 'What', width: '9rem', cell: (c) => <>{c.label || 'The whole record'}{c.made ? <span className="mute small"><br />{sayMade(c.made)}</span> : null}{c.why ? <span className="mute small"><br />{c.why}</span> : null}</> },
             { key: 'n', head: 'Now', width: '18%', cell: (c) => <span className="mute clip">{sayBefore(c, fieldOf(m, c.type, c.path))}</span> },
             { key: 'p', head: 'Proposal', cell: (c) => <><Pictured museum={museum} m={m} c={c} /><span className={c.made?.how === 'translation' || c.made?.how === 'description' ? 'wrap' : 'clip'}>{sayAfter(c, fieldOf(m, c.type, c.path))}</span></> },
             { key: 's', head: 'State', width: '7.5rem', cell: (c) => (c.stale ? 'Overtaken' : { proposed: 'Waits', draft: 'In the draft', published: 'Published', refused: 'Sent back', undone: 'Taken back' }[c.state]) },

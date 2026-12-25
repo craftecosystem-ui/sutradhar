@@ -21,7 +21,7 @@ export function Planned({ museum }: { museum: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const now = today()
   const all: One[] = [
-    ...batches.filter((b) => b.state === 'planned' && b.plannedFor).map((b) => ({ key: 'b' + b.number, day: dayOf(b.plannedFor!), time: hourOf(b.plannedFor!), label: b.note || `Publication ${b.number}`, says: `Goes out ${when(b.plannedFor)}. It can be called off below, among the publications.` })),
+    ...batches.filter((b) => b.state === 'planned' && b.plannedFor).map((b) => ({ key: 'b' + b.number, day: dayOf(b.plannedFor!), time: hourOf(b.plannedFor!), label: b.note || `Publication ${b.number}`, says: `Goes out ${when(b.plannedFor)}. It can be called off at the top of this page.` })),
     ...batches.filter((b) => b.state === 'published' && b.at).map((b) => ({ key: 'p' + b.number, day: dayOf(b.at!), time: hourOf(b.at!), label: b.note || `Publication ${b.number}`, ground: 'good' as const, says: `Went out ${when(b.at)}.` })),
     ...tasks.map((t) => { const day = t.due!.slice(0, 10); return { key: 't' + t.id, day, label: t.title, ground: day < now ? ('warn' as const) : undefined, says: `${day < now ? 'Was to be done by' : 'To be done by'} ${sayFull(day)}${t.who ? `, by ${t.who}` : ''}.`, task: true } }),
   ]

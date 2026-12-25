@@ -63,6 +63,7 @@ export function sayValue(l: Pick<ControlLine, 'form' | 'says'>, v: Json): string
   if (l.form?.control === 'list' && l.form.options && Array.isArray(v)) return v.map((x) => l.form!.options!.find((o) => o.value === x)?.label ?? String(x)).join(', ') || (l.says ? word(l.says) : 'All')
   if (typeof v === 'number') return num(v) + (l.form?.unit ? ' ' + l.form.unit : '')
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  if (v && typeof v === 'object' && !Array.isArray(v)) return Object.entries(v).slice(0, 4).map(([k, x]) => `${word(k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())}: ${x !== null && typeof x === 'object' ? 'its own' : typeof x === 'string' && x ? x : say(x).toLowerCase()}`).join(', ') + (Object.keys(v).length > 4 ? ' and more' : '')
   return say(v)
 }
 /** "From 0 to 5 m, in steps of 0.1 m." */

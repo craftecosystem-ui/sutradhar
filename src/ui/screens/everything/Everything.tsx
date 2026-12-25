@@ -55,6 +55,8 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const src = late ? found : all
   const differs = (l: ControlLine) => { const x = theirs.get(l.id); return !!x && !l.id.includes('*') && !eachOwn(m, l) && JSON.stringify(x.value) !== JSON.stringify(l.value) }
   const lines = (src.data?.items ?? []).filter((l) => (!area || l.area === area) && (show === 'differs' ? !beside || differs(l) : fits(l, show)))
+  // beside another museum: first what one can do something about
+  if (show === 'differs') lines.sort((a, b) => Number(b.offered) - Number(a.offered))
   const names = (x: string) => all.data?.items.find((l) => l.id === x)?.name ?? x
   // only values Sutradhar holds itself can be copied, kept as a preset, or set in several museums
   const many = !!all.data?.items.some((l) => l.by === 'value' && l.offered)

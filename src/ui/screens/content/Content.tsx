@@ -261,6 +261,11 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
     else n.delete('open')
     window.history[how === 'push' ? 'pushState' : 'replaceState'](null, '', '?' + n.toString())
   }
+  /** With the keyboard, Enter goes on into what it opened: from the list one would come there only behind all other works. Escape goes back to the line. */
+  const toPanel = () => { let n = 0; const go = () => { const h = document.querySelector<HTMLElement>('.sidepanel h2'); if (h) h.focus(); else if (n++ < 30) requestAnimationFrame(go) }; requestAnimationFrame(go) }
+  // the same for a work that a link on another page has opened
+  const came = useRef(!!openKey)
+  useEffect(() => { if (came.current) toPanel(); came.current = false }, [])
   const show = (r: RecordRow) => put(key(r), openKey ? 'replace' : 'push')
   /** Its card, its line on the plan, or its row in the table. */
   const lineOf = (k: string) => {
@@ -284,7 +289,11 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
     lineOf(key(n))?.scrollIntoView({ block: 'nearest' })
   }
   /** A second press on what is open is the way into the whole editor. */
-  const press = (r: RecordRow) => (key(r) === openRow ? router.push(recordHref(museum, r.type, r.id, r.exhibition)) : show(r))
+  const press = (r: RecordRow, e?: { type: string; detail?: number }) => {
+    if (key(r) === openRow) return router.push(recordHref(museum, r.type, r.id, r.exhibition))
+    show(r)
+    if (e?.type === 'click' && e.detail === 0) toPanel()
+  }
   const away = async (r: RecordRow) => {
     try {
       const o = await change(museum, [{ type: r.type, id: r.id, base: r.base, op: 'delete', path: '', ...(r.exhibition ? { exhibition: r.exhibition } : {}) }])
@@ -307,7 +316,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   // the first filled button belongs to the tray as soon as there is something to publish
   const waits = drafts.data?.total ?? drafts.data?.items.length ?? 0
   const none = finds ? (
-    <Beginning title="Nothing fits" act={<button type="button" className="btn" onClick={() => use({})}>Show everything</button>}>Another word, room or state may.</Beginning>
+    <Beginning title="Nothing fits" act={<button type="button" className="btn" onClick={() => use({})}>Show everything</button>}>{late ? <Elsewhere museum={museum} types={types.filter((t) => t !== type)} q={late} onPick={(t) => set({ type: t.id, q: late, state: '', room: '', empty: '', sort: '', down: '', open: '' })} /> : null}Another word, room or state may.</Beginning>
   ) : (
     <Beginning title={`No ${type.plural.toLowerCase()} yet`} act={edits && type.many ? <button type="button" className="btn main" onClick={() => setOpen('new')}>New {type.name.toLowerCase()}</button> : undefined}>
       {edits ? 'Begin with one: its title is enough. The rest can follow.' : 'Who may change this museum adds the first one.'}
@@ -342,7 +351,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       </div>
       <div className="filters">
         <Seek label={'Find: ' + type.plural.toLowerCase()} hint="Title or stand" value={q} onText={setQ} />
-        {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => { setQ(''); set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '', q: '' }) }} /> : null}
+        {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '' })} /> : null}
         {rooms ? <Pill label="Room" empty="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
         <Pill label="State" empty="Any state" value={state} options={Object.entries(RECORD_STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => set({ state: v })} />
         {about && about.exhibitions.length > 1 && type.of === 'exhibition' ? <Pill label="Exhibition" empty="The one on show" value={exhibition} options={about.exhibitions.map((e) => ({ value: e.id, label: e.title }))} onPick={(v) => set({ exhibition: v })} /> : null}
@@ -396,8 +405,21 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
     </>
   )
 }
+/** The same words among the other kinds: who looks for a lamp does not know that it is kept under Objects. */
+function Elsewhere({ museum, types, q, onPick }: { museum: string; types: ContentType[]; q: string; onPick: (t: ContentType) => void }) {
+  const [found, setFound] = useState<{ t: ContentType; n: number }[]>([])
+  const ids = types.map((t) => t.id).join()
+  useEffect(() => {
+    let gone = false
+    void Promise.all(types.map(async (t) => { const r = await api<Records>(path(['museums', museum, 'records'], { type: t.id, q, limit: 1 })).catch(() => null); return { t, n: r?.total ?? r?.items.length ?? 0 } })).then((l) => !gone && setFound(l.filter((x) => x.n)))
+    return () => { gone = true }
+    // `types` is a new list each time; its names are what counts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [museum, ids, q])
+  return found.length ? <span role="status" className="line" style={{ justifyContent: 'center', marginBottom: 12 }}>{found.map(({ t, n }) => <button key={t.id} type="button" className="btn main" onClick={() => onPick(t)}>{n} in {t.plural}</button>)}</span> : null
+}
 /** Works as pictures. The arrows go through them as they lie on the page. */
-function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen, onEnd, under }: { /** The line below the title. */ under: (r: RecordRow) => string;  museum: string; m: Manifest; rows: RecordRow[]; name: (r: RecordRow) => string; open: string; onOpen: (r: RecordRow) => void; acts: (r: RecordRow) => ReactNode; chosen: ReadonlyMap<string, RecordRow> | null; onChosen: (s: Set<string>) => void; onEnd: () => void }) {
+function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen, onEnd, under }: { /** The line below the title. */ under: (r: RecordRow) => string;  museum: string; m: Manifest; rows: RecordRow[]; name: (r: RecordRow) => string; open: string; onOpen: (r: RecordRow, e?: MouseEvent) => void; acts: (r: RecordRow) => ReactNode; chosen: ReadonlyMap<string, RecordRow> | null; onChosen: (s: Set<string>) => void; onEnd: () => void }) {
   const end = useRef<HTMLLIElement>(null)
   useEffect(() => {
     const el = end.current
@@ -420,7 +442,7 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
         const k = name(r), src = safeUrl(r.picture ? smallPictureOf(m, r.picture) : null, 'image', m.address), called = r.title || r.id
         return (
           <li key={k} data-key={k} data-open={k === open || undefined} className={'work' + (k === open ? ' open' : '') + (chosen?.has(k) ? ' chosen' : '')}>
-            <a className="cover go-work" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r) }}>
+            <a className="cover go-work" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r, e) }}>
               <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
               <span className="t">{called}</span>
               <span className="s">{under(r)}</span>

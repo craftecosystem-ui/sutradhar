@@ -7,6 +7,7 @@ import { Dialog } from '../../controls/Dialog'
 import { LongField, SelectField, TextField, Tick } from '../../controls/Field'
 import { useToast } from '../../controls/Toast'
 import { api, words } from '../../lib/api'
+import { useMuseumId } from '../../lib/museum'
 import { useDoor } from '../../lib/door'
 import { readList } from '../../lib/roster'
 import { count } from '../../lib/when'
@@ -19,7 +20,9 @@ export function AddPeople({ d, took, onClose }: { d: People; took: (a: People) =
   const toast = useToast()
   const mail = useDoor().mail !== false
   const [text, setText] = useState('')
-  const [museum, setMuseum] = useState(d.everywhere && d.museums.length !== 1 ? '*' : (d.museums[0]?.id ?? ''))
+  // the museum one is in, not every one: who wants more says so
+  const here = useMuseumId()
+  const [museum, setMuseum] = useState(d.museums.some((x) => x.id === here) ? here : d.everywhere && d.museums.length !== 1 ? '*' : (d.museums[0]?.id ?? ''))
   const [role, setRole] = useState(d.roles.find((r) => r.id === 'viewer')?.id ?? d.roles[0]?.id ?? '')
   const [ends, setEnds] = useState('')
   const [note, setNote] = useState('')
@@ -77,7 +80,7 @@ export function AddPeople({ d, took, onClose }: { d: People; took: (a: People) =
     >
       {said ? (
         <div className="stack" role="status">
-          <p>{good ? `${good} of ${count(said.lines.length, 'line')} can be added.` : 'Nothing on this list can be added.'}</p>
+          <p>{good ? `${good} of ${count(said.lines.length, 'line')} can be added, for ${museum === '*' ? 'every museum' : (d.museums.find((x) => x.id === museum)?.name ?? museum)}.` : 'Nothing on this list can be added.'}</p>
           <div className="verdicts" tabIndex={0} role="region" aria-label="What happens to each line">
             <table className="table tight">
               <tbody>

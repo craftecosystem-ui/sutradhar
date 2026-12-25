@@ -28,5 +28,7 @@ export function tonight(now = new Date()): Date {
   if (d.getTime() - now.getTime() < 60_000) d.setDate(d.getDate() + 1)
   return d
 }
+/** Tomorrow at nine in the morning. */
+export const tomorrow = (now = new Date()): Date => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9)
 /** How long somebody stayed, from seconds. */
 export const stay = (s: number) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min${Math.round(s % 60) ? ` ${Math.round(s % 60)} s` : ''}`)

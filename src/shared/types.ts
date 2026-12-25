@@ -986,7 +986,7 @@ export const STORY_GONE = 'A story stood here. It was taken back on'
 /** `people`: whole addresses, at most 20. 400 with field `people` for one who cannot see this museum. */
 export interface RemarkBody { text: string; people?: string[] }
 /** GET /me/named: the newest 100 remarks of others that name me, in museums I may see now; `unread` counts all. PATCH /me/named { read: ids | 'all' } → the same. The words are read at the place itself. `id` is the remark, `id_of` what it stands on, `type` null but for a record. */
-export interface NamedItem { id: string; museum: string; kind: RemarkOn; type: string | null; id_of: string; exhibition: string | null; title: string; by: string; byName: string | null; at: string; read: boolean }
+export interface NamedItem { id: string; museum: string; kind: RemarkOn; type: string | null; id_of: string; exhibition: string | null; title: string; /** The first 200 letters of it. */ text: string; by: string; byName: string | null; at: string; read: boolean }
 export interface Named { items: NamedItem[]; unread: number }
 export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | 'sort' | 'link'>>
 

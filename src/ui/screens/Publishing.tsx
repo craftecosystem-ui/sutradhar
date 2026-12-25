@@ -28,7 +28,7 @@ import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
 import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
-import { count, tonight, when } from '../lib/when'
+import { count, tomorrow, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { href } from '../lib/pages'
 import { endPrepared, PreparedPart } from './PreparedPart'
@@ -196,6 +196,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
         {changes.length ? `${count(on.length, 'change')} to publish` : 'Publishing'}
       </Title>
       <LookOnly museum={museum} />
+      <Ahead museum={museum} onOff={again} />
       <PreparedPart
         museum={museum}
         kind="publication"
@@ -225,6 +226,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
                   {at9 === local(tonight()) ? null : (
                     <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
                       Tonight at 9
+                    </button>
+                  )}
+                  {at9 === local(tomorrow()) ? null : (
+                    <button type="button" className="btn" onClick={() => setAt9(local(tomorrow()))}>
+                      Tomorrow at 9 am
                     </button>
                   )}
                 </>
@@ -310,6 +316,35 @@ function Compare({ museum, c, m }: { museum: string; c: Change; m: Manifest | un
     </section>
   )
 }
+/** What is planned stands above the changes, or one would publish at once what already has its day. */
+function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
+  const me = useMe(), toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const at = path(['museums', museum, 'batches'], { limit: 200 })
+  const ahead = (useGet<Batches>(at).data?.items ?? []).filter((b) => b.state === 'planned' && !b.checking)
+  const off = async (b: Batch) => {
+    setBusy(true)
+    try {
+      await api<Batch>(path(['museums', museum, 'batches', String(b.number)]), { method: 'DELETE' })
+      toast('Called off. The changes are in the draft again.')
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    refresh(path(['museums', museum]))
+    onOff()
+    setBusy(false)
+  }
+  return ahead.length ? (
+    <ul className="plain" aria-label="Planned">
+      {ahead.map((b) => (
+        <li key={b.number} className="notice">
+          <span className="grow wrap"><b>Goes out {when(b.plannedFor)}</b>{b.note ? `: ${b.note}` : ''}. {b.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{b.records.length > 3 ? ` and ${b.records.length - 3} more` : ''}. Until then its changes stay in the draft.</span>
+          {may(me, museum, 'publish') ? <button type="button" className="btn" disabled={busy} aria-label={`Call off Publication ${b.number}`} onClick={() => void off(b)}>Call off</button> : null}
+        </li>
+      ))}
+    </ul>
+  ) : null
+}
 function Past({ museum }: { museum: string }) {
   const held = useLookOnly(museum)
   const me = useMe()
@@ -317,7 +352,10 @@ function Past({ museum }: { museum: string }) {
   const [turn, setTurn] = useState(0)
   const [ask, setAsk] = useState<Batch | null>(null)
   const drafts = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
-  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), turn + '/' + (drafts.data?.items.length ?? 0))
+  // what is planned stands at the top of the page, until it goes out or is called off
+  const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
+  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), [turn, drafts.data?.items.length ?? 0, ahead].join('/'))
+  const past = l.data?.filter((b) => b.state !== 'planned' || b.checking)
   const does = async (f: () => Promise<Batch>, text: (b: Batch) => string) => {
     const b = await settled(museum, await f())
     refresh('/museums')
@@ -332,9 +370,9 @@ function Past({ museum }: { museum: string }) {
       <h2 id="old" className="rule">
         Earlier publications
       </h2>
-      {l.data ? (
-        l.data.length ? (
-          l.data.map((b) => (
+      {past ? (
+        past.length ? (
+          past.map((b) => (
             <div key={b.number} className="line" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
               <span className="grow" style={{ flexBasis: 260 }}>
                 <span className="wrap">{name(b)}</span>
@@ -342,11 +380,6 @@ function Past({ museum }: { museum: string }) {
                 <br />
                 <span className={b.state === 'failed' ? 'bad small' : 'mute small'}>{more(b)}</span>
               </span>
-              {may(me, museum, 'publish') && b.state === 'planned' && !b.checking ? (
-                <button type="button" className="btn" aria-label={'Call off ' + name(b)} onClick={() => void does(() => api<Batch>(path(['museums', museum, 'batches', String(b.number)]), { method: 'DELETE' }), () => 'Called off. The changes are in the draft again.').catch((e: unknown) => toast({ text: words(e), bad: true }))}>
-                  Call off
-                </button>
-              ) : null}
               {may(me, museum, 'publish') && !held && b.state === 'published' && !b.live ? (
                 <button type="button" className="btn" aria-label={'Put back ' + name(b)} onClick={() => setAsk(b)}>
                   Put back
