@@ -5,8 +5,8 @@ import vm from 'node:vm'
 import { refusalOf, typeOf, type Item, type Writer } from '../../src/shared/manifest'
 import { contentOf, gateOf, manifestOf, MUSEUMS, urlOf, type MuseumId } from './read'
 
-/** What the pavilion's own server drops from its own tour when it is saved (told in the manifest's `leftOver`). */
-const DROPPED = ['chapter', 'cue', 'perch']
+/** What the pavilion's own server drops from its own tour when it is saved: only what the manifest's `leftOver` tells so. */
+const dropped = () => ['chapter', 'cue', 'perch'].filter((k) => manifestOf('clay').leftOver.some((l) => l.what === `tour: stops[].${k}`))
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
 for (const id of MUSEUMS) {
@@ -15,7 +15,7 @@ for (const id of MUSEUMS) {
     let n = 0
     for (const [type, items] of Object.entries(content)) for (const item of items) {
       const want = copy(item)
-      if (id === 'clay' && type === 'tour') for (const s of want.stops as Item[]) for (const k of DROPPED) delete s[k]
+      if (id === 'clay' && type === 'tour') for (const s of want.stops as Item[]) for (const k of dropped()) delete s[k]
       // an exhibition that is there already; the others also as new records
       for (const previous of type === 'exhibitions' ? [item] : [null, item]) assert.deepEqual(gate.normalise(type, item, previous), want, `${type} ${item.id}`)
       n++

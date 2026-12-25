@@ -51,6 +51,18 @@ export default function facts(look) {
   let keeps = false
   try { keeps = !!look.at('src/server/handlers/content.ts', 'cleanCue(s.cue)') } catch { /* an older version drops them */ }
   const lost = keeps ? [] : ['chapter', 'cue', 'perch'].filter((k) => f.content.tour[0].stops.some((s) => s[k] !== undefined)), WHAT = { chapter: 'the part of the story a stop belongs to', cue: 'music, light and moments at a stop', perch: 'stops on the balcony and in the well' }
+  if (keeps) {
+    const tour = f.types.find((t) => t.id === 'tour').fields, engine = 'src/museum/tour/engine.ts', read = (words) => ({ readBy: [look.at(engine, words)] })
+    const option = (value, label) => ({ value, label })
+    tour.splice(tour.findIndex((x) => x.path === 'stops[].narrationAudio.en'), 0,
+      { path: 'stops[].chapter', label: 'Part of the story', control: 'choice', group: 'Label', options: [option('earth', 'Earth'), option('water', 'Water'), option('hand', 'Hand'), option('air', 'Air'), option('fire', 'Fire'), option('return', 'Return')], ...read('stop.chapter && stop.chapter') },
+      { path: 'stops[].cue.fx', label: 'What happens on arriving', control: 'lines', group: 'Rules', help: 'Such as strata:sweep, court:drip, podium:spot, parikrama:alpana, theatre:firing, weather:monsoon, bells:ring or night:diyas.', ...read('c.fx ?? []') },
+      { path: 'stops[].cue.until', label: 'Stays until', control: 'choice', group: 'Rules', options: [option('theatre:chapterEnd', 'The chapter of the film is over')], help: 'Never longer than the time it stays. Without one that time alone counts.', ...read('if (c.until)') },
+      { path: 'stops[].perch.id', label: 'Seen from', control: 'choice', group: 'Place', options: [option('duplex', 'The balcony'), option('sky-rim', 'The rim of the roof'), option('sphere-well', 'The well')], help: 'The walk rides there. The place on it is needed too.', ...read('if (!stop.perch) return stop.view') },
+      { path: 'stops[].perch.t', label: 'How far along it', control: 'slider', group: 'Place', min: 0, max: 1, step: 0.01, help: '0 is its door, 1 its end.', ...read('const perch = stop.perch') },
+    )
+    leftOver.push({ what: 'tour: stops[].cue.light', why: 'The museum keeps it and calls it out, but no lamp listens for it. The light that turns on in the middle is among what happens on arriving.' })
+  }
   const known = new Set(['id', 'place', 'title', 'text', 'view', 'item', 'dwellSec', 'i18n', 'narrationAudio', ...Object.keys(WHAT)])
   for (const k of new Set(f.content.tour[0].stops.flatMap(Object.keys))) if (!known.has(k)) throw new Error(`Stops of the pavilion's tour have something new: ${k}.`)
   return {
