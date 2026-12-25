@@ -40,9 +40,20 @@ function ask(key: string) {
     })
 }
 
-export function refresh(prefix: string) {
+/** Asks again for what is on show and begins so, and answers when it is there. A newer question for the same waits with it. */
+export async function renew(prefixes: readonly string[]): Promise<string[]> {
+  const keys = [...store.keys()].filter((k) => prefixes.some((p) => k.startsWith(p)) && seen.get(k)?.size)
+  keys.forEach(ask)
+  await Promise.all(keys.map((k) => new Promise<void>((done) => {
+    const look = () => { if (store.get(k)?.busy) return; seen.get(k)?.delete(look); done() }
+    seen.get(k)?.add(look)
+    look()
+  })))
+  return keys
+}
+export function refresh(prefix: string, but: readonly string[] = []) {
   for (const k of [...store.keys()]) {
-    if (!k.startsWith(prefix)) continue
+    if (!k.startsWith(prefix) || but.includes(k)) continue
     if (seen.get(k)?.size) ask(k)
     else store.delete(k)
   }
