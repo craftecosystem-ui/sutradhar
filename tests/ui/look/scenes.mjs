@@ -302,11 +302,11 @@ export const scenes = [
   } },
   // where it is narrow, the list or one task, never both; the way back brings the focus to its line
   { name: 'agents-one', route: A + '/jobs', at: M + '/agents', before: async (k) => { if (!(await k.api('GET', A + '/jobs')).body.items.length) await k.api('POST', A + '/jobs', { request: 'Make the labels shorter', where: null }) }, act: async (k, w) => {
-    const seen = () => k.page.evaluate(() => ['.jobs > .pick', '.jobs > .its-task'].map((x) => !!document.querySelector(x)?.offsetParent).join())
+    const seen = () => k.page.evaluate(() => ['.agent-tasks > .pick', '.agent-tasks > .its-task'].map((x) => !!document.querySelector(x)?.offsetParent).join())
     const narrow = w <= 768; must((await seen()) === (narrow ? 'true,false' : 'true,true'), `at ${w} the list and the task show as ${await seen()}`)
     if (!narrow) return
-    await k.page.click('.jobs [data-job]'); await k.wait(300); must((await seen()) === 'false,true', 'a task that was pressed does not open in place of the list')
-    await k.click('All tasks'); await k.wait(300); must(await k.page.evaluate(() => !!document.activeElement?.dataset.job), 'the way back does not lead to the line'); await k.page.click('.jobs [data-job]'); await k.wait(300)
+    await k.page.click('.agent-tasks [data-job]'); await k.wait(300); must((await seen()) === 'false,true', 'a task that was pressed does not open in place of the list')
+    await k.click('All tasks'); await k.wait(300); must(await k.page.evaluate(() => !!document.activeElement?.dataset.job), 'the way back does not lead to the line'); await k.page.click('.agent-tasks [data-job]'); await k.wait(300)
   } },
   { name: 'connections', route: '/connections', at: M + '/connections' },
   { name: 'connect', route: '/connections', at: M + '/connections', act: asks, test: async (k) => {

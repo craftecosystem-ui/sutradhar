@@ -124,7 +124,7 @@ export function Agents() {
       </form>
       {l.data ? (
         l.data.length ? (
-          <div className="jobs-room"><div className={'cols jobs' + (picked ? ' picked' : '')}>
+          <div className="agent-tasks-room"><div className={'cols agent-tasks' + (picked ? ' picked' : '')}>
             <div ref={list} role="group" aria-label="Jobs" className="pick">
               {l.data.map((j) => (
                 <button key={j.id} data-job={j.id} type="button" aria-pressed={j === chosen} onClick={() => pick(j.id)}>

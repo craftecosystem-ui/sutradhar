@@ -468,17 +468,17 @@ span.thumb { background-size: cover; background-position: center; }
 .tally dd { margin: 0; font-size: var(--t3); font-weight: 600; font-variant-numeric: tabular-nums; }
 .tally .bad dt { color: inherit; }
 /* ---- tasks of agents: the list beside the one, or one of the two where it is narrow */
-.jobs-room { container: jobs / inline-size; }
-.jobs { flex-wrap: nowrap; }
-.jobs > .pick { flex: 1 1 260px; max-width: 380px; }
-.jobs > .its-task { flex: 3 1 480px; }
-.jobs > .its-task:focus { outline: none; }
-.jobs .back { display: none; }
+.agent-tasks-room { container: jobs / inline-size; }
+.agent-tasks { flex-wrap: nowrap; }
+.agent-tasks > .pick { flex: 1 1 260px; max-width: 380px; }
+.agent-tasks > .its-task { flex: 3 1 480px; }
+.agent-tasks > .its-task:focus { outline: none; }
+.agent-tasks .back { display: none; }
 @container jobs (max-width: 799px) {
-  .jobs > .pick, .jobs > .its-task { flex: 1 1 100%; max-width: none; }
-  .jobs:not(.picked) > .its-task, .jobs.picked > .pick { display: none; }
-  .jobs .back { display: block; }
-  .jobs:not(.picked) [aria-pressed='true'] { background: transparent; }
+  .agent-tasks > .pick, .agent-tasks > .its-task { flex: 1 1 100%; max-width: none; }
+  .agent-tasks:not(.picked) > .its-task, .agent-tasks.picked > .pick { display: none; }
+  .agent-tasks .back { display: block; }
+  .agent-tasks:not(.picked) [aria-pressed='true'] { background: transparent; }
 }
 /* which of a few, and in what order */
 .some { min-width: 0; margin: 0; padding: 0; border: 0; }
