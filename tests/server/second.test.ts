@@ -13,10 +13,10 @@ import { grant } from './museums'
 import { ask, emptyWorld, OWNER, signIn, type Answer } from './world'
 
 const GOOD = 'marble lantern river seven', OTHER = 'quiet copper window ninety'
-let db: Db, key: CryptoKey, n = 0, post: Letter[] = []
+let db: Db, boss: string, key: CryptoKey, n = 0, post: Letter[] = []
 before(async () => {
   process.env.SUTRADHAR_SEAL = Buffer.alloc(32, 7).toString('base64'); process.env.SUTRADHAR_ADDRESS = 'https://cms.example.org'
-  db = await emptyWorld(); await signIn(db, OWNER)
+  db = await emptyWorld(); boss = await signIn(db, OWNER)
   const pair = await generateKeyPair('RS256'); key = pair.privateKey
   process.env.GOOGLE_CLIENT_ID = 'client-1'
   setKeys(createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: 'k', alg: 'RS256' }] }))
@@ -155,7 +155,7 @@ test('turning it off or taking new codes needs a code; one that is on is not rep
   assert.deepEqual(await db.query('SELECT 1 FROM sd_second_codes WHERE person = $1', [g.id]), [])
 })
 test('phone and codes lost: an owner of every museum takes it away, and only they; not their own, not an owner’s of the settings', async () => {
-  const g = await guarded('editor', '*'), boss = session(await google(OWNER))!
+  const g = await guarded('editor', '*')
   assert.equal((await ask('GET', '/people', boss)).body.people.find((p: { pattern: string }) => p.pattern === g.email).second, true)
   await grant(db, 'editor@example.org', '*', 'editor')
   const editor = session(await google('editor@example.org'))!
