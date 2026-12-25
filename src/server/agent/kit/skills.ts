@@ -41,6 +41,7 @@ Say in a few sentences what you proposed, what you were not sure of, and what is
   { name: 'sutradhar-labels', description: 'Writing and correcting labels, titles and descriptions of works in a Sutradhar museum. Use it when a text for visitors is to be written, shortened or made clearer.', body: `# Writing labels
 
 ## Before writing
+- Read house_style. What the museum says there goes before everything below.
 - Read the record whole, and two or three published neighbours of the same kind. They show the length and the voice of this museum.
 - Look at the picture with read_file where there is one. Write about what can be seen.
 - Look at the field in describe_museum: some have a longest length, some take only given values.
@@ -64,7 +65,7 @@ Propose the text with its \`base\`. In \`why\`, say where each new fact comes fr
 
 1. translations (museum, \`lang\`, and a room if one is meant) lists what is missing and at which path each text belongs.
 2. Read the record, not only the sentence. A word for a tool, a cloth or a stone needs to be known before it is translated.
-3. See how this museum has already translated the same words: search for them, and read two or three finished records in that language. The same word is translated the same way everywhere.
+3. house_style has the museum’s own words: some stay as they are, some are always said the same way. Keep to them. For the rest, see how this museum has already translated the same words: search for them, and read two or three finished records in that language. The same word is translated the same way everywhere.
 4. Write as a person of that language would write a label, not word for word. Keep the meaning and every fact; add none and leave none out.
 5. Names of people and places are written in the script of the language in the way that is usual there. When you do not know the usual way, keep the form of the record and say so.
 6. Numbers, years, sizes and units stay the same. Marks for bold or links, and words in braces, stay as they are.

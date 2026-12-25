@@ -7,7 +7,7 @@ import { setPace } from '../../src/server/agent/listen'
 import { TOOLS } from '../../src/server/agent/tools'
 import { before, serve, today, token, type Served } from './connector'
 import { change, fullWorld, grant } from './museums'
-import { OWNER, signIn } from './world'
+import { ask, OWNER, signIn } from './world'
 
 let db: Db, s: Served, me: string, all: string
 first(async () => { db = await fullWorld(); me = await signIn(db, OWNER); s = await serve(); all = await token(db, OWNER) })
@@ -105,4 +105,16 @@ test('the official client listens too', async () => {
   for (let i = 0; i < 200 && !heard.length; i++) await new Promise((ok) => setTimeout(ok, 25))
   assert.deepEqual(heard, [`${M}/record/artwork/a1`])
   await sub.close(); await c.close()
+})
+
+test('how a museum writes: a person sets it, an agent reads it by its tool and by its address, and cannot change it', async () => {
+  const c = await today(s.url, all), H = '/museums/clay/house', was = (await ask('GET', H, me)).body
+  try {
+    const kept = await ask('PUT', H, me, { style: 'Short and warm.', glossary: [{ word: 'surahi', about: 'a water pot', never: true }], base: was.base }); assert.equal(kept.status, 200, JSON.stringify(kept.body))
+    const r = await c.callTool({ name: 'house_style', arguments: { museum: 'clay' } }) as { structuredContent: { style: string; glossary: { word: string; never: boolean }[] } }
+    assert.deepEqual([r.structuredContent.style, r.structuredContent.glossary.map((t) => [t.word, t.never])], ['Short and warm.', [['surahi', true]]]); assert.ok(!JSON.stringify(r).includes('@'), 'no address of a person')
+    assert.deepEqual(JSON.parse(((await c.readResource({ uri: `${M}/house` })).contents[0] as { text: string }).text), r.structuredContent)
+    assert.equal((await ask('PUT', H, `Bearer ${all}`, { style: 'Mine', glossary: [], base: kept.body.base })).status, 403)
+    await ask('PUT', H, me, { style: '', glossary: [], base: kept.body.base })
+  } finally { await c.close() }
 })

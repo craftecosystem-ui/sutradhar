@@ -17,6 +17,7 @@ export const TEMPLATES: Template[] = [
   { uriTemplate: `${AT}/record/{type}/{id}`, name: 'record', title: 'A record', description: 'As published, with the drafts in it. In a museum with several exhibitions: ?exhibition= at the end for another than the usual one.', tool: 'read_record' },
   { uriTemplate: `${AT}/file/{id}`, name: 'file', title: 'A file of the library', description: 'What is known of it, and the picture itself where it is one.', tool: 'read_file' },
   { uriTemplate: `${AT}/change/{id}`, name: 'change', title: 'A change', description: 'A proposal or a draft, before and after, and what became of it.', tool: 'read_change' },
+  { uriTemplate: `${AT}/house`, name: 'house', title: 'How a museum writes', description: 'Its manner of writing and its glossary, as a person has set them.', tool: 'house_style' },
 ]
 const ROOT = 'sutradhar://museums', missing = (uri: string) => new Protocol(-32602, 'Resource not found', { uri })
 

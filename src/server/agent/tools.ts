@@ -46,7 +46,7 @@ const NEXT: Record<string, string> = {
   person_only: 'Prepare it, and tell the person that they have to do this step in Sutradhar.',
 }
 const MOST = 200_000, PICTURE = 3 * 1024 * 1024
-const no = (body: Record<string, unknown>) => { const next = NEXT[String(body.error)]; return { content: [{ type: 'text' as const, text: JSON.stringify(next ? { ...body, next } : body) }], isError: true as const } }
+const no = (body: Record<string, unknown>) => { const next = body.error === 'conflict' && !body.conflicts ? undefined : NEXT[String(body.error)]; return { content: [{ type: 'text' as const, text: JSON.stringify(next ? { ...body, next } : body) }], isError: true as const } }
 const fits = (route: string, method: string, path: string) => { const [m, p] = route.split(' '), a = p.split('/'), b = path.split('?')[0].split('/'); return m === method && a.length === b.length && a.every((x, i) => (x.startsWith(':') ? b[i] !== '' : x === b[i])) }
 
 export interface Answer { content: Content[]; structuredContent?: Record<string, unknown>; isError?: true; _meta?: Record<string, unknown> }

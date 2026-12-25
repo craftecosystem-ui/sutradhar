@@ -148,6 +148,9 @@ test('an agent from outside neither starts it nor takes its work', async () => {
   turns = [() => { throw new Anthropic.APIConnectionError({ message: 'gone' }) }]
   const { id } = (await start('Look')).body
   assert.equal((await ask('PATCH', `${M}/jobs/${id}`, outside, { state: 'failed' })).status, 409)
+  // by its tool too, and it is not told to read a record again: none has changed
+  const { callTool } = await import('../../src/server/agent/tools'), no = JSON.parse(((await callTool('update_job', { museum: 'clay', id, state: 'failed' }, { origin: 'http://localhost', token: 'o'.repeat(40) })) as { content: { text: string }[] }).content[0].text)
+  assert.deepEqual([no.error, no.next], ['conflict', undefined]); assert.ok(no.message.length > 10)
   for (let i = 0; i < 100 && !(await db.one('SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL', [id])); i++) await new Promise((ok) => setTimeout(ok, 50))
 })
 
