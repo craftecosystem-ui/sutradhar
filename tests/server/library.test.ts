@@ -47,7 +47,7 @@ test('a program that sends bytes itself: an address, the bytes, the library, and
     assert.match(t.key, /^artworks\/a-small-lamp-[0-9a-f]{32}\.png$/); assert.equal(t.method, 'PUT'); assert.ok(t.allowed.extensions.includes('.png'))
     await refused('finish_upload', { museum: 'stone', key: t.key, name: 'Lamp.png' }, /did not arrive/)
     files.all.set(`stone/${t.key}`, PNG)
-    await refused('finish_upload', { museum: 'clay', key: t.key, name: 'Lamp.png' }, /did not arrive/)
+    await refused('finish_upload', { museum: 'clay', key: t.key, name: 'Lamp.png' }, /not here/)
     const f = (await fine('finish_upload', { museum: 'stone', key: t.key, name: 'Lamp.png' }, by)).structuredContent
     assert.ok(!files.all.has(`stone/${t.key}`), 'it lies where the address does not reach')
     const r = await fine('read_file', { museum: 'stone', id: f.id }, by), picture = r.content.find((x) => x.type === 'image')
