@@ -4,7 +4,7 @@ import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEven
 import type { Manifest } from '../../shared/manifest'
 import type { Json, Records } from '../../shared/types'
 import { path } from '../lib/api'
-import { moved, pointOf, roomAt, steps, type Point } from '../lib/planpoint'
+import { moved, pointOf, roomAt, stands, steps, type Point } from '../lib/planpoint'
 import { useGet } from '../lib/useGet'
 import { at, num } from '../lib/value'
 import { boxOf, outlineOf } from '../screens/RoomPlan'
@@ -27,9 +27,11 @@ export function OnPlanPoint({ museum, m, type, id, field, room, value, label, re
   // a finger that scrolls the page may begin on the plan: it draws only the mark itself, and elsewhere a tap counts
   const down = (e: PointerEvent<SVGSVGElement>) => { finger.current = e.pointerType === 'touch'; if (readOnly || e.button || (finger.current && !(e.target as Element).matches('.mark'))) return; const p = under(e); if (!p) return; e.preventDefault(); e.currentTarget.focus(); e.currentTarget.setPointerCapture(e.pointerId); setHand(p) }
   const over = (e: PointerEvent) => { if (!hand) return; const p = under(e); if (p) setHand(p) }
-  const up = () => { if (!hand) return; onValue(hand); setHand(null) }
-  const tap = (e: MouseEvent) => { if (readOnly || !finger.current || (e.target as Element).matches('.mark')) return; const p = under(e); if (p) onValue(p) }
-  const key = (e: KeyboardEvent) => { const p = readOnly ? null : steps(e.key, e.shiftKey, value); if (!p) return; e.preventDefault(); e.stopPropagation(); onValue(p) }
+  // outside every room nothing can stand: it goes back to where it was
+  const put = (p: Point) => { const to = stands(m.rooms, its.level, p); if (to) onValue(to) }
+  const up = () => { if (!hand) return; put(hand); setHand(null) }
+  const tap = (e: MouseEvent) => { if (readOnly || !finger.current || (e.target as Element).matches('.mark')) return; const p = under(e); if (p) put(p) }
+  const key = (e: KeyboardEvent) => { const p = readOnly ? null : steps(e.key, e.shiftKey, value); if (!p) return; e.preventDefault(); e.stopPropagation(); put(p) }
   return (
     <div className="onplan">
       <svg
@@ -40,7 +42,7 @@ export function OnPlanPoint({ museum, m, type, id, field, room, value, label, re
         {others.map((r) => { const p = r.id === id ? null : pointOf(at(r.item, field)); return p ? <circle key={r.id} cx={p[0]} cy={p[2]} r={s * 1.3} fill="var(--plan-work)" opacity={0.55}><title>{r.title || r.id}</title></circle> : null })}
         <circle className="mark" cx={now[0]} cy={now[2]} r={s * 3.4} fill="var(--accent)" stroke="var(--paper)" strokeWidth={s * 0.9} />
       </svg>
-      <p className="mute small" role="status">{num(now[0])} m across, {num(now[2])} m along{here ? `, in ${here.name}` : ', in no room'}.{here && here !== its ? ` Choose ${here.name} as its room too.` : ''}{readOnly ? '' : ' Press where it should stand, or draw it there.'}</p>
+      <p className="mute small" role="status">{num(now[0])} m across, {num(now[2])} m along{here ? `, in ${here.name}` : '. No room is here, so it goes back'}.{here && here !== its ? ` Choose ${here.name} as its room too.` : ''}{readOnly ? '' : ' Press where it should stand, or draw it there.'}</p>
     </div>
   )
 }

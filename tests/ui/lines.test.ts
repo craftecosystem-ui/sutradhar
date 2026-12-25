@@ -5,7 +5,7 @@ import { named, sayValue } from '../../src/ui/lib/lines'
 import { mayWrite } from '../../src/ui/lib/me'
 import { whereOf } from '../../src/ui/lib/planpoint'
 import { fullest } from '../../src/ui/lib/fullest'
-import { roomAt, steps } from '../../src/ui/lib/planpoint'
+import { roomAt, steps, stands } from '../../src/ui/lib/planpoint'
 import { tomorrow } from '../../src/ui/lib/when'
 import { firstFields } from '../../src/ui/screens/content/RecordPanel'
 import { upTo } from '../../src/ui/screens/everything/Lines'
@@ -49,6 +49,8 @@ test('the content opens on the kind with most in it; the first one when as many,
 test('a place on the plan: in which room it lies, and how the arrows move it', () => {
   const rooms = [{ id: 'a', level: 'g', outline: [[[0, 0], [4, 0], [4, 4], [0, 4]]] }, { id: 'b', level: 'g', outline: [[[4, 0], [8, 0], [8, 4], [4, 4]]] }, { id: 'up', level: 'u', outline: [[[0, 0], [9, 0], [9, 9], [0, 9]]] }] as unknown as Parameters<typeof roomAt>[0]
   assert.equal(roomAt(rooms, 'g', [1, 0, 1])?.id, 'a'); assert.equal(roomAt(rooms, 'g', [5, 0, 1])?.id, 'b'); assert.equal(roomAt(rooms, 'g', [5, 0, 7]), undefined); assert.equal(roomAt(rooms, 'u', [5, 0, 7])?.id, 'up')
+  // where no room is nothing is kept: the plan would be gone after one wrong press
+  assert.deepEqual(stands(rooms, 'g', [1, 0, 1]), [1, 0, 1]); assert.equal(stands(rooms, 'g', [5, 0, 7]), null)
   assert.deepEqual(steps('ArrowRight', false, [1, 2, 3]), [1.1, 2, 3]); assert.deepEqual(steps('ArrowUp', true, [1, 2, 3]), [1, 2, 2]); assert.equal(steps('Enter', false, [1, 2, 3]), null)
 })
 

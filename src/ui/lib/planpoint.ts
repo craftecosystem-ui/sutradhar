@@ -5,6 +5,8 @@ import { inside } from './label'
 export type Point = [across: number, up: number, along: number]
 export const pointOf = (v: unknown): Point | null => (Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? (v as Point) : null)
 export const roomAt = (rooms: readonly Room[], level: string, p: Point) => rooms.find((r) => r.level === level && inside(r.outline, p[0], p[2]))
+/** A place that may be kept: outside every room nothing can stand. */
+export const stands = (rooms: readonly Room[], level: string, p: Point): Point | null => (roomAt(rooms, level, p) ? p : null)
 /** Its room and its place in it, for a small drawing. */
 export function whereOf(m: Pick<Manifest, 'rooms'>, room: string | null, v: unknown): { room: Room; at: [number, number] } | null {
   const p = pointOf(v), r = m.rooms.find((x) => x.id === room)

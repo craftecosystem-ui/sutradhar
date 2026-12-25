@@ -106,10 +106,12 @@ const readView = (museum: string): View | null => {
 const calls = (r: RecordRow) => (r.title || r.id) + (r.twin ? `, ${r.twin.at} of ${r.twin.of}` : '')
 /** Without a kind in the address it opens on the one with most in it. A link that names a work, looks for something or asks for a new one was written for the first kind. */
 function Opens({ museum, m, about }: { museum: string; m: Manifest; about: Museum | undefined }) {
-  const url = useSearchParams(), old = ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k)), first = useFullest(museum, m, kinds(m), !url.get('type') && !old)
-  const [begun, setBegun] = useState<ContentType | null>(null)
-  if (first && !begun) setBegun(old ? kinds(m)[0] : first)
-  return begun ? <Inside museum={museum} m={m} about={about} first={begun} /> : <Wait what="Reading the museum" />
+  const url = useSearchParams(), router = useRouter(), types = kinds(m), said = !!url.get('type'), old = !said && ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k))
+  const full = useFullest(museum, m, types, !said && !old), first = old ? types[0] : full
+  // the address says which kind is shown, or a reload and a copied link would show another one
+  const write = !said && !old && first && first !== types[0] ? first.id : null
+  useEffect(() => { if (write) router.replace('?type=' + encodeURIComponent(write), { scroll: false }) }, [write, router])
+  return first ? <Inside museum={museum} m={m} about={about} first={first} /> : <Wait what="Reading the museum" />
 }
 function Inside({ museum, m, about, first }: { museum: string; m: Manifest; about: Museum | undefined; first: ContentType }) {
   const me = useMe()
