@@ -435,12 +435,14 @@ export const scenes = [
   { name: 'decide', museum: 'hand-block', route: A + '/changes', at: '/', before: worked, act: async (k) => { const l = (await k.api('GET', A + '/changes?state=proposed')).body.items; must(l.length, 'no proposal among the samples'); await k.go('/decide/hand-block?ids=' + l[0].id); await k.quiet(); await k.has('Take 1 proposal') } },
   // a number is changed in its line; a field of every work leads to the table of the works with this column in it
   { name: 'everything-line', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', before: clear, test: async (k) => {
-    await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
+    // more lines than a page is told at once: the headings stand folded, and a press opens one
+    const under = async (head) => { await k.go(M + '/everything?area=home'); await k.quiet(); await k.page.evaluate((head) => [...document.querySelectorAll('.vhead[aria-expanded=false]')].find((b) => b.innerText.startsWith(head))?.click(), head); await k.wait(400) }
+    await under('Exhibition'); await k.page.screenshot({ path: k.out + '/everything-line-unfolded-1440.png', fullPage: true }); await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].type === 'exhibitions' && l[0].after === 3, 'the number is not in the draft: ' + JSON.stringify(l)); must(!(await k.page.$('.sidepanel')), 'the panel opened by itself'); await clear(k)
-    await k.go(M + '/everything?area=home'); await k.fill('Line above the title', 'Typed in its line'); await k.wait(2500); await k.quiet(); await k.has('Changed')
+    await under('Introduction'); await k.fill('Line above the title', 'Typed in its line'); await k.wait(2500); await k.quiet(); await k.has('Changed')
     const w = (await k.api('GET', A + '/changes?state=draft')).body.items; must(w.length === 1 && w[0].after === 'Typed in its line', 'the text is not in the draft: ' + JSON.stringify(w)); await clear(k)
     // a long text is a field of three lines, typed in its line like the others, and the focus stays in it
-    await k.go(M + '/everything?area=home'); await k.fill('Introduction', 'A long text typed in its line.'); must((await k.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.rows}`)) === 'TEXTAREA 3', 'the long text is no field of three lines'); await k.wait(2500); await k.quiet()
+    await under('Introduction'); await k.fill('Introduction', 'A long text typed in its line.'); must((await k.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.rows}`)) === 'TEXTAREA 3', 'the long text is no field of three lines'); await k.wait(2500); await k.quiet()
     const g = (await k.api('GET', A + '/changes?state=draft')).body.items; must(g.length === 1 && g[0].after === 'A long text typed in its line.', 'the long text is not in the draft: ' + JSON.stringify(g)); await clear(k)
     await k.go(M + '/everything?q=frame'); await k.wait(600); await k.quiet(); await k.page.screenshot({ path: k.out + '/everything-each-1440.png' }); await k.click('In the table: '); await k.wait(800); await k.quiet(); await k.has('Frame')
     must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
