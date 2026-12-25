@@ -226,7 +226,8 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 | What | How it stands | What it needs |
 |---|---|---|
-| **Sutradhar itself on a server** | Never deployed. Never run against the real database, bucket, Google client or e-mail service; proved in a real Postgres 17.6, with stand-ins for the others | docs/GOING-LIVE.md, step by step. At first every museum can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`) |
+| **Sutradhar itself on a server** | Live since 25 December 2026 at sutradhar-museums.vercel.app. The tests still run against a real Postgres 17.6 and stand-ins for the bucket, Google and the e-mail service | docs/GOING-LIVE.md for each release: its migrations first, by hand. At first every museum can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`) |
+| Remarks on a record, a task or a point, and naming a person in them | Being built: no screen shows it yet | Its server part, then the screens |
 | `/sutradhar`, `?review`, `?preview` and `sd_values` in stone | Released in hand block and clay. For stone written and tested on its branch `sutradhar/hooks` | Stone's next release |
 | Metal | Its rooms and plan are there; no kinds of works and no checks of its own, so nothing can be written in it | The museum's own content model, then `scripts/museums` once more |
 | "No room became slower" | Our side takes the measurements and warns; no museum sends any, so the rule cannot be chosen | A few lines in each museum, and a release |
