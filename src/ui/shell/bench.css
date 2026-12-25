@@ -398,3 +398,6 @@ span.thumb { background-size: cover; background-position: center; }
 .fold[open] > summary .icon:last-child { rotate: 180deg; }
 .page > .tray-checks, .tray-checks.alone { max-width: 900px; }
 .bench .spot { background: var(--soft); }
+
+.whatis { flex-wrap: nowrap; justify-content: space-between; }
+.whatis > span:first-child { display: grid; min-width: 0; }

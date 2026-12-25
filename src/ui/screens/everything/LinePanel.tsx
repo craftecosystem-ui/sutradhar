@@ -11,7 +11,7 @@ import { SidePanel } from '../../controls/SidePanel'
 import { useToast } from '../../controls/Toast'
 import { FieldControl, ItemField } from '../../fields/FieldControl'
 import { api, path, words } from '../../lib/api'
-import { AREA, holds, REACH, reaches, sayLimits, sayPlace, sayValue, targetOf } from '../../lib/lines'
+import { AREA, holds, named, REACH, reaches, sayLimits, sayPlace, sayValue, targetOf, word } from '../../lib/lines'
 import { may, useDrafts, useKeep, useMe, useOutbox } from '../../lib/me'
 import { recordHref } from '../../lib/museum'
 import { href } from '../../lib/pages'
@@ -54,7 +54,8 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
   return (
     <>
       <div>
-        <h3 className="big">{l.name}</h3>
+        <h3 className="big">{named(l)[0]}</h3>
+        {named(l)[1] ? <p className="s">{word(named(l)[1])}</p> : null}
         {l.help ? <p className="s under">{l.help}</p> : null}
       </div>
       {!l.offered ? <Fixed museum={museum} l={l} /> : null}

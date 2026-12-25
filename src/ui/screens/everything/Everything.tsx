@@ -11,7 +11,7 @@ import { Pill } from '../../controls/Select'
 import { Loaded, Refused, Wait } from '../../controls/State'
 import { Table, type Column } from '../../controls/Table'
 import { path } from '../../lib/api'
-import { AREA, holds, REACH, sayPlace, sayValue } from '../../lib/lines'
+import { AREA, holds, named, REACH, sayPlace, sayValue } from '../../lib/lines'
 import { useDrafts, useOutbox } from '../../lib/me'
 import { useManifest, useMuseumId, useMuseums } from '../../lib/museum'
 import { useGet, useLate } from '../../lib/useGet'
@@ -57,12 +57,12 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const at = open ? lines.findIndex((l) => l.id === open.id) : -1
   const listed = !!late || !!area || !!show
   const columns: Column<ControlLine>[] = [
-    { key: 'n', head: 'What', cell: (l) => <span className="t">{l.name}{l.waiting ? <span className="chip small">{l.draft ? 'Changed' : 'Proposed'}</span> : null}</span> },
-    { key: 'v', head: scope === 'museum' ? 'Value' : 'Value here', width: '22%', cell: (l) => { const h = holds(l, state.edits, drafts); return <span className={'clip' + (h.own ? ' bold' : '')}>{sayValue(l, h.value)}</span> } },
+    { key: 'n', head: 'What', width: open ? '46%' : '30%', cell: (l) => { const [n, whose] = named(l); return <span className="line whatis"><span><span className="t">{n}</span>{whose ? <span className="s">{whose}</span> : null}</span>{l.waiting ? <span className={'state ' + (l.draft ? 'changed' : 'proposed')}>{l.draft ? 'Changed' : 'Proposed'}</span> : null}</span> } },
+    { key: 'v', head: scope === 'museum' ? 'Value' : 'Value here', cell: (l) => { const h = holds(l, state.edits, drafts); return <span className={'clip' + (h.own ? ' bold' : '')}>{sayValue(l, h.value)}</span> } },
     ...(beside ? [{ key: 'b', head: others.find((x) => x.id === beside)?.name ?? beside, width: '18%', cell: (l: ControlLine) => { const x = theirs.get(l.id); return <span className="s clip">{!their ? 'One moment' : x ? sayValue(x, x.value) : 'Does not have it'}</span> } }] : []),
-    { key: 'f', head: 'Comes from', width: '18%', cell: (l) => <span className="s">{l.offered ? sayPlace(m, l.from) : 'Cannot be changed yet'}</span> },
-    { key: 'r', head: 'Can differ by', width: '18%', cell: (l) => <span className="s">{l.reach.filter((r) => r !== 'museum').map((r) => REACH[r].replace(/^an? /, '')).join(', ') || (l.offered ? 'One for the museum' : '')}</span> },
-    ...(area ? [] : [{ key: 'a', head: 'Part', width: '14%', cell: (l: ControlLine) => <span className="s">{AREA[l.area]}</span> }]),
+    ...(open ? [] : [{ key: 'f', head: 'Comes from', width: '16%', cell: (l: ControlLine) => <span className="s">{!l.offered ? 'Cannot be changed yet' : l.edit ? sayPlace(m, l.from) : 'Each work'}</span> },
+    { key: 'r', head: 'Can differ by', width: '16%', cell: (l: ControlLine) => <span className="s">{l.reach.filter((r) => r !== 'museum').map((r) => REACH[r].replace(/^an? /, '')).join(', ') || (l.offered ? 'One for the museum' : '')}</span> }]),
+    ...(area || open ? [] : [{ key: 'a', head: 'Part', width: '14%', cell: (l: ControlLine) => <span className="s">{AREA[l.area]}</span> }]),
   ]
   const nothing = show === '' && !late ? (
     <Beginning title="Nothing here can be changed yet" act={<button type="button" className="btn" onClick={() => set({ show: 'all' })}>See what there is</button>}>The museum’s own program holds these values. Each of them says why.</Beginning>
@@ -81,24 +81,35 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       </div>
       {scope !== 'museum' ? <p role="status" className="s">You see and change what holds in {sayPlace(m, scope)}. What is not set there comes from the next wider place.</p> : null}
       {src.error && !src.data ? <Refused error={src.error} again={src.again} /> : !src.data ? <Wait what="Reading everything that can be changed" /> : listed ? (
-        lines.length ? <Table label="Everything" rows={lines} columns={columns} id={(l) => l.id} title={(l) => l.name} minWidth={720} onOpen={(l) => set({ id: l.id })} open={open?.id ?? null} /> : nothing
+        lines.length ? <Table label="Everything" rows={lines} columns={columns} id={(l) => l.id} title={(l) => l.name} minWidth={open ? 420 : 720} onOpen={(l) => set({ id: l.id })} open={open?.id ?? null} /> : nothing
       ) : (
-        <ul className="parts" aria-label="Parts of the museum">
-          {AREAS.map((a) => {
-            const here = src.data!.items.filter((l) => l.area === a), can = here.filter((l) => l.offered).length, mine = here.filter((l) => fits(l, 'set')).length
-            return here.length ? (
-              <li key={a}>
-                <button type="button" onClick={() => set({ area: a })}>
-                  <Icon name={DRAWN[a]} size={24} />
-                  <span className="t">{AREA[a]}</span>
-                  <span className="s">{can ? `${count(can, 'thing')} to change` : 'Nothing to change yet'}{mine ? `, ${mine} set` : ''}</span>
-                </button>
-              </li>
-            ) : null
-          })}
-        </ul>
+        <Parts items={src.data.items} onPick={(a) => set({ area: a, show: src.data?.items.some((l) => l.area === a && l.offered) ? '' : 'not' })} />
       )}
       {open ? <LinePanel key={open.id} beside={beside && theirs.has(open.id) ? { name: others.find((x) => x.id === beside)?.name ?? beside, line: theirs.get(open.id)! } : null} museum={museum} m={m} l={open} scope={scope} hours={all.data?.hours ?? []} qualities={all.data?.qualities ?? []} onScope={(s) => set({ for: s === 'museum' ? '' : s })} onClose={() => set({ id: '' })} onStep={at >= 0 && lines.length > 1 ? (by) => { const n = lines[at + by]; if (n) set({ id: n.id }) } : undefined} /> : null}
+    </>
+  )
+}
+/** The parts of the museum: those with something to change come first. */
+function Parts({ items, onPick }: { items: readonly ControlLine[]; onPick: (a: Area) => void }) {
+  const all = AREAS.map((a) => { const here = items.filter((l) => l.area === a); return { a, all: here.length, can: here.filter((l) => l.offered).length, mine: here.filter((l) => fits(l, 'set')).length } }).filter((x) => x.all)
+  const list = (part: typeof all, label: string) => (
+    <ul className="parts" aria-label={label}>
+      {part.map(({ a, all: n, can, mine }) => (
+        <li key={a}>
+          <button type="button" onClick={() => onPick(a)}>
+            <Icon name={DRAWN[a]} size={24} />
+            <span className="t">{AREA[a]}</span>
+            <span className="s">{can ? `${count(can, 'thing')} to change${mine ? `, ${mine} set` : ''}` : `${count(n, 'value')} to look at`}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+  const open = all.filter((x) => x.can), shut = all.filter((x) => !x.can)
+  return (
+    <>
+      {open.length ? list(open, 'Parts with something to change') : null}
+      {shut.length ? <section className="stack" aria-labelledby="held"><h2 id="held">Held by the museum’s own program</h2>{list(shut, 'Parts that cannot be changed yet')}</section> : null}
     </>
   )
 }
