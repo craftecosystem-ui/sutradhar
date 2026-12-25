@@ -47,7 +47,7 @@
 .in { width: 100%; min-width: 0; min-height: var(--h); padding: 0 var(--pad); border: 1px solid var(--edge); border-radius: var(--r2); background: var(--paper); color: var(--ink); font-size: var(--t2); transition: border-color var(--quick), background-color var(--quick); }
 .in:hover { border-color: var(--mute); }
 .in:focus-visible { outline-offset: -1px; border-color: var(--focus); }
-textarea.in { padding: 8px var(--pad); line-height: 1.5; resize: none; field-sizing: content; min-height: max(84px, calc(var(--rows, 3) * 1lh + 18px)); max-height: 60vh; display: block; }
+textarea.in { padding: 8px var(--pad); line-height: 1.5; resize: none; field-sizing: content; min-height: max(var(--h), calc(var(--rows, 3) * 1lh + 18px)); max-height: 60vh; display: block; }
 .in.code { font-family: var(--mono); font-size: var(--t1); }
 .in[aria-invalid='true'] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
 .in[aria-invalid='true']:focus-visible { box-shadow: none; }

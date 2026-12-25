@@ -444,6 +444,16 @@ export const scenes = [
       }
       await k.api('DELETE', `${A}/tasks/${t.id}`); await k.api('PATCH', `${A}/points/${p.id}`, { state: 'done' })
   } },
+  // a browser that cannot let a field grow by itself is helped: also here it grows, keeps its place, and is right when it was hidden at first
+  { name: 'long-fields', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: (k) => k.play(() => {
+    const real = CSS.supports.bind(CSS); CSS.supports = (...a) => (a[0] === 'field-sizing' ? false : real(...a))
+    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = 'textarea { field-sizing: fixed !important }'; document.head.append(s) })
+  }), test: async (k) => {
+      const of = () => k.page.evaluate(() => { const e = document.querySelector('.remarks textarea'), box = e.closest('.details'); return { h: e.offsetHeight, need: e.scrollHeight, top: e.scrollTop, y: scrollY, box: box?.scrollTop ?? 0 } })
+      const least = await of(); await k.fill('Write a remark', Array(12).fill('A long remark that goes on and on, over the end of its line.').join(' ')); const much = await of(); must(much.h > least.h + 60 && much.need <= much.h, 'it does not grow: ' + JSON.stringify([least, much]))
+      const was = await of(); await k.page.keyboard.type(' x'); await k.wait(200); const now = await of(); must(Math.abs(now.y - was.y) < 3 && Math.abs(now.box - was.box) < 3, 'the page jumps as one types: ' + JSON.stringify([was, now]))
+      await k.page.setViewport({ width: 390, height: 844 }); await k.wait(400); const thin = await of(); must(thin.need <= thin.h + 2 || thin.h >= 844 * 0.59, 'narrower, it is too low: ' + JSON.stringify(thin)); await k.page.setViewport({ width: 1440, height: 900 }); await k.fill('Write a remark', '')
+  } },
   // who is named sees it at once: the answer is played, for one's own remarks never stand here
   { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {
     const real = window.fetch, at = '2026-12-25T05:00:00.000Z', one = (id, kind, type, id_of, title, read) => ({ id, museum: 'hand-block', kind, type, id_of, exhibition: null, title, by: 'asha@example.org', at, read }); window.asked = []
