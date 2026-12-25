@@ -14,7 +14,7 @@ import { afterAnswer } from '../museum/whole'
 import { COMPANIES, setClaude, setGpt, type AgentService, type Asked, type Company, type Done, type Part } from './companies'
 import { noRoom, spend } from './money'
 import { choose, SERVICES } from './services'
-import { stopped } from './stop'
+import { NOT_HELD, notStopped, stopped } from './stop'
 
 export { setClaude, setGpt }
 
@@ -46,6 +46,7 @@ interface Run { job: string; museum: string; person: string; company: AgentServi
 
 /** A job for the museum's own agent. In the transaction that makes it, or that lets it wait again. */
 export async function readyRun(q: Q, museum: string, job: string, person: string): Promise<void> {
+  await notStopped(q, museum)
   const chosen = await choose(q, museum, 'agent')
   if (typeof chosen === 'string') return clash(`${chosen} An owner sets this under Connections.`)
   const why = await noRoom(q, museum, chosen.shared)
@@ -55,7 +56,7 @@ export async function readyRun(q: Q, museum: string, job: string, person: string
 export const startRun = (db: Db, job: string) => afterAnswer(work(db, job))
 /** For the scheduler: what waits, and what a server had to leave. */
 export async function goOnWithRuns(db: Db): Promise<number> {
-  const rows = await db.query<{ id: string }>("SELECT j.id FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.own AND j.state IN ('waiting', 'running') AND (r.lease IS NULL OR r.lease < now()) ORDER BY j.at LIMIT 3")
+  const rows = await db.query<{ id: string }>(`SELECT j.id FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.own AND j.state IN ('waiting', 'running') AND (r.lease IS NULL OR r.lease < now()) AND ${NOT_HELD('r.museum')} ORDER BY j.at LIMIT 3`)
   await Promise.all(rows.map((r) => work(db, r.id)))
   return rows.length
 }

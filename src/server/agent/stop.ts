@@ -22,6 +22,9 @@ export async function stopped(q: Q, museum: string): Promise<string | null> {
 }
 export async function notStopped(q: Q, museum: string): Promise<void> { const why = await stopped(q, museum); if (why) throw new HttpError(409, 'stopped', why) }
 
+/** For the scheduler's lists: the museum in this column is not held. What is held must not stand in the way of the others. */
+export const NOT_HELD = (museum: string) => `NOT EXISTS (SELECT 1 FROM sd_values h WHERE h.museum IN (${museum}, '*') AND h.scope = 'stop' AND h.key = 'agents' AND h.json->>'on' = 'true')`
+
 async function put(c: Call): Promise<Stop> {
   const b = await c.json(), on = typeof b.on === 'boolean' ? b.on : bad('Send { on: true or false }.', 'on'), why = b.why === undefined || b.why === null ? null : typeof b.why === 'string' && b.why.length <= 300 ? b.why.trim() || null : bad('At most 300 letters.', 'why'), m = c.museum?.id ?? ALL
   // whoever works here may stop them; to let them go on is an owner's

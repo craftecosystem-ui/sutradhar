@@ -25,6 +25,9 @@ async function inMuseum(c: Asker, id: string): Promise<Asker> {
   return access.rights.includes('read') ? { db: c.db, who: c.who, museum: await findMuseum(c.db, id), access } : notFound('There is no such museum.')
 }
 
+/** What whoever sets values here sees: with the drafts. */
+const seen = (x: ControlLine) => (x.draft ? x.draft.value : x.value)
+
 interface Wanted { values: Map<string, Json>; /** Copied, so what is the same already is no edit and no word. */ copied: boolean }
 async function wantedOf(c: Asker, b: Record<string, unknown>): Promise<Wanted> {
   if ([b.from, b.preset, b.values].filter((x) => x !== undefined).length !== 1) return bad('Send one of “from”, “preset” and “values”.', 'from')
@@ -39,8 +42,9 @@ async function wantedOf(c: Asker, b: Record<string, unknown>): Promise<Wanted> {
     return { values: new Map(Object.entries(p.values).filter(([id]) => { const l = lines?.get(id); return l ? wants(l) : !area && (!ids || ids.includes(id)) })), copied: true }
   }
   const there = await linesAt(other, String(src.at ?? 'museum'), (l) => offered(l) && wants(l) && ('value' in l.by || !!ids))
-  // where it is not one value, there is nothing to copy
-  return { values: new Map(there.filter((x) => x.says === null).map((x) => [x.id, x.value])), copied: true }
+  // here with what still waits as a draft; from another museum what its visitors get. Where it is not one value, there is nothing to copy
+  const drafts = other.museum.id === c.museum.id
+  return { values: new Map(there.filter((x) => x.says === null || (drafts && x.draft)).map((x) => [x.id, drafts ? seen(x) : x.value])), copied: true }
 }
 
 async function fillIn(c: Asker, b: Record<string, unknown>): Promise<FillAnswer> {
@@ -52,7 +56,7 @@ async function fillIn(c: Asker, b: Record<string, unknown>): Promise<FillAnswer>
     for (const [id, value] of values) {
       const l = now.get(id), no = (why: string) => skipped.push({ id, at, why })
       if (!l) { no(`${c.museum.name} has nothing called “${id}” to change.`); continue }
-      if (copied && same(l.draft ? l.draft.value : l.value, value) && l.says === null) continue
+      if (copied && same(seen(l), value) && l.says === null) continue
       try { edits.push(await readEdit(c, { ...(l.edit ?? { type: 'value', id, path: at }), op: value === null ? 'unset' : 'set', value, base: l.base ?? 'none' }, edits.length)) }
       catch (e) { if (!(e instanceof HttpError) || e.status >= 500) throw e; no(e.message) }
     }
@@ -99,7 +103,7 @@ async function savePreset(c: Call): Promise<Preset> {
   if (!name) return bad('Give it a name.', 'name')
   let values: Record<string, Json>
   if (object(b.values)) values = b.values as Record<string, Json>
-  else if (typeof b.from === 'string') values = Object.fromEntries((await linesAt(c, b.from, (l) => 'value' in l.by && offered(l) && (!ids || ids.includes(l.id)) && (!area || l.area === area))).filter((x) => x.says === null && (ids || area || x.from !== 'museum itself')).map((x) => [x.id, x.value]))
+  else if (typeof b.from === 'string') values = Object.fromEntries((await linesAt(c, b.from, (l) => 'value' in l.by && offered(l) && (!ids || ids.includes(l.id)) && (!area || l.area === area))).filter((x) => x.draft || (x.says === null && (ids || area || x.from !== 'museum itself'))).map((x) => [x.id, seen(x)]))
   else return bad('Send “values”, or “from” a place.', 'values')
   const keys = Object.keys(values), stray = keys.find((k) => !lines?.has(k))
   if (stray !== undefined) return bad(`${c.museum.name} has nothing called “${stray.slice(0, 120)}”.`, 'values')

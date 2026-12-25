@@ -27,7 +27,7 @@ import { endJob, toJob, type JobRow } from '../museum/work'
 import { hold, letGo, noRoom, round, settle, type Paid } from './money'
 import { join } from './mp3'
 import { keyFor, voiceFor, type Chosen } from './services'
-import { stopped } from './stop'
+import { NOT_HELD, notStopped, stopped } from './stop'
 import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 /** What the job is shown as, beside its proposals. */
@@ -126,12 +126,13 @@ async function room(q: Q, m: string, tasks: Task[]): Promise<string | null> {
   return null
 }
 async function estimate(c: Call): Promise<Estimate> {
-  const { tasks, skipped } = await plan(c.db, c.museum, await c.json()), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? await room(c.db, c.museum.id, tasks) : null
+  const { tasks, skipped } = await plan(c.db, c.museum, await c.json()), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? (await stopped(c.db, c.museum.id)) ?? await room(c.db, c.museum.id, tasks) : null
   return { rupees: up(sum(tasks)), sounds: tasks.length, pieces: tasks.reduce((n, t) => n + t.pieces, 0), by, sends: by.length ? `These texts are sent to ${[...new Set(by.map((x) => SPEAKERS[x.service as SpeechService].name))].join(' and ')}.` : '', skipped, room: !why, why }
 }
 async function start(c: Call): Promise<Job> {
   const b = await c.json(), most = typeof b.most === 'number' && b.most > 0 && b.most <= 1e6 ? b.most : bad('How much may it cost at most, in rupees? Ask for the estimate first.', 'most')
   if (!filesOf(c.museum.id)) return notReady('The place for this museum’s files is not set up here.')
+  await notStopped(c.db, c.museum.id)
   const { tasks, skipped } = await plan(c.db, c.museum, b), cost = up(sum(tasks)), a = actorOf(c.who, c.museum.id)
   if (!tasks.length) return clash(skipped[0]?.why ?? 'There is nothing to speak.')
   if (cost > most) return clash(`It would cost ₹${cost} by now, more than the ₹${most} that were agreed. Look at the estimate again.`)
@@ -155,7 +156,7 @@ export const startMake = (db: Db, job: string) => afterAnswer(work(db, job))
 export const readyMake = async (q: Q, job: string, person: string) => (await q.run('UPDATE sd_makes SET person = $2, tries = 0 WHERE job = $1', [job, person])) > 0
 /** For the scheduler: what waits, and what a server had to leave. */
 export async function goOnWithMakes(db: Db): Promise<number> {
-  const rows = await db.query<{ id: string }>("SELECT j.id FROM sd_jobs j JOIN sd_makes r ON r.job = j.id WHERE j.state IN ('waiting', 'running') AND (r.lease IS NULL OR r.lease < now()) ORDER BY j.at LIMIT 2")
+  const rows = await db.query<{ id: string }>(`SELECT j.id FROM sd_jobs j JOIN sd_makes r ON r.job = j.id WHERE j.state IN ('waiting', 'running') AND (r.lease IS NULL OR r.lease < now()) AND ${NOT_HELD('r.museum')} ORDER BY j.at LIMIT 2`)
   await Promise.all(rows.map((r) => work(db, r.id)))
   return rows.length
 }
@@ -196,7 +197,7 @@ async function work(db: Db, id: string): Promise<void> {
         if (typeof k === 'string') return await end('failed', k)
         if (Number(j.cost ?? 0) + rupees > Number(j.cost_limit) + 0.005) return await end('stopped', 'Stopped: it reached the limit of its cost.')
         let ref: string
-        try { ref = await hold(db, paid, rupees) } catch (e) { if (e instanceof HttpError && e.code === 'no_money') return await end('stopped', `Stopped: ${e.message}`); throw e }
+        try { ref = await hold(db, paid, rupees) } catch (e) { if (e instanceof HttpError && e.code === 'no_money') return await end('stopped', `Stopped: ${e.message}`); if (e instanceof HttpError && e.code === 'stopped') { await heldBack(j); return } throw e }
         run.tries++
         await save()
         try {
