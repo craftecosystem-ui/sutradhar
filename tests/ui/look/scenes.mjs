@@ -274,6 +274,14 @@ export const scenes = [
     await k.go(M + '/everything?q=frame'); await k.wait(600); await k.quiet(); await k.page.screenshot({ path: k.out + '/everything-each-1440.png' }); await k.click('In the table: '); await k.wait(800); await k.quiet(); await k.has('Frame')
     must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
   } },
+  // more than a thousand lines under one part: a hundred at a time, each press brings the next hundred, and the open line is there at once
+  { name: 'everything-more', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=languages', test: async (k) => {
+    const lines = () => k.page.evaluate(() => document.querySelectorAll('.vrow').length), more = () => k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].filter((b) => b.checkVisibility()).length)
+    const heads = await k.page.evaluate(() => [...document.querySelectorAll('.vhead')].map((b) => b.getAttribute('aria-expanded'))); if (!heads.includes('true')) { await k.page.click('.vhead'); await k.wait(400) }
+    const n = await lines(); must(n > 0 && (await more()) > 0, `${n} lines and no "Show more"`)
+    const t = Date.now(); await k.click('Show more'); await k.page.waitForFunction((n) => document.querySelectorAll('.vrow').length > n, { timeout: 5000 }, n); console.log(`works everything-more ${n} lines, then ${await lines()}, in ${Date.now() - t} ms`)
+    must((await lines()) === n + 100, `not a hundred more: ${n}, then ${await lines()}`); await k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].at(-1)?.scrollIntoView({ block: 'center' })); await k.wait(300); await k.page.screenshot({ path: k.out + '/everything-more-pressed-1440.png' })
+  } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
