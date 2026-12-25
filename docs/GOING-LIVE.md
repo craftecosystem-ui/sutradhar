@@ -18,7 +18,7 @@ One Vercel project (`sutradhar`), one shared database, the museums' own bucket. 
 | From the museums' stores | `DATABASE_URL`, `DATABASE_SSL`, `DATABASE_CA_CERT`, `MASTER_ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_ENDPOINT`; `S3_BUCKET_…`, `S3_PREFIX_…`, `S3_PUBLIC_BASE_URL_…` for `STONE`, `CLAY`, `HAND_BLOCK` |
 | Kept beside them, never on the site | `DIRECT_DATABASE_URL`, for the migration |
 | Said by us | `SUTRADHAR_ADDRESS`; `SUTRADHAR_LOOK_ONLY`, at first `*, stone, metal`; `SUTRADHAR_DOORS`, each released museum with its own address (`clay=https://…, hand-block=https://…`), all of them each time; `SUTRADHAR_MAIL_FROM` and `SUTRADHAR_MAIL_REGION`, for letters. They stay as they were said when the script runs again |
-| In each museum's own project, for its release | `SUTRADHAR_URL` and `NEXT_PUBLIC_SUTRADHAR_ORIGIN`, both Sutradhar's own address and there before the build; `SUTRADHAR_PREVIEW_SECRET`, the same as here; `SUTRADHAR_VALUES=1`. What each does: docs/MUSEUM-SIDE.md |
+| In each museum's own project, for its release | `SUTRADHAR_URL` and `NEXT_PUBLIC_SUTRADHAR_ORIGIN`, both Sutradhar's own address, there before the build and added with `--no-sensitive` (docs/MUSEUM-SIDE.md says why); `SUTRADHAR_PREVIEW_SECRET`, the same as here; `SUTRADHAR_VALUES=1`. What each does: docs/MUSEUM-SIDE.md |
 | Empty until wanted | `SUTRADHAR_RUPEES_PER_DOLLAR`, `DATABASE_POOL_MAX` |
 | Never there | `SUTRADHAR_LOCAL`, `SUTRADHAR_DEV_SIGNIN`, `SUTRADHAR_USE_DATABASE` |
 

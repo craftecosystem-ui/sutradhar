@@ -10,6 +10,13 @@ What a museum's own program does for Sutradhar, and what Sutradhar has to send. 
 | `SUTRADHAR_VALUES=1` | run | clay and hand block read `sd_values` |
 
 Both addresses are `https://<host>` with nothing behind them, not even a slash. A wrong `SUTRADHAR_URL` stops the build; a wrong origin counts as none.
+
+The museums are built on GitHub after `vercel pull`, and a value that Vercel keeps as Secret (what `vercel env add` does by itself) comes there as a placeholder. So the two that are read at the build go in with `--no-sensitive`: they are public addresses. The two that are read at run may stay secret:
+
+```
+printf https://… | npx vercel env add SUTRADHAR_URL production --no-sensitive
+printf https://… | npx vercel env add NEXT_PUBLIC_SUTRADHAR_ORIGIN production --no-sensitive
+```
 Sutradhar under a museum's own `/sutradhar` may use `?review` and `?preview` of that museum without the second setting. It cannot frame another museum from there: only the own address can.
 
 With `SUTRADHAR_URL` set, the museum's own header rule leaves out `/sutradhar` and all below it, because it switches the microphone off (`Permissions-Policy`), and makers record there. Only Sutradhar's own headers stand on those paths, so Sutradhar sends all it needs itself. Look at a real answer after a museum's first release with it: `curl -sI https://<museum>/sutradhar`.
