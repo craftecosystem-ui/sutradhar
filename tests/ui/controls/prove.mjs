@@ -51,7 +51,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1440, 900], [390, 
   await shot(`all-${theme}-${w}`, true)
   await rules('the page')
   must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways')
-  const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button, .swatch, .tag button, .tags input, .grip') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
+  const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button, .swatch, .tag button, .tags input, .grip, .planned, .marks span') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
   must(!small.length, 'too small: ' + small.slice(0, 6).join('; '))
 })
 await part('select by keyboard', async () => {
@@ -218,6 +218,21 @@ await part('columns chosen and put in order', async () => {
   await page.focus('[data-grip="year"]'); await key('ArrowUp'); await wait(60); must((await heads()) === 'Title,Room,Year,Maker', 'by the keys: ' + await heads()); must(await page.evaluate(() => document.activeElement.dataset.grip === 'year'), 'the focus stays on it')
   const g = await (await page.$('[data-grip="year"]')).boundingBox(); await page.mouse.move(g.x + 8, g.y + 8); await page.mouse.down(); await page.mouse.move(g.x + 8, g.y - 60, { steps: 8 }); await page.mouse.up(); await wait(80); must((await heads()).startsWith('Year,Title') || (await heads()).startsWith('Title,Year'), 'drawn up: ' + await heads())
   await (await named('Room', '.orderlist label')).click(); await wait(60); must(!(await heads()).includes('Room'), 'left out'); await (await named('As at first', '.float button')).click(); await wait(60); must((await heads()) === 'Title,Room,Maker,Year', 'as at first'); await key('Escape'); must(await floats() === 0, 'Escape')
+})
+await part('a tree, voices, two handles', async () => {
+  await open()
+  await page.$eval('.tree [tabindex="0"]', (e) => { e.scrollIntoView({ block: 'center' }); e.focus() }); must((await here()) === 'Gallery B', 'begins at the chosen: ' + await here())
+  await key('ArrowUp', 'ArrowRight'); must(await page.$eval('[data-key="a"]', (e) => e.getAttribute('aria-expanded') === 'true'), 'the arrow opens'); await key('ArrowRight'); must((await here()) === 'North wall', 'and goes in: ' + await here()); await shot('tree'); await rules('tree'); await key('ArrowLeft', 'ArrowLeft'); must((await here()) === 'Gallery A' && await page.$eval('[data-key="a"]', (e) => e.getAttribute('aria-expanded') === 'false'), 'and out and shut')
+  await page.keyboard.type('gar'); await wait(60); must((await here()) === 'Garden', 'letters jump: ' + await here()); await key('Enter'); must(await page.$eval('[data-key="garden"]', (e) => e.getAttribute('aria-selected') === 'true'), 'Enter chooses')
+  const two = await page.$$('.twoslides input'), val = async () => (await Promise.all(two.map((e) => e.evaluate((x) => +x.value)))).join(); await two[0].evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.focus() }); await key('End'); must((await val()) === '1950,1950', 'they never pass each other: ' + await val()); await two[1].focus(); await key('End', 'ArrowLeft'); must((await val()) === '1950,1999', 'the other: ' + await val())
+  await two[0].focus(); await key('Home'); const r = await (await page.$('.twoslides')).boundingBox(); await page.mouse.move(r.x + 9, r.y + r.height / 2); await page.mouse.down(); await page.mouse.move(r.x + r.width * 0.3, r.y + r.height / 2, { steps: 5 }); await page.mouse.up(); must(+(await val()).split(',')[0] > 1830, 'drawn by the pointer: ' + await val())
+  await (await named('Hear: Kabir', 'button')).click(); await wait(500); must(await page.$eval('.voice:last-of-type input', (e) => !e.checked), 'to hear one does not choose it'); must(await page.$$eval('audio', (l) => l.filter((a) => !a.paused).length <= 1), 'one sound at a time'); await wait(2200); must(!!(await named('Hear: Kabir', 'button')), 'and it ends by itself')
+})
+await part('a plan, a tray, a museum', async () => {
+  await open(); await (await named('2 more', 'button')).evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.click() }); await wait(120); must(await inside() && await floats() === 1, 'the others of a day'); await shot('plan-day'); await rules('open'); await key('Escape')
+  await (await named('Week', '.planner button')).click(); await (await named('A week on', 'button')).click(); await wait(80); must((await page.$eval('.planner .bold', (e) => e.innerText)) === '21 Dec 2026 – 27 Dec 2026', 'a week on: ' + await page.$eval('.planner .bold', (e) => e.innerText)); await shot('plan-week'); await rules('week')
+  await (await named('Send three files', 'button')).click(); await wait(100); await rules('tray'); await shot('tray'); await (await named('Fold', '.tray button')).click(); must(!(await page.$('.tray li')), 'folded')
+  await focus('Museum', '[role=combobox]'); await key('Enter'); await wait(100); await shot('museums'); await page.keyboard.type('cl'); await key('Enter'); await wait(60); must((await page.evaluate(() => document.activeElement.innerText)).includes('Clay Traditions'), 'by its letters')
 })
 await part('undo for a minute', async () => {
   await open()

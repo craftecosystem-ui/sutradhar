@@ -15,8 +15,10 @@ export interface SliderProps {
   bare?: boolean
   disabled?: boolean
   className?: string
+  /** Small lines under it, with words. */
+  marks?: readonly { at: number; label?: string }[]
 }
-export function Slider({ label, value, onValue, min = 0, max = 100, step = 1, say, bare, disabled, className }: SliderProps) {
+export function Slider({ label, value, onValue, min = 0, max = 100, step = 1, say, bare, disabled, className, marks }: SliderProps) {
   const id = useId()
   const it = (
     <input id={id} type="range" className={bare ? className : undefined} aria-label={bare ? label : undefined} aria-valuetext={say?.(value)} {...{ min, max, step, value, disabled }} style={{ width: '100%', '--at': `${((value - min) / (max - min || 1)) * 100}%` } as CSSProperties} onChange={(e) => onValue(Number(e.target.value))} />
@@ -30,6 +32,30 @@ export function Slider({ label, value, onValue, min = 0, max = 100, step = 1, sa
         <output htmlFor={id} className="right mute small num">{say?.(value) ?? value}</output>
       </div>
       {it}
+      {marks ? <Marks {...{ marks, min, max }} /> : null}
+    </div>
+  )
+}
+const Marks = ({ marks, min, max }: { marks: NonNullable<SliderProps['marks']>; min: number; max: number }) => (
+  <div className="marks" aria-hidden="true">
+    {marks.map((m) => <span key={m.at} style={{ insetInlineStart: `calc(9px + (100% - 18px) * ${(m.at - min) / (max - min || 1)})` }}>{m.label}</span>)}
+  </div>
+)
+/** From one value to another: two handles that never pass each other. */
+export function RangeSlider({ label, value, onValue, min = 0, max = 100, step = 1, say = String, disabled, className, marks }: Omit<SliderProps, 'value' | 'onValue' | 'bare'> & { value: readonly [number, number]; onValue: (v: [number, number]) => void }) {
+  const id = useId(), [a, b] = value, part = (v: number) => `${((v - min) / (max - min || 1)) * 100}%`
+  const one = { type: 'range', min, max, step, disabled } as const
+  return (
+    <div className={'field' + (className ? ' ' + className : '')} role="group" aria-labelledby={id}>
+      <div className="line">
+        <span className="name" id={id}>{label}</span>
+        <span className="right mute small num" aria-hidden="true">{say(a)} – {say(b)}</span>
+      </div>
+      <div className="twoslides" style={{ '--from': part(a), '--till': part(b) } as CSSProperties}>
+        <input {...one} value={a} aria-label={`${label}, from`} aria-valuetext={say(a)} style={{ zIndex: a > (min + max) / 2 ? 2 : 1 }} onChange={(e) => onValue([Math.min(Number(e.target.value), b), b])} />
+        <input {...one} value={b} aria-label={`${label}, to`} aria-valuetext={say(b)} style={{ zIndex: 1 }} onChange={(e) => onValue([a, Math.max(Number(e.target.value), a)])} />
+      </div>
+      {marks ? <Marks {...{ marks, min, max }} /> : null}
     </div>
   )
 }

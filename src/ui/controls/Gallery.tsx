@@ -7,7 +7,15 @@ import { Combobox } from './Combobox'
 import { ColourField } from './ColourField'
 import { FileDrop, Progress } from './FileDrop'
 import { RadioField } from './Radio'
-import { Compare, Slider } from './Slider'
+import { BeforeAfter } from './BeforeAfter'
+import { MuseumSwitch } from './MuseumSwitch'
+import { Planner } from './Planner'
+import { Compare, RangeSlider, Slider } from './Slider'
+import { Sound } from './Sound'
+import { Shape, Steps } from './Steps'
+import { Tray } from './Tray'
+import { Tree } from './Tree'
+import { Voices } from './Voices'
 import { TagsField } from './TagsField'
 import { Columns } from './Columns'
 import { DateField, DateTimeField, RangeField, type Range } from './DateField'
@@ -60,6 +68,7 @@ export function Gallery() {
   const say = useToast()
   const [ink, setInk] = useState('#1d3a8a'), [tags, setTags] = useState<string[]>(['ajrakh', 'indigo']), [lamp, setLamp] = useState(40), [start, setStart] = useState<'empty' | 'clay' | 'old'>('empty'), [files, setFiles] = useState<string[]>([])
   const [sheet, setSheet] = useState(() => works(12)), [shown, setShown] = useState<string[]>(['title', 'room', 'maker', 'year']), [widths, setWidths] = useState<Record<string, number>>({})
+  const [place, setPlace] = useState<string | null>('b'), [museum, setMuseum] = useState('hand-block'), [years, setYears] = useState<[number, number]>([1820, 1950]), [voice, setVoice] = useState<string | null>('a'), [tray, setTray] = useState(false)
   const [day, setDay] = useState('2026-12-31'), [hour, setHour] = useState('2026-12-25T21:00'), [span, setSpan] = useState<Range>({ from: '2026-12-08', to: '2026-12-19' })
   const [sound, setSound] = useState(true)
   const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
@@ -221,6 +230,39 @@ export function Gallery() {
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Menu label="At the end of the box" icon="more" items={ACTS} /></div>
         </div>
       </Part>
+      <Part name="Places, steps, plans">
+        <div className="gallery-grid">
+          <Tree label="Rooms" value={place} onPick={setPlace} begin={['ground', 'first']} branches={[
+            { key: 'ground', label: 'Ground floor', in: [{ key: 'atrium', label: 'Grand Atrium', more: 12 }, { key: 'court', label: 'Craft Court', more: 8 }] },
+            { key: 'first', label: 'First floor', in: [{ key: 'a', label: 'Gallery A', more: 24, in: [{ key: 'a1', label: 'North wall' }, { key: 'a2', label: 'South wall' }] }, { key: 'b', label: 'Gallery B', more: 19 }] },
+            { key: 'garden', label: 'Garden' },
+          ]} />
+          <Steps label="What the agent does" steps={[
+            { key: '1', label: 'Read the 41 labels', state: 'done', more: '12 seconds' },
+            { key: '2', label: 'Wrote them in Tamil', state: 'done', more: '2 minutes' },
+            { key: '3', label: 'Compares them with the dictionary', state: 'now' },
+            { key: '4', label: 'Lays them before you', state: 'next' },
+          ]} />
+          <div className="stack">
+            <MuseumSwitch value={museum} onPick={setMuseum} museums={[{ id: 'hand-block', name: 'Hand Block Printing', more: '3 changes wait' }, { id: 'clay', name: 'Clay Traditions' }, { id: 'stone', name: 'The Carved Mountain' }, { id: 'metal', name: 'The Great Bell' }]} />
+            <RangeSlider label="Made between" min={1800} max={2000} value={years} onValue={setYears} marks={[{ at: 1800, label: '1800' }, { at: 1900, label: '1900' }, { at: 2000, label: '2000' }]} />
+            <Sound src={TONE} label="The bell of the court" seconds={2} />
+          </div>
+          <Voices label="Voice of the guide" value={voice} onPick={setVoice} voices={[{ value: 'a', name: 'Asha', more: 'Warm and slow', sample: TONE }, { value: 'k', name: 'Kabir', more: 'Clear and lively', sample: TONE }]} onHear={nothing} />
+        </div>
+        <div className="gallery-two">
+          <BeforeAfter before="A cloth printed by hand with wooden blocks, dyed with indigo." after="A cotton cloth printed by hand with carved wooden blocks, dyed with indigo and madder." />
+          <Shape lines={3} />
+        </div>
+        <Planner label="Publications" begin="2026-12-15" onOpen={() => say('Opened.')} items={[
+          { key: '1', day: '2026-12-08', time: '21:00', label: 'New lamps in the Nave' },
+          { key: '2', day: '2026-12-17', time: '09:30', label: 'Labels in Tamil', ground: 'good' },
+          ...['Winter show', 'Shop prices', 'Garden sounds', 'Two new makers'].map((l, i) => ({ key: 'x' + i, day: '2026-12-24', time: `1${i}:00`, label: l })),
+          { key: '3', day: '2026-12-30', label: 'Rights of a picture end', ground: 'warn' as const },
+        ]} />
+        <Button onClick={() => setTray(true)}>Send three files</Button>
+        {tray ? <Tray title="Files" onClose={() => setTray(false)} items={[{ key: '1', label: 'mihrab-arches.jpg', part: 1, done: true }, { key: '2', label: 'indigo-abstraction-from-the-workshop-in-the-morning.jpg', part: 0.4, onStop: () => setTray(false) }, { key: '3', label: 'bell.wav', wrong: 'The line broke.', onAgain: nothing }]} /> : null}
+      </Part>
       <Part name="People and words that stay">
         <div className="gallery-grid">
           <Person name="Meera Joshi" address="meera@example.org" role="Owner" you />
@@ -269,3 +311,15 @@ const Cloth = ({ from, to }: { from: string; to: string }) => (
     ))}
   </svg>
 )
+/** Two seconds of a small bell, made here. */
+const TONE = (() => {
+  const rate = 8000, n = rate * 2, head = 'RIFF\0\0\0\0WAVEfmt ', b = new Uint8Array(44 + n), v = new DataView(b.buffer)
+  for (let i = 0; i < head.length; i++) b[i] = head.charCodeAt(i)
+  v.setUint32(4, 36 + n, true); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true)
+  for (let i = 0; i < 4; i++) b[36 + i] = 'data'.charCodeAt(i)
+  v.setUint32(40, n, true)
+  for (let i = 0; i < n; i++) b[44 + i] = 128 + 60 * Math.exp(-i / 5000) * Math.sin((i / rate) * 2 * Math.PI * 620)
+  let t = ''
+  for (const x of b) t += String.fromCharCode(x)
+  return 'data:audio/wav;base64,' + btoa(t)
+})()
