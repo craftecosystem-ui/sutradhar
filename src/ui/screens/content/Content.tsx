@@ -138,6 +138,8 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
       /* for this visit only */
     }
   }
+  // no picture, but a place in a room
+  const placed = !type.picturePath && !!type.roomPath && type.fields.some((f) => f.control === 'point' && !f.path.includes('[]'))
   const [chosen, setChosen] = useState<{ type: string; rows: Map<string, RecordRow> }>({ type: type.id, rows: new Map() })
   type Box = 'new' | 'import' | 'view' | 'trash'
   const [box, setBox] = useState<Box | null>(null)
@@ -245,7 +247,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   const called = type.fields.find((f) => f.path === type.titlePath)
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : r.twin ? <Whereabouts m={m} t={type} r={r} /> : null}<span className="t">{r.title || r.id}</span>{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span> },
+      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : placed ? <Whereabouts m={m} t={type} r={r} /> : null}<span className="t">{r.title || r.id}</span>{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span> },
       ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute">{words}</span> } }] : []),
       ...shown.flatMap((p) => once(type.fields).find((f) => f.path === p) ?? []).map((f) => (write && typed(f) && inCell(f) && may(me, museum, needs(m, type, f.path)) ? { ...field(f), ...writable(type, f) } : field(f))),
