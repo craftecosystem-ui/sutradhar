@@ -115,7 +115,7 @@ export function TakeOff({ museum }: { museum: string }) {
               <div className="line">
                 {site ? <a className="btn main" href={site} target="_blank" rel="noreferrer">Open the museum<Icon name="out" size={18} /></a> : null}
                 {publishes ? <button type="button" className="btn" disabled={busy} onClick={() => void looks(x)}>{looking === x.story ? 'Looking' : 'Let Sutradhar look now'}</button> : null}
-                {publishes ? <button type="button" className="btn" disabled={busy} onClick={() => (x.look?.state === 'found' ? setSure(x) : void gone(x))}>I have looked, the words are gone</button> : null}
+                {publishes ? <button type="button" className="btn" disabled={busy} onClick={() => (x.look?.state === 'gone' ? void gone(x) : setSure(x))}>I have looked, the words are gone</button> : null}
               </div>
             </>
           ) : null}
@@ -135,8 +135,8 @@ export function TakeOff({ museum }: { museum: string }) {
       ))}
       {sure ? (
         <Dialog title="Are the words really gone?" fixed={busy} onClose={() => setSure(null)} foot={<button type="button" className="btn danger main" disabled={busy} onClick={() => void gone(sure)}>{busy ? 'One moment' : 'They are gone'}</button>}>
-          <p>Sutradhar still found them {when(sure.look!.at)}. What the site gives out can be a minute old: let Sutradhar look again, or look at the place yourself.</p>
-          <p>The history keeps your name and what Sutradhar had found.</p>
+          <p>{sure.look?.state === 'found' ? `Sutradhar still found them ${when(sure.look.at)}. What the site gives out can be a minute old: let Sutradhar look again, or look at the place yourself.` : sure.look ? 'Sutradhar could not read all of the site, so only your own look counts.' : 'Sutradhar has not looked at the site itself, so only your own look counts.'}</p>
+          <p>This closes the task and cannot be undone. The history keeps your name{sure.look ? ' and what Sutradhar had found' : ''}.</p>
         </Dialog>
       ) : null}
     </section>
@@ -149,7 +149,7 @@ function Looked({ look }: { look: StoryLook | null }) {
   return (
     <div role="status">
       <p>{look.state === 'found' ? `Sutradhar still found them on the site, ${when(look.at)}. What the site gives out can be a minute old.` : `${look.said ?? 'Sutradhar could not read all of the site. Please look yourself.'} (${when(look.at)})`}</p>
-      {look.found.length ? <ul>{look.found.map((f) => { const to = safeUrl(f.url, 'link'); return <li key={f.url + f.path} className="s">{to ? <a href={to} target="_blank" rel="noreferrer">{f.url}</a> : f.url}, {f.path}</li> })}</ul> : null}
+      {look.found.length ? <details><summary>Where exactly, for a technician</summary><ul>{look.found.map((f) => { const to = safeUrl(f.url, 'link'); return <li key={f.url + f.path} className="s">{to ? <a href={to} target="_blank" rel="noreferrer">{f.url}</a> : f.url}, {f.path}</li> })}</ul></details> : null}
     </div>
   )
 }

@@ -287,8 +287,11 @@ export const scenes = [
     must(!(await k.page.evaluate(() => window.asked.length)), 'it was confirmed without an answer')
     await k.click('Let Sutradhar look now'); await k.wait(400); await k.has('did not find them on the site any more')
     await k.page.evaluate(() => [...document.querySelectorAll('.urgent button')].filter((b) => b.textContent === 'Let Sutradhar look now')[1].click()); await k.wait(400); await k.has('Not everything could be read there'); await k.page.screenshot({ path: k.out + '/takeoff-confirm-looked-1440.png' })
-    await k.click('I have looked, the words are gone'); await k.wait(400); await k.click('I have looked, the words are gone'); await k.wait(400)
+    // Sutradhar found nothing more: one press. It could not read all: it asks first
+    await k.click('I have looked, the words are gone'); await k.wait(400); await k.click('I have looked, the words are gone'); await k.has('only your own look counts'); await k.click('They are gone', 'dialog button'); await k.wait(400)
     must((await k.page.evaluate(() => window.asked.join())) === 's1 look POST,s2 look POST,s1 confirm POST,s2 confirm POST', 'asked: ' + (await k.page.evaluate(() => window.asked.join()))); must(!(await k.text()).includes('Look whether the words'), 'the task stays')
+    // and while Sutradhar still finds them, a person's own look decides
+    await k.go(M + '/stories'); await k.click('I have looked, the words are gone'); await k.has('Sutradhar still found them'); await k.click('They are gone', 'dialog button'); await k.wait(400); must((await k.page.evaluate(() => window.asked.join())) === 's1 confirm POST', 'it was not confirmed')
   } },
   { name: 'signin', at: '/signin' },
   // turned away with an address that is on no list, and asking for access
