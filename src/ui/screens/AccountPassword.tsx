@@ -9,9 +9,9 @@ import { to } from '../lib/base'
 import { useMe } from '../lib/me'
 import { refresh, useGet } from '../lib/useGet'
 
-/** The first password, or another one. */
 /** The button that opened it is gone: the focus goes to the first field. */
 const first = (f: HTMLFormElement | null) => f?.querySelector<HTMLElement>('input:not([hidden])')?.focus()
+/** The first password, or another one. */
 export function AccountPassword() {
   const me = useMe(), toast = useToast()
   const got = useGet<{ password: boolean; google: boolean }>('/me/ways')
