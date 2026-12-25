@@ -43,6 +43,7 @@ export async function photograph(db: Db): Promise<Record<string, string[]>> {
       if (t === 'meta' && r.row.startsWith('(version,')) continue // the one number all museums share
       if (t === 'sd_people') continue // a person's own row, of no museum: that adding makes one is in roster.test.ts
       if (t === 'sd_checks') continue // what a check said of a content, by the content's name: kept so that it is not made twice
+      if (t === 'sd_tokens' && r.row.includes('"Sutradhar’s agent"')) continue // the key a museum's own agent has while it works: a person's, of no museum
       if (t === 'sd_values' && r.row.startsWith('(*,clock,')) continue // which call of the scheduler is at it: of no museum
       if (['sessions', 'users', 'sd_sessions', 'sd_links', 'sd_tries', 'sd_outbox', 'sd_second', 'sd_second_codes', 'sd_second_steps'].includes(t)) continue // signing in; checked in ground.test.ts
       (out[r.site ?? 'shared'] ??= []).push(`${t} ${r.row}`)
