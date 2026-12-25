@@ -71,3 +71,13 @@ test('another person goes on with a conversation: what the first one’s rights 
   assert.equal((await ask('POST', `${M}/jobs/${id}/say`, other, { text: 'What did you read?' })).status, 200); await rest(id)
   const seen = JSON.stringify(asked[3].messages); assert.ok(!seen.includes(SECRET), seen.slice(0, 600)); assert.match(seen, /Compare them.*I have looked\..*What did you read\?/, 'what was said goes on')
 })
+
+test('an owner of one museum learns nothing of an account that has left nothing there', async () => {
+  const owner = await as('owner-of-clay@example.org', 'owner')
+  await db.run("INSERT INTO users (id, email, display_name, password_hash) VALUES ('v9', 'elsewhere@example.org', 'Name From Elsewhere', '')")
+  await db.run("INSERT INTO comments (id, user_id, body, site) VALUES ('c9', 'v9', 'Lovely', 'stone')")
+  const of = async (email: string) => (await ask('POST', `${M}/visitors/person`, owner, { email })).body, known = await of('elsewhere@example.org'), nobody = await of('nobody-at-all@example.org')
+  assert.deepEqual({ ...known, email: '' }, { ...nobody, email: '' }, 'the same answer as for an address nobody has')
+  await db.run("INSERT INTO comments (id, user_id, body, site) VALUES ('c8', 'v9', 'Here too', 'clay')")
+  assert.equal((await of('elsewhere@example.org')).name, 'Name From Elsewhere')
+})

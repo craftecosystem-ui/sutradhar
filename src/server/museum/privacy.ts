@@ -61,7 +61,9 @@ async function person(c: Call): Promise<VisitorData> {
   if (!b.erase) {
     const x = await of(c.db, m, email)
     await log(c.db, m, a, 'visitors', 'Took out the data of one visitor')
-    return { email, name: x.user?.display_name ?? null, comments: x.comments.map((r) => ({ id: r.id, about: r.item_kind ? `${r.item_kind}/${r.item_id}` : null, text: r.body, at: r.created_at })), prints: x.prints.map((r) => ({ id: r.id, name: r.display_name, motif: r.motif, at: r.created_at })), enquiries: x.enquiries as VisitorData['enquiries'], erased: false, left: LEFT }
+    // the accounts are of all museums: of one that has left nothing here, not even that there is one is said
+    const here = x.comments.length + x.prints.length + x.enquiries.length > 0
+    return { email, name: (here && x.user?.display_name) || null, comments: x.comments.map((r) => ({ id: r.id, about: r.item_kind ? `${r.item_kind}/${r.item_id}` : null, text: r.body, at: r.created_at })), prints: x.prints.map((r) => ({ id: r.id, name: r.display_name, motif: r.motif, at: r.created_at })), enquiries: x.enquiries as VisitorData['enquiries'], erased: false, left: LEFT }
   }
   const files = filesOf(m)
   const gone = await c.db.tx(async (q) => {
