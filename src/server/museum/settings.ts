@@ -18,7 +18,7 @@ export async function patchMuseum(c: Call): Promise<MuseumInfo> {
     return findMuseum(c.db, m.id)
   }
   const text = (k: 'name' | 'craft', max: number) => (b[k] === undefined ? m[k] : typeof b[k] === 'string' && (b[k] as string).trim() && (b[k] as string).length <= max ? (b[k] as string).trim() : bad(`Between 1 and ${max} letters.`, k))
-  const link = (k: 'address' | 'picture') => { const v = b[k]; return v === undefined ? m[k] : v === null || v === '' ? null : typeof v === 'string' && v.length <= 2000 && (v.startsWith('/') || (URL.canParse(v) && /^https?:$/.test(new URL(v).protocol))) ? v : bad('That is not an address.', k) }
+  const link = (k: 'address' | 'picture') => { const v = b[k]; return v === undefined ? m[k] : v === null || v === '' ? null : typeof v === 'string' && v.length <= 2000 && (/^\/(?![/\\])\S*$/.test(v) || (URL.canParse(v) && /^https?:$/.test(new URL(v).protocol))) ? v : bad('That is not an address.', k) }
   const state = (b.state ?? m.state) as MuseumState, sort = (b.sort ?? m.sort) as number
   if (!STATES.includes(state)) return bad(`“state” is one of ${STATES.join(', ')}.`, 'state')
   if (!Number.isInteger(sort)) return bad('That is not a whole number.', 'sort')

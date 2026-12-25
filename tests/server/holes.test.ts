@@ -90,3 +90,8 @@ test('nobody changes the role they hold, also when the museums’ own list gave 
   assert.deepEqual([r.status, r.body.message], [403, 'Nobody changes their own role.'], JSON.stringify(r.body))
   assert.equal((await ask('PATCH', '/roles', me, { id: 'editor', rights: was })).status, 200)
 })
+
+test('a museum’s picture that begins with two slashes is another site’s address', async () => {
+  for (const picture of ['//evil.example/x.jpg', '/\\evil.example/x.jpg', '/\t/evil.example/x.jpg']) assert.equal((await ask('PATCH', M, me, { picture })).status, 400, picture)
+  assert.equal((await ask('PATCH', M, me, { picture: '/sutradhar/museums/clay.jpg' })).status, 200)
+})
