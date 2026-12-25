@@ -320,7 +320,7 @@ alter table sd_holds enable row level security`,
 alter table sd_acts enable row level security`,
   },
   {
-    // do the links in the texts still lead somewhere; and a planned job that asks this
+    // do the links in the texts still lead somewhere
     name: '020_links',
     sql: `create table if not exists sd_link_checks (
   id text primary key, museum text not null, state text not null check (state in ('waiting', 'running', 'done', 'stopped')), by_email text not null, at timestamptz not null default now(), ended_at timestamptz, left_out integer not null default 0);
@@ -328,7 +328,6 @@ alter table sd_link_checks enable row level security;
 create index if not exists sd_link_checks_museum on sd_link_checks(museum);
 create table if not exists sd_links_seen (
   check_id text not null references sd_link_checks(id) on delete cascade, museum text not null, url text not null, places jsonb not null, found text, code integer, said text, leads_to text, at timestamptz, primary key (check_id, url));
-alter table sd_links_seen enable row level security;
-alter table sd_routines add column if not exists does text not null default 'agent'`,
+alter table sd_links_seen enable row level security`,
   },
 ]

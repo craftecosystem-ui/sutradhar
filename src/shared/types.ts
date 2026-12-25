@@ -832,7 +832,7 @@ export interface Term { word: string; about: string; never: boolean; in: Record<
 /**
  * What the museum's own agent is kept to; null: no limit of that kind. PUT the whole of it (left out is null), right `people`, after a fresh sign-in; never by an agent.
  * `money`: rupees a day, beside the month's limit. `acts`: how many changes, points, tasks and the like it writes in a day. `types`: kinds of record, "value" for what the ledger lists.
- * `langs`: it then changes only words in these languages. `areas`: of the ledger. A day begins at midnight in India.
+ * `langs`: it then changes only words in these languages. `areas`: of the ledger; it then changes nothing but the lines of these areas, and in records what is in no area only if `types` names their kind too. A day begins at midnight in India.
  */
 export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }
 /** GET|PUT /museums/:m/agent/limits. When the day's money is used up a job is paused, and goes on where it was with PATCH "waiting". */

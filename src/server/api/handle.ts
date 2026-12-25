@@ -122,7 +122,7 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     if (who?.agent && route.writes) await notStopped(db, museum?.id ?? '*')
 
     // changes are counted one by one where they are written; whatever else it writes is one act
-    if (museum && who && route.writes && route.writes !== 'changes' && isOwn(who.agent)) await countActs(db, museum.id, 1)
+    if (museum && who && route.writes && (route.writes !== 'changes' || route.method === 'DELETE') && isOwn(who.agent)) await countActs(db, museum.id, 1)
 
     const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024, any) => readJson(req, max, any) }
     const out = await route.run(call)

@@ -38,9 +38,11 @@ export function mayEdit(c: Asker, t: ContentType, path: string, op: ChangeOp, id
   if (l?.types && !l.types.includes(t.id)) notAllowed(`This connection is kept to other kinds of record than “${t.name}”.`)
   if (l?.langs) { const p = path && (op === 'set' || op === 'unset') ? placeOf(t, path) : null; if (!p?.lang || !l.langs.includes(p.lang)) notAllowed(`This connection only changes words in: ${l.langs.join(', ')}.`) }
   if (l?.areas) {
-    // a line of the ledger, also when it is asked for by the record it lies in
-    const lines = isValue(t) ? [t.lines.get(id)] : [...(valuesOfMuseum(c.museum)?.lines.values() ?? [])].filter((x) => { const r = 'record' in x.by ? (x.by.record as { type: string; path: string }) : null; return r?.type === t.id && path !== '' && overlap(path.replace(/^i18n\.[^.]+\./, ''), r.path) }), out = lines.find((x) => x && !l.areas!.includes(x.area))
+    // a line of the ledger, also when it is asked for by the record it lies in, or with the whole of that record
+    const at = path.replace(/^i18n\.[^.]+\./, ''), lines = isValue(t) ? [t.lines.get(id)].filter((x) => !!x) : [...(valuesOfMuseum(c.museum)?.lines.values() ?? [])].filter((x) => { const r = 'record' in x.by ? (x.by.record as { type: string; path: string }) : null; return r?.type === t.id && (at === '' || overlap(at, r.path)) }), out = lines.find((x) => !l.areas!.includes(x.area))
     if (out) notAllowed(`This agent is kept to other areas than “${out.name}”.`)
+    // what is in no area at all is open only where an owner has named its kind too
+    if (!lines.length && !l.types) notAllowed(`This agent is kept to: ${l.areas.join(', ')}. This place is in none of them.`)
   }
   // a price is money, and taking a record away is for a person
   if (c.who.agent && (op === 'delete' || t.store.table === 'market_listings')) throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.')

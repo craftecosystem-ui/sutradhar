@@ -6,6 +6,8 @@ import type { AgentLimits } from '../../src/shared/types'
 import type { Db } from '../../src/server/db'
 import { setClaude } from '../../src/server/agent/companies'
 import { hashOf } from '../../src/server/auth/session'
+import { mayEdit } from '../../src/server/museum/changes'
+import { findMuseum } from '../../src/server/museum/registry'
 import { ask, OWNER, signIn } from './world'
 import { base, grant, HOME, realWorld } from './museums'
 
@@ -73,4 +75,12 @@ test('kinds, languages and areas, set while a job is at work, hold at once', asy
   await set({ areas: ['sky'] }); await db.run(`UPDATE sd_tokens SET limits = '{"museums":null,"types":null,"langs":null,"areas":["sky"]}' WHERE hash = $1`, [hashOf(own)])
   const to = async (l: string) => (await as(own, 'POST', `${M}/changes`, { edits: [{ type: 'value', id: l, path: 'museum', value: 'x', base: 'new~0' }] })).body.message as string
   assert.match(await to(sound.id), /kept to other areas/); assert.doesNotMatch(await to(sky.id), /other areas/)
+  // the records too: a work's title is a line of "works", and so is all of a new one
+  const send = async (path = 'title') => as(own, 'POST', `${M}/changes`, await edits(1, path)), keep = (areas: string) => db.run(`UPDATE sd_tokens SET limits = '{"museums":null,"types":null,"langs":null,"areas":["${areas}"]}' WHERE hash = $1`, [hashOf(own)])
+  for (const path of ['title', 'i18n.hi.title']) { const r = await send(path); assert.equal(r.status, 403, path); assert.match(r.body.message, /other areas than/) }
+  const fresh = await as(own, 'POST', `${M}/changes`, { edits: [{ type: 'artworks', id: 'new-one', exhibition: HOME.clay, op: 'create', path: '', value: { title: 'New' }, base: 'new~0' }] }); assert.equal(fresh.status, 403, JSON.stringify(fresh.body)); assert.match(fresh.body.message, /other areas than/)
+  await keep('works'); const r = await send(); assert.equal(r.status, 200, JSON.stringify(r.body))
+  // the ledger lists every field of today's museums; one it did not list would be shut, unless its kind is chosen
+  const clay = await findMuseum(db, 'clay'), kind = { ...clay.manifest!.types.find((t) => t.id === 'artworks')!, id: 'unlisted' }, may = (types: string[] | null) => () => mayEdit({ museum: clay, access: { role: 'owner', from: [], rights: ['read', 'works', 'words'] }, who: { agent: { limits: { museums: null, types, langs: null, areas: ['works'] } } } } as never, kind, 'title', 'set')
+  assert.throws(may(null), /in none of them/); assert.doesNotThrow(may(['unlisted']))
 })

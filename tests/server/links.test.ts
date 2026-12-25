@@ -102,7 +102,8 @@ test('who may, stopping it, and going on after a server was cut off', async () =
 })
 
 test('a planned check: no request, no limit, no key, and not held by “stop all agents”', async () => {
-  const r = await ask<Routine>('POST', '/museums/clay/routines', me, { does: 'links', name: 'Links', when: { every: 'week', day: 1, at: '09:30' } }); assert.equal(r.status, 201, JSON.stringify(r.body)); assert.deepEqual([r.body.does, r.body.request, r.body.limit], ['links', '', 0])
+  const r = await ask<Routine>('POST', '/museums/clay/routines', me, { does: 'links', name: 'Links', when: { every: 'week', day: 1, at: '09:30' } }); assert.equal(r.status, 201, JSON.stringify(r.body)); assert.deepEqual([r.body.does, r.body.request, r.body.limit, r.body.when], ['links', '', 0, { every: 'week', day: 1, at: '09:30' }])
+  assert.equal((await ask('PATCH', `/museums/clay/routines/${r.body.id}`, me, { name: 'All links' })).body.does, 'links')
   assert.equal((await ask('POST', '/museums/clay/routines', me, { does: 'x', name: 'Links', when: { every: 'day', at: '09:30' } })).body.field, 'does')
   assert.equal((await ask('PUT', '/museums/clay/stop', me, { on: true })).status, 200); const old = (await now())!.id, jobs = async () => (await db.one<{ n: number }>('SELECT count(*) AS n FROM sd_jobs'))!.n, n = await jobs()
   await db.run("UPDATE sd_routines SET next = now() - interval '1 minute' WHERE id = $1", [r.body.id]); assert.equal(await beginRoutines(db), 1); const c = (await now())!; assert.notEqual(c.id, old); assert.equal(c.state, 'waiting'); assert.equal(await jobs(), n)
