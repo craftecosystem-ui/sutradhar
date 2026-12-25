@@ -234,3 +234,20 @@ test('a whole check that takes long: the answer is 202, the publication is seen 
     assert.equal(await title(), 'After a long check')
   } finally { setPatience(2500) }
 })
+
+test('the last publication is undone in its own exhibition, though the one before was of another', async () => {
+  await db.run("INSERT INTO exhibitions (id, slug, title, subtitle, status, is_default, theme, exhibition_text, welcome, sort, created_at, updated_at, site) SELECT 'clay-monsoon', 'monsoon', 'Monsoon', '', 'published', 0, theme, exhibition_text, welcome, 1, created_at, updated_at, site FROM exhibitions WHERE id = $1", [HOME.clay])
+  await item(db, 'clay-monsoon', 'artworks', 'm1', { title: 'Before', description: 'A story' })
+  const title = async (ex: string, id: string) => (await db.one<{ json: { title: string } }>("SELECT json FROM content_items WHERE exhibition_id = $1 AND collection = 'artworks' AND id = $2", [ex, id]))!.json.title
+  const rec = async (ex: string, id: string, value: string) => { const b = (await get('clay', `/records/artwork/${id}?exhibition=${ex}`)).body.base, c = await ask('POST', '/museums/clay/changes', me, { edits: [{ type: 'artwork', id, path: 'title', value, base: b, exhibition: ex }] }); assert.equal(c.status, 200, JSON.stringify(c.body)); const p = await publish(me, 'clay', [c.body.changes[0].id]); assert.equal(p.status, 200, JSON.stringify(p.body)); return p.body }
+  const one = await rec(HOME.clay, 'a2', 'Of the first'), two = await rec('clay-monsoon', 'm1', 'Of the monsoon')
+  assert.deepEqual([one.exhibition, two.exhibition], [HOME.clay, 'clay-monsoon'])
+  const back = await settled(me, 'clay', await ask('POST', `/museums/clay/batches/${one.number}/back?exhibition=${two.exhibition}`, me))
+  assert.equal(back.status, 200, JSON.stringify(back.body))
+  assert.deepEqual([await title('clay-monsoon', 'm1'), await title(HOME.clay, 'a2')], ['Before', 'Of the first'])
+})
+
+test('search says in which field the words stand, and nothing of it when they are in the title', async () => {
+  const hit = async (q: string) => (await ask('GET', `/search?museum=clay&q=${encodeURIComponent(q)}`, me)).body.items.find((x: { kind: string; id: string }) => x.kind === 'record' && x.id === 'a2')
+  assert.equal((await hit('a story')).field, 'description'); assert.equal((await hit('Of the first')).field, undefined)
+})

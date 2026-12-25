@@ -324,7 +324,8 @@ const releaseOf = async (q: Q, m: string, n: number) => (await q.one<{ release: 
 async function backPlan(q: Q, tx: Tx | null, m: MuseumInfo, n: number, asked: string | null, look: Look): Promise<Plan> {
   const all = await q.query<BatchRow>("SELECT * FROM sd_batches WHERE museum = $1 AND state = 'published' ORDER BY number", [m.id]), then = all.find((x) => x.number === n)
   if (n > 0 && !then) return notFound('There is no such publication.')
-  const wanted = then?.exhibition ?? asked ?? (await exhibitionFor(q, m, []))
+  // an exhibition that is named: the publication before may have been of another one
+  const wanted = asked || then?.exhibition || (await exhibitionFor(q, m, []))
   const targets = new Map<string, Target & { last: Item | null }>()
   for (const x of all.filter((y) => y.number > n)) for (const h of x.held) {
     if (h.exhibition !== null && h.exhibition !== wanted) continue
@@ -365,7 +366,7 @@ export async function putBack(c: Call): Promise<Batch> {
 
 interface BatchRow { museum: string; number: number; exhibition: string; state: Batch['state']; note: string; by_email: string; by_id: string | null; planned_for: string | null; at: string | null; release: number | null; restored: number | null; failure: string | null; change_ids: number[]; held: Held[]; digest: string | null }
 const toBatch = (b: BatchRow, live: number | null): Batch => ({
-  number: b.number, state: b.state, note: b.note, by: b.by_email, plannedFor: b.planned_for, checking: b.state === 'planned' && Date.parse(b.planned_for!) <= Date.now(), at: b.at, release: b.release, restored: b.restored, live: b.number === live, failure: b.failure,
+  number: b.number, state: b.state, note: b.note, by: b.by_email, plannedFor: b.planned_for, checking: b.state === 'planned' && Date.parse(b.planned_for!) <= Date.now(), at: b.at, release: b.release, restored: b.restored, live: b.number === live, failure: b.failure, exhibition: b.exhibition || null,
   records: b.held.map((h) => ({ type: h.type, id: h.id, title: h.title, op: h.op })),
 })
 export async function batches(c: Call): Promise<Batches> {

@@ -36,6 +36,7 @@ import { DescribePart } from './guide/Described'
 import { GuidePart, spoken } from './guide/GuidePart'
 import { History } from './editor-parts'
 import { Remarks } from './Remarks'
+import { PublishThis } from './content/PublishThis'
 import { HeldBy, TakeOver } from './content/TakeOver'
 import { RoomPlan } from './RoomPlan'
 
@@ -123,6 +124,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
           <Icon name="undo" size={18} />
           Undo all
         </button>
+        {edits.length + waits.length ? <PublishThis museum={museum} type={t.id} id={rec.id} exhibition={exhibition} /> : null}
       </section>
       {waiting.length ? (
         <div className="line-off line" role="alert">
@@ -302,7 +304,7 @@ function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { mus
   const pic = t.picturePath ? cssUrl(at(item, t.picturePath), m.address) : undefined
   const stand = t.standPath ? m.stands.find((s) => s.id === at(item, t.standPath as string)) : undefined
   const room = m.rooms.find((r) => r.id === (stand?.room ?? (t.roomPath ? at(item, t.roomPath) : undefined)))
-  const [want, setWant] = useState<'picture' | 'plan' | 'museum' | null>(null)
+  const [want, setWant] = useState<'picture' | 'plan' | 'museum' | null>(useSearchParams().get('see') === 'museum' ? 'museum' : null)
   const door = useDoor()
   const [turn, setTurn] = useState(0)
   const token = usePreview(museum, exhibition, turn)

@@ -4,7 +4,7 @@ import type { Hit, LogEntry, Page } from '@/shared/types'
 import type { Call } from '../api/call'
 import type { Param } from '../db'
 import { bad } from '../errors'
-import { roomOf, titleOf } from './paths'
+import { getAt, roomOf, titleOf } from './paths'
 import { museums } from './registry'
 import { readAll } from './stores'
 
@@ -48,6 +48,7 @@ export async function search(c: Call): Promise<{ items: Hit[] }> {
   if (q.length < 2) return { items: [] }
   const words = q.split(/\s+/), list = await mine(c, c.url.searchParams.get('museum'))
   // a title that begins with it, then a title that has it, then anything else
+  const has = (t: string) => words.every((w) => t.toLowerCase().includes(w))
   const add = (h: Hit, more = '') => { const t = h.title.toLowerCase(), all = `${t} ${h.id.toLowerCase()} ${more.toLowerCase()}`; if (words.every((w) => all.includes(w))) out.push({ ...h, rank: t.startsWith(q) ? 0 : words.every((w) => t.includes(w)) ? 1 : 2 }) }
   for (const m of list) {
     add({ kind: 'museum', museum: m.id, type: null, id: m.id, title: m.name, line: m.craft }, m.craft)
@@ -57,8 +58,8 @@ export async function search(c: Call): Promise<{ items: Hit[] }> {
       for (const s of man.settings) add({ kind: 'setting', museum: m.id, type: s.type, id: s.id, title: s.label, line: `${m.name}, ${s.heading}` }, s.help ?? '')
       const ex = (await c.db.query<{ id: string; title: string }>('SELECT id, title FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort', [m.id]))
       for (const t of man.types.filter((x) => x.many)) for (const e of t.of === 'exhibition' ? ex : [null]) for (const s of await readAll(c.db, m, t, e?.id ?? null)) {
-        const room = roomOf(man, t, s.item).room
-        add({ kind: 'record', museum: m.id, type: t.id, id: s.id, title: titleOf(t, s.item, s.id), line: [t.name, room && man.rooms.find((r) => r.id === room)?.name, m.name].filter(Boolean).join(', ') }, JSON.stringify(s.item))
+        const room = roomOf(man, t, s.item).room, title = titleOf(t, s.item, s.id), field = has(title) ? undefined : t.fields.find((f) => !f.path.includes('[]') && !f.path.includes('*') && has(String(getAt(s.item, f.path) ?? '')))?.path
+        add({ kind: 'record', museum: m.id, type: t.id, id: s.id, title, ...(field ? { field } : {}), line: [t.name, room && man.rooms.find((r) => r.id === room)?.name, m.name].filter(Boolean).join(', ') }, JSON.stringify(s.item))
       }
     }
     const like = `%${words[0].replace(/[\\%_]/g, '\\$&')}%`

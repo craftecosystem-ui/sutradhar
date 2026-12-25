@@ -48,11 +48,11 @@ A role holds for one museum or for all. What your role does not allow is not off
 
 ## Change a work
 
-1. Museum, Content. Search by title or stand, or choose a room, a state or a kind. "Pictures", "Table" and "Plan" show the same works in three ways.
+1. `Ctrl K` finds a text by any words in it and opens the work at that text. Or go to Museum, Content: search by title or stand, or choose a room, a state or a kind. "Pictures", "Table" and "Plan" show the same works in three ways.
 2. Press a work. It opens beside the list; "Open whole" gives it the full page.
 3. Type. Each field is kept as you leave it. "Change" on the picture puts another in its place.
 4. "Beside English" shows a second language next to the first.
-5. Look at the bar at the foot, then "Check" and "Publish".
+5. As soon as something is changed, two buttons stand below the work: "See it in the museum" opens the work in its room with your draft in it, "Publish only this" leads to Publish with nothing else ticked. The bar at the foot of the page is for all changes together.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="pictures/record-dark.webp">
@@ -99,7 +99,7 @@ Tasks are for people: who, what, by when. Stories come from makers, each with th
 2. "Check" asks the museum's own rules. What they refuse cannot go out; a warning you may read and pass.
 3. Untick what shall wait. Give it a name if you like.
 4. "Publish now", or "Later" for a day and an hour.
-5. To go back: "Put back" beside an earlier publication. That is a new publication, so nothing is lost.
+5. To take back what just went out: "Undo", in the word that says it is on show, or later beside that publication in the list. To go further back: "Put back" beside an earlier one. Both are new publications, so nothing is lost.
 
 ![One change ready to be published, and the texts still missing in each language](pictures/publishing.webp)
 

@@ -31,15 +31,16 @@ import { altFields } from '../../lib/describe'
 import { DescribePart, Pictured } from '../guide/Described'
 import { GuidePart, spoken } from '../guide/GuidePart'
 import { History } from '../editor-parts'
+import { PublishThis } from './PublishThis'
 import { StateChip } from './look'
 
 const FIRST = 5
 const plain = (f: Field) => !f.path.includes('[]') && !f.path.includes('*') && f.path !== 'id'
-/** What people change most: the title, what must be there, the text beside the work, then the first of the label; who made the model only below. */
+/** What people change most: the title, the text beside the work, what must be there, then the first of the label; who made the model only below. */
 export function firstFields(t: ContentType, item: unknown): Field[] {
   const all = t.fields.filter((f) => plain(f) && applies(f, item))
   const credit = (f: Field) => /^credit/i.test(f.label)
-  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Words' && f.control === 'longtext').slice(0, 1), ...all.filter((f) => f.group === 'Label' && !credit(f) && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
+  const early = [...all.filter((f) => f.path === t.titlePath), ...[...all.filter((f) => f.group === 'Words' && f.control === 'longtext'), ...all.filter((f) => f.group === 'Words' && f.control === 'text' && f.path !== t.titlePath)].slice(0, 1), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Label' && !credit(f) && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
   return [...new Set(early)].slice(0, FIRST)
 }
 export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; twin?: { at: number; of: number }; /** It is not in the list beside it. */ alone?: boolean; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
@@ -47,6 +48,7 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, 
   const title = r.rec ? r.title : ''
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
   const whole = recordHref(museum, t.id, id, exhibition)
+  const changed = !!r.rec && (r.edits.length > 0 || r.rec.changes.some((c) => c.state === 'draft'))
   const into = useSide()
   const phone = useNarrow()
   const [agent] = useAgent()
@@ -59,6 +61,7 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, 
       onClose={onClose}
       onStep={onStep && place ? onStep : undefined}
       acts={<Link href={whole} className="btn quiet small"><Icon name="expand" size={16} />Open whole</Link>}
+      foot={changed ? <>{m.address && m.links.some((l) => l.opens === t.id || (l.opens === 'room' && (t.standPath || t.roomPath))) ? <Link className="btn" href={whole + (whole.includes('?') ? '&' : '?') + 'see=museum'}>See it in the museum</Link> : null}<PublishThis museum={museum} type={t.id} id={id} exhibition={exhibition} main={phone} /></> : undefined}
     >
       {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} twin={twin} alone={alone} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
     </SidePanel>

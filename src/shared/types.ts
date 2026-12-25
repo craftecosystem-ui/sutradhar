@@ -432,6 +432,8 @@ export interface Batch {
   live: boolean
   /** Why a planned one did not go out. */
   failure: string | null
+  /** The exhibition it was of. To undo the last one, put back the one before it with `?exhibition=` this. */
+  exhibition: string | null
   records: { type: string; id: string; title: string; op: 'create' | 'update' | 'delete' | 'restore' }[]
 }
 export type Batches = Page<Batch>
@@ -1058,6 +1060,8 @@ export interface Hit {
   id: string
   title: string
   line: string
+  /** Of a record: the field the words were found in, when they are not in its title. */
+  field?: string
 }
 
 /* ------------------------------------------------------------------ agents */

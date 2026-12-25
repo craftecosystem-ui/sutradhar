@@ -3,6 +3,7 @@ import { Icon } from '../controls/icons'
 import { Said } from '../shell/Said'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
@@ -28,9 +29,11 @@ import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
 import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
+import { sayUndone, undoPublication } from '../lib/undo'
 import { count, tomorrow, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { href } from '../lib/pages'
+import { onlyKey } from './content/PublishThis'
 import { endPrepared, PreparedPart } from './PreparedPart'
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
@@ -96,7 +99,10 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
   const [drop, setDrop] = useState(false)
   // what an agent made ready and this person has opened: it is done when these changes go out
   const [ready, setReady] = useState<string | null>(null)
-  const on = useMemo(() => changes.filter((c) => !off.has(c.id)), [changes, off])
+  // led here by one record: only its changes are ticked, also when others bring more meanwhile, until somebody ticks by hand
+  const asked = useSearchParams().get('only')
+  const [only, setOnly] = useState(asked)
+  const on = useMemo(() => changes.filter((c) => (only ? onlyKey(c.type, c.item, c.exhibition) === only : !off.has(c.id))), [changes, off, only])
   const ids = on.map((c) => c.id)
   const mine = on.filter((c) => mayTakeBack(me, c))
   const mark = ids.join()
@@ -146,6 +152,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       if (ready && !end.bad) await endPrepared(museum, ready, 'done').catch(() => undefined)
       setReady(null)
       if (end.bad) setWrong(end.text)
+      else if (b.state === 'published') toast({ text: end.text, undo: () => void undoPublication(museum, b.number).then((x) => { toast(sayUndone(b.number, x)); refresh('/museums'); again() }, (e: unknown) => toast({ text: words(e), bad: true })) })
       else toast(b.state === 'planned' && !b.checking ? `Planned for ${when(b.plannedFor)}.` : end.text)
       again()
     })
@@ -202,6 +209,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
         kind="publication"
         opens="Choose these changes"
         onOpen={(p) => {
+          setOnly(null)
           setOff(new Set(changes.filter((x) => !p.ids.includes(x.id)).map((x) => x.id)))
           setNote(p.note)
           const at = p.wished ? new Date(p.wished) : null
@@ -212,6 +220,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       />
       {!publishes && !held && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
       {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
+      {only && on.length && on.length < changes.length ? <p className="mute">Only what was changed in “{on[0].title || on[0].item}” is ticked. {count(changes.length - on.length, 'other change')} {changes.length - on.length === 1 ? 'stays' : 'stay'} a draft.</p> : null}
       <div role="alert" className="bad bold">
         {wrong}
       </div>
@@ -242,7 +251,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             title={(x) => `${x.label || x.path} of ${x.title}`}
             minWidth={900}
             chosen={chosen}
-            onChosen={(s) => setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id)))}
+            onChosen={(s) => { setOnly(null); setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id))) }}
             columns={[
               { key: 'w', head: 'Where', cell: (x) => <Link className="rowlink" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
               { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
@@ -348,6 +357,7 @@ function Past({ museum }: { museum: string }) {
   const toast = useToast()
   const [turn, setTurn] = useState(0)
   const [ask, setAsk] = useState<Batch | null>(null)
+  const [undo, setUndo] = useState<Batch | null>(null)
   const drafts = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   // what is planned stands at the top of the page, until it goes out or is called off
   const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
@@ -381,6 +391,10 @@ function Past({ museum }: { museum: string }) {
                 <button type="button" className="btn" aria-label={'Put back ' + name(b)} onClick={() => setAsk(b)}>
                   Put back
                 </button>
+              ) : may(me, museum, 'publish') && !held && b.live ? (
+                <button type="button" className="btn" aria-label={'Undo ' + name(b)} onClick={() => setUndo(b)}>
+                  <Icon name="undo" size={18} />Undo
+                </button>
               ) : null}
             </div>
           ))
@@ -398,6 +412,11 @@ function Past({ museum }: { museum: string }) {
         <button type="button" className="btn" disabled={l.busy} onClick={l.more}>
           Show more
         </button>
+      ) : null}
+      {undo ? (
+        <Sure title={`Undo publication ${undo.number}?`} yes="Undo it now" onClose={() => setUndo(null)} onYes={() => does(() => undoPublication(museum, undo.number), (b) => sayUndone(undo.number, b))}>
+          <p>Visitors see at once what was there before it: {undo.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{undo.records.length > 3 ? ` and ${undo.records.length - 3} more` : ''}. It stays in this list.</p>
+        </Sure>
       ) : null}
       {ask ? (
         <Sure title={`Put back publication ${ask.number}?`} yes="Put it back now" onClose={() => setAsk(null)} onYes={() => does(() => api<Batch>(path(['museums', museum, 'batches', String(ask.number), 'back']), { method: 'POST', body: {} }), (b) => `The museum shows the state of publication ${ask.number} again, as number ${b.number}.`)}>

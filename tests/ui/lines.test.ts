@@ -36,10 +36,10 @@ test('a value of several parts is said in words, not in signs of a program', () 
 test('tomorrow is the next day at nine, also over the end of a year', () => {
   assert.equal(tomorrow(new Date(2026, 11, 31, 23, 50)).getTime(), new Date(2027, 0, 1, 9).getTime())
 })
-test('the first fields of a work: its title, what must be there, then the text beside it', () => {
+test('the first fields of a work: its title, the text beside it, then what must be there', () => {
   const f = (path: string, group: string, control = 'text', more = {}) => ({ path, group, control, label: path, ...more })
   const t = { titlePath: 'title', picturePath: 'image', fields: [f('credit', 'Label', 'text', { label: 'Credit: who' }), f('year', 'Label'), f('title', 'Label'), f('image', 'Media', 'file', { required: true }), f('slug', 'Rules', 'text', { required: true }), f('description', 'Words', 'longtext'), f('context', 'Words', 'longtext')] } as unknown as Parameters<typeof firstFields>[0]
-  assert.deepEqual(firstFields(t, {}).map((x) => x.path), ['title', 'slug', 'description', 'year'])
+  assert.deepEqual(firstFields(t, {}).map((x) => x.path), ['title', 'description', 'slug', 'year'])
 })
 
 test('the content opens on the kind with most in it; the first one when as many, or when nothing is known', () => {
