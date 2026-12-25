@@ -31,6 +31,7 @@ async function byFinger(k) {
   s = await see(); was = now; await draw(s.cx + 6, s.cy, 40, 0); now = await place(); const e = await see(); if (Math.abs(e.cx - s.cx - 40) > 3 || Math.abs(e.cy - s.cy) > 3) wrong.push(`drawn 40 to the side it went ${Math.round(e.cx - s.cx)}, ${Math.round(e.cy - s.cy)}`); await k.snap('drawn with a finger')
   was = now; const top = () => k.page.evaluate(() => { let n = 0; for (let e = document.querySelector('.onplan'); e; e = e.parentElement) n += e.scrollTop; return n + scrollY })
   s = await see(); const at = await top(); await draw(s.x + 14, s.y + s.h - 14, 0, -120); await k.wait(400); if (Math.abs((await top()) - at) < 40) wrong.push('the page does not scroll when the finger begins on the plan'); now = await place(); if (JSON.stringify(now) !== JSON.stringify(was)) wrong.push('scrolling moves the lamp: ' + JSON.stringify([was, now]))
+  const head = await k.page.evaluate(() => { const d = document.querySelector('dialog.sheet[open]'), h = d.querySelector('.panelhead'); return Math.round(h.getBoundingClientRect().top - d.getBoundingClientRect().top) }); if (head < 0) wrong.push(`the head of the sheet, with its close button, is pushed ${-head} pixels out of it`)
   k.note('with a finger: ' + (wrong.join('; ') || 'all as it should be')); k.must(!wrong.length, wrong.join('; '))
 }
 
