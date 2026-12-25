@@ -38,10 +38,12 @@ export function Agents() {
   const agents = useGet<{ items: Connection[] }>('/connections')
   const live = (agents.data?.items ?? []).filter((c) => !c.revoked)
   // the museum's own agent begins at once; the others come and ask
-  const paid = useGet<Services>(path(['museums', museum, 'services'])).data
+  const services = useGet<Services>(path(['museums', museum, 'services'])), paid = services.data
   const key = paid?.uses.find((u) => u.use === 'agent' && u.usable), money = paid?.money
   const [who, setWho] = useState<'own' | 'mine' | ''>('')
   const asks = useAsking(museum), able = !!key && !!asks?.may
+  // until it is known who would do it, nothing begins: it would go to somebody else
+  const unsure = (!paid && !services.error) || (!!key && !asks)
   const own = able && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
@@ -75,7 +77,7 @@ export function Agents() {
   const all = own && !!asks?.all && where === 'all'
   const start = async (e: FormEvent | null, trial = false) => {
     e?.preventDefault()
-    if (!ask.trim()) return
+    if (!ask.trim() || unsure) return
     setBusy(true)
     try {
       const j = await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where: where === 'record' ? about : where && where !== 'all' ? { room: where } : null, ...(own ? { own: true, ...(all ? { wide: true } : trial ? { trial } : {}) } : {}) } })
@@ -116,7 +118,7 @@ export function Agents() {
             <SelectField label="Who does it" value={own ? 'own' : 'mine'} options={[{ value: 'own', label: 'The museum’s own agent' }, { value: 'mine', label: 'An agent connected to me' }]} onPick={setWho} />
           </div>
         ) : null}
-        <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
+        <button type="submit" className="btn main" disabled={busy || unsure || !ask.trim()}>
           {busy ? 'One moment' : 'Start'}
         </button>
         {own && !all ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}

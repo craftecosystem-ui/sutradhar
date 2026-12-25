@@ -11,7 +11,10 @@ import { know, useGet } from '../../lib/useGet'
 const rupees = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 const at = (museum: string) => path(['museums', museum, 'agent', 'people'])
 /** What I may do with it here; undefined until it is known. */
-export const useAsking = (museum: string) => useGet<AgentAskers>(at(museum)).data?.you
+export function useAsking(museum: string): AgentAskers['you'] | undefined {
+  const got = useGet<AgentAskers>(at(museum))
+  return got.data?.you ?? (got.error ? { may: false, why: words(got.error), limit: null, spent: null, all: false } : undefined)
+}
 
 /** For owners alone. */
 export function Askers({ museum }: { museum: string }) {
@@ -68,7 +71,7 @@ function Allow({ a, onSave, onClose }: { a: AgentAsker; onSave: (n: number) => P
   return (
     <Dialog title="Let a translator ask the agent" fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !n} onClick={() => void save()}>{busy ? 'Saving' : 'Save'}</button>}>
       <p className="wrap">{a.address}</p>
-      <NumberField label="At most in a month" unit="₹" min={1} max={10000} value={n} onValue={setN} />
+      <NumberField label="At most in a month" unit="₹" min={1} value={n} onValue={setN} />
       <p className="s">It is paid with the museum’s key, and counts in the museum’s own limits too. What an answer costs is known only when it is there, so the last one may go a little over.</p>
       <div role="alert" className="bad bold">{wrong}</div>
     </Dialog>

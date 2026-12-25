@@ -1025,7 +1025,7 @@ export interface Job {
 
 /** POST /museums/:m/jobs. `points`: the points it is to mend; they are "working" until it ends. */
 /** `own`: by the museum's own agent, at once; 409 when it has no key. */
-export interface JobBody { own?: boolean; /** With `own`: it only says what it would do, and changes nothing. */ trial?: boolean; request: string; where?: Json; limit?: number | null; points?: string[] }
+export interface JobBody { own?: boolean; /** With `own`: it only says what it would do, and changes nothing. */ trial?: boolean; /** With `own`, by an owner of every museum: about all of them. It only looks and answers. */ wide?: boolean; request: string; where?: Json; limit?: number | null; points?: string[] }
 /** PATCH /museums/:m/jobs/:id. People: stop, wait again, done. The agent that has it: running, proposed, failed, a step, the cost so far. */
 export interface JobPatch { state?: JobState; step?: string; cost?: number }
 

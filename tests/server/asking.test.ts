@@ -96,7 +96,7 @@ test('about all museums: only an owner of every museum asks, it only looks, and 
   assert.ok(looked > 200, String(looked))
   for (const who of ['owner', 'editor', 'curator', 'translator']) { for (const [m, p, b] of [['PATCH', '', { state: 'stopped' }], ['POST', '/say', { text: 'x' }], ['POST', '/undo', {}]] as const) assert.equal((await ask(m, `${M}/jobs/${id}${p}`, as[who], b)).status, 404, `${who} ${m} ${p}`) }
   assert.match(JSON.stringify(await callTool('list_jobs', { museum: 'clay' }, { origin: 'http://localhost', token: programs })), /"items"/)
-  for (const t of listTools()) if (t.annotations.readOnlyHint) { const r = await callTool(t.name, { museum: 'clay', q: 'Marigold', job: id, id, type: 'job' }, { origin: 'http://localhost', token: programs }).catch(() => null); assert.ok(!JSON.stringify(r).includes(MARK) || t.name === 'search' && !JSON.stringify(r).includes(`${MARK}.`), `${t.name} ${JSON.stringify(r).slice(0, 400)}`) }
+  for (const t of listTools()) if (t.annotations.readOnlyHint) { const r = await callTool(t.name, { museum: 'clay', q: 'Marigold', job: id, id, type: 'job' }, { origin: 'http://localhost', token: programs }).catch(() => null); assert.ok(!JSON.stringify(r).includes(MARK), `${t.name} ${JSON.stringify(r).slice(0, 400)}`) }
   // what the letters, the events and the log are made of
   assert.ok(!JSON.stringify(await db.query('SELECT line FROM sd_log')).includes(MARK))
   assert.ok((await db.query<{ line: string }>("SELECT line FROM sd_log WHERE museum = 'clay'")).some((x) => x.line === 'Asked the museum’s own agent about all museums'))

@@ -32,8 +32,10 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   const about = useAbout()
   const here = about?.museum === museum ? about : null
   const [whole, setWhole] = useState(false)
-  const key = useGet<OwnKey>(path(['museums', museum, 'key'])).data
+  const its = useGet<OwnKey>(path(['museums', museum, 'key'])), key = its.data
   const asks = useAsking(museum), own = !!key?.last4 && !!asks?.may
+  // until it is known who would do it, nothing begins: it would go to somebody else
+  const unsure = (!key && !its.error) || (!!key?.last4 && !asks)
   const mine = (useGet<{ items: Connection[] }>('/connections').data?.items ?? []).filter((c) => !c.revoked)
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
@@ -64,7 +66,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   }
   const start = (e?: FormEvent) => {
     e?.preventDefault()
-    if (!ask.trim() || busy) return
+    if (!ask.trim() || busy || unsure) return
     const where = !here || whole ? null : 'room' in here ? { room: here.room } : { type: here.type, id: here.id }
     void run(async () => {
       await api<Job>(path(['museums', museum, 'jobs']), { method: 'POST', body: { request: ask.trim(), where, ...(own ? { own: true } : {}) } })
@@ -105,7 +107,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
           <textarea ref={field} rows={3} aria-label="What should be done" maxLength={2000} value={ask} placeholder={here && !whole ? 'What should it do here?' : 'For example: make the labels in the first room shorter'} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() } }} />
           <div className="line">
             <span className="s grow">{own ? `Paid by use: ₹${key.spent ?? 0} this month${key.limit === null ? '' : ` of ₹${key.limit}`}` : mine.length ? `Goes to ${mine.map((c) => c.client).join(' or ')}` : ''}</span>
-            <button type="submit" className="btn main" disabled={busy || !ask.trim()}>
+            <button type="submit" className="btn main" disabled={busy || unsure || !ask.trim()}>
               {busy ? 'One moment' : 'Send'}
             </button>
           </div>
