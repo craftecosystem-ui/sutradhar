@@ -14,7 +14,7 @@ export function Tip({ text, keys, children, side = 'top' }: { text: ReactNode; /
     timer.current = setTimeout(() => {
       const b = from.current?.firstElementChild
       // its own list is open: the word would lie over it
-      if (b?.isConnected && b.getAttribute('aria-expanded') !== 'true') setInto(b.closest<HTMLElement>('dialog[open]') ?? document.body)
+      if (text && b?.isConnected && b.getAttribute('aria-expanded') !== 'true') setInto(b.closest<HTMLElement>('dialog[open]') ?? document.body)
     }, after)
   }
   const hide = useCallback((after = 0) => {

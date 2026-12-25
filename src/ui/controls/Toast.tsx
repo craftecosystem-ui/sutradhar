@@ -2,6 +2,7 @@
 /** A short word at the foot of the page, with "Undo" where there is one. It waits while the pointer or the keyboard is on it. */
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icon } from './icons'
+import { Tip } from './Tip'
 import { costOf, spotFor, thingsOn } from '../lib/spot'
 
 export interface Say {
@@ -25,20 +26,22 @@ function One({ say, onGone }: { say: Say; onGone: () => void }) {
       clearTimeout(s)
     }
   }, [held, say, onGone])
+  const undo = (
+    <button
+      type="button"
+      onClick={() => {
+        say.undo?.()
+        onGone()
+      }}
+    >
+      Undo
+    </button>
+  )
+  // once small it stays small: growing under the pointer would push the button away from it. The tip says what it was.
   return (
-    <div className={'toast' + (say.bad ? ' bad' : '') + (small && !held ? ' small' : '')} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
-      <span className={small && !held ? 'hide' : undefined}>{say.text}</span>
-      {say.undo ? (
-        <button
-          type="button"
-          onClick={() => {
-            say.undo?.()
-            onGone()
-          }}
-        >
-          Undo
-        </button>
-      ) : null}
+    <div className={'toast' + (say.bad ? ' bad' : '') + (small ? ' small' : '')} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+      <span className={small ? 'hide' : undefined}>{say.text}</span>
+      {say.undo ? <Tip text={small ? say.text : ''}>{undo}</Tip> : null}
       <button type="button" className="shut" aria-label="Close" onClick={onGone}>
         <Icon name="close" size={18} />
       </button>

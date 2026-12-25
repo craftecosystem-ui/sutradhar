@@ -19,7 +19,7 @@
 .btn.btn:is(:disabled, [aria-disabled='true']):not([data-busy]) { background: var(--off); border-color: transparent; color: var(--on-off); cursor: not-allowed; }
 /* at work: the words stay in place, so that nothing jumps */
 .btn[data-busy] { cursor: progress; }
-.btn[data-busy] > :not(.turn) { visibility: hidden; }
+.btn[data-busy] > :not(.turn) { opacity: 0; }
 .turn { position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-inline-end-color: transparent; animation: turn 0.7s linear infinite; }
 /* an icon alone; its name is in the button and in the tip */
 .ib { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--h); height: var(--h); padding: 0; border: 0; border-radius: var(--r2); background: transparent; color: var(--mute); cursor: pointer; transition: background-color var(--quick), color var(--quick); }
@@ -101,13 +101,6 @@ input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border: 2px s
 input[type='range']:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px color-mix(in srgb, var(--fill) 16%, transparent); }
 input[type='range']:active::-webkit-slider-thumb { box-shadow: 0 0 0 8px color-mix(in srgb, var(--fill) 20%, transparent); }
 input[type='range']:disabled { cursor: not-allowed; opacity: 0.5; }
-/* where the computer chooses the colours it also draws these */
-@media (forced-colors: active) {
-  input:is([type='checkbox'], [type='radio']), input[type='range'] { appearance: auto; }
-  input[type='checkbox'][role='switch']::before { content: none; }
-  .btn.main, .btn[aria-pressed='true'], .seg [aria-pressed='true'], .tab[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
-
 /* a row of choices: one is taken */
 .seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; gap: 2px; padding: 2px; border-radius: calc(var(--r2) + 1px); background: var(--well); max-width: 100%; }
 .seg .btn { min-height: calc(var(--h) - 4px); padding: 2px 12px; border-color: transparent; border-radius: 7px; background: transparent; color: var(--mute); }
@@ -250,6 +243,9 @@ dialog.dialog::backdrop { background: var(--veil); }
 /* one of a list: a field that is pressed */
 .selectbox { position: relative; display: block; min-width: 0; }
 .in.select { display: flex; align-items: center; gap: 8px; padding-inline-end: 8px; text-align: start; cursor: pointer; }
+/* each name in the direction of its script, but beginning where the page begins */
+:dir(ltr) > .in.select > .cut, .picker:dir(ltr) .menurow > .wrap { text-align: left; }
+:dir(rtl) > .in.select > .cut, .picker:dir(rtl) .menurow > .wrap { text-align: right; }
 .in.select > .icon { color: var(--mute); }
 .in.select[aria-expanded='true'] { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
 .in.select:disabled { cursor: not-allowed; }
@@ -394,3 +390,12 @@ iframe.walk { width: 100%; aspect-ratio: 16 / 10; min-height: 300px; border: 0; 
 .roompic { width: 100%; height: auto; border-radius: 6px; display: block; background: var(--empty); }
 .openlink { display: inline-flex; align-items: center; min-height: var(--h); }
 .lookonly { padding: 12px 16px; border-inline-start: 4px solid var(--amber); max-width: 900px; }
+
+/* where the computer chooses the colours it also draws these */
+@media (forced-colors: active) {
+  input:is([type='checkbox'], [type='radio']), input[type='range'] { appearance: auto; }
+  input[type='checkbox'][role='switch']::before { content: none; }
+  .btn.main, .btn[aria-pressed='true'], .ib[aria-pressed='true'], .seg .btn[aria-pressed='true'], .tab:is([aria-selected='true'], [aria-pressed='true']), .menurow:is(:focus, [data-active='true']) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  :is(.menurow:is(:focus, [data-active='true'])) :is(.s, .icon, .tickplace, .keys) { color: inherit; }
+  .strength i, .codebox[data-now]:empty::after { forced-color-adjust: none; }
+}

@@ -57,10 +57,12 @@ const D = {
   dropper: 'M11 6l3 3M12.500 7.500l-7 7L4 16l1.500-1.500M9.500 5.500 14.500 10.500M12.800 5.200l1-1a1.600 1.600 0 0 1 2.200 2.200l-1 1',
 } as const
 export type IconName = keyof typeof D
+/** What points along the line of reading points the other way from right to left. */
+const TURNS = new Set<IconName>(['next', 'back', 'undo', 'out', 'walk'])
 export const ICONS = Object.keys(D) as IconName[]
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
-    <svg className="icon" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' || name === 'grip' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="icon" data-turns={TURNS.has(name) || undefined} width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' || name === 'grip' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={D[name]} />
     </svg>
   )

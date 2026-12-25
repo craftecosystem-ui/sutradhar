@@ -133,7 +133,7 @@ function usePicker<T extends string>({ options, value, onPick, empty }: Common<T
             {!q && c.group && c.group !== rows[i - 1]?.group ? <div className="menuhead" role="presentation">{c.group}</div> : null}
             <div role="option" id={`${id}-${i}`} data-i={i} data-active={i === active} aria-selected={c.value === value} aria-disabled={c.off || undefined} className="menurow" onPointerMove={() => !c.off && active !== i && setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (take(c)) from.current?.focus() }}>
               {c.mark}
-              <span className="grow wrap">
+              <span className="grow wrap" dir="auto">
                 {c.label}
                 {c.more ? <span className="s"> {c.more}</span> : null}
               </span>
@@ -171,7 +171,7 @@ export function Select<T extends string>({ options, value, onPick, empty, name, 
     <span className="selectbox">
       <button {...rest} {...p.pointer} ref={p.from} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={p.open} aria-required={required || undefined} disabled={disabled} className={'in select' + (className ? ' ' + className : '')} onKeyDown={p.key} onKeyUp={p.up} onClick={() => (p.open ? p.close() : p.show())}>
         {now?.mark}
-        <span className={'grow cut' + (value === '' ? ' mute' : '')}>{now?.label ?? (value === '' ? (empty ?? 'Choose') : `${value} (not in the list)`)}</span>
+        <span dir="auto" className={'grow cut' + (value === '' ? ' mute' : '')}>{now?.label ?? (value === '' ? (empty ?? 'Choose') : `${value} (not in the list)`)}</span>
         <Icon name="down" size={18} />
       </button>
       {name || required ? (
