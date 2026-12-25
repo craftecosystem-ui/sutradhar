@@ -302,6 +302,41 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .code6[data-wrong] .codebox { border-color: var(--red); }
 @keyframes blink { 50% { opacity: 0; } }
 
+/* the leaf of a month */
+.calfloat { padding: 12px; gap: 8px; }
+.cal { width: 19rem; max-width: 100%; }
+.sheet .cal { width: 100%; }
+.calhead { display: flex; align-items: center; gap: 2px; margin-block-end: 6px; }
+.calhead .btn { padding-inline: 8px; font-weight: 600; min-height: var(--hs); }
+.cal table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.cal th { padding: 4px 0; font-size: var(--t1); font-weight: 500; color: var(--mute); }
+.cal td { padding: 1px 0; text-align: center; }
+.cal :is(td, .calmonths span) button { position: relative; width: 100%; max-width: var(--h); height: var(--h); padding: 0; border: 0; border-radius: var(--r2); background: none; font-size: var(--t2); font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal td button:hover { background: var(--over); }
+.cal td button[data-other] { color: var(--mute); }
+.cal td button[aria-current] { color: var(--accent); font-weight: 650; }
+.cal td button[aria-current]::after { content: ''; position: absolute; inset-inline: 38%; bottom: 5px; height: 2px; border-radius: 1px; background: currentColor; }
+.cal td button[data-on] { background: var(--fill); color: var(--on-fill); font-weight: 600; }
+.cal td button[aria-disabled] { color: var(--mute); opacity: 0.45; cursor: not-allowed; background: none; }
+.cal td i { position: absolute; top: 5px; inset-inline-end: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+.cal td button[data-on] i { background: currentColor; }
+/* the days between lie in one band */
+.cal td:is([data-mid], [data-from], [data-to]) { background: var(--tint); background-clip: content-box; }
+.cal td[data-from] { background: linear-gradient(to right, transparent 50%, var(--tint) 50%) content-box; }
+.cal td[data-to] { background: linear-gradient(to left, transparent 50%, var(--tint) 50%) content-box; }
+.cal:dir(rtl) td[data-from] { background: linear-gradient(to left, transparent 50%, var(--tint) 50%) content-box; }
+.cal:dir(rtl) td[data-to] { background: linear-gradient(to right, transparent 50%, var(--tint) 50%) content-box; }
+.calmonths { display: flex; flex-direction: column; gap: 6px; }
+.calmonths > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.calmonths span button { max-width: none; height: calc(var(--h) + 12px); }
+.calmonths span button:hover { background: var(--over); }
+.calmonths [aria-selected='true'] button { background: var(--fill); color: var(--on-fill); font-weight: 600; }
+.calmonths button:disabled { color: var(--mute); opacity: 0.45; cursor: not-allowed; }
+.calfoot { display: flex; align-items: center; gap: 4px; min-height: var(--hs); padding-block-start: 8px; border-top: 1px solid var(--line); }
+.ready { display: flex; flex-direction: column; margin: -4px; padding-block-end: 6px; border-bottom: 1px solid var(--line); }
+.daytime { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
+.inbox:focus { outline: none; }
+
 /* a word that stays; somebody */
 .message { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: var(--r2); background: var(--tint); }
 .message > .icon { color: var(--accent); margin-block-start: 1px; }
@@ -397,5 +432,6 @@ iframe.walk { width: 100%; aspect-ratio: 16 / 10; min-height: 300px; border: 0; 
   input[type='checkbox'][role='switch']::before { content: none; }
   .btn.main, .btn[aria-pressed='true'], .ib[aria-pressed='true'], .seg .btn[aria-pressed='true'], .tab:is([aria-selected='true'], [aria-pressed='true']), .menurow:is(:focus, [data-active='true']) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :is(.menurow:is(:focus, [data-active='true'])) :is(.s, .icon, .tickplace, .keys) { color: inherit; }
+  .cal button[data-on], .calmonths [aria-selected='true'] button { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .strength i, .codebox[data-now]:empty::after { forced-color-adjust: none; }
 }

@@ -133,7 +133,7 @@ await part('ten thousand lines', async () => {
 for (const dir of ['ltr', 'rtl']) await part(`nothing is cut off, ${dir}`, async () => {
   for (const [w, h] of [[1440, 900], [700, 420]]) {
     await open('dir=' + dir, { width: w, height: h })
-    for (const [name, sel] of [['Stands in', '[role=combobox]'], ['Long names', '[role=combobox]'], ['More to do', 'button'], ['Columns', 'button'], ['Room, in a box', '[role=combobox]'], ['At the end of the box', 'button'], ['Room: Every', '[role=combobox]']]) for (const block of ['start', 'end']) {
+    for (const [name, sel] of [['Stands in', '[role=combobox]'], ['Long names', '[role=combobox]'], ['More to do', 'button'], ['Columns', 'button'], ['Until: open', 'button'], ['Days:', 'button'], ['Room, in a box', '[role=combobox]'], ['At the end of the box', 'button'], ['Room: Every', '[role=combobox]']]) for (const block of ['start', 'end']) {
       const e = await named(name, sel); await e.evaluate((x, b) => { x.scrollIntoView({ block: b, behavior: 'instant' }); x.focus({ preventScroll: true }) }, block); await wait(60)
       await key('Enter'); await wait(150); must(await floats() === 1, `${name} opens at ${w}, ${block}`); must(await inside(), `${name} is whole at ${w}, ${block}`)
       if (dir === 'rtl' && w === 1440 && block === 'start') await shot('rtl-' + name.replace(/\W+/g, '-').toLowerCase())
@@ -158,6 +158,22 @@ await part('fields', async () => {
   const t = await named('Cannot be changed', 'input'); must(await t.evaluate((e) => e.disabled), 'disabled')
   const some = await named('Some of the works', 'input'); must(await some.evaluate((e) => e.indeterminate), 'the third state')
   await focus('Sound in the rooms', 'input'); await key('Space'); must(!(await (await named('Sound in the rooms', 'input')).evaluate((e) => e.checked)), 'a switch by Space'); must(await (await named('Sound in the rooms', 'input')).evaluate((e) => e.getAttribute('role')) === 'switch', 'its role')
+})
+await part('days by keyboard', async () => {
+  await open()
+  const d = await focus('Until', 'input'); await d.evaluate((e) => e.select()); await page.keyboard.type('14 jan 2027'); await key('Tab'); must((await said(d)) === '14 Jan 2027', 'written: ' + await said(d))
+  await focus('Until', 'input'); await d.evaluate((e) => e.select()); await page.keyboard.type('31/2/2027'); await key('Tab'); must((await page.evaluate(() => document.body.innerText)).includes('This is no day'), 'what is no day is said'); must((await said(d)) === '31/2/2027', 'and the words stay')
+  await focus('Until', 'input'); await d.evaluate((e) => e.select()); await page.keyboard.type('1/12/2026'); await key('Tab'); must((await page.evaluate(() => document.body.innerText)).includes('Not before 5 Dec 2026'), 'too early is said')
+  await focus('Until', 'input'); await d.evaluate((e) => e.select()); await page.keyboard.type('31 Dec 2026'); await key('ArrowDown'); await wait(120); must((await here()) === 'Thursday, 31 December 2026' || (await here()).includes('31 December 2026'), 'the calendar begins on the day: ' + await here()); await shot('calendar'); await rules('open')
+  await key('ArrowRight'); must((await here()).includes('1 January 2027'), 'into the next month: ' + await here()); await key('PageDown'); must((await here()).includes('1 February 2027'), 'a month on: ' + await here()); await key('End'); must((await here()).includes('7 February 2027'), 'the end of the week: ' + await here()); await key('PageUp', 'PageUp', 'PageUp', 'PageUp'); must((await here()).includes('5 December 2026'), 'never before the first allowed: ' + await here())
+  await key('ArrowDown', 'Enter'); await wait(80); must((await said(d)) === '12 Dec 2026', 'taken: ' + await said(d)); must((await here()).startsWith('Until'), 'the focus came back: ' + await here())
+  await key('ArrowDown'); await wait(80); await (await named('December 2026', '.calhead button')).click(); await wait(100); must((await here()).startsWith('Dec'), 'the months: ' + await here()); await shot('calendar-months'); await rules('months'); await key('Escape'); must(await floats() === 0, 'Escape')
+})
+await part('hours and spans', async () => {
+  await open()
+  const h = await focus('On show from, hour', 'input'); await h.evaluate((e) => e.select()); await page.keyboard.type('9.30pm'); await key('Enter'); must((await said(h)) === '9:30 pm', 'an hour written: ' + await said(h)); await key('ArrowUp'); must((await said(h)) === '9:45 pm', 'a quarter on: ' + await said(h))
+  await (await named('On show from, hour: choose', 'button')).click(); await wait(120); await shot('hours'); must(await inside(), 'whole'); await key('Escape')
+  await focus('Days:', 'button'); await key('Enter'); await wait(120); must((await here()).includes('8 December'), 'begins at the first day: ' + await here()); await key('ArrowDown', 'Enter', 'ArrowDown', 'ArrowRight'); await shot('range'); await rules('open'); await key('Enter'); await wait(80); must((await page.evaluate(() => document.activeElement.textContent)) === '15 Dec 2026 – 23 Dec 2026', 'taken: ' + await page.evaluate(() => document.activeElement.textContent))
 })
 await part('undo for a minute', async () => {
   await open()

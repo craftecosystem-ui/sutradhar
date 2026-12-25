@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Button, IconButton } from './Button'
 import { CodeField } from './CodeField'
 import { Combobox } from './Combobox'
+import { DateField, DateTimeField, RangeField, type Range } from './DateField'
+import { months, plus, today } from './days'
 import { Dialog, Sure } from './Dialog'
 import { LongField, Segments, SelectField, TextField, Tick } from './Field'
 import { Popover } from './float'
@@ -50,6 +52,7 @@ export function Gallery() {
   const [n, setN] = useState<number | undefined>(62)
   const [w, setW] = useState('Mihrab Arches')
   const say = useToast()
+  const [day, setDay] = useState('2026-12-31'), [hour, setHour] = useState('2026-12-25T21:00'), [span, setSpan] = useState<Range>({ from: '2026-12-08', to: '2026-12-19' })
   const [sound, setSound] = useState(true)
   const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
   const [room, setRoom] = useState('Gallery A')
@@ -110,6 +113,14 @@ export function Gallery() {
           <PasswordField label="New password" autoComplete="new-password" value={pw} onText={setPw} strength={pw.length < 12 ? { level: 1, words: 'Too short: 12 at least' } : { level: 3, words: 'Good' }} />
           <CodeField label="Six figures from your telephone" value={code} onText={setCode} />
           <LongField label="Description" value="Resist-printed cotton, dyed with indigo and madder." onText={nothing} />
+        </div>
+      </Part>
+      <Part name="Days and hours">
+        <div className="gallery-grid">
+          <DateField label="Until" value={day} onText={setDay} min="2026-12-05" marks={new Map([['2026-12-24', 'Published'], ['2027-01-14', 'Planned']])} />
+          <DateTimeField label="On show from" value={hour} onText={setHour} />
+          <RangeField label="Days" value={span} onRange={setSpan} ready={[{ label: 'The last 7 days', range: () => ({ from: plus(today(), -6), to: today() }) }, { label: 'The last month', range: () => ({ from: months(today(), -1), to: today() }) }]} />
+          <DateField label="Closed on" value="" disabled onText={nothing} />
         </div>
       </Part>
       <Part name="Choices">
