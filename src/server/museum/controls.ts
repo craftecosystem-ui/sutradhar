@@ -125,6 +125,14 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
   }
 }
 
+/** Would the museum take it? Its reader passes over a value outside the limits, or at a scope its line does not reach; it asks nothing of steps and looks nothing up. */
+export async function holds(q: Q, m: MuseumInfo, l: Line, r: Row): Promise<boolean> {
+  const at = readScope(r.scope)
+  if (!at || !l.form) return false
+  const reach = [at.work ? 'work' : at.room ? 'room' : at.exhibition ? 'exhibition' : 'museum', at.lang && 'lang', at.hour && 'hour', at.quality && 'quality'].filter(Boolean) as Line['reach']
+  if (!r.scope.startsWith('*') && reach.some((x) => !l.reach.includes(x))) return false
+  return ['file', 'item'].includes(l.form.control) ? typeof r.json === 'string' : !(await wrongValue(q, m, { ...l, form: { ...l.form, step: undefined } }, r.json))
+}
 /** The rows of one line in a record of the kind "value". */
 export const rowsOf = (id: string, item: Item | null): Row[] => Object.entries(item ?? {}).filter(([k]) => isScope(k)).map(([scope, v]) => ({ scope, key: id, json: v }))
 /** The museum's own value where one stands: `says` where it is not one value. */

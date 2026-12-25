@@ -16,6 +16,8 @@ import { atVersion, gateFor, placeIn, tryClean } from './records'
 import { readOne, typeIn, typesOf } from './stores'
 
 export const ID = RECORD_ID
+/** Who edits, and where: a call, or a part of one that goes over several museums. */
+export type Asker = Pick<Call, 'db' | 'who' | 'museum' | 'access'>
 const OPS: readonly ChangeOp[] = ['set', 'unset', 'create', 'delete', 'restore']
 const MOST = 500
 
@@ -27,7 +29,7 @@ export function rightFor(c: Pick<Call, 'museum'>, t: ContentType, path: string, 
   if (path && typesOf(c.museum).settings.some((s) => s.type === t.id && s.path === path)) return ['settings']
   return (op === 'set' || op === 'unset') && placeOf(t, path)?.translation ? ['words', 'works'] : ['works']
 }
-export function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp, id = '') {
+export function mayEdit(c: Asker, t: ContentType, path: string, op: ChangeOp, id = '') {
   if (!rightFor(c, t, path, op, id).some((r) => c.access.rights.includes(r))) notAllowed('Your role does not include changing this.')
   if (c.who.agent && isValue(t) && t.lines.get(id)?.people) personOnly()
   const l = c.who.agent?.limits
@@ -38,7 +40,7 @@ export function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp, id 
 }
 
 export interface Edit { t: ContentType; id: string; ex: string | null; path: string; op: ChangeOp; value: Json; base: string; at: number }
-async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
+export async function readEdit(c: Asker, v: unknown, i: number): Promise<Edit> {
   let e = v as Record<string, unknown> | null
   const at = `edits[${i}]`
   if (typeof e !== 'object' || e === null) return bad('An edit cannot be read.', at)
@@ -87,7 +89,7 @@ async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
   return { t, id, ex, path, op, value, base: e.base, at: i }
 }
 
-async function readValue(c: Call, t: ContentType & Parameters<typeof wrongScope>[2], l: Line, e: Record<string, unknown>, i: number): Promise<Edit> {
+async function readValue(c: Asker, t: ContentType & Parameters<typeof wrongScope>[2], l: Line, e: Record<string, unknown>, i: number): Promise<Edit> {
   const at = `edits[${i}]`, op = (e.op ?? 'set') as ChangeOp, path = typeof e.path === 'string' ? e.path : ''
   if (op !== 'set' && op !== 'unset') return bad('A value is set, or unset to go back to the inherited one.', `${at}.op`)
   if (typeof e.base !== 'string' || !e.base) return bad('Say which version you started from.', `${at}.base`)
@@ -112,18 +114,18 @@ async function measured(c: Call, e: Edit): Promise<Edit[]> {
   return [e, { ...e, path: 'dims', op: dims ? 'set' : 'unset', value: (dims ?? null) as Json }]
 }
 
-const insert = (q: Tx, c: Call, e: Edit, x: { title: string; before: Json; state: 'draft' | 'proposed'; stamp: string; why: string | null; job: string | null }) =>
+const insert = (q: Tx, c: Asker, e: Edit, x: { title: string; before: Json; state: 'draft' | 'proposed'; stamp: string; why: string | null; job: string | null }) =>
   q.one<ChangeRow>(
     `INSERT INTO sd_changes (museum, exhibition, type, item, title, path, before, after, op, state, base, why, by_id, by_email, agent, job, at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
     [c.museum.id, e.ex, e.t.id, e.id, x.title, e.path, json(x.before), json(e.value), e.op, x.state, x.stamp, x.why, c.who.person.id, c.who.person.email, c.who.agent?.name ?? null, x.job, nowIso()])
 
-const undo = (q: Tx, c: Call, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
+const undo = (q: Tx, c: Asker, ids: number[]) => (ids.length ? q.run(`UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 4}`).join(', ')})`, [c.museum.id, c.who.person.email, nowIso(), ...ids]) : 0)
 /** Drafts that the new one makes meaningless: of the same place, or of something inside it. */
 const replaced = (open: ChangeRow[], path: string) => open.filter((x) => x.state === 'draft' && (path === '' || (x.path !== '' && x.path.length >= path.length && overlap(path, x.path)))).map((x) => x.id)
 
 /** Refuses what the museum's own studio would refuse, so nobody works on something that can never be published. */
-async function checkDraft(c: Call, t: ContentType, stored: ReturnType<typeof apply>, draft: ReturnType<typeof apply>, paths: string[], restoring: boolean) {
+async function checkDraft(c: Asker, t: ContentType, stored: ReturnType<typeof apply>, draft: ReturnType<typeof apply>, paths: string[], restoring: boolean) {
   if (!draft) return
   const gate = await gateFor(c.museum), r = tryClean(gate, t, draft, stored, { restoring, admin: c.access.rights.includes('publish') && !c.who.agent })
   if (!r.problem) return
@@ -139,6 +141,10 @@ export async function edit(c: Call): Promise<ChangesAnswer> {
   if (b.edits.length > MOST) return bad(`At most ${MOST} edits at once.`, 'edits')
   const edits: Edit[] = []
   for (const [i, e] of b.edits.entries()) edits.push(...(await measured(c, await readEdit(c, e, i))))
+  return put(c, edits, b)
+}
+/** Edits that have been read, as drafts or proposals. `b`: { proposal, why, job, dryRun } of the request. */
+export async function put(c: Asker, edits: Edit[], b: Record<string, unknown>): Promise<ChangesAnswer> {
   // an agent proposes, unless its person has allowed it to make drafts
   const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
   const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
@@ -147,12 +153,12 @@ export async function edit(c: Call): Promise<ChangesAnswer> {
 }
 class Tried extends Error { constructor(readonly answer: ChangesAnswer) { super('only tried') } }
 /** Goes the whole way and turns back at the end: the same checks and the same refusals, and nothing is kept or logged. */
-async function tried(c: Call, edits: Edit[], o: Parameters<typeof keep>[3]): Promise<ChangesAnswer> {
+async function tried(c: Asker, edits: Edit[], o: Parameters<typeof keep>[3]): Promise<ChangesAnswer> {
   try { return await c.db.tx(async (q): Promise<ChangesAnswer> => { await lockMuseum(q, c.museum.id); throw new Tried(await keep(q, c, edits, o)) }) }
   catch (e) { if (e instanceof Tried) return { changes: e.answer.changes.map((x) => ({ ...x, id: 0 })), bases: {}, dryRun: true }; throw e }
 }
 /** Writes edits down as drafts or proposals: all, or none. The museum is locked. */
-export async function keep(q: Tx, c: Call, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null }): Promise<ChangesAnswer> {
+export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null }): Promise<ChangesAnswer> {
   const { proposed, why, job } = o
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
   for (const group of groups.values()) {

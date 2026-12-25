@@ -2,6 +2,11 @@
 export const WITHOUT: Record<string, string> = {
   'GET /museums/:m/files/bytes/:folder/:name': 'The bytes themselves, on a computer without a store of its own. read_file gives a picture, and `url` leads here.',
   'PUT /museums/:m/files/bytes/:folder/:name': 'Where start_upload sends the bytes, on a computer without a store of its own.',
+  'POST /museums/:m/controls/fill': 'copy_controls and propose_controls make the same proposals, one place at a time.',
+  'POST /controls/fill': 'For several museums at once: propose_controls does it for each.',
+  'GET /museums/:m/controls/compare': 'compare_controls compares by itself.',
+  'GET /museums/:m/presets': 'Kept values under a name are for the screens.',
+  'PUT /museums/:m/presets/:id': 'Kept values under a name are for the screens.',
   'GET /v1/museums/:id': 'Open to everybody, and holds no more than describe_museum and find_records.',
 }
 /** Shut to every agent though a museum's work needs them, with the reason; an agent does the step before. The test holds them shut. */

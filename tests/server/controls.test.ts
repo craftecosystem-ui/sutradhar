@@ -72,6 +72,12 @@ test('a draft reaches nobody; published, the nearest wins, no other museum moves
   const x = await look('light.strength', 'room:hall;hour:night'); assert.deepEqual([x.inherited.value, x.inherited.from], [1.5, 'museum'])
 })
 
+test('a value the museum would pass over is shown as such, and the next one holds', async () => {
+  await db.run("INSERT INTO sd_values (museum, scope, key, json, updated_at) VALUES ('clay', 'room:court', 'light.strength', '99', now())")
+  const x = await look('light.strength', 'room:court'); assert.deepEqual([x.value, x.from, x.set.find((s: { scope: string }) => s.scope === 'room:court').holds], [1.5, 'museum', false])
+  await db.run("DELETE FROM sd_values WHERE museum = 'clay' AND scope = 'room:court'")
+})
+
 test('back to the inherited value, and an older state put back', async () => {
   const n = (await ask('GET', `${M}/batches`, me)).body.items[0].number
   await out(await set('light.strength', 'room:hall;hour:night', undefined))
@@ -100,7 +106,7 @@ test('two values that contradict each other do not go out; together they do', as
 })
 
 test('a line that lies in a record changes that record, by the ledger’s limits', async () => {
-  const at = 'work:artwork/a1', x = await look('works.title', at); assert.deepEqual([x.value, x.edit], ['clay 1', { type: 'artwork', id: 'a1', path: 'title' }])
+  const at = 'work:artwork/a1', x = await look('works.title', at); assert.deepEqual([x.value, x.edit], ['clay 1', { type: 'artwork', id: 'a1', path: 'title', exhibition: HOME.clay }])
   const send = (value: string) => ask('POST', `${M}/changes`, me, { edits: [{ type: V, id: 'works.title', path: at, value, base: x.base }] })
   assert.match((await send('x'.repeat(21))).body.message, /20 letters/)
   const r = await send('A new name'); assert.equal(r.body.changes[0].type, 'artwork'); await out(r)
@@ -110,7 +116,7 @@ test('a line that lies in a record changes that record, by the ledger’s limits
 test('a line of every entry of a list is shown and says where to change it; one of an exhibition finds its row', async () => {
   const s = await look('stops.text'); assert.deepEqual([s.edit, s.can, s.says], [null, false, 'each its own'])
   assert.match((await ask('POST', `${M}/changes`, me, { edits: [{ type: V, id: 'stops.text', path: 'museum', value: 'x', base: 'x' }] })).body.message, /in its record/)
-  const x = await look('exhibition.subtitle'); assert.deepEqual([x.value, x.edit], ['Second', { type: 'exhibition', id: HOME.clay, path: 'subtitle' }])
+  const x = await look('exhibition.subtitle'); assert.deepEqual([x.value, x.edit], ['Second', { type: 'exhibition', id: HOME.clay, path: 'subtitle', exhibition: null }])
   assert.match((await ask('POST', `${M}/changes`, me, { edits: [{ type: V, id: 'exhibition.subtitle', path: 'museum', value: 'x', base: x.base }] })).body.message, /exhibition:<id>/)
   await out(await ask('POST', `${M}/changes`, me, { edits: [{ ...x.edit, value: 'Third', base: x.base }] })); assert.equal((await look('exhibition.subtitle')).value, 'Third')
   assert.equal((await look('works.title', 'work:artwork/none')).edit, null, 'a work that is not there')
@@ -177,4 +183,38 @@ test('which of a few, and in what order: only those there are, each once', async
   for (const v of [['dusk'], ['day', 'day'], 'day', [{}], []]) assert.equal((await set('sky.hours', 'museum', v)).status, 400, JSON.stringify(v))
   await out(await set('sky.hours', 'museum', ['night', 'day']))
   assert.deepEqual((await look('sky.hours')).value, ['night', 'day'])
+})
+
+const fill = (body: object, as = me, m = 'clay') => ask('POST', `/museums/${m}/controls/fill`, as, body), drop = async (r: { body: { changes: { id: number }[] } }) => { for (const x of r.body.changes) await ask('DELETE', `${M}/changes/${x.id}`, me) }
+test('many at once: from one place to others, as drafts; what cannot be set there is named, and the same is not written', async () => {
+  const r = await fill({ from: { at: 'room:hall;hour:night' }, to: ['room:court', 'room:hall;hour:night'], area: 'sky' }); assert.equal(r.status, 200, JSON.stringify(r.body))
+  assert.deepEqual(r.body.changes.map((x: { item: string; path: string; after: number }) => [x.item, x.path, x.after]), [['light.strength', 'room:court', 0.2]])
+  assert.deepEqual(r.body.skipped, [], 'the sway is the same there'); assert.equal((await look('light.strength', 'room:court')).value, 1.5, 'only a draft')
+  const again = await fill({ from: { at: 'room:hall;hour:night' }, to: ['room:court'], area: 'sky' }); assert.deepEqual(again.body.changes, []); await drop(r)
+  const w = await fill({ values: { 'walk.speed': 1, 'light.strength': 9, 'no.such': 1, 'sky.baked': 1 }, to: ['room:hall'], dryRun: true })
+  assert.deepEqual([w.body.changes, w.body.skipped.map((x: { id: string }) => x.id)], [[], ['walk.speed', 'light.strength', 'no.such', 'sky.baked']]); assert.match(w.body.skipped[1].why, /at most 2/)
+  const t = await fill({ values: { 'light.strength': 1.1 }, to: ['museum', 'room:hall', 'room:court'], dryRun: true }); assert.deepEqual([t.body.dryRun, t.body.changes.length, t.body.changes[0].id], [true, 3, 0])
+  assert.deepEqual((await ask('GET', `${M}/changes`, me)).body.items, [], 'only tried')
+  assert.equal((await fill({ values: { 'light.strength': 1 }, to: ['*'] })).status, 400); assert.equal((await fill({ values: { 'light.strength': 1 }, from: { at: 'museum' }, to: ['museum'] })).status, 400)
+})
+
+test('a preset is kept under a name, changes nothing, and is set where one wants; another museum’s too, if one may look there', async () => {
+  const was = await rows(), p = await ask('PUT', `${M}/presets/evening`, me, { name: 'Evening', from: 'room:hall;hour:night' }); assert.equal(p.status, 200, JSON.stringify(p.body))
+  assert.equal(p.body.values['light.strength'], 0.2); assert.equal(p.body.values['walk.sway'], undefined, 'nobody has set it'); assert.deepEqual(await rows(), was)
+  const r = await fill({ preset: { id: 'evening' }, ids: ['light.strength'], to: ['room:court'] }); assert.deepEqual(r.body.changes.map((x: { after: number }) => x.after), [0.2]); await drop(r)
+  fs.writeFileSync(path.join(dir, 'stone/control.json'), JSON.stringify({ ...ledger, museum: 'stone', items: ledger.items.filter((l) => l.id.startsWith('walk.')) }))
+  const s = await fill({ preset: { id: 'evening', museum: 'clay' }, to: ['museum'] }, me, 'stone'); assert.equal(s.status, 200, JSON.stringify(s.body)); assert.ok(s.body.changes.every((x: { museum: string }) => x.museum === 'stone')); assert.ok(s.body.skipped.some((x: { id: string }) => x.id === 'light.strength'))
+  const only = await signIn(db, 'stone-only@example.org'); assert.equal((await ask('POST', '/people', me, { pattern: 'stone-only@example.org', museum: 'stone', role: 'editor' })).status, 200)
+  assert.equal((await fill({ preset: { id: 'evening', museum: 'clay' }, to: ['museum'] }, only, 'stone')).status, 404); assert.equal((await fill({ from: { at: 'museum', museum: 'clay' }, to: ['museum'] }, only, 'stone')).status, 404)
+  assert.equal((await ask('GET', '/museums/stone/controls/compare?with=clay', only)).status, 404)
+  assert.equal((await ask('DELETE', `${M}/presets/evening`, me)).status, 200); assert.deepEqual((await ask('GET', `${M}/presets`, me)).body.items, [])
+})
+
+test('for all museums: a draft in each, by its own ledger; nothing is published, and two places are compared', async () => {
+  const was = await rows(), r = await ask('POST', '/controls/fill', me, { values: { 'walk.run': 8, 'light.strength': 1 } }); assert.equal(r.status, 200, JSON.stringify(r.body))
+  assert.deepEqual(r.body.items.map((x: { museum: string; changes: { item: string }[]; skipped: { id: string }[] }) => [x.museum, x.changes.map((y) => y.item), x.skipped.map((y) => y.id)]), [['stone', ['walk.run'], ['light.strength']], ['clay', ['walk.run', 'light.strength'], []]])
+  assert.deepEqual(await rows(), was)
+  const d = await ask('GET', `${M}/controls/compare?with=stone&area=walking`, me); assert.equal(d.status, 200)
+  assert.deepEqual(d.body.items.map((x: { id: string; here: { value: number }; there: { value: number } }) => [x.id, x.here.value, x.there.value]), [['walk.speed', 6, 2], ['walk.run', 7, 4]])
+  const bot = `Bearer ${await token(db, OWNER, ['read', 'propose'])}`, a = await ask('POST', '/controls/fill', bot, { values: { 'walk.run': 9 }, museums: ['stone'] }); assert.equal(a.body.items[0].changes[0].state, 'proposed')
 })

@@ -513,16 +513,45 @@ export interface ControlLine {
   from: string
   /** When it is set exactly here: what holds once that is taken away. */
   inherited: { value: Json; says: string | null; from: string } | null
-  /** Everywhere it is set; "*" is for all museums. */
-  set: { scope: string; says: string; value: Json }[]
+  /** Everywhere it is set; "*" is for all museums. `holds` false: the museum passes over it, since its limits or its reach have changed. */
+  set: { scope: string; says: string; value: Json; holds: boolean }[]
   /** What would hold here with the drafts; null: the same. */
   draft: { value: Json } | null
   /** Drafts and proposals that wait on this line. */
   waiting: number
   base: string | null
   /** null: it cannot be changed, or it is of a work and `at` names none. */
-  edit: { type: string; id: string; path: string } | null
+  edit: { type: string; id: string; path: string; exhibition: string | null } | null
 }
+
+/**
+ * POST /museums/:m/controls/fill: many values at once, as drafts (proposals from an agent). They come from another place (`from`), also of
+ * another museum; from a preset; or are given (`values`: line id → value, null: back to the inherited one). `to`: the scopes they are set at.
+ * Of a place or a preset only what differs there is written. Fields of records are copied only when `ids` names them.
+ * What cannot be set is left out and named; the rest is made, all or none.
+ */
+export interface FillBody {
+  from?: { at: string; museum?: string }
+  preset?: { id: string; museum?: string }
+  values?: Record<string, Json>
+  to: string[]
+  ids?: string[]
+  area?: Area
+  why?: string
+  job?: string
+  proposal?: boolean
+  dryRun?: boolean
+}
+export interface FillAnswer extends ChangesAnswer { skipped: { id: string; at: string; why: string }[] }
+/** POST /controls/fill: the same values in several museums, as drafts in each; each is published by its own rules. Without `museums`: in all one may work in. */
+export interface FillAllBody { values: Record<string, Json>; to?: string[]; museums?: string[]; why?: string; proposal?: boolean; dryRun?: boolean }
+export interface FillAllAnswer { items: (FillAnswer & { museum: string; problem: string | null })[] }
+/** GET /museums/:m/controls/compare?at&with=<museum>&withAt&area: the lines whose value differs between two places. */
+export interface Compared { at: string; with: { museum: string; at: string }; items: { id: string; area: Area; name: string; here: { value: Json; says: string | null; from: string } | null; there: { value: Json; says: string | null; from: string } | null }[] }
+/** GET|PUT|DELETE /museums/:m/presets[/:id]: values under a name, to be set anywhere with `fill`. They change nothing by themselves. */
+export interface Preset { id: string; name: string; values: Record<string, Json>; at: string; by: string | null }
+/** `values`, or `from` a place: what is set there (with `ids` or `area`, also what is not). */
+export interface PresetBody { name: string; values?: Record<string, Json>; from?: string; ids?: string[]; area?: Area }
 
 /**
  * "Mark as read and right" on Languages: a person has read the words of a record in a language. It holds until those
@@ -1030,6 +1059,12 @@ export interface Api {
   'POST /museums/:m/bin/:id/restore': { ok: true }
   'POST /museums/:m/bin/:id/gone': { ok: true }
   'GET /museums/:m/controls': Controls
+  'POST /museums/:m/controls/fill': FillAnswer
+  'POST /controls/fill': FillAllAnswer
+  'GET /museums/:m/controls/compare': Compared
+  'GET /museums/:m/presets': { items: Preset[] }
+  'PUT /museums/:m/presets/:id': Preset
+  'DELETE /museums/:m/presets/:id': { ok: true }
   'GET /museums/:m/values': { items: Value[] }
   'GET /museums/:m/values/:scope/:key': Value
   'PUT /museums/:m/values/:scope/:key': Value
