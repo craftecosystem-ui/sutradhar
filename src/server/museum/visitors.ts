@@ -6,7 +6,7 @@ import type { Enquiry, Figures, Page, VisitorComment, VisitorPrint } from '@/sha
 import type { Call } from '../api/call'
 import { nowIso, stampAfter, type Param } from '../db'
 import { bad, clash, notFound, notReady } from '../errors'
-import { exhibitionOf, readAll } from './stores'
+import { exhibitionOf, firstExhibition, readAll } from './stores'
 import { toBin } from './bin'
 import { actorOf, log, studioLog } from './log'
 import { titleOf } from './paths'
@@ -146,8 +146,9 @@ export async function figures(c: Call): Promise<Figures> {
   ])
   // every day is there, also one without a visit
   const by = new Map(perDay.map((d) => [d.day, d.n])), day = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10), list = [...new Set(Array.from({ length: days + 1 }, (_, i) => day(from + i * 86400_000)).concat(day(to)))]
-  const titles = new Map<string, { type: string; title: string }>(), home = ex ?? (m.from === 'file' ? (await exhibitionOf(c.db, m.id)).id : null)
-  for (const t of m.manifest?.types.filter((x) => x.many && x.store.table === 'content_items') ?? []) for (const s of await readAll(c.db, m, t, home)) if (!titles.has(s.id)) titles.set(s.id, { type: t.id, title: titleOf(t, s.item, s.id) })
+  const titles = new Map<string, { type: string; title: string }>(), home = ex ?? (m.from === 'file' ? await firstExhibition(c.db, m.id) : null)
+  // a museum with a program of its own keeps its works in an exhibition: without one there are none to name
+  if (home || m.from !== 'file') for (const t of m.manifest?.types.filter((x) => x.many && x.store.table === 'content_items') ?? []) for (const s of await readAll(c.db, m, t, home)) if (!titles.has(s.id)) titles.set(s.id, { type: t.id, title: titleOf(t, s.item, s.id) })
   return {
     from: new Date(from).toISOString(), to: new Date(to).toISOString(), visits: sum!.n, usualStay: Math.round(Number(sum!.stay ?? 0)), days: list.map((d) => ({ day: d, visits: by.get(d) ?? 0 })),
     rooms: rooms.map((r) => ({ id: r.zone, name: m.manifest?.rooms.find((x) => x.id === r.zone)?.name ?? r.zone, visits: r.n, stay: Math.round(Number(r.stay ?? 0)) })),

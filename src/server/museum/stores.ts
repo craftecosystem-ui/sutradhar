@@ -42,6 +42,8 @@ export async function exhibitionOf(q: Q, museum: string, idOrSlug?: string | nul
     : await q.one<Exhibition>('SELECT * FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort, created_at LIMIT 1', [museum])
   return x ?? notFound(idOrSlug ? 'There is no such exhibition in this museum.' : 'This museum has no exhibition yet.')
 }
+/** The default one; null: the museum has none yet. */
+export const firstExhibition = async (q: Q, museum: string): Promise<string | null> => (await q.one<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort, created_at LIMIT 1', [museum]))?.id ?? null
 export const typesOf = (m: MuseumInfo): Manifest => m.manifest ?? bad(m.why ?? 'This museum has no description yet.')
 export function typeIn(m: MuseumInfo, id: string): ContentType {
   return typesOf(m).types.find((t) => t.id === id) ?? (id === VALUE ? valuesOfMuseum(m) : null) ?? notFound(`${m.name} has no kind of record called “${id}”.`)
