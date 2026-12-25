@@ -501,3 +501,5 @@ span.thumb { background-size: cover; background-position: center; }
 .remarks > ol p { margin: 2px 0; white-space: pre-line; }
 .folds > .remarks { padding: 14px 0; border-top: 1px solid var(--line); }
 dialog .remarks { padding-top: 14px; border-top: 1px solid var(--line); }
+.linklist > li { padding: 10px 0 10px 28px; border-top: 1px solid var(--line); }
+.linklist > li:first-child { border-top: 0; }

@@ -254,7 +254,6 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Values of the ledger, `docs/CONTROL.md` (light, sky, walking, quality, sound, works, visit, ease of use, words for search engines, words and order of the home page), also for one room, work, hour or language | "Everything" shows only lines that a released museum reads, so far the first 46 values of hand block and 45 of clay; the rest of both is on their branches `sutradhar/more`. Stone and metal still have open lines, counted in `tests/museums/control.test.ts` | The museums' releases, and after each `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
-| Checks: links that lead nowhere | Hidden | Decided: not in the first version. The server does not call addresses that people wrote into records. Beside a link in a record stands "Open in a new tab", for a person to look |
 | Checks: contrast, buttons without a name | Hidden | A browser in the museums' own checks |
 | The most important place of a picture | Kept by the server, hidden | Museums that read it |
 | Walks and films: the museum's own picture while playing; tracks for voice, sound and hour | Hidden | Museums that can play a walk inside our window |

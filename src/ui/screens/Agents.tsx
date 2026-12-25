@@ -20,6 +20,7 @@ import { sayMade } from '../lib/made'
 import { count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
+import { AllHeld } from './content/TakeOver'
 import { Routines } from './agents/Routines'
 import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
@@ -165,6 +166,7 @@ export function Agents() {
       ) : (
         <Wait what="Reading the jobs" />
       )}
+      <AllHeld museum={museum} />
     </>
   )
 }

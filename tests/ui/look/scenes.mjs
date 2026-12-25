@@ -51,6 +51,21 @@ const SERVICES = () => {
     return real(...a)
   }
 }
+/** A look at the links that is over; begun again it is under way. The real one would call other sites, and no test leaves this machine. */
+export const LINKS = () => {
+  const real = window.fetch, at = '2026-12-25T05:00:00.000Z', place = (title, id) => ({ type: 'artworks', id, exhibition: null, title, path: 'context', draft: false }); window.links = []
+  const none = { ok: 0, moved: 0, dead: 0, refused: 0, trouble: 0, none: 0, skipped: 0 }, one = (url, found, code, said, to, places) => ({ url, found, code, said, to, at, places })
+  let check = { id: 'played', state: 'done', by: 'owner@example.org', at, endedAt: at, total: 42, looked: 42, leftOut: 0, counts: { ...none, ok: 39, dead: 1, moved: 1, none: 1 }, items: [
+    one('https://example.org/an-old-page', 'dead', 404, 'The site says that this page is not there.', null, [place('Mihrab Arches', 'x'), place('Indigo Abstraction', 'y')]),
+    one('https://example.org/moved', 'moved', 301, 'The site says that it has moved for good.', 'https://example.org/new', [place('Fragment', 'z')]),
+    one('https://slow.example.org/', 'none', null, 'No answer within 5 seconds. That does not mean that it is gone.', null, [place('Panel', 'p')]) ] }
+  window.fetch = async (...a) => {
+    if (!/\/museums\/[^/]+\/links$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
+    const method = a[1]?.method ?? 'GET'
+    if (method !== 'GET') { window.links.push(method); check = method === 'POST' ? { ...check, state: 'running', endedAt: null, looked: 3, counts: { ...none, ok: 3 }, items: [] } : { ...check, state: 'stopped', endedAt: at } }
+    return new Response(JSON.stringify({ check }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+}
 const askedLast = (k) => k.page.evaluate(() => window.asked.at(-1))
 /** Every change that waits was made by a machine, and the first work has a proposal of one: the screens must say so. */
 const MACHINE = () => {
@@ -436,6 +451,29 @@ export const scenes = [
   }), act: async (k) => { await k.has('Remarks for you'); must(await k.page.evaluate(() => document.querySelector('.you .num')?.dataset.n === '2'), 'the head does not say how many') }, test: async (k) => {
       await k.click('You:'); await k.wait(200); await k.has('A remark for you'); await k.page.screenshot({ path: k.out + '/remarks-named-menu-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
       await k.click('All of them are read'); await k.wait(400); must((await askedLast(k)).join() === 'r1,r2', 'they were not marked'); must(await k.page.evaluate(() => !document.querySelector('.you .num')), 'the number stays')
+  } },
+  // a record is taken over from the agents and let go again, by the real server
+  { name: 'take-over', museum: 'hand-block', route: A + '/holds', at: M + '/content?open=%2F' + ONE.id, before: async (k) => { await k.api('PUT', `${A}/holds/artworks/${ONE.id}`, {}) }, act: (k) => k.has('You have taken this over'), test: async (k) => {
+      const all = async () => (await k.api('GET', A + '/holds')).body.items
+      await k.go(M + '/agents'); await k.has('Taken over by people'); await k.page.screenshot({ path: k.out + '/take-over-agents-1440.png' }); await k.click('Let it go'); await k.wait(700); must(!(await all()).length, 'it was not let go')
+      await k.go(M + '/content?open=%2F' + ONE.id); await k.wait(400); await k.quiet(); await k.click('Take over', '.side-acts button'); await k.wait(700); await k.quiet(); must((await all()).length === 1, 'it was not taken over'); await k.has('You have taken this over')
+      await k.click('Let it go'); await k.wait(700); must(!(await all()).length, 'it is still taken over')
+  } },
+  // the day's limits of the museum's own agent: kept by the real server
+  { name: 'day-limits', museum: 'hand-block', route: A + '/agent/limits', at: M + '/connections', before: (k) => k.play(OWN_AGENT), act: async (k) => { await k.click('Change the limits'); await k.wait(300) }, test: async (k) => {
+      const now = async () => (await k.api('GET', A + '/agent/limits')).body
+      await k.click('Change the limits'); await k.wait(300); await k.fill('Money in a day', '50'); await k.fill('Acts in a day', '200'); await k.click('Artworks', 'dialog label'); await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet()
+      const l = await now(); must(l.money === 50 && l.acts === 200 && l.types?.join() === 'artworks' && l.langs === null, 'they were not kept: ' + JSON.stringify(l)); await k.has('of ₹50'); await k.has('Changes only: Artworks'); await k.page.screenshot({ path: k.out + '/day-limits-kept-1440.png' })
+      await k.click('Change the limits'); await k.wait(300); await k.fill('Money in a day', ''); await k.fill('Acts in a day', ''); await k.click('Artworks', 'dialog label'); await k.click('Save', 'dialog button'); await k.wait(900); const e = await now(); must(e.money === null && e.acts === null && e.types === null, 'they were not taken away: ' + JSON.stringify(e))
+  } },
+  { name: 'links', museum: 'hand-block', route: A + '/links', at: M + '/checks', before: (k) => k.play(LINKS), act: async (k) => { await k.has('39 of 42 links lead somewhere'); await k.has('The page is gone') }, test: async (k) => {
+      await k.click('Look at the links again'); await k.wait(400); await k.has('3 of 42 links looked at'); await k.click('Stop looking'); await k.wait(400); await k.has('Stopped'); must((await k.page.evaluate(() => window.links.join())) === 'POST,PATCH', 'something else was sent')
+  } },
+  // a planned look at the links needs no agent and no money
+  { name: 'links-planned', museum: 'hand-block', route: A + '/routines', at: M + '/agents', act: async (k) => { await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300) }, test: async (k) => {
+      const all = async () => (await k.api('GET', A + '/routines')).body.items; for (const r of await all()) await k.api('DELETE', A + '/routines/' + r.id)
+      await k.click('Planned jobs'); await k.wait(400); await k.quiet(); await k.click('New planned job', 'dialog button'); await k.wait(300); await k.fill('Name', 'Links, every week'); await k.click('Save', 'dialog button'); await k.wait(900); await k.quiet()
+      const l = await all(); must(l.length === 1 && l[0].does === 'links' && l[0].limit === 0, 'it was not kept: ' + JSON.stringify(l)); await k.has('Looks at the links'); await k.api('DELETE', A + '/routines/' + l[0].id)
   } },
   // the same talk beside a page: what a machine made says so in the panel and on the record; a refusal opens the talk
   { name: 'agents-panel', museum: 'hand-block', route: A + '/jobs', at: M + '/content?open=%2F' + ONE.id, before: (k) => k.play(MACHINE), act: async (k, w) => {

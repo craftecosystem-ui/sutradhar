@@ -12,6 +12,7 @@ import { path } from '../../lib/api'
 import { needs } from '../../lib/fields'
 import { sayMade } from '../../lib/made'
 import { Remarks } from '../Remarks'
+import { HeldBy, TakeOver } from './TakeOver'
 import { may, useMe } from '../../lib/me'
 import { recordHref, roomName } from '../../lib/museum'
 import { href } from '../../lib/pages'
@@ -100,6 +101,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
         </div>
       </div>
       {clash ? <div className="notice" role="alert"><span className="grow">Somebody else changed this meanwhile. Choose between both.</span><Link className="btn small" href={recordHref(museum, t.id, id, exhibition)}>Look at both</Link></div> : null}
+      <HeldBy {...{ museum, id, exhibition }} type={t.id} hold={rec.hold} />
       {rec.state === 'leaving' ? <div className="notice" role="status">This will be taken away when you publish. “Undo” below keeps it.</div> : null}
       {r.offers.length ? (
         <section className="offers" aria-label="Proposed">
@@ -138,6 +140,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
       </div>
       <div className="side-acts">
         <button type="button" className="btn quiet" onClick={() => setAgent(true)}><Icon name="agents" />Ask the agent</button>
+        <TakeOver {...{ museum, id, exhibition }} type={t.id} hold={rec.hold} />
         {t.fields.some((f) => f.translations) ? <Link className="btn quiet" href={`${href(museum, 'languages')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(id)}${exhibition ? '&exhibition=' + encodeURIComponent(exhibition) : ''}`}><Icon name="languages" />Languages</Link> : null}
         {t.many && writes && rec.state !== 'leaving' ? <button type="button" className="btn quiet danger" onClick={() => void r.away(onChanged)}><Icon name="bin" />Take away</button> : null}
       </div>

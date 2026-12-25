@@ -33,6 +33,7 @@ import { Icon } from '../controls/icons'
 import { GuidePart, spoken } from './guide/GuidePart'
 import { History } from './editor-parts'
 import { Remarks } from './Remarks'
+import { HeldBy, TakeOver } from './content/TakeOver'
 import { RoomPlan } from './RoomPlan'
 
 export function Editor() {
@@ -135,6 +136,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
           </button>
         </div>
       ) : null}
+      <HeldBy museum={museum} type={t.id} id={rec.id} exhibition={exhibition} hold={rec.hold} />
       <div className="editor">
         <Works museum={museum} m={m} t={t} id={rec.id} exhibition={exhibition} />
         <Picture museum={museum} m={m} t={t} item={shownItem} old={old} setOld={setOld} hasSeen={!!rec.seen} exhibition={exhibition} />
@@ -177,6 +179,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
               <Icon name="agents" size={18} />
               Ask an agent
             </Link>
+            <TakeOver className="btn" museum={museum} type={t.id} id={rec.id} exhibition={exhibition} hold={rec.hold} />
             <button type="button" className="btn" onClick={() => setOpen('history')}>
               <Icon name="clock" size={18} />
               Earlier versions

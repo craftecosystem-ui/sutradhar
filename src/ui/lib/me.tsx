@@ -15,6 +15,8 @@ export function useMe(): Me {
   return me
 }
 export const may = (me: Me, museum: string, right: Right) => me.access[museum]?.rights.includes(right) ?? me.everywhere.includes(right)
+/** Everybody but a viewer. */
+export const mayWork = (me: Me, museum: string) => (me.access[museum]?.rights ?? me.everywhere).some((r) => r !== 'read')
 /** The server's rule for taking a waiting change back: one's own, or anybody's for who may publish. */
 export const mayTakeBack = (me: Me, c: Pick<Change, 'by' | 'museum'>) => c.by === me.person.email || may(me, c.museum, 'publish')
 export const mayAnywhere = (me: Me, right: Right) => me.everywhere.includes(right) || Object.values(me.access).some((a) => a.rights.includes(right))

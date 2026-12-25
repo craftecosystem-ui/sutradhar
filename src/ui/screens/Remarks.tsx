@@ -9,7 +9,7 @@ import { Face } from '../controls/Person'
 import { Refused } from '../controls/State'
 import { TagsField } from '../controls/TagsField'
 import { api, ApiError, path, words } from '../lib/api'
-import { may, useMe } from '../lib/me'
+import { may, mayWork, useMe } from '../lib/me'
 import { namedIn } from '../lib/remarks'
 import { know, useGet } from '../lib/useGet'
 import { when } from '../lib/when'
@@ -39,7 +39,7 @@ export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; 
   useEffect(() => {
     if (fresh) void api<Named>('/me/named', { method: 'PATCH', body: { read: fresh.split(',') } }).then((n) => know('/me/named', n), () => undefined)
   }, [fresh])
-  const writes = (me.access[museum]?.rights ?? me.everywhere).some((r) => r !== 'read')
+  const writes = mayWork(me, museum)
   const known = [...new Set([...(items ?? []).flatMap((r) => [r.by, ...r.people.map((p) => p.address)]), ...(people ?? []).map((p) => p.pattern)])].filter((a) => a.includes('@') && !a.startsWith('@') && a !== me.person.email).sort()
   const send = async () => {
     if (!text.trim()) return setWrong({ field: 'text', says: 'Write something first.' })
