@@ -48,14 +48,16 @@ async function walk(task) {
   const focused = () => page.evaluate(() => { const e = document.activeElement; return e === window.__want })
   /** To a thing with Tab alone, or with the arrows inside a group that is one stop. */
   const reach = async () => {
-    const inGroup = await page.evaluate(() => { const g = window.__want.closest('[role=tablist], [role=radiogroup], [role=menu], [role=listbox], [role=grid], [role=toolbar]'); window.__group = g; return !!g && window.__want.tabIndex < 0 })
+    const inGroup = await page.evaluate(() => { const g = window.__want.closest('[role=tablist], [role=radiogroup], [role=menu], [role=listbox], [role=grid], [role=toolbar]'); window.__group = g; return !!g && (window.__want.tabIndex < 0 || window.__want.getAttribute('role') === 'option') })
     for (let i = 0; i < 260; i++) {
       if (await focused()) return true
       if (inGroup && (await page.evaluate(() => window.__group.contains(document.activeElement) || document.activeElement?.getAttribute('aria-controls') === window.__group.id))) {
-        for (const k of ['ArrowRight', 'ArrowDown']) for (let j = 0; j < 45; j++) { await page.keyboard.press(k); r.tabs++; if (await focused() || (await page.evaluate(() => document.activeElement?.getAttribute('aria-activedescendant') === window.__want.id && !!window.__want.id))) return true }
+        for (const [k, most] of [['ArrowDown', 24], ['ArrowUp', 48], ['ArrowRight', 45]]) for (let j = 0; j < most; j++) { await page.keyboard.press(k); r.tabs++; if (await focused() || (await page.evaluate(() => document.activeElement?.getAttribute('aria-activedescendant') === window.__want.id && !!window.__want.id))) return true }
         return false
       }
-      await page.keyboard.press('Tab'); r.tabs++
+      // back, when it lies before where one is
+      const before = i ? r.back : (r.back = await page.evaluate(() => { const a = document.activeElement; return !!a && a !== document.body && !!(window.__want.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING) }))
+      if (before) await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); if (before) await page.keyboard.up('Shift'); r.tabs++
     }
     return false
   }
