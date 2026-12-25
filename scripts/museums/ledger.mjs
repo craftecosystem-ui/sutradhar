@@ -120,7 +120,7 @@ async function settingsOf(root, dir, tmp, name = 'settings') {
 const formOf = (f) => ({
   number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
   choice: { control: 'choice', options: f.options?.map(([value, label]) => ({ value, label })) }, text: { control: f.long ? 'longtext' : 'text', maxLength: f.most },
-  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })), whole: /^(all|as)\b/.test(f.says ?? '') || undefined }, lines: { control: 'lines', maxLength: f.longest },
+  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })), whole: /^(all|as)\b/.test(f.says ?? '') || undefined }, lines: { control: 'lines', maxLength: f.longest }, pairs: { control: 'pairs', maxLength: f.longest },
   date: { control: 'date' }, link: { control: 'text', maxLength: 500 }, point: { control: 'point' },
 })[f.kind]
 const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'whole', 'accept', 'to', 'translations']

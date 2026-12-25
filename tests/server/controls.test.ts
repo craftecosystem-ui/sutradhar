@@ -31,6 +31,7 @@ const ledger = {
     line('exhibition.subtitle', { name: 'Subtitle', area: 'home', form: { control: 'text' }, now: '', by: { record: { type: 'exhibition', path: 'subtitle' } } }),
     line('sky.hours', { name: 'Hours', form: { control: 'list', options: [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }], whole: true }, now: { says: 'all' } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
+    line('film.lines', { name: 'Lines of the film', area: 'walks', form: { control: 'pairs', maxLength: 12 }, now: { 1: 'One.' }, reach: ['museum', 'lang'] }),
     line('sky.future', { form: num(), since: null }),
     line('sky.baked', { form: null, reach: [], since: null, by: { none: 'It needs a new bake.' } }),
   ],
@@ -113,6 +114,13 @@ test('a line that lies in a record changes that record, by the ledger’s limits
   assert.match((await send('x'.repeat(21))).body.message, /20 letters/)
   const r = await send('A new name'); assert.equal(r.body.changes[0].type, 'artwork'); await out(r)
   assert.equal((await db.one<{ t: string }>("SELECT json->>'title' AS t FROM content_items WHERE exhibition_id = $1 AND id = 'a1'", [HOME.clay]))!.t, 'A new name')
+})
+
+test('names with a text each: one that is too long is told here, for the museum would pass over all of them', async () => {
+  const at = 'museum;lang:ta'; assert.deepEqual((await look('film.lines', at)).value, { 1: 'One.' })
+  assert.match((await set('film.lines', at, { 1: 'x'.repeat(13), 2: 'b' })).body.message, /12 letters.* has 13/)
+  assert.match((await set('film.lines', at, { 1: 2 })).body.message, /a text each/)
+  assert.equal((await set('film.lines', at, { 1: 'b' })).status, 200)
 })
 
 test('a line of every entry of a list is shown and says where to change it; one of an exhibition finds its row', async () => {
