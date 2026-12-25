@@ -58,6 +58,11 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
       return ok ? { id: s.id as string, name: s.name as string, museum: s.museum as string, type: s.type as string, query: Object.fromEntries(Object.entries(s.query as object).map(([k, q]) => [k, String(q)])) } : bad('A saved view cannot be read.', `prefs.views[${i}]`)
     })
   }
+  if (p.kinds !== undefined) {
+    const id = (x: unknown) => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/i.test(x), all = p.kinds && typeof p.kinds === 'object' && !Array.isArray(p.kinds) ? Object.entries(p.kinds) : bad('The kinds cannot be read.', 'prefs.kinds')
+    if (!all.every(([m, t]) => id(m) && id(t))) return bad('The kinds cannot be read.', 'prefs.kinds')
+    out.kinds = Object.fromEntries([...Object.entries(out.kinds), ...(all as [string, string][])].slice(-300))
+  }
   return out
 }
 
