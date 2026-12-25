@@ -1,5 +1,7 @@
 'use client'
 /** Stories from makers: ask for one with a link, listen, write it down, and ask the maker before anybody sees it. */
+import { Beginning } from './content/look'
+import { Icon } from '../controls/icons'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
@@ -51,7 +53,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
         <SelectField label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={setState} />
       </div>
       {l.data?.map((s) => <One key={s.id} museum={museum} m={m} s={s} open={s.id === first} again={l.again} />)}
-      {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? <p>No stories.</p> : null}
+      {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? (state ? <p>No story is in this state.</p> : <Beginning title="No story yet" act={<button type="button" className="btn" onClick={() => setAsks(true)}><Icon name="plus" size={18} />Make a link for a maker</button>}>A maker opens it on a telephone and speaks of a work.</Beginning>) : null}
       {l.next ? (
         <div>
           <button type="button" className="btn" disabled={l.busy} onClick={l.more}>

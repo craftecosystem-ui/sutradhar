@@ -1,10 +1,11 @@
 'use client'
+import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
-import { Empty, Refused, Wait } from '../controls/State'
+import { Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
@@ -127,9 +128,7 @@ export function Agents() {
             {chosen ? <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={() => setTurn((n) => n + 1)} /> : null}
           </div>
         ) : (
-          <Empty title="Nothing has been asked yet">
-            <p>An agent looks, and proposes. Nothing in the museum changes until you take its proposal and publish it.</p>
-          </Empty>
+          <Beginning title="Nothing has been asked yet">An agent looks, and proposes. Nothing in the museum changes until you take its proposal and publish it.</Beginning>
         )
       ) : l.error ? (
         <Refused error={l.error} again={l.again} />

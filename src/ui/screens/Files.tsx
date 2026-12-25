@@ -1,4 +1,5 @@
 'use client'
+import { Beginning } from './content/look'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -57,7 +58,7 @@ export function Files() {
         <Pill label="Kind" empty="Every kind" value={kind} options={KINDS} onPick={setKind} />
         <Pill label="Use" empty="Used or not" value={idle ? 'idle' : ''} options={[{ value: 'idle', label: 'Only what nobody uses' }]} onPick={(v) => setIdle(v === 'idle')} />
       </div>
-      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />
+      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} begin={<Beginning title="No files yet" act={writes && !look ? <Uploads museum={museum} onDone={sent} /> : undefined}>Pictures, sounds and models you upload are kept here.</Beginning>} />
       {on ? (
         <SidePanel into={into} title="File" onClose={() => setOn(null)}>
           <div className="side-body">

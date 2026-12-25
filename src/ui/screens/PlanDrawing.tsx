@@ -1,6 +1,7 @@
 'use client'
 /** The plan of one level: come closer, move about, choose a room or a stand. Marks keep their size, and those that touch stand apart. */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { IconButton } from '../controls/Button'
 import type { Manifest, Room, Stand } from '../../shared/manifest'
 import type { RecordRow } from '../../shared/types'
 import { labels, parts } from '../lib/label'
@@ -158,10 +159,10 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
           </svg>
         </div>
         <div className="planbuttons">
-          <button type="button" className="btn" onClick={() => step(1.6)} disabled={closer(view, all, 1.6).w >= view.w * 0.999}>Closer</button>
-          <button type="button" className="btn" onClick={() => step(1 / 1.6)} disabled={whole}>Further away</button>
-          {room ? <button type="button" className="btn" onClick={() => setMine(null)} disabled={view === fit}>Fit this room</button> : null}
-          <button type="button" className="btn" onClick={() => set(all)} disabled={whole}>Whole plan</button>
+          <IconButton icon="plus" label="Closer" onClick={() => step(1.6)} disabled={closer(view, all, 1.6).w >= view.w * 0.999} />
+          <IconButton icon="minus" label="Further away" onClick={() => step(1 / 1.6)} disabled={whole} />
+          {room ? <IconButton icon="look" label="Fit this room" onClick={() => setMine(null)} disabled={view === fit} /> : null}
+          <IconButton icon="expand" label="Whole plan" onClick={() => set(all)} disabled={whole} />
         </div>
       </div>
       <ul className="planwords">
