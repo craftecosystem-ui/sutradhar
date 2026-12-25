@@ -21,7 +21,7 @@ export const usesOf = (c: StoryConsent) => (c.uses.length ? CONSENT_USES.filter(
 export function Allowed({ c }: { c: StoryConsent }) {
   return (
     <details className="allowed">
-      <summary><span className="grow wrap">What the maker allowed<span className="s below">{usesOf(c)}</span></span></summary>
+      <summary><span className="grow wrap">What the maker allowed: <span className="s">{usesOf(c)}</span></span></summary>
       <blockquote className="wrap" dir="auto">{c.said}</blockquote>
       <p className="s">{c.how === 'link' ? `${c.who} agreed on their own page` : `${c.how === 'paper' ? 'Signed on paper' : 'Said in person'}, noted by ${c.by ?? 'the museum'}`}, {when(c.at)}.</p>
     </details>

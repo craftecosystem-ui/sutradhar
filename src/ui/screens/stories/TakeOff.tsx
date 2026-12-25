@@ -58,7 +58,7 @@ export function TakeOff({ museum }: { museum: string }) {
   const where = (p: StoryPlace) => <Link className="rowlink" prefetch={false} href={recordHref(museum, p.type, p.id, p.exhibition)}>{p.title}, {p.label}</Link>
   return (
     <section className="urgent stack" aria-labelledby="takeoff">
-      <div className="line">
+      <div className="line top">
         <Icon name="warn" />
         <h2 id="takeoff" className="grow">{stands ? 'Words that a maker took back are still on the site' : look && !items.length ? 'Look at the museum itself' : 'A maker took a story back'}</h2>
         {stands && publishes ? <button type="button" className="btn danger main" disabled={busy} onClick={() => void off()}>{busy ? 'One moment' : 'Take it off the site now'}</button> : null}

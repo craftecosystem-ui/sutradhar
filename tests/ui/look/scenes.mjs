@@ -248,7 +248,7 @@ export const scenes = [
   } },
   // told in person, from the asking to the draft, without any link
   { name: 'stories-person', museum: 'hand-block', at: M + '/stories', act: async (k) => { await k.click('Ask a maker'); await k.wait(200); await k.click('In person', 'dialog label') }, test: async (k) => {
-    await clear(k); await k.click('Ask a maker'); await k.fill('About', 'the blue border'); await k.fill('Who is asked', 'Somebody at the table'); await k.click('In person', 'dialog label'); await k.click('Go on'); await k.wait(600); await k.quiet()
+    await clear(k); await k.click('Ask a maker'); await k.fill('About', 'the blue border'); await k.fill('Who is asked', 'Somebody at the table'); await k.choose('Language', 'English'); await k.click('In person', 'dialog label'); await k.click('Go on'); await k.wait(600); await k.quiet()
     await k.has('What Somebody at the table allows'); await k.click('Shown on the website', 'dialog label'); await k.fill('What they said, when', 'Yes, on Friday, at the table'); await k.page.screenshot({ path: k.out + '/stories-consent-1440.png' }); await k.click('Write it down', 'dialog button'); await k.wait(600); await k.quiet()
     await k.fill('In words', 'The blue border comes last, when the river is low and the cloth is dry.'); await k.page.screenshot({ path: k.out + '/stories-told-1440.png' }); await k.click('Keep the story', 'dialog button'); await k.wait(800); await k.quiet()
     await k.click('the blue border', 'summary'); await k.wait(300); await k.page.screenshot({ path: k.out + '/stories-open-1440.png', fullPage: true })
