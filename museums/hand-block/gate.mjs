@@ -1,5 +1,34 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at b07bb4646054081a87be644d8816164cf7f08e48. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at 6ff23bffab88f729e5fc5643e7f7a501fd250ec5. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
+
+// src/museum/i18n/languages.ts
+var LANGUAGES = [
+  { id: "en", name: "English", native: "English", tag: "en-IN", script: "Latn", digits: "latn", dir: "ltr", draft: false, shown: true },
+  { id: "as", name: "Assamese", native: "অসমীয়া", tag: "as-IN", script: "Beng", digits: "beng", dir: "ltr", draft: true, shown: true },
+  { id: "bn", name: "Bengali", native: "বাংলা", tag: "bn-IN", script: "Beng", digits: "beng", dir: "ltr", draft: true, shown: true },
+  { id: "brx", name: "Bodo", native: "बर’", tag: "brx-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "doi", name: "Dogri", native: "डोगरी", tag: "doi-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "gu", name: "Gujarati", native: "ગુજરાતી", tag: "gu-IN", script: "Gujr", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "hi", name: "Hindi", native: "हिन्दी", tag: "hi-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "kn", name: "Kannada", native: "ಕನ್ನಡ", tag: "kn-IN", script: "Knda", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ks", name: "Kashmiri", native: "کٲشُر", tag: "ks-Arab-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true },
+  { id: "kok", name: "Konkani", native: "कोंकणी", tag: "kok-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "mai", name: "Maithili", native: "मैथिली", tag: "mai-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ml", name: "Malayalam", native: "മലയാളം", tag: "ml-IN", script: "Mlym", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "mni", name: "Manipuri", native: "ꯃꯤꯇꯩꯂꯣꯟ", tag: "mni-Mtei-IN", script: "Mtei", digits: "mtei", dir: "ltr", draft: true, shown: true },
+  { id: "mr", name: "Marathi", native: "मराठी", tag: "mr-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "ne", name: "Nepali", native: "नेपाली", tag: "ne-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "or", name: "Odia", native: "ଓଡ଼ିଆ", tag: "or-IN", script: "Orya", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", tag: "pa-Guru-IN", script: "Guru", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "sa", name: "Sanskrit", native: "संस्कृतम्", tag: "sa-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "sat", name: "Santali", native: "ᱥᱟᱱᱛᱟᱲᱤ", tag: "sat-Olck-IN", script: "Olck", digits: "olck", dir: "ltr", draft: true, shown: true },
+  { id: "sd", name: "Sindhi", native: "سنڌي", tag: "sd-Arab-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true },
+  { id: "ta", name: "Tamil", native: "தமிழ்", tag: "ta-IN", script: "Taml", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "te", name: "Telugu", native: "తెలుగు", tag: "te-IN", script: "Telu", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ur", name: "Urdu", native: "اردو", tag: "ur-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true }
+];
+var isLanguage = (v) => LANGUAGES.some((l) => l.id === v);
+var OTHERS = LANGUAGES.filter((l) => l.id !== "en");
 
 // src/museum/config/frames.ts
 var FRAME_STYLES = {
@@ -759,14 +788,14 @@ var SIGNS = [
   }
 ];
 var TRAIL = [
-  { id: "m1", motif: "rosette", ink: "#8a3b2b", position: [-2.6, 1.05, 12 + 0.18 + 6e-3], facing: "S", zone: "atrium", place: "Grand Atrium" },
-  { id: "m2", motif: "teardrop", ink: "#2c3f6b", position: [-4.8, 0.95, DIV2 + 0.03], facing: "S", zone: "reception", place: "Reception" },
-  { id: "m3", motif: "star-lattice", ink: "#b7862f", position: [9.35, 1.2, SHOP.maxZ - 6e-3], facing: "N", zone: "shop", place: "Museum Shop" },
-  { id: "m4", motif: "leaf-trail", ink: "#3b5a3a", position: [-9.45, 1, LIB.minZ + 6e-3], facing: "S", zone: "library", place: "Reading Room & Library" },
-  { id: "m5", motif: "diamond", ink: "#8a3b2b", position: [-MUSEUM.passage.clearWidth / 2 + 6e-3, 0.72, -9], facing: "E", zone: "passage", place: "Central Passage" },
-  { id: "m6", motif: "rosette", ink: "#c9a35a", position: [-12.6, 1, -2.3 - 6e-3], facing: "N", zone: "gallery-d", place: "Gallery D" },
-  { id: "m7", motif: "star-lattice", ink: "#2a2522", position: [MUSEUM.wings.workshop.maxX - 0.02, 1.2, 6.1], facing: "W", zone: "workshop", place: "Craft Workshop Hall" },
-  { id: "m8", motif: "teardrop", ink: "#7c2419", position: [MUSEUM.wings.courtyard.maxX - 0.035, 1.3, -31.6], facing: "W", zone: "courtyard", place: "Dye Garden Courtyard" }
+  { id: "m1", motif: "rosette", ink: "#8a3b2b", position: [-2.6, 1.05, 12 + 0.18 + 6e-3], facing: "S", zone: "atrium" },
+  { id: "m2", motif: "teardrop", ink: "#2c3f6b", position: [-4.8, 0.95, DIV2 + 0.03], facing: "S", zone: "reception" },
+  { id: "m3", motif: "star-lattice", ink: "#b7862f", position: [9.35, 1.2, SHOP.maxZ - 6e-3], facing: "N", zone: "shop" },
+  { id: "m4", motif: "leaf-trail", ink: "#3b5a3a", position: [-9.45, 1, LIB.minZ + 6e-3], facing: "S", zone: "library" },
+  { id: "m5", motif: "diamond", ink: "#8a3b2b", position: [-MUSEUM.passage.clearWidth / 2 + 6e-3, 0.72, -9], facing: "E", zone: "passage" },
+  { id: "m6", motif: "rosette", ink: "#c9a35a", position: [-12.6, 1, -2.3 - 6e-3], facing: "N", zone: "gallery-d" },
+  { id: "m7", motif: "star-lattice", ink: "#2a2522", position: [MUSEUM.wings.workshop.maxX - 0.02, 1.2, 6.1], facing: "W", zone: "workshop" },
+  { id: "m8", motif: "teardrop", ink: "#7c2419", position: [MUSEUM.wings.courtyard.maxX - 0.035, 1.3, -31.6], facing: "W", zone: "courtyard" }
 ];
 
 // src/museum/config/objects.ts
@@ -1572,17 +1601,10 @@ var FIELDS = {
     placeholder
   ]
 };
-var ALT_LANGS = [
-  ["hi", "Hindi · हिन्दी"],
-  ["bn", "Bengali · বাংলা"]
-];
-var LANGS = [
-  { id: "hi", name: "Hindi · हिन्दी", short: "Hindi" },
-  { id: "bn", name: "Bengali · বাংলা", short: "Bengali" }
-];
+var LANGS = OTHERS.filter((l) => l.shown).map((l) => ({ id: l.id, name: `${l.name} · ${l.native}`, short: l.name }));
 function translations(fields) {
-  return ALT_LANGS.flatMap(
-    ([lang, name]) => fields.map(([path, label, type = "text"]) => ({ path: `i18n.${lang}.${path}`, label: `${label} — ${name}`, type, group: "Translations" }))
+  return LANGS.flatMap(
+    ({ id: lang, name }) => fields.map(([path, label, type = "text"]) => ({ path: `i18n.${lang}.${path}`, label: `${label} — ${name}`, type, group: "Translations" }))
   );
 }
 var alt = (what) => ({
@@ -1643,6 +1665,17 @@ var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 var isBlank = (v) => v === void 0 || v === null || typeof v === "string" && v.trim() === "" || Array.isArray(v) && v.length === 0;
 
 // src/admin/pages/content/completeness.ts
+var ISSUE_LABEL = {
+  placeholder: "Needs content",
+  media: "Missing media",
+  alt: "Missing alt text",
+  ...Object.fromEntries(OTHERS.map((l) => [l.id, `Missing ${l.name}`])),
+  maker: "No maker profile",
+  "maker-missing": "Maker not found",
+  placement: "Placement out of range",
+  related: "Related item not found"
+};
+var ISSUE_CODES = Object.keys(ISSUE_LABEL).filter((c2) => !isLanguage(c2) || LANGS.some((l) => l.id === c2));
 var has = (fields, path) => fields.some((f) => f.path === path);
 function missingTranslations(c2, item2, lang) {
   const prefix = `i18n.${lang}.`;
@@ -3038,7 +3071,7 @@ var titleOf = (item2, id) => typeof item2?.title === "string" && item2.title.tri
 function cleanI18n(v, fields) {
   if (!isRecord(v)) return void 0;
   const out = {};
-  for (const lang of ["hi", "bn"]) {
+  for (const { id: lang } of OTHERS) {
     const l = v[lang];
     if (!isRecord(l)) continue;
     const o = {};
@@ -3129,13 +3162,17 @@ function validateTour(input) {
       if (typeof s2.item.id !== "string" || !ID_RE2.test(s2.item.id)) return bad(`${at2}.item.id`, `Stop ${n2}: “item.id” must be an item id.`);
       out.item = { kind: s2.item.kind, id: s2.item.id };
     }
+    if (s2.cue !== void 0) {
+      if (!isRecord(s2.cue) || s2.cue.time !== void 0 && !["morning", "midday", "golden", "dusk", "night"].includes(s2.cue.time)) return bad(`${at2}.cue`, `Stop ${n2}: “cue.time” must be morning, midday, golden, dusk or night.`);
+      if (s2.cue.time !== void 0) out.cue = { time: s2.cue.time };
+    }
     const i18n = cleanI18n(s2.i18n, ["place", "title", "text"]);
     if (i18n) out.i18n = i18n;
     if (s2.narrationAudio !== void 0) {
       if (!isRecord(s2.narrationAudio)) return bad(`${at2}.narrationAudio`, `Stop ${n2}: “narrationAudio” maps a language to an audio address.`);
       const audio = {};
       for (const [lang, url] of Object.entries(s2.narrationAudio)) {
-        if (!["en", "hi", "bn"].includes(lang)) return bad(`${at2}.narrationAudio.${lang}`, `Stop ${n2}: narration languages are en, hi and bn.`);
+        if (!isLanguage(lang)) return bad(`${at2}.narrationAudio.${lang}`, `Stop ${n2}: “${lang}” is not one of the museum’s languages.`);
         if (typeof url !== "string" || url.length > 1e3 || !/^(https?:\/\/|\/)\S*$/i.test(url)) {
           return bad(`${at2}.narrationAudio.${lang}`, `Stop ${n2}: the ${lang} narration must be an http(s) address or a /path.`);
         }
@@ -3539,7 +3576,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "b07bb4646054081a87be644d8816164cf7f08e48" }),
+    about: Object.freeze({ museum: "hand-block", commit: "6ff23bffab88f729e5fc5643e7f7a501fd250ec5" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

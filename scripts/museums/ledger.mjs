@@ -37,7 +37,7 @@ const MUSEUMS = {
 }
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
 /** Where a museum's own texts stand. */
-const TEXTS = /(i18n\/en|config\/home)\.ts$/
+const TEXTS = /(i18n\/(en|more\/(home|pages))|config\/home)\.ts$/
 /** Where a museum writes down what can be set: that alone is not reading it. */
 const DECLARES = /sutradhar\/(settings|lines)\.ts$/
 /** A kind of record → where on the owner's list it belongs. */
@@ -178,16 +178,18 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
       execFileSync('tar', ['-xf', '../live.tar'], { cwd: join(tmp, 'live') })
       live = await settingsOf(join(tmp, 'live'), m.at + m.own, tmp, 'live-settings')
     }
+    // asked of the museum's own reader: is what is set without a language kept from the other languages?
+    const englishOnly = (d, g, k) => (d.settingIn && d.REACH?.[`${g}.${k}`]?.includes('lang') && d.settingIn([{ scope: 'museum', key: `${g}.${k}`, json: '\0' }], g, k, { lang: 'hi' }) !== '\0' ? true : undefined)
     const reachOf = (d, g, k) => [...(d.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(d.REACH?.[`${g}.${k}`] ?? [])]
     for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {
-      const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'r', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`]
+      const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'r', 'w', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`, `settingIn(rows, '${g}', \``, `['${g}', key`]
       // only a file that holds one of the words is read line by line: a museum with a line for each of its texts has more than a thousand
       const where = (words, says) => code.files.filter((x) => !DECLARES.test(x) && words.some((w) => code.text(x).includes(w))).flatMap((x) => { const i = code.lines(x).findIndex((l) => says(l, x)); return i < 0 ? [] : [code.evidence(x, i + 1)] })
       let read = where([...asks, ...(g === 'search' ? [`w.${k}`] : [])], (l) => asks.some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`)))
       // a group whose names are made of what there is: the line of the text itself, and the one line that asks by name
-      if (!read.length) { const by = where(named, (l) => named.some((x) => l.includes(x))); if (by.length) read = [...where([`'${k}':`, `${k}: '`], (l, x) => TEXTS.test(x) && (l.trimStart().startsWith(`'${k}':`) || l.trimStart().startsWith(`${k}: '`))), ...by] }
+      if (!read.length) { const by = where(named, (l) => named.some((x) => l.includes(x))); if (by.length) read = [...where([`'${k}':`, `'home.${k}':`, `${k}: '`], (l, x) => TEXTS.test(x) && (l.trimStart().startsWith(`'${k}':`) || (g === 'front' && l.trimStart().startsWith(`'home.${k}':`)) || l.trimStart().startsWith(`${k}: '`))), ...by] }
       if (!read.length) { wrong.push(`${g}.${k}: the museum declares it and reads it nowhere`); continue }
-      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, now: f.says ? { says: f.says } : f.built, by: { value: true }, ...(() => {
+      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, now: f.says ? { says: f.says } : f.built, by: { value: true }, english: englishOnly(live?.SETTINGS[g]?.fields[k] ? live : declared, g, k), ...(() => {
         // limits and reach are those of the version visitors have: a wider one would do nothing there
         const has = live?.SETTINGS[g]?.fields[k], was = before.get(`${g}.${k}`)
         return has ? { form: plain(formOf(has)), reach: reachOf(live, g, k), since } : was && !live ? { form: was.form, reach: was.reach, since: was.since } : { form: plain(formOf(f)), reach: reachOf(declared, g, k), since: null }

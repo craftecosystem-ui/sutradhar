@@ -30,6 +30,8 @@ const ledger = {
     line('works.title', { name: 'Name of a work', area: 'works', form: { control: 'text', maxLength: 20 }, now: { says: 'its own' }, reach: ['work'], by: { record: { type: 'artwork', path: 'title' } } }),
     line('stops.text', { name: 'Words of a stop', area: 'walks', form: { control: 'text' }, now: { says: 'each its own' }, by: { record: { type: 'tour', path: 'stops[].text' } } }),
     line('exhibition.subtitle', { name: 'Subtitle', area: 'home', form: { control: 'text' }, now: '', by: { record: { type: 'exhibition', path: 'subtitle' } } }),
+    line('words.moment.arrival:eye', { name: 'The way in', area: 'languages', form: { control: 'text', maxLength: 20 }, now: { says: 'The way in' }, reach: ['museum', 'lang'], english: true }),
+    line('words.go', { name: 'Go in', area: 'languages', form: { control: 'text', maxLength: 20 }, now: { says: 'Go in' }, reach: ['museum', 'lang'], english: true }),
     line('sky.hours', { name: 'Hours', form: { control: 'list', options: [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }], whole: true }, now: { says: 'all' } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
     line('film.lines', { name: 'Lines of the film', area: 'walks', form: { control: 'pairs', maxLength: 12 }, now: { 1: 'One.' }, reach: ['museum', 'lang'] }),
@@ -101,6 +103,24 @@ test('limits, steps, places and what the museum does not read are refused, with 
   const own = await set('walk.sway', 'museum', 0.15); assert.equal(own.status, 200); await ask('DELETE', `${M}/changes/${own.body.changes[0].id}`, me)
   await ask('DELETE', `${M}/changes/${(await ask('GET', `${M}/changes`, me)).body.items[0]?.id}`, me)
   assert.equal((await ask('PUT', `${M}/values/museum/light.strength`, me, { value: 9, base: 'new' })).status, 400, 'no way round drafts')
+})
+
+test('a text without a language is the English one: another language says it has the museum’s own until it is set for it', async () => {
+  await out(await set('words.go', 'museum', 'Come in'))
+  const [en, ta] = [await look('words.go'), await look('words.go', 'museum;lang:ta')]
+  assert.deepEqual([en.value, ta.value, ta.from, ta.inherited, ta.set.length], ['Come in', null, 'museum itself', null, 1]); assert.match(ta.says, /own in this language/)
+  await out(await set('words.go', 'museum;lang:ta', 'வாங்க'))
+  const now = await look('words.go', 'museum;lang:ta'); assert.deepEqual([now.value, now.inherited.value, now.inherited.from], ['வாங்க', null, 'museum itself'])
+  await out(await set('words.go', 'museum', undefined), await set('words.go', 'museum;lang:ta', undefined))
+})
+
+test('a museum’s own key may have a colon in it: set, published, in the history and taken back like any other', async () => {
+  const id = 'words.moment.arrival:eye'
+  const p = await set(id, 'museum;lang:ta', 'வா'); await out(p)
+  assert.deepEqual((await rows()).filter((r) => r.key === id), [{ scope: 'museum;lang:ta', key: id, json: 'வா' }])
+  assert.ok((await ask('GET', `${M}/history?type=value&id=${encodeURIComponent(id)}`, me)).body.items.length >= 1)
+  assert.notEqual((await ask('PUT', `${M}/values/${encodeURIComponent('museum;lang:ta')}/${encodeURIComponent(id)}`, me, { value: 'x'.repeat(21), base: 'x' })).status, 404)
+  await out(await set(id, 'museum;lang:ta', undefined)); assert.equal((await look(id, 'museum;lang:ta')).value, null)
 })
 
 test('two values that contradict each other do not go out; together they do', async () => {

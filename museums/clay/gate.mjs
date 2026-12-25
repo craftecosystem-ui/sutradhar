@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 3f57cbfddbf06c0b98627bf21297cd1177a54fc1. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 7bcc62fcdbad973ba95063a62802050077d3abf7. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -1484,20 +1484,20 @@ var SIGNS = [
   )
 ];
 var INK = { oxblood: "#7a2e24", terracotta: "#b4553f", ochre: "#b97a3c", black: "#2b2622" };
-function medallion(id, surface2, at5, y, motif, ink, zone, place) {
+function medallion(id, surface2, at5, y, motif, ink, zone) {
   const p = surfacePoint(surface2, at5, y, 6e-3);
   const [nx, , nz] = p.normal;
-  return { id, motif, ink, position: p.position, facing: compassTo(0, 0, nx, nz), zone, place };
+  return { id, motif, ink, position: p.position, facing: compassTo(0, 0, nx, nz), zone };
 }
 var TRAIL = [
-  medallion("m1", "g-west", 1.2, 0.9, "rosette", INK.terracotta, "annex", "The Earth Room"),
-  medallion("m2", "f-outer-3", 0.35, 1.25, "teardrop", INK.oxblood, "entry-e", "Entry Ways"),
-  medallion("m3", "a-outer-2", 0.3, 0.75, "diamond", INK.ochre, "ring-a", "Gallery A"),
-  medallion("m4", "b-outer-4", 2.2, 0.75, "leaf-trail", INK.terracotta, "ring-b", "Gallery B"),
-  medallion("m5", "c-south-2", 2.25, 0.65, "star-lattice", INK.black, "ring-c", "Gallery C"),
-  medallion("m6", "d-hallway-4", 0.25, 0.7, "rosette", INK.oxblood, "hallway-d", "Wine Hall"),
-  medallion("m7", "h-inner-3", 1.25, 1, "diamond", INK.black, "entry-e", "Entry Ways"),
-  medallion("m8", "f-inner-main", 0.25, 0.8, "teardrop", INK.ochre, "inner", "Oculus Court")
+  medallion("m1", "g-west", 1.2, 0.9, "rosette", INK.terracotta, "annex"),
+  medallion("m2", "f-outer-3", 0.35, 1.25, "teardrop", INK.oxblood, "entry-e"),
+  medallion("m3", "a-outer-2", 0.3, 0.75, "diamond", INK.ochre, "ring-a"),
+  medallion("m4", "b-outer-4", 2.2, 0.75, "leaf-trail", INK.terracotta, "ring-b"),
+  medallion("m5", "c-south-2", 2.25, 0.65, "star-lattice", INK.black, "ring-c"),
+  medallion("m6", "d-hallway-4", 0.25, 0.7, "rosette", INK.oxblood, "hallway-d"),
+  medallion("m7", "h-inner-3", 1.25, 1, "diamond", INK.black, "entry-e"),
+  medallion("m8", "f-inner-main", 0.25, 0.8, "teardrop", INK.ochre, "inner")
 ];
 
 // src/museum/config/spectacleObjects/place.ts
@@ -1916,7 +1916,7 @@ var COURT_OBJECTS = [
     // GRAND §0.4: the dome replaces the crown and the coloured floor; the sundial's brass hour lines stay
     props: { pattern: "chakra", petals: 16, gold: true, spinSec: 600, floor: false, sundial: true },
     zone: "inner",
-    alt: "Thin brass hour lines cross the court floor round the pool, where the sun through the oculus marks the time."
+    alt: "The court floor round the pool. Wherever the sun through the oculus can reach it, thin brass lines mark the hours."
   },
   {
     id: "court-lotus",
@@ -1996,7 +1996,7 @@ var POTTER_LOOP = {
   rise: [36 / 45, 41.5 / 45],
   rest: [41.5 / 45, 1]
 };
-var APERTURE_Y = (MUSEUM.dome.lightWell.y0 + MUSEUM.dome.lightWell.y1) / 2;
+var APERTURE_Y = (MUSEUM.dome.lightWell.y0 + MUSEUM.dome.collarTop) / 2;
 
 // src/museum/config/spectacleObjects/atmosphere.ts
 var COURT_R = (MUSEUM.oculus.rings[0] + MUSEUM.innerMainWall.r) / 2;
@@ -7274,6 +7274,35 @@ var create = (make) => {
   } });
 };
 
+// src/museum/i18n/languages.ts
+var LANGUAGES = [
+  { id: "en", name: "English", native: "English", tag: "en-IN", script: "Latn", digits: "latn", dir: "ltr", draft: false, shown: true },
+  { id: "as", name: "Assamese", native: "অসমীয়া", tag: "as-IN", script: "Beng", digits: "beng", dir: "ltr", draft: true, shown: true },
+  { id: "bn", name: "Bengali", native: "বাংলা", tag: "bn-IN", script: "Beng", digits: "beng", dir: "ltr", draft: true, shown: true },
+  { id: "brx", name: "Bodo", native: "बर’", tag: "brx-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "doi", name: "Dogri", native: "डोगरी", tag: "doi-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "gu", name: "Gujarati", native: "ગુજરાતી", tag: "gu-IN", script: "Gujr", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "hi", name: "Hindi", native: "हिन्दी", tag: "hi-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "kn", name: "Kannada", native: "ಕನ್ನಡ", tag: "kn-IN", script: "Knda", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ks", name: "Kashmiri", native: "کٲشُر", tag: "ks-Arab-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true },
+  { id: "kok", name: "Konkani", native: "कोंकणी", tag: "kok-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "mai", name: "Maithili", native: "मैथिली", tag: "mai-IN", script: "Deva", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ml", name: "Malayalam", native: "മലയാളം", tag: "ml-IN", script: "Mlym", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "mni", name: "Manipuri", native: "ꯃꯤꯇꯩꯂꯣꯟ", tag: "mni-Mtei-IN", script: "Mtei", digits: "mtei", dir: "ltr", draft: true, shown: true },
+  { id: "mr", name: "Marathi", native: "मराठी", tag: "mr-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "ne", name: "Nepali", native: "नेपाली", tag: "ne-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "or", name: "Odia", native: "ଓଡ଼ିଆ", tag: "or-IN", script: "Orya", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "pa", name: "Punjabi", native: "ਪੰਜਾਬੀ", tag: "pa-Guru-IN", script: "Guru", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "sa", name: "Sanskrit", native: "संस्कृतम्", tag: "sa-IN", script: "Deva", digits: "deva", dir: "ltr", draft: true, shown: true },
+  { id: "sat", name: "Santali", native: "ᱥᱟᱱᱛᱟᱲᱤ", tag: "sat-Olck-IN", script: "Olck", digits: "olck", dir: "ltr", draft: true, shown: true },
+  { id: "sd", name: "Sindhi", native: "سنڌي", tag: "sd-Arab-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true },
+  { id: "ta", name: "Tamil", native: "தமிழ்", tag: "ta-IN", script: "Taml", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "te", name: "Telugu", native: "తెలుగు", tag: "te-IN", script: "Telu", digits: "latn", dir: "ltr", draft: true, shown: true },
+  { id: "ur", name: "Urdu", native: "اردو", tag: "ur-IN", script: "Arab", digits: "latn", dir: "rtl", draft: true, shown: true }
+];
+var isLanguage = (v) => LANGUAGES.some((l) => l.id === v);
+var OTHERS = LANGUAGES.filter((l) => l.id !== "en");
+
 // src/museum/navigation/perch.ts
 var usePerch = create(() => ({ perch: null, t: 0, ride: null }));
 var eye = () => MUSEUM.visitor.eyeHeight;
@@ -8418,17 +8447,10 @@ var FIELDS = {
     placeholder2
   ]
 };
-var ALT_LANGS = [
-  ["hi", "Hindi · हिन्दी"],
-  ["bn", "Bengali · বাংলা"]
-];
-var LANGS = [
-  { id: "hi", name: "Hindi · हिन्दी", short: "Hindi" },
-  { id: "bn", name: "Bengali · বাংলা", short: "Bengali" }
-];
+var LANGS = OTHERS.filter((l) => l.shown).map((l) => ({ id: l.id, name: `${l.name} · ${l.native}`, short: l.name }));
 function translations(fields) {
-  return ALT_LANGS.flatMap(
-    ([lang, name]) => fields.map(([path, label, type = "text"]) => ({ path: `i18n.${lang}.${path}`, label: `${label} — ${name}`, type, group: "Translations" }))
+  return LANGS.flatMap(
+    ({ id: lang, name }) => fields.map(([path, label, type = "text"]) => ({ path: `i18n.${lang}.${path}`, label: `${label} — ${name}`, type, group: "Translations" }))
   );
 }
 var alt = (what) => ({
@@ -8489,6 +8511,17 @@ var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/;
 var isBlank = (v) => v === void 0 || v === null || typeof v === "string" && v.trim() === "" || Array.isArray(v) && v.length === 0;
 
 // src/admin/pages/content/completeness.ts
+var ISSUE_LABEL = {
+  placeholder: "Needs content",
+  media: "Missing media",
+  alt: "Missing alt text",
+  ...Object.fromEntries(OTHERS.map((l) => [l.id, `Missing ${l.name}`])),
+  maker: "No maker profile",
+  "maker-missing": "Maker not found",
+  placement: "Placement out of range",
+  related: "Related item not found"
+};
+var ISSUE_CODES = Object.keys(ISSUE_LABEL).filter((c2) => !isLanguage(c2) || LANGS.some((l) => l.id === c2));
 var has = (fields, path) => fields.some((f) => f.path === path);
 function missingTranslations(c2, item2, lang) {
   const prefix = `i18n.${lang}.`;
@@ -8765,7 +8798,7 @@ var titleOf = (item2, id) => typeof item2?.title === "string" && item2.title.tri
 function cleanI18n(v, fields) {
   if (!isRecord(v)) return void 0;
   const out = {};
-  for (const lang of ["hi", "bn"]) {
+  for (const { id: lang } of OTHERS) {
     const l = v[lang];
     if (!isRecord(l)) continue;
     const o = {};
@@ -8878,7 +8911,7 @@ function validateTour(input) {
       if (!isRecord(s2.narrationAudio)) return bad(`${at5}.narrationAudio`, `Stop ${n2}: “narrationAudio” maps a language to an audio address.`);
       const audio = {};
       for (const [lang, url] of Object.entries(s2.narrationAudio)) {
-        if (!["en", "hi", "bn"].includes(lang)) return bad(`${at5}.narrationAudio.${lang}`, `Stop ${n2}: narration languages are en, hi and bn.`);
+        if (!isLanguage(lang)) return bad(`${at5}.narrationAudio.${lang}`, `Stop ${n2}: “${lang}” is not one of the museum’s languages.`);
         if (typeof url !== "string" || url.length > 1e3 || !/^(https?:\/\/|\/)\S*$/i.test(url)) {
           return bad(`${at5}.narrationAudio.${lang}`, `Stop ${n2}: the ${lang} narration must be an http(s) address or a /path.`);
         }
@@ -9289,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "3f57cbfddbf06c0b98627bf21297cd1177a54fc1" }),
+    about: Object.freeze({ museum: "clay", commit: "7bcc62fcdbad973ba95063a62802050077d3abf7" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

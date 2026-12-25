@@ -18,8 +18,21 @@ export const FIXED = {
   'film.stops.id': 'The museum gives it, once for all: the translations of the line are kept under it.',
   'sculptures.dims': 'It is measured from the file of the model. Its size in the room is set with its scale.',
 }
+/** Clay and hand block are built alike. */
+const GALLERY = [
+  [/^exhibitions\./, [X], 'Each exhibition has its own already.'],
+  [/^makers\.(portrait|contact|website|shopUrl|commissionUrl|verified|placeholder|sort)$/, [L], 'It is not words: the same for every language.'],
+  [/^rooms\.closed$/, [R], 'It is itself a list of rooms.'],
+  [/^walks\.(children|short|scholars)$/, [L], 'The stops are places, not words. The name of the walk is under Words, with its own languages.'],
+  [/^home\.(newsFrom|newsUntil|newsLink)$/, [L], 'The day and the link are the same for every language. The words of the notice have their own languages.'],
+  [/^home\.(cards|features)$/, [L], 'It says which cards there are and in what order. Their words have their own languages.'],
+  [/^look\.(headings|letters)$/, [L], 'It chooses the Latin letters. Every other script has letters of its own.'],
+  [/^search\.(title|description|picture)$/, [R, W], 'A room or a work has no page of its own that a search engine could list: a link to it opens the museum, with the museum’s own card.'],
+]
 /** Wishes that are settled: which lines of a museum, which reach they do not need, and what does it instead. The curators read it at the line. */
 export const INSTEAD = {
+  clay: GALLERY,
+  'hand-block': GALLERY,
   stone: [
     [/^sculptures\.title$/, [L], 'For one language: “Its title in one language”, at the work.'],
     [/^sculptures\.text$/, [L], 'For one language: “Its text in one language”, at the work.'],
@@ -86,7 +99,7 @@ under('works', () => {
   thing('labelSide', 'Side on which its label stands', { near: { 'hand-block': 'src/museum/exhibits/Artwork.tsx~function WallLabel', clay: 'src/museum/exhibits/WallGraphics.tsx#LABEL_RAIL', stone: '$/engine/panels.ts~export', metal: '$/ui/WorkLabel.tsx~export function WorkLabel' }, met: f('label(Side|\\.side|Offset)'), form: { control: 'choice', options: [{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }, { value: 'none', label: 'No label' }] }, wants: [W], none: { stone: 'No label stands in the room. The name comes up on the visitor’s own screen, always at the same place.', metal: 'No label stands in the room. The name comes up on the screen when one stands at the work, where nothing covers it.' } })
   thing('labelSize', 'Size of its label', { near: { 'hand-block': 'src/museum/exhibits/Artwork.tsx~function WallLabel', clay: 'src/museum/exhibits/WallGraphics.tsx#LABEL_RAIL.width', stone: '$/engine/panels.ts~export', metal: '$/ui/WorkLabel.tsx~export function WorkLabel' }, met: f('label(Size|\\.size)'), form: num(0.7, 1.6, 0.05), wants: [W, R], none: { stone: 'No label stands in the room. The name comes up on the visitor’s own screen, and its letters follow “Larger letters from the start”.', metal: 'No label stands in the room; the name comes up on the screen. Larger letters are set for the whole museum under Visitors.' } })
   thing('press', 'What a press on it does', { ...each, met: f('interaction|interactive|onPress|inspect.*|action'), form: { control: 'choice', options: [{ value: 'panel', label: 'Opens its text' }, { value: 'closer', label: 'Opens it to turn and come closer' }, { value: 'none', label: 'Nothing' }] }, words: ['click', 'tap', 'open'], wants: [W] })
-  thing('walks', 'In which walks it is', { ...each, met: or(/^(tour|walk)\.stops\.(target|work|shows|focus).*/, 'walks.first', 'walks.second', 'walks.third'), words: ['tour', 'stop'] })
+  thing('walks', 'In which walks it is', { ...each, met: or(/^(tour|walk)\.stops\.(target|work|shows|focus).*/, 'walks.first', 'walks.second', 'walks.third'), words: ['tour', 'stop'], none: { clay: 'It follows from the walks: a work is in each that has a stop about it.', 'hand-block': 'It follows from the walks: a work is in each that has a stop about it.' } })
   thing('shown', 'Shown or hidden', { ...each, met: f('hidden|shown|visible|published|status'), form: YES, words: ['hide', 'show', 'remove'], wants: [W] })
   thing('dates', 'Shown from and until', { ...each, met: or(f('from|until|visibleFrom|visibleUntil'), 'works.from', 'works.until'), form: { control: 'date' }, words: ['loan', 'temporary', 'schedule'], wants: [W] })
   thing('order', 'Order in lists', { ...each, met: f('sort|order'), form: { control: 'number', step: 1 }, wants: [W] })
@@ -115,7 +128,7 @@ under('rooms', () => {
   thing('echo', 'Echo of a room', { near: { clay: 'src/museum/config/spectacleObjects/craft.ts#ZONE_REVERB', 'hand-block': 'src/museum/media/soundscape.ts~REVERB', m: '$/sound/rooms.ts#ABSORB' }, met: /^sound\.echo$/, form: TIMES, words: ['reverberation', 'reverb'], wants: [R] })
   thing('arrive', 'Where one arrives, and looks', { near: { p: 'src/museum/config/layout.ts~spawn', stone: '$/world/plan.ts#ZONES', metal: '$/world/plan.ts#ARRIVE' }, form: { control: 'point' }, words: ['start', 'entry point'], wants: [R] })
   thing('doors', 'Doors open or closed', { near: lay, none: BAKE, words: ['door'] })
-  thing('signs', 'Signs in a room', { near: { clay: 'src/museum/exhibits/WallGraphics.tsx#ARCH_SIGNS', 'hand-block': 'src/museum/amenities/signTextures.ts#SERIF', stone: '$/world/signs.ts#BOARD', metal: '$/ui/Signs.ts#SCALE' }, form: TEXT, words: ['board', 'way'], wants: [R, L], met: or(null, 'rooms.sign'), none: { metal: 'There are no boards in this museum: the way goes up the chain and the gong, and the name of a room comes up on entering. That name can be set.' } })
+  thing('signs', 'Signs in a room', { near: { clay: 'src/museum/exhibits/WallGraphics.tsx#ARCH_SIGNS', 'hand-block': 'src/museum/amenities/signTextures.ts~cutIn', stone: '$/world/signs.ts#BOARD', metal: '$/ui/Signs.ts#SCALE' }, form: TEXT, words: ['board', 'way'], wants: [R, L], met: or(null, 'rooms.sign'), none: { clay: 'They carry the name of the room they lead to and follow it when it is changed.', 'hand-block': 'They carry the name of the room they lead to and follow it when it is changed.', metal: 'There are no boards in this museum: the way goes up the chain and the gong, and the name of a room comes up on entering. That name can be set.' } })
   thing('limits', 'Where one can walk', { near: { p: 'src/museum/navigation/collision.ts~export', m: '$/world/collide.ts#FLOOR' }, none: 'It follows from the walls and the works. A work that is moved moves its own limit.' })
   thing('slowest', 'Slowest computer a room is given to', { near: { p: 'src/museum/navigation/zoneCulling.tsx#MARGIN', stone: '$/engine/engine.ts#INDOOR', metal: '$/engine/house.ts#HOLD' }, form: { control: 'choice', options: ['low', 'medium', 'high', 'ultra'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })) }, wants: [R], met: or(null, 'rooms.closed') })
   thing('order', 'Order of the rooms in lists', { near: { clay: 'app/guide/guideData.ts#ROOM_ORDER', 'hand-block': 'app/guide/guideData.ts~ROOM', stone: 'app/landing/cards.ts#ROOM_GROUPS', metal: '$/world/plan.ts#LINES' }, form: { control: 'list' }, wants: [M] })
@@ -132,8 +145,8 @@ under('sky', () => {
   thing('hour', 'Hour at the start', { near: { p: 'src/museum/ui/timeOfDay.ts~KEY', m: '$/ui/daylight.ts#state' }, met: /^(light\.hour|opening\..*|objects\.props\.defaultTime.*)$/, words: ['time of day', 'morning', 'night'], wants: [X] })
   thing('hourChoice', 'Visitors may choose the hour', { near: { p: 'src/museum/ui/timeOfDay.ts~TIME_OPTIONS', m: '$/ui/Menus.tsx#HOURS' }, met: /props\.allowScrub.*$/, form: YES, wants: [M], none: { metal: 'The light of this building is drawn beforehand for one evening, so there is no other hour to choose. More hours need a new drawing by the workshop.' } })
   thing('hours', 'Which hours there are', { near: { p: 'src/museum/ui/timeOfDay.ts#TIME_OPTIONS', m: '$/ui/Menus.tsx#HOURS' }, form: { control: 'list' }, wants: [M], none: { metal: 'The light of this building is drawn beforehand for one evening. More hours need a new drawing by the workshop.' } })
-  thing('place', 'The visitor’s own place, by permission', { near: { m: '$/sky/place.ts#Z' }, form: YES, words: ['location', 'where I am', 'sunrise'], wants: [M] })
-  thing('home', 'Place whose sun is shown when none is known', { near: { p: 'src/museum/config/lighting.ts~LIGHTING', clay: 'src/museum/lighting/solar.ts#KHARAGPUR', m: '$/ui/daylight.ts#state.place' }, form: { control: 'pairs' }, words: ['latitude', 'Kharagpur', 'Kolkata'], wants: [M], met: or(null, 'sky.lat', 'sky.lon') })
+  thing('place', 'The visitor’s own place, by permission', { near: { clay: 'src/museum/lighting/place.ts~export', m: '$/sky/place.ts#Z' }, met: or(null, 'sky.place'), form: YES, words: ['location', 'where I am', 'sunrise'], wants: [M] })
+  thing('home', 'Place whose sun is shown when none is known', { near: { p: 'src/museum/config/lighting.ts~LIGHTING', clay: 'src/museum/lighting/place.ts~export', m: '$/ui/daylight.ts#state.place' }, form: { control: 'pairs' }, words: ['latitude', 'Kharagpur', 'Kolkata'], wants: [M], met: or(null, 'sky.lat', 'sky.lon'), none: { 'hand-block': 'Its sun stands at five fixed hours and does not follow the clock, so no place is asked for.' } })
   thing('season', 'Season of the sun', { near: { clay: 'src/museum/sutradhar/season.ts~DAYS' }, met: /^light\.season$/ })
   thing('sun', 'Strength of the sun', { near: { p: 'src/museum/config/lighting.ts~sun', stone: '$/sky/sun.ts#HOURS', metal: '$/sky/sun.ts~export' }, met: /^light\.sun$/, form: TIMES, words: ['sunlight'], wants: [H] })
   thing('sunset', 'Colours of morning and evening', { near: { clay: 'src/museum/lighting/atmosphere/dayCurve.ts#SUNSET', 'hand-block': 'src/museum/lighting/SkyAndSun.tsx~duskSunDir', stone: '$/sky/sun.ts#HOURS', metal: '$/engine/sky.ts#SKY' }, form: TIMES, words: ['dusk', 'dawn', 'golden hour'], wants: [H] })
@@ -189,7 +202,7 @@ under('quality', () => {
   thing('glow', 'Glow of bright things', { near: { p: 'src/museum/effects/PostFX.tsx~Bloom', stone: '$/engine/post.ts#H', metal: '$/engine/post.ts~export' }, met: /^quality\.glow$/, form: YES, words: ['bloom'], wants: [Q] })
   thing('sharp', 'Sharpness of the picture at each level', { near: q, form: num(0.5, 2, 0.05), words: ['resolution', 'pixels', 'blurry'], wants: [Q], met: or(null, 'quality.finest') })
   thing('levels', 'What else each level holds', { near: q, none: 'Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone.' })
-  thing('grade', 'Tone and contrast of the whole picture', { near: { clay: 'src/museum/effects/ClayGrade.ts#SPLIT', 'hand-block': 'src/museum/effects/PostFX.tsx~export', stone: '$/engine/post.ts~export', metal: '$/engine/post.ts#FILM_AT' }, met: /props\.grade.*$/, form: TIMES, words: ['contrast', 'grading', 'saturation'], wants: [M] })
+  thing('grade', 'Tone and contrast of the whole picture', { near: { clay: 'src/museum/effects/ClayGrade.ts#SPLIT', 'hand-block': 'src/museum/effects/PostFX.tsx~export', stone: '$/engine/post.ts~export', metal: '$/engine/post.ts#FILM_AT' }, met: or(/props\.grade.*$/, 'quality.contrast', 'quality.colours'), form: TIMES, words: ['contrast', 'grading', 'saturation'], wants: [M] })
   thing('pause', 'Rest while nobody moves', { near: { stone: '$/engine/engine.ts#REST' }, none: 'A safety limit of the engine: it saves the battery and is not seen.' })
   thing('traced', 'The slow picture that is reckoned ray by ray', { near: { p: 'src/museum/effects/rayTraceStore.ts#KEY' }, form: YES, words: ['ray tracing', 'path tracing'], wants: [M] })
 })
@@ -230,14 +243,14 @@ under('walks', () => {
   thing('more', 'Several walks: for children, for scholars, for a short visit', { near: t, form: { control: 'list' }, words: ['children', 'school', 'short'], wants: [X, L], met: or(null, 'walks.children', 'walks.short', 'walks.scholars', 'walks.first', 'walks.second', 'walks.third') })
   thing('on', 'Offer the guided walk', { near: t, met: /^visit\.tour$/, form: YES, wants: [M] })
   thing('film', 'The opening film', { near: { stone: '$/content/film.ts#FILM_STOPS', metal: '$/content/film.ts#FILM_STOPS' }, met: /^film\..*$/, wants: [X] })
-  thing('makingFilms', 'How a thing is made, step by step', { near: { clay: 'src/museum/config/spectacleObjects/court.ts#POTTER_LOOP', stone: '$/making/words.ts#SCRIPT' }, form: num(20, 180, 1, 's'), words: ['making', 'demonstration'], wants: [W] })
-  thing('photoPlaces', 'Places for photographs', { near: { clay: 'src/museum/config/spectacleObjects/experience.ts#FRAMES', m: '$/world/frames.ts#FRAMES' }, form: { control: 'list' }, words: ['photo spots', 'frames'], wants: [M] })
+  thing('makingFilms', 'How a thing is made, step by step', { near: { clay: 'src/museum/config/spectacleObjects/court.ts#POTTER_LOOP', stone: '$/making/words.ts#SCRIPT' }, form: num(20, 180, 1, 's'), words: ['making', 'demonstration'], wants: [W], met: /^objects\.props\.loopSec$/ })
+  thing('photoPlaces', 'Places for photographs', { near: { clay: 'src/museum/config/spectacleObjects/experience.ts#FRAMES', m: '$/world/frames.ts#FRAMES' }, form: { control: 'list' }, words: ['photo spots', 'frames'], wants: [M], met: or(null, 'works.shown') })
   thing('moments', 'Moments shown in the help', { near: { clay: 'src/museum/spectacle/momentList.ts#MOMENTS', m: '$/world/moments.ts#MOMENTS' }, form: { control: 'list' }, wants: [M] })
 })
 
 under('games', () => {
   const s = (id, name, stone, o = {}) => thing(id, name, { near: { stone: `$/${stone}` }, form: YES, wants: [M], ...o })
-  thing('on', 'Games and stations: on or off', { near: { clay: 'src/museum/config/museum.ts#GRAND_FLAGS.clayStudio', stone: '$/games/kit.ts#KEY', metal: '$/ui/Todo.tsx#KINDS' }, form: YES, words: ['play'], wants: [M], none: { metal: 'There is no game or station in this museum yet. The passport, which it has, is switched under “The passport and its seals”.' } })
+  thing('on', 'Games and stations: on or off', { near: { clay: 'src/museum/config/museum.ts#GRAND_FLAGS.clayStudio', stone: '$/games/kit.ts#KEY', metal: '$/ui/Todo.tsx#KINDS' }, form: YES, words: ['play'], wants: [M], met: or(null, 'games.passport', 'works.shown'), none: { metal: 'There is no game or station in this museum yet. The passport, which it has, is switched under “The passport and its seals”.' } })
   thing('order', 'Order of games and stations', { near: { stone: '$/ui/Todo.tsx#KINDS', metal: '$/ui/Todo.tsx#KINDS' }, form: { control: 'list' }, wants: [M], none: { metal: 'There is no game or station in this museum yet, so there is nothing to put in order.' } })
   s('hunt', 'The eye: how many works to find', 'games/hunt/pick.ts#FIVE', { form: num(3, 10, 1), words: ['treasure hunt'] })
   s('mendHard', 'Mending: how exact it must be', 'games/mend/rules.ts#CLOSE', { form: TIMES, words: ['difficulty', 'puzzle'] })
@@ -270,16 +283,16 @@ under('map', () => {
 
 under('home', () => {
   const words = { stone: 'app/landing/words.ts#en', metal: 'app/page.tsx~export default' }
-  thing('cards', 'Cards of rooms: which, order, picture, words', { near: { clay: 'app/page.tsx#SPACES', 'hand-block': 'app/page.tsx~SPACES', stone: 'app/landing/cards.ts#ROOM_GROUPS', metal: 'app/page.tsx~export default' }, form: { control: 'list' }, words: ['home page', 'landing'], wants: [M, L] })
-  thing('features', 'Cards of what one can do', { near: { clay: 'app/page.tsx#FEATURES', 'hand-block': 'app/page.tsx~FEATURES', stone: 'app/landing/cards.ts#FEATURE_GROUPS' }, form: { control: 'list' }, wants: [M, L] })
-  thing('hero', 'Picture and words at the top', { near: { p: 'app/landing/HeroMedia.tsx~export', ...words }, form: { control: 'list' }, words: ['banner', 'headline'], wants: [M, L], met: /^(home\.(picture|film)|front\.top\d+)$/ })
-  thing('sections', 'Sections: which are shown and in what order', { near: { clay: 'app/page.tsx#NAV', 'hand-block': 'app/page.tsx~NAV', ...words }, form: { control: 'list' }, wants: [M] })
-  thing('steps', 'How to visit, in steps', { near: { clay: 'app/page.tsx#STEPS', 'hand-block': 'app/page.tsx~STEPS', ...words }, form: { control: 'list' }, wants: [L], met: /^front\.(step\d|visit\.steps\.)/, none: { metal: 'The home page has no steps. How to visit is told on the page to read, and those words can be changed under Words.' } })
+  thing('cards', 'Cards of rooms: which, order, picture, words', { near: { p: 'src/museum/config/home.ts#SPACES', stone: 'app/landing/cards.ts#ROOM_GROUPS', metal: 'app/page.tsx~export default' }, form: { control: 'list' }, words: ['home page', 'landing'], wants: [M, L] })
+  thing('features', 'Cards of what one can do', { near: { p: 'src/museum/config/home.ts#FEATURES', stone: 'app/landing/cards.ts#FEATURE_GROUPS' }, form: { control: 'list' }, wants: [M, L] })
+  thing('hero', 'Picture and words at the top', { near: { p: 'app/landing/HeroMedia.tsx~export', ...words }, form: { control: 'list' }, words: ['banner', 'headline'], wants: [M, L], met: /^(home\.(picture|film)|front\.(hero|open|top\d+))$/ })
+  thing('sections', 'Sections: which are shown and in what order', { near: { p: 'src/museum/config/home.ts#SECTIONS', ...words }, form: { control: 'list' }, wants: [M] })
+  thing('steps', 'How to visit, in steps', { near: { p: 'app/page.tsx~home.step.', ...words }, form: { control: 'list' }, wants: [L], met: /^front\.(step\.\d|visit\.steps\.)/, none: { metal: 'The home page has no steps. How to visit is told on the page to read, and those words can be changed under Words.' } })
   thing('news', 'Announcements, with dates', { near: { p: 'app/page.tsx~export default', m: 'app/page.tsx~export default' }, form: { control: 'list' }, words: ['notice', 'news', 'closed'], wants: [M, L], met: or(null, 'home.newsFrom', 'home.newsUntil', 'home.newsLink') })
   thing('door', 'Words at the door', { near: { p: 'src/museum/config/infographics.ts#EXHIBITION_TITLE', m: '$/ui/Threshold.tsx~export' }, met: /^(introduction|welcome|opening)\./, words: ['name of the museum', 'welcome', 'loading page'], wants: [X, L] })
   thing('tips', 'Tips while the museum loads', { near: { p: 'src/museum/ui/EntryScreen.tsx#TIPS_DESKTOP', m: '$/ui/Threshold.tsx#STEPS' }, form: { control: 'list' }, words: ['loading'], wants: [M, L], met: /^words\.entry\.tip/ })
   thing('about', 'Page about the museum', { near: { metal: 'app/about/page.tsx#PARTS' }, form: LONG, wants: [L], met: /^words\.about\./ })
-  thing('credits', 'Page of credits', { near: { clay: 'app/credits/page.tsx#LICENCE_NAME', m: 'app/credits/page.tsx~export default' }, none: 'It is made from the sources and licences of the works; those are set at each work.' })
+  thing('credits', 'Page of credits', { near: { clay: 'app/credits/page.tsx~export default', m: 'app/credits/page.tsx~export default' }, none: 'It is made from the sources and licences of the works; those are set at each work.' })
   thing('privacy', 'Page of what the museum keeps', { near: { m: 'app/privacy/page.tsx~export default' }, none: 'It says what the program does. Words that differ from it would be untrue, so it changes with the program.' })
   thing('exhibitions', 'Exhibitions: name, address, who can visit', { near: { p: 'src/server/handlers/content.ts#EXHIBITION_KEYS', m: 'src/server/handlers/content.ts#EXHIBITION_KEYS' }, met: /^exhibitions\./, wants: [X] })
 })
@@ -320,9 +333,9 @@ under('visitors', () => {
 under('languages', () => {
   thing('list', 'Languages in the menu', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#LANGS' }, form: { control: 'list' }, wants: [M], words: ['languages visitors can choose'] })
   thing('start', 'Language at the start', { near: { p: 'src/museum/i18n/index.ts#KEY', m: '$/i18n/index.ts#asked' }, form: { control: 'choice', options: [{ value: 'visitor', label: 'The visitor’s own' }, { value: 'en', label: 'English' }] }, wants: [X] })
-  thing('state', 'State of each text: draft, or read by a person', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#DRAFTS' }, form: { control: 'choice', options: [{ value: 'draft', label: 'Draft' }, { value: 'read', label: 'Read by a person' }] }, words: ['translation', 'proofread'], wants: [L] })
+  thing('state', 'State of each text: draft, or read by a person', { near: { p: 'src/museum/i18n/core.ts#LANGS', stone: '$/i18n/languages.ts#LANGUAGES', metal: '$/i18n/core.ts#DRAFTS' }, form: { control: 'choice', options: [{ value: 'draft', label: 'Draft' }, { value: 'read', label: 'Read by a person' }] }, words: ['translation', 'proofread'], wants: [L], none: 'Whether a person has read a text is kept in Sutradhar, on Languages. The museum itself shows every text alike.' })
   thing('words', 'Words of the buttons, menus and hints', { near: { p: 'src/museum/i18n/en.ts#en', m: '$/i18n/en.ts#en' }, form: { control: 'pairs' }, words: ['interface', 'translate', 'button text'], wants: [L], met: /^words\./ })
-  thing('fonts', 'Letters of each script', { near: { p: 'src/museum/amenities/signTextures.ts#SERIF', stone: '$/i18n/typefaces.ts#TYPEFACES', metal: '$/xr/card.ts#CARD' }, form: { control: 'choice', options: [{ value: 'own', label: 'As made' }] }, words: ['font', 'typeface'], wants: [L], met: or(null, 'look.headings', 'look.letters') })
+  thing('fonts', 'Letters of each script', { near: { p: 'src/museum/amenities/signTextures.ts~cutIn', stone: '$/i18n/typefaces.ts#TYPEFACES', metal: '$/xr/card.ts#CARD' }, form: { control: 'choice', options: [{ value: 'own', label: 'As made' }] }, words: ['font', 'typeface'], wants: [L], met: or(null, 'look.headings', 'look.letters') })
   thing('digits', 'Digits of each script', { near: { stone: '$/i18n/core.ts#ZERO' }, form: { control: 'choice', options: [{ value: 'latn', label: '0 1 2 3' }, { value: 'own', label: 'The script’s own' }] }, words: ['numbers', 'numerals'], wants: [L] })
 })
 
@@ -341,7 +354,7 @@ under('look', () => {
   thing('fonts', 'Letters, from our set', { near: css, form: { control: 'choice', options: [{ value: 'own', label: 'As made' }] }, words: ['font', 'typeface'], wants: [M], met: or(null, 'look.headings', 'look.letters') })
   thing('corners', 'Corners of the panels', { near: css, form: num(0, 24, 1, 'px'), words: ['round', 'radius'], wants: [M] })
   thing('logo', 'Logo of the museum', { near: { p: 'app/layout.tsx~icons', m: 'app/layout.tsx~icons' }, form: { control: 'file', accept: 'image' }, words: ['icon', 'favicon'], wants: [M] })
-  thing('names', 'Names of the museum', { near: { p: 'src/site.ts#SITE', m: 'src/site.ts#SITE' }, form: TEXT, words: ['title'], wants: [M, L], met: or(null, 'words.site.name', 'words.site.title', 'words.entry.name', 'words.entry.full') })
+  thing('names', 'Names of the museum', { near: { p: 'src/site.ts#SITE', m: 'src/site.ts#SITE' }, form: TEXT, words: ['title'], wants: [M, L], met: or(null, 'words.site.name', 'words.site.title', 'words.entry.name', 'words.entry.full', 'search.title') })
   thing('address', 'Address of the museum', { near: { p: 'src/site.ts#SITE', m: 'src/site.ts#SITE' }, none: 'An address is bought and joined by people.', people: true })
 })
 
