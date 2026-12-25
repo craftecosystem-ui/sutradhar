@@ -113,6 +113,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
         </Link>
         <h1 className="wrap">{title}</h1>
         <button type="button" className="btn" disabled={!n} onClick={() => setOpen('undo')}>
+          <Icon name="undo" size={18} />
           Undo all
         </button>
       </section>
@@ -165,17 +166,21 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
           <div className="line inner">
             {t.fields.some((f) => f.translations) ? (
               <Link className="btn" href={`${href(museum, 'languages')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(rec.id)}${exhibition ? '&exhibition=' + encodeURIComponent(exhibition) : ''}`}>
+                <Icon name="languages" size={18} />
                 Its words in {m.languages.filter((l) => l.id !== 'en').length} languages
               </Link>
             ) : null}
             <Link className="btn" href={`${href(museum, 'agents')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(rec.id)}`}>
+              <Icon name="agents" size={18} />
               Ask an agent
             </Link>
             <button type="button" className="btn" onClick={() => setOpen('history')}>
+              <Icon name="clock" size={18} />
               Earlier versions
             </button>
             {t.many && may(me, museum, needs(m, t)) && rec.state !== 'leaving' ? (
               <button type="button" className="btn danger" onClick={() => setOpen('away')}>
+                <Icon name="bin" size={18} />
                 Take away
               </button>
             ) : null}

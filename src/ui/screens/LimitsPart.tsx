@@ -1,5 +1,6 @@
 'use client'
 /** Less than all: only some museums, kinds of record or languages. Where nothing is ticked, there is no limit. */
+import { Tick } from '../controls/Field'
 import type { ConnectChoices, ConnectionLimits } from '../../shared/types'
 
 export const ALL: ConnectionLimits = { museums: null, types: null, langs: null }
@@ -10,12 +11,7 @@ function Ticks({ name, note, all, chosen, busy, onChoose }: { name: string; note
     <fieldset className="stack tight">
       <legend className="name">{name}</legend>
       <p className="mute small">{chosen ? note : 'Nothing ticked: all of them.'}</p>
-      {all.map((x) => (
-        <label key={x.id} className="tick">
-          <input type="checkbox" checked={chosen?.includes(x.id) ?? false} disabled={busy} onChange={(e) => flip(x.id, e.target.checked)} />
-          <span>{x.name}</span>
-        </label>
-      ))}
+      <div className="ticks">{all.map((x) => <Tick key={x.id} label={x.name} checked={chosen?.includes(x.id) ?? false} disabled={busy} onFlip={(on) => flip(x.id, on)} />)}</div>
     </fieldset>
   )
 }

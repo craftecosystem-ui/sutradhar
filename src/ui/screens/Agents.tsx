@@ -2,9 +2,10 @@
 import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Change, ChangesAnswer, Connection, Job, JobState, Services } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
+import { Icon } from '../controls/icons'
 import { Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
 import { useToast } from '../controls/Toast'
@@ -46,10 +47,20 @@ export function Agents() {
     const t = setInterval(() => document.visibilityState === 'visible' && setTurn((n) => n + 1), 15_000)
     return () => clearInterval(t)
   }, [working])
+  // side by side where there is room; else the list, and a task in its place when it is pressed
+  const picked = url.get('job') ?? ''
+  const list = useRef<HTMLDivElement>(null), one = useRef<HTMLDivElement>(null), was = useRef(picked)
+  useEffect(() => {
+    if (was.current === picked) return
+    if (picked && !list.current?.offsetParent) one.current?.focus()
+    else if (!picked && !one.current?.offsetParent) list.current?.querySelector<HTMLElement>(`[data-job="${CSS.escape(was.current)}"]`)?.focus()
+    was.current = picked
+  }, [picked])
   const pick = (id: string) => {
     const n = new URLSearchParams(url)
-    n.set('job', id)
-    router.replace('?' + n.toString(), { scroll: false })
+    if (id) n.set('job', id)
+    else n.delete('job')
+    router[id && !picked ? 'push' : 'replace']('?' + n.toString(), { scroll: false })
   }
   const start = async (e: FormEvent) => {
     e.preventDefault()
@@ -69,9 +80,11 @@ export function Agents() {
     <>
       <Title
         right={
-          <Link className="btn" href={href(museum, 'connections')}>
-            Connections
-          </Link>
+          <>
+            <Link className="btn" href={href(museum, 'connections')}>
+              Connections
+            </Link>
+          </>
         }
       >
         Agents
@@ -108,10 +121,10 @@ export function Agents() {
       </form>
       {l.data ? (
         l.data.length ? (
-          <div className="cols">
-            <div role="group" aria-label="Jobs" className="pick" style={{ flex: '1 1 260px', maxWidth: 380 }}>
+          <div className="jobs-room"><div className={'cols jobs' + (picked ? ' picked' : '')}>
+            <div ref={list} role="group" aria-label="Jobs" className="pick">
               {l.data.map((j) => (
-                <button key={j.id} type="button" aria-pressed={j === chosen} onClick={() => pick(j.id)}>
+                <button key={j.id} data-job={j.id} type="button" aria-pressed={j === chosen} onClick={() => pick(j.id)}>
                   <span>
                     <span className="t">{j.request}</span>
                     <span className="s">
@@ -126,8 +139,13 @@ export function Agents() {
                 </button>
               ) : null}
             </div>
-            {chosen ? <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={() => setTurn((n) => n + 1)} /> : null}
-          </div>
+            {chosen ? (
+              <div ref={one} tabIndex={-1} className="its-task stack">
+                <div className="back"><button type="button" className="btn" onClick={() => pick('')}><Icon name="back" size={18} />All tasks</button></div>
+                <One key={chosen.id} museum={museum} job={chosen} turn={turn} onChanged={() => setTurn((n) => n + 1)} />
+              </div>
+            ) : null}
+          </div></div>
         ) : (
           <Beginning title="Nothing has been asked yet">An agent looks, and proposes. Nothing in the museum changes until you take its proposal and publish it.</Beginning>
         )
@@ -170,7 +188,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
     return take ? 'In your draft. Visitors see it when you publish.' : 'Sent back. Say in the field above what to do instead.'
   })
   return (
-    <section aria-label="The chosen job" className="stack" style={{ flex: '3 1 480px', minWidth: 0 }}>
+    <section aria-label="The chosen job" className="stack">
       <div>
         <h2 className="wrap">{job.request}</h2>
         <div className="mute">

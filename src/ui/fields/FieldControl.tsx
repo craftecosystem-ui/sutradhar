@@ -5,9 +5,10 @@
  */
 import { ColourField } from './ColourField'
 import { entryName, inEntry } from '../lib/entries'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
 import type { Json, RecordAnswer, Records } from '../../shared/types'
+import { IconButton } from '../controls/Button'
 import { Combobox, type Entry } from '../controls/Combobox'
 import { DateField } from '../controls/DateField'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
@@ -233,36 +234,52 @@ function JsonField({ label, note, wrong, value, readOnly, onValue }: Part) {
 }
 /** Which of the field's options, and in what order: those taken above, in their order, the others below. */
 function SomeField({ field: f, value, onValue, readOnly, note, wrong }: FieldProps & { note?: ReactNode }) {
-  const all = f.options ?? [], taken = (Array.isArray(value) ? value : []).filter((v) => all.some((o) => o.value === v))
+  const all = f.options ?? [], taken = (Array.isArray(value) ? value : []).filter((v) => all.some((o) => o.value === v)), left = all.filter((o) => !taken.includes(o.value))
   const name = (v: Json) => all.find((o) => o.value === v)?.label ?? String(v)
-  const swap = (i: number, k: number) => onValue(taken.map((x, n) => (n === i ? taken[k] : n === k ? taken[i] : x)))
-  const row = (v: Json, i: number) => (
-    <li key={String(v)} className="line">
-      <span className="grow">
-        <Tick label={name(v)} checked={i >= 0} disabled={readOnly} onFlip={(on) => onValue(on ? [...taken, v] : taken.filter((x) => x !== v))} />
-      </span>
-      {i >= 0 && !readOnly ? (
-        <>
-          <button type="button" className="btn small" disabled={i === 0} aria-label={`Move ${name(v)} up`} onClick={() => swap(i, i - 1)}>
-            Up
-          </button>
-          <button type="button" className="btn small" disabled={i === taken.length - 1} aria-label={`Move ${name(v)} down`} onClick={() => swap(i, i + 1)}>
-            Down
-          </button>
-        </>
-      ) : null}
-    </li>
-  )
+  // the line that was moved keeps the focus, also when it can go no further
+  const box = useRef<HTMLFieldSetElement>(null), moved = useRef<{ v: string; up: boolean } | null>(null)
+  useEffect(() => {
+    const m = moved.current
+    if (!m) return
+    moved.current = null
+    const two = [...(box.current?.querySelector(`[data-some="${CSS.escape(m.v)}"]`)?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+    ;[m.up ? two[0] : two[1], m.up ? two[1] : two[0]].find((b) => b && !b.disabled)?.focus()
+  })
+  const [said, setSaid] = useState('')
+  const swap = (i: number, k: number) => {
+    moved.current = { v: String(taken[i]), up: k < i }
+    setSaid(`${name(taken[i])}: ${k + 1} of ${taken.length}`)
+    onValue(taken.map((x, n) => (n === i ? taken[k] : n === k ? taken[i] : x)))
+  }
+  const tick = (v: Json, on: boolean) => <Tick label={name(v)} checked={on} disabled={readOnly} onFlip={(yes) => onValue(yes ? [...taken, v] : taken.filter((x) => x !== v))} />
   return (
-    <fieldset className="stack">
+    <fieldset ref={box} className="stack tight some">
       <legend className="name">
         {f.label} <span className="mute num">{taken.length} of {all.length}</span>
       </legend>
       {note ? <div className="mute small">{note}</div> : null}
-      <ul className="plain rows">
-        {taken.map(row)}
-        {all.filter((o) => !taken.includes(o.value)).map((o) => row(o.value, -1))}
-      </ul>
+      {taken.length ? (
+        <ol className="plain rows" aria-label="Taken, in this order">
+          {taken.map((v, i) => (
+            <li key={String(v)} data-some={String(v)} className="line">
+              <span className="num mute">{i + 1}</span>
+              <span className="grow">{tick(v, true)}</span>
+              {readOnly || taken.length < 2 ? null : (
+                <>
+                  <IconButton small icon="up" label={`Move ${name(v)} up`} disabled={i === 0} onClick={() => swap(i, i - 1)} />
+                  <IconButton small icon="down" label={`Move ${name(v)} down`} disabled={i === taken.length - 1} onClick={() => swap(i, i + 1)} />
+                </>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {left.length ? (
+        <ul className="plain rows left" aria-label="Not taken">
+          {left.map((o) => <li key={String(o.value)}>{tick(o.value, false)}</li>)}
+        </ul>
+      ) : null}
+      <div role="status" className="hide">{said}</div>
       <div role="alert" className={wrong ? 'bad bold small' : 'hide'}>
         {wrong}
       </div>

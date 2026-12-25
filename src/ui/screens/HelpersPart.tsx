@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { ConnectionLimits, Helper, HelperBody, HelperMade, Helpers, Manifest } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, SelectField, TextField } from '../controls/Field'
+import { Icon } from '../controls/icons'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
@@ -27,7 +28,7 @@ function Part({ museum, address }: { museum: string; address: string }) {
         {({ items }) => (
           <div className="rows">
             {items.map((h) => (
-              <div key={h.id} className="line" style={{ padding: '12px 0' }}>
+              <div key={h.id} className="line setat">
                 <span className="grow">
                   <span className="bold">{h.name}</span>
                   <br />
@@ -45,6 +46,7 @@ function Part({ museum, address }: { museum: string; address: string }) {
       </Loaded>
       <div className="line">
         <button type="button" className="btn" onClick={() => setOpen(true)}>
+          <Icon name="plus" size={18} />
           Make a helper
         </button>
       </div>
@@ -55,6 +57,16 @@ function Part({ museum, address }: { museum: string; address: string }) {
         </Sure>
       ) : null}
     </section>
+  )
+}
+/** To be taken over into the program, with one press each. */
+function Give({ label, value }: { label: string; value: string }) {
+  const toast = useToast()
+  return (
+    <div className="line end">
+      <TextField className="grow" label={label} readOnly value={value} autoComplete="off" spellCheck={false} />
+      <button type="button" className="btn" aria-label={`Copy: ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => toast('Copied.'), () => toast({ text: 'The browser did not allow it. Mark the words and copy them.', bad: true }))}><Icon name="copy" size={18} />Copy</button>
+    </div>
   )
 }
 function Make({ museum, address, onClose }: { museum: string; address: string; onClose: () => void }) {
@@ -80,9 +92,9 @@ function Make({ museum, address, onClose }: { museum: string; address: string; o
   if (made) return (
     <Dialog title={`${made.name} is made`} onClose={onClose} foot={<button type="button" className="btn main" onClick={onClose}>I have kept it</button>}>
       <p>Give these to your program. {made.secret ? 'The word is shown only this once: keep it where passwords are kept, never in a file others can read.' : 'It signs with the private key that you kept.'}</p>
-      <TextField label="Address" readOnly value={address} />
-      <TextField label="Client id" readOnly value={made.id} />
-      {made.secret ? <TextField label="Client secret" readOnly value={made.secret} autoComplete="off" /> : null}
+      <Give label="Address" value={address} />
+      <Give label="Client id" value={made.id} />
+      {made.secret ? <Give label="Client secret" value={made.secret} /> : null}
     </Dialog>
   )
   return (

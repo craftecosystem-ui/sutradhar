@@ -4,7 +4,8 @@ import { useState } from 'react'
 import type { ContentType, Field, Manifest } from '../../../shared/manifest'
 import type { Change, Edit, Json, RecordRow } from '../../../shared/types'
 import { Sure } from '../../controls/Dialog'
-import { SelectField } from '../../controls/Field'
+import { SelectField, TextField } from '../../controls/Field'
+import { NumberField } from '../../controls/NumberField'
 import { useToast } from '../../controls/Toast'
 import { FieldControl } from '../../fields/FieldControl'
 import { words } from '../../lib/api'
@@ -12,8 +13,8 @@ import { needs } from '../../lib/fields'
 import { may, useMe } from '../../lib/me'
 import { change, takeBack, type Outcome } from '../../lib/edits'
 import { editOf } from '../../lib/record'
-import { inCell } from '../../lib/sheet'
-import { applies } from '../../lib/value'
+import { inCell, reckon, waysOf, type How } from '../../lib/sheet'
+import { applies, at as valueAt, say as say2 } from '../../lib/value'
 import { count } from '../../lib/when'
 
 export function told(o: Outcome): string {
@@ -30,6 +31,8 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
   const [at, setAt] = useState(() => (fields.find((f) => f.path === begin) ?? fields.find((f) => f.control === 'slider' || f.control === 'number') ?? fields[0])?.key ?? '')
   const [value, setValue] = useState<Json | undefined>(undefined)
   const [busy, setBusy] = useState(false)
+  const [how, setHow] = useState<How>('set')
+  const [find, setFind] = useState('')
   const [last, setLast] = useState<Change[]>([])
   const [goes, setGoes] = useState(false)
   const field = fields.find((f) => f.key === at)
@@ -57,6 +60,10 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
     })
   const edit = (r: RecordRow) => ({ type: r.type, id: r.id, base: r.base, ...(r.exhibition ? { exhibition: r.exhibition } : {}) })
   const fits = field ? rows.filter((r) => applies(field, r.item)) : []
+  const ways = field ? waysOf(field) : []
+  const way = ways.some((w) => w.value === how) ? how : 'set'
+  // each record from what it has now; what stays the same is no change
+  const next = field && way !== 'set' ? fits.flatMap((r) => { const was = valueAt(r.item, field.path) as Json | undefined, v = reckon(way, was, find, value, field); return v === undefined || v === was ? [] : [{ r, was, v }] }) : []
   return (
     <div className="bulk" role="region" aria-label="Change all chosen">
       <div role="status" className="bold" style={{ minHeight: 44, display: 'flex', alignItems: 'center', marginInlineEnd: 8 }}>
@@ -71,15 +78,19 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
               options={fields.map((f) => ({ value: f.key, label: f.label + twice(f) + (f.unit ? ` (${f.unit})` : '') }))}
               onPick={(v) => {
                 setAt(v)
+                setFind('')
                 setValue(undefined)
               }}
             />
           </div>
+          {ways.length > 1 ? <div style={{ flex: '0 1 170px' }}><SelectField label="How" value={way} options={ways} onPick={(v) => { setHow(v || 'set'); setValue(undefined) }} /></div> : null}
+          {way === 'find' ? <div style={{ flex: '0 1 200px' }}><TextField label="Find" value={find} onText={setFind} /></div> : null}
           <div style={{ flex: '0 1 240px', minWidth: 120 }}>
-            <FieldControl key={at} museum={museum} manifest={manifest} record={{}} value={value} onValue={setValue} field={{ ...field, label: 'To', help: undefined, required: false, control: field.control === 'slider' ? 'number' : field.control, inherited: undefined }} />
+            {way === 'find' ? <TextField label="Put instead" value={typeof value === 'string' ? value : ''} onText={(v) => setValue(v)} /> : way !== 'set' ? <NumberField key={way} label={way === 'add' ? 'Add (or -, to take away)' : 'Times'} value={typeof value === 'number' ? value : undefined} unit={way === 'add' ? field.unit : undefined} onValue={(v) => setValue(typeof v === 'number' ? v : undefined)} /> :
+            <FieldControl key={at} museum={museum} manifest={manifest} record={{}} value={value} onValue={setValue} field={{ ...field, label: 'To', help: undefined, required: false, control: field.control === 'slider' ? 'number' : field.control, inherited: undefined }} />}
           </div>
-          <button type="button" className="btn main" disabled={busy || !fits.length} onClick={() => void send(fits.map((r) => ({ ...edit(r), path: field.path, ...editOf(value) })))}>
-            {busy ? 'One moment' : fits.length === rows.length ? 'Change all chosen' : `Change ${fits.length} that have this`}
+          <button type="button" className="btn main" disabled={busy || (way === 'set' ? !fits.length : !next.length)} onClick={() => void send(way === 'set' ? fits.map((r) => ({ ...edit(r), path: field.path, ...editOf(value) })) : next.map((x) => ({ ...edit(x.r), path: field.path, ...editOf(x.v) })))}>
+            {busy ? 'One moment' : way !== 'set' ? `Change ${next.length}` : fits.length === rows.length ? 'Change all chosen' : `Change ${fits.length} that have this`}
           </button>
         </>
       ) : null}
@@ -92,6 +103,7 @@ export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }
       <button type="button" className="btn danger" disabled={busy} onClick={() => setGoes(true)}>
         Take away
       </button>
+      {way !== 'set' && next.length ? <p className="s" role="status" style={{ flexBasis: '100%' }}>For example {next[0].r.title || next[0].r.id}: “{say2(next[0].was, field)}” becomes “{say2(next[0].v, field)}”</p> : null}
       {goes ? (
         <Sure title={`Take away ${count(rows.length, 'record')}?`} yes="Take away" danger onClose={() => setGoes(false)} onYes={() => send(rows.map((r) => ({ ...edit(r), op: 'delete', path: '' })))}>
           <p>Visitors keep seeing {rows.length === 1 ? 'it' : 'them'} until you publish. Afterwards {rows.length === 1 ? 'it lies' : 'they lie'} under “Taken away” and can be put back.</p>

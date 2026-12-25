@@ -10,9 +10,9 @@ import { FieldControl } from '../../fields/FieldControl'
 import { api, ApiError, path, words } from '../../lib/api'
 import { recordHref } from '../../lib/museum'
 import { refresh } from '../../lib/useGet'
+import { slug } from '../../lib/sheet'
 import { applies, at, isEmpty, withAt } from '../../lib/value'
 
-export const slug = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80)
 export function NewRecord({ museum, manifest, type, exhibition, onClose }: { museum: string; manifest: Manifest; type: ContentType; exhibition?: string; onClose: () => void }) {
   const router = useRouter()
   const titlePath = type.titlePath ?? 'title'

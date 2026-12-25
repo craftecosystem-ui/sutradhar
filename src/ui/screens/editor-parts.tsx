@@ -8,7 +8,11 @@ import { useToast } from '../controls/Toast'
 import { path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { useGet } from '../lib/useGet'
-import { say } from '../lib/value'
+import { typeOf } from '../../shared/manifest'
+import { SelectField } from '../controls/Field'
+import { once } from '../lib/fields'
+import { useManifest } from '../lib/museum'
+import { at, same, say } from '../lib/value'
 import { when } from '../lib/when'
 
 const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back', before: 'As it was before Sutradhar' }
@@ -34,6 +38,8 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
       <Loaded got={got}>
         {({ items }) =>
           items.length ? (
+            <>
+            {items.filter((v) => v.item).length > 1 ? <Beside museum={museum} type={type} items={items.filter((v) => v.item)} /> : null}
             <ol className="rows" style={{ listStyle: 'none', padding: 0 }}>
               {items.map((v, i) => (
                 <li key={v.rev} className="stack tight" style={{ padding: '14px 0' }}>
@@ -57,11 +63,36 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
                 </li>
               ))}
             </ol>
+            </>
           ) : (
             <p>There are no earlier versions.</p>
           )
         }
       </Loaded>
     </Dialog>
+  )
+}
+/** Two versions side by side: only the fields that differ. */
+function Beside({ museum, type, items }: { museum: string; type: string; items: Version[] }) {
+  const m = useManifest(museum).data
+  const [open, setOpen] = useState(false)
+  const [a, setA] = useState(String(items[1].rev)), [b, setB] = useState(String(items[0].rev))
+  if (!open) return <div><button type="button" className="btn" onClick={() => setOpen(true)}>Compare two versions</button></div>
+  const t = m && typeOf(m, type), one = items.find((v) => String(v.rev) === a), two = items.find((v) => String(v.rev) === b)
+  const options = items.map((v) => ({ value: String(v.rev), label: `${when(v.at)}${v.by ? ', ' + v.by : ''}` }))
+  const differ = t ? once(t.fields).filter((f) => !f.path.includes('[]') && !f.path.includes('*') && !same(at(one?.item, f.path), at(two?.item, f.path))) : []
+  return (
+    <section className="stack beside" aria-label="Compare two versions">
+      <div className="pair">
+        <SelectField label="This version" value={a} options={options} onPick={(v) => setA(v || a)} />
+        <SelectField label="Beside this one" value={b} options={options} onPick={(v) => setB(v || b)} />
+      </div>
+      {!t ? null : !differ.length ? <p role="status">{a === b ? 'Choose two different versions.' : 'Both are the same.'}</p> : differ.map((f) => (
+        <div key={f.path} className="stack tight">
+          <span className="name">{f.label}</span>
+          <div className="pair"><div className="wrap side-value">{say(at(one?.item, f.path), f)}</div><div className="wrap side-value">{say(at(two?.item, f.path), f)}</div></div>
+        </div>
+      ))}
+    </section>
   )
 }

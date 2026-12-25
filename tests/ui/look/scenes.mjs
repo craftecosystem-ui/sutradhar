@@ -251,6 +251,8 @@ export const scenes = [
   { name: 'everything-line', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', before: clear, test: async (k) => {
     await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].type === 'exhibitions' && l[0].after === 3, 'the number is not in the draft: ' + JSON.stringify(l)); must(!(await k.page.$('.sidepanel')), 'the panel opened by itself'); await clear(k)
+    await k.go(M + '/everything?area=home'); await k.fill('Line above the title', 'Typed in its line'); await k.wait(2500); await k.quiet(); await k.has('Changed')
+    const w = (await k.api('GET', A + '/changes?state=draft')).body.items; must(w.length === 1 && w[0].after === 'Typed in its line', 'the text is not in the draft: ' + JSON.stringify(w)); await clear(k)
     await k.go(M + '/everything?q=frame'); await k.wait(600); await k.quiet(); await k.page.screenshot({ path: k.out + '/everything-each-1440.png' }); await k.click('In the table: '); await k.wait(800); await k.quiet(); await k.has('Frame')
     must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
   } },
@@ -289,6 +291,14 @@ export const scenes = [
   { name: 'agents', route: A + '/jobs', at: M + '/agents', test: async (k) => {
     await k.fill('What should be done', 'Make the labels shorter'); await k.click('Start', 'form button')
     must((await k.api('GET', A + '/jobs')).body.items.some((j) => j.request === 'Make the labels shorter'), 'the request was not kept')
+  } },
+  // where it is narrow, the list or one task, never both; the way back brings the focus to its line
+  { name: 'agents-one', route: A + '/jobs', at: M + '/agents', before: async (k) => { if (!(await k.api('GET', A + '/jobs')).body.items.length) await k.api('POST', A + '/jobs', { request: 'Make the labels shorter', where: null }) }, act: async (k, w) => {
+    const seen = () => k.page.evaluate(() => ['.jobs > .pick', '.jobs > .its-task'].map((x) => !!document.querySelector(x)?.offsetParent).join())
+    const narrow = w <= 768; must((await seen()) === (narrow ? 'true,false' : 'true,true'), `at ${w} the list and the task show as ${await seen()}`)
+    if (!narrow) return
+    await k.page.click('.jobs [data-job]'); await k.wait(300); must((await seen()) === 'false,true', 'a task that was pressed does not open in place of the list')
+    await k.click('All tasks'); await k.wait(300); must(await k.page.evaluate(() => !!document.activeElement?.dataset.job), 'the way back does not lead to the line'); await k.page.click('.jobs [data-job]'); await k.wait(300)
   } },
   { name: 'connections', route: '/connections', at: M + '/connections' },
   { name: 'connect', route: '/connections', at: M + '/connections', act: asks, test: async (k) => {
@@ -371,6 +381,65 @@ export const scenes = [
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
   { name: 'look', museum: 'hand-block', at: M + '/look' },
+  // values of a room: set in their line, kept as a preset, used in another room, and the same in another museum
+  { name: 'everything-room', museum: 'hand-block', route: A + '/presets', at: M + '/everything?area=sky', before: clear, act: async (k) => { await k.click('Copy values'); await k.click('The whole museum', 'dialog label').catch(() => {}); await k.wait(300) }, test: async (k) => {
+    const rooms = (await k.api('GET', A + '/manifest')).body.rooms, shot = (n) => k.page.screenshot({ path: k.out + `/everything-${n}-1440.png` }), waits = async () => (await k.api('GET', A + '/changes?state=draft')).body.items
+    await k.go(M + '/everything?area=sky&for=room:' + rooms[0].id); await k.fill('Brightness of the picture', '0.8'); await k.wait(2500); await k.quiet(); must((await waits()).length === 1, 'the brightness of the room is not in the draft')
+    await k.click('Presets'); await k.wait(300); await k.fill('Keep what is set for', 'Evening with lamps'); await k.click('Keep', 'dialog button'); await k.wait(800); await k.quiet(); await k.has('Evening with lamps'); await shot('presets')
+    await k.click('Use: Evening with lamps', 'dialog button'); await k.click(rooms[1].name, 'dialog label'); await k.wait(1200); await k.quiet(); await k.has('1 value would change'); await shot('copy')
+    await k.click('Copy 1 value', 'dialog button'); await k.wait(1200); await k.quiet(); const l = await waits(); must(l.length === 2 && l.every((c) => c.after === 0.8), 'it is not in both rooms: ' + JSON.stringify(l))
+    await k.go(M + '/everything?area=sky&id=light.warmth'); await k.click('The same in other museums'); await k.click('Clay Traditions', 'dialog label'); await k.click('Put it in their drafts', 'dialog button'); await k.wait(1500); await k.quiet(); await shot('museums')
+    await k.api('DELETE', A + '/presets/evening-with-lamps'); await clear(k)
+  } },
+  // the spoken guide. No company is asked here: its voices, the price and the choice are told to the page in the server's place
+  { name: 'guide', museum: 'hand-block', route: A + '/guide?type=artworks&id=' + ONE.id, at: M + '/connections', test: async (k) => {
+    const told = await k.page.evaluateOnNewDocument(() => {
+      const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), chosen = {}
+      window.asked = []
+      window.fetch = async (...a) => {
+        const u = String(a[0]?.url ?? a[0]), body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+        const all = async () => { const b = await (await real(u.replace(/\/uses\/guide$/, '/services'), { credentials: 'same-origin' })).json(); b.uses = [...b.uses.filter((x) => x.use !== 'guide'), { use: 'guide', name: 'The spoken guide', usable: true, why: null, service: 'sarvam', model: 'example', voices: chosen, chosen: true, allowed: null, offers: [{ service: 'sarvam', name: 'Sarvam', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; b.items = b.items.map((x) => (x.id === 'sarvam' ? { ...x, usable: true, shared: true } : x)); return say(b) }
+        if (/hand-block\/uses\/guide$/.test(u)) { Object.assign(chosen, body.voices); sessionStorage.setItem('voices', JSON.stringify(chosen)); return real(u.replace(/\/uses\/guide$/, '/services'), { credentials: 'same-origin' }).then(async (r) => { const b = await r.json(); b.uses = JSON.parse(await (await all()).text()).uses; return say(b) }) }
+        if (/hand-block\/services$/.test(u)) { Object.assign(chosen, JSON.parse(sessionStorage.getItem('voices') ?? '{}')); return all() }
+        if (/\/voices\?/.test(u)) return say({ items: [{ id: 'one', name: 'An invented voice', service: 'sarvam', models: ['example'], langs: ['en', 'hi'], about: 'Calm and slow', sample: null }] })
+        if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 3.4, sounds: body.records.length, pieces: 1, by: [], sends: 'The text goes to Sarvam.', skipped: [], room: true, why: null }) }
+        return real(...a)
+      }
+    })
+    try {
+      await k.go(M + '/connections'); await k.quiet(); await k.click('Choose a voice for Hindi'); await k.wait(600); await k.quiet(); await k.has('An invented voice'); await k.page.screenshot({ path: k.out + '/guide-voices-1440.png' })
+      await k.click('Take An invented voice', 'dialog button'); await k.wait(600); await k.quiet(); await k.has('An invented voice, Sarvam')
+      await k.go(M + '/content?type=artworks&open=' + encodeURIComponent('/' + ONE.id)); await k.wait(600); await k.quiet(); if (!(await k.page.evaluate(() => document.body.innerText.includes('Nothing is spoken yet')))) await k.click('Spoken guide', '.fold button'); await k.wait(500); await k.quiet(); await k.has('Nothing is spoken yet')
+      await k.click('Have it spoken'); await k.click('Hindi', 'dialog label'); await k.wait(900); await k.quiet(); await k.has('at most ₹3.4'); await k.page.screenshot({ path: k.out + '/guide-price-1440.png' })
+      const l = await k.page.evaluate(() => window.asked); must(l.length === 1 && l[0].records[0].id === ONE.id && l[0].langs.join() === 'hi', 'the price was asked for something else: ' + JSON.stringify(l))
+    } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
+  } },
+  // every agent of the museum is held with one press, and let go on again
+  { name: 'agents-held', museum: 'hand-block', route: A + '/stop', at: M + '/agents', act: async (k) => { await k.api('PUT', A + '/stop', { on: false }); await k.page.reload({ waitUntil: 'networkidle2' }); await k.click('Stop all'); await k.wait(500); await k.quiet(); await k.has('Every agent of this museum is held') }, test: async (k) => {
+    must((await k.api('GET', A + '/stop')).body.on === true, 'they are not held'); await k.click('Let them go on'); await k.wait(800); await k.quiet(); must((await k.api('GET', A + '/stop')).body.on === false, 'they were not let go')
+  }, after: async (k) => { await k.api('PUT', A + '/stop', { on: false }) } },
+  // typed in the table: Enter keeps it and goes on below; many at once with words replaced; a line of a file makes a new record
+  // a kept view brings its own order, columns and way of looking
+  { name: 'content-view', museum: 'hand-block', at: M + '/content?type=artworks', before: async (k) => { await clear(k); await k.api('PATCH', '/me', { prefs: { views: [{ id: 'v1', name: 'By region', museum: 'hand-block', type: 'artworks', query: { as: 'table', cols: 'region year', sort: 'region' } }] } }) }, act: async (k) => { await k.page.evaluate(() => { localStorage.setItem('sutradhar.view:hand-block', 'table'); localStorage.setItem('sutradhar.columns:hand-block:artworks', '["region","year"]') }); await k.page.goto(k.page.url() + '&sort=region', { waitUntil: 'networkidle2' }); await k.wait(400) }, test: async (k) => {
+    // from pictures without an order: choosing the view brings the table, its order and its columns
+    await k.page.evaluate(() => { localStorage.setItem('sutradhar.view:hand-block', 'pictures'); localStorage.setItem('sutradhar.columns:hand-block:artworks', '["tradition"]') }); await k.go(M + '/content?type=artworks')
+    await k.choose('View', 'By region'); await k.wait(800); await k.quiet(); await k.has('By region'); must(/sort=region/.test(k.page.url()), 'the order did not come: ' + k.page.url())
+    const heads = await k.page.evaluate(() => [...document.querySelectorAll('thead th')].map((x) => x.textContent.trim())); must(heads.includes('Region') && heads.includes('Year') && !heads.includes('Tradition'), 'the columns did not come: ' + heads)
+  }, after: async (k) => { await k.page.evaluate(() => { localStorage.removeItem('sutradhar.view:hand-block'); localStorage.removeItem('sutradhar.columns:hand-block:artworks') }); await k.api('PATCH', '/me', { prefs: { views: [] } }) } },
+  { name: 'content-type', museum: 'hand-block', at: M + '/content?type=artworks&col=region', before: clear, act: async (k) => { await k.click('Type in the table'); await k.wait(300) }, test: async (k) => {
+    const waits = async () => (await k.api('GET', A + '/changes?state=draft')).body.items
+    await k.click('Type in the table'); await k.wait(300); await k.fill('Region: ' + ONE.title, 'Typed in the table'); await k.page.keyboard.press('Enter'); await k.wait(1500); await k.quiet()
+    const l = await waits(); must(l.length === 1 && l[0].path === 'region' && l[0].after === 'Typed in the table', 'the cell is not in the draft: ' + JSON.stringify(l))
+    must(await k.page.evaluate(() => document.activeElement?.getAttribute('aria-label')?.startsWith('Region: ') && document.activeElement.closest('tr').dataset.row === '1'), 'Enter does not go to the line below')
+    await k.click('Type in the table'); await k.page.click('thead input[type=checkbox]'); await k.wait(300); await k.choose('How', 'Find and replace'); await k.fill('Find', 'India'); await k.fill('Put instead', 'Bharat'); await k.wait(400); await k.has('For example'); await k.page.screenshot({ path: k.out + '/content-replace-1440.png' })
+    await clear(k)
+    const file = k.out + '/new-lines.csv', type = JSON.parse(fs.readFileSync('museums/hand-block/manifest.json', 'utf8')).types.find((t) => t.id === 'artworks'), must1 = type.fields.filter((f) => f.required && f.path !== 'title' && f.path !== 'id' && !f.path.includes('[]')), get = (p) => p.split('.').reduce((o, x) => o?.[x], ONE)
+    fs.writeFileSync(file, ['id', 'title', ...must1.map((f) => f.path)].join(',') + '\n' + ['', 'A new one from a file', ...must1.map((f) => '"' + String(get(f.path)).replace(/"/g, '""') + '"')].join(',') + '\n' + ['no-such-one', '', ...must1.map(() => '')].join(',') + '\n')
+    await k.go(M + '/content?type=artworks&do=import'); await k.wait(500); const box = await k.page.$('dialog input[type=file]'); await box.uploadFile(file); await k.wait(1500); await k.quiet(); await k.has('Make 1 new record'); await k.has('2 lines read'); await k.has('it has no title'); await k.page.screenshot({ path: k.out + '/content-import-new-1440.png' })
+    await k.click('Take 1 change', 'dialog button'); await k.wait(1500); await k.quiet(); const n = await waits(); must(n.length === 1 && n[0].op === 'create' && n[0].item === 'a-new-one-from-a-file', 'no new record: ' + JSON.stringify(n)); await clear(k)
+  } },
+  // a task with a day stands in the month of what is planned
+  { name: 'planned', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); const due = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); k.due = (await k.api('POST', A + '/tasks', { title: 'Read the new labels aloud', due })).body.id }, act: async (k) => { await k.page.evaluate(() => document.getElementById('planned')?.scrollIntoView()) }, test: async (k) => { await k.has('What is planned'); await k.has('Read the new labels aloud') }, after: async (k) => { await k.api('DELETE', A + '/tasks/' + k.due) } },
   // the colour is found with sliders of our own, and is in the draft
   { name: 'colour', museum: 'hand-block', at: M + '/look', before: clear, test: async (k) => {
     const b = await k.page.$('.swatch'); must(b, 'no colour on this page'); await b.click(); await k.wait(300)

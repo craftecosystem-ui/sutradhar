@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { AREAS, type Area } from '../../../shared/control'
 import type { Manifest } from '../../../shared/manifest'
 import type { Change, ControlLine } from '../../../shared/types'
-import { Tick } from '../../controls/Field'
+import { TextField, Tick } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
 import { NumberField } from '../../controls/NumberField'
 import { Select } from '../../controls/Select'
@@ -14,10 +14,13 @@ import { useKeep } from '../../lib/me'
 import type { Kept } from '../../lib/outbox'
 import { href } from '../../lib/pages'
 import { editOf } from '../../lib/record'
+import { count } from '../../lib/when'
 import type { Json } from '../../../shared/types'
 
 /** Up to so many lines nothing is folded. */
 const FEW = 30
+/** Said only when it is not the ordinary case: elsewhere, or at an hour, another value holds. */
+const varies = (l: ControlLine) => { const n = l.set.filter((s) => s.scope !== 'museum' && !s.scope.startsWith('*')); return !n.length ? '' : n.every((s) => s.scope.includes('hour:')) ? 'Differs by hour' : `Differs in ${count(n.length, 'place')}` }
 type Way = { museum: string; m: Manifest; scope: string; edits: readonly Kept[]; drafts: readonly Change[] | undefined; beside: { name: string; lines: Map<string, ControlLine> | null } | null; open: string | null; onOpen: (id: string) => void }
 export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine[]; area: Area | '' }) {
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set())
@@ -59,7 +62,7 @@ function Line({ l, whose, museum, m, scope, edits, drafts, beside, open, onOpen 
       </div>
       {beside ? <span className="s vthere"><span className="vtag">{beside.name}: </span>{!beside.lines ? 'One moment' : there ? (each ? '' : sayValue(there, there.value)) : 'Does not have it'}</span> : null}
       <span className="s vfrom">
-        {l.waiting ? <span className={'state ' + (l.draft ? 'changed' : 'proposed')}>{l.draft ? 'Changed' : 'Proposed'}</span> : each ? `Each ${each.type.name.toLowerCase()} its own` : !l.offered ? (soon(l) ? 'With the next version' : 'Fixed') : h.own ? 'Set here' : `From ${sayPlace(m, l.from)}`}
+        {l.waiting || h.typed ? <span className={'state ' + (l.draft || h.typed ? 'changed' : 'proposed')}>{l.draft || h.typed ? 'Changed' : 'Proposed'}</span> : each ? `Each ${each.type.name.toLowerCase()} its own` : !l.offered ? (soon(l) ? 'With the next version' : 'Fixed') : h.own ? (scope === 'museum' ? varies(l) : 'Set here') : `From ${sayPlace(m, l.from)}`}
       </span>
       <Icon name="next" size={18} />
     </li>
@@ -73,6 +76,8 @@ function Value({ l, name, museum, m, scope, h }: { l: ControlLine; name: string;
   if (to && f && l.can && l.offered && l.base !== null && reaches(l, scope)) {
     if (f.control === 'number' || f.control === 'slider') { const v = typeof h.value === 'number' ? h.value : undefined; return <div className="vedit"><NumberField label={name} value={h.own ? v : undefined} usual={v} min={f.min} max={f.max} step={f.step} unit={f.unit} wrong={wrong} onValue={put} /></div> }
     if (f.control === 'switch') return <div className="vedit"><Tick swing label={<span className="hide">{name}</span>} checked={h.value === true} onFlip={put} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
+    // what is long, or has a form of its own, is written in the panel
+    if (f.control === 'text' && (h.value === null || (typeof h.value === 'string' && h.value.length <= 60 && !h.value.includes('\n')))) return <div className="vedit"><TextField label={name} value={h.own && typeof h.value === 'string' ? h.value : ''} placeholder={!h.own && h.value ? String(h.value) : undefined} maxLength={f.maxLength} wrong={wrong} onText={(v) => put(v)} /></div>
     if (f.control === 'choice' && f.options) return <div className="vedit"><Select aria-label={name} value={h.value === null ? '' : JSON.stringify(h.value)} options={f.options.map((o) => ({ value: JSON.stringify(o.value), label: o.label }))} onPick={(v) => put(v ? (JSON.parse(v) as Json) : undefined)} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
   }
   return <span className={'clip' + (h.own ? ' bold' : '')}>{f?.control === 'colour' && typeof h.value === 'string' ? <i className="dab" style={{ background: h.value }} /> : null}{sayValue(l, h.value)}</span>

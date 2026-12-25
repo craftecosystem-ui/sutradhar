@@ -448,3 +448,40 @@ span.thumb { background-size: cover; background-position: center; }
 .shade input[type='range']::-webkit-slider-runnable-track { background: none; height: 10px; }
 .shade input[type='range']::-webkit-slider-thumb { margin-top: -4px; }
 .shade input[type='range']::-moz-range-track, .shade input[type='range']::-moz-range-progress { background: none; }
+.held p { margin: 2px 0 0; font-weight: 400; color: var(--ink); }
+.agent > .held { margin: 12px 16px 0; align-items: flex-start; flex-wrap: wrap; }
+.ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 16px; }
+.spoken { padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+.spoken audio { width: 100%; }
+.who > .voices { flex-basis: 100%; padding-inline-start: 16px; border-inline-start: 2px solid var(--line); }
+/* ---- typing in the table */
+.cellin { position: relative; z-index: 1; display: grid; gap: 2px; min-width: 0; }
+.cellin .in { width: 100%; min-width: 0; padding-inline: 8px; background: var(--paper); }
+.planned { align-items: flex-start; }
+.planned .month { flex: 0 1 320px; }
+.beside .pair { align-items: stretch; }
+.effect { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: var(--r3); background: var(--soft); }
+.companies.plain, .rows.plain { margin: 0; padding: 0; }
+.planned .month .btn { min-height: var(--h); }
+.tally { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
+.tally dt { color: var(--mute); font-size: var(--t1); }
+.tally dd { margin: 0; font-size: var(--t3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tally .bad dt { color: inherit; }
+/* ---- tasks of agents: the list beside the one, or one of the two where it is narrow */
+.jobs-room { container: jobs / inline-size; }
+.jobs { flex-wrap: nowrap; }
+.jobs > .pick { flex: 1 1 260px; max-width: 380px; }
+.jobs > .its-task { flex: 3 1 480px; }
+.jobs > .its-task:focus { outline: none; }
+.jobs .back { display: none; }
+@container jobs (max-width: 799px) {
+  .jobs > .pick, .jobs > .its-task { flex: 1 1 100%; max-width: none; }
+  .jobs:not(.picked) > .its-task, .jobs.picked > .pick { display: none; }
+  .jobs .back { display: block; }
+  .jobs:not(.picked) [aria-pressed='true'] { background: transparent; }
+}
+/* which of a few, and in what order */
+.some { min-width: 0; margin: 0; padding: 0; border: 0; }
+.some .line { flex-wrap: nowrap; gap: 4px; }
+.some .line > .num { width: 1.6rem; text-align: end; padding-inline-end: 6px; }
+.some .left { padding-inline-start: 1.9rem; }

@@ -1,4 +1,5 @@
 'use client'
+import { Icon } from '../controls/icons'
 import { useState } from 'react'
 import type { AgentScope, Connection } from '../../shared/types'
 import { Sure } from '../controls/Dialog'
@@ -65,6 +66,7 @@ export function Connections() {
             <div className="line end">
               <TextField className="grow" label={'Address for ' + h.name} readOnly value={address} />
               <button type="button" className="btn" disabled={!address} aria-label={'Copy the address for ' + h.name} onClick={() => void navigator.clipboard.writeText(address).then(() => toast('The address is copied.'), () => toast('The browser did not allow it. Mark the address and copy it.'))}>
+                <Icon name="copy" size={18} />
                 Copy
               </button>
             </div>
@@ -72,6 +74,7 @@ export function Connections() {
               <p>
                 <a className="btn" href={h.open(address)} target="_blank" rel="noreferrer">
                   Open {h.name}
+                  <Icon name="out" size={18} />
                 </a>
               </p>
             ) : null}
@@ -87,7 +90,7 @@ export function Connections() {
             return live.length ? (
               <div className="rows">
                 {live.map((c) => (
-                  <div key={c.id} className="line" style={{ padding: '12px 0' }}>
+                  <div key={c.id} className="line setat">
                     <span className="grow">
                       <span className="bold">{c.client}</span>
                       <br />

@@ -8,7 +8,7 @@ import { useMe } from '../lib/me'
 import { useMuseums } from '../lib/museum'
 import { refresh } from '../lib/useGet'
 import { Title } from '../shell/Title'
-import { slug } from './content/NewRecord'
+import { slug } from '../lib/sheet'
 import { href } from '../lib/pages'
 
 export function NewMuseum() {

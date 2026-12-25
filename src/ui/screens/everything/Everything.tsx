@@ -10,7 +10,7 @@ import { Icon } from '../../controls/icons'
 import { Pill } from '../../controls/Select'
 import { Loaded, Refused, Wait } from '../../controls/State'
 import { path } from '../../lib/api'
-import { AREA, sayPlace } from '../../lib/lines'
+import { AREA, eachOwn, sayPlace } from '../../lib/lines'
 import { useDrafts, useOutbox } from '../../lib/me'
 import { useManifest, useMuseumId, useMuseums } from '../../lib/museum'
 import { useGet, useLate } from '../../lib/useGet'
@@ -23,7 +23,7 @@ import { LinePanel } from './LinePanel'
 import { PlacePills } from './PlacePills'
 
 const DRAWN: Record<Area, IconName> = { works: 'picture', rooms: 'plan', sky: 'sun', walking: 'walk', quality: 'screen', sound: 'sound', walks: 'play', games: 'check', map: 'museum', home: 'today', bazaar: 'file', visitors: 'visitors', languages: 'languages', search: 'search', look: 'look' }
-type Show = '' | 'set' | 'waits' | 'not' | 'all'
+type Show = '' | 'differs' | 'set' | 'waits' | 'not' | 'all'
 const SHOW: { value: Exclude<Show, ''>; label: string }[] = [{ value: 'set', label: 'What was set from here' }, { value: 'waits', label: 'What waits to be published' }, { value: 'not', label: 'What cannot be changed yet' }, { value: 'all', label: 'All there is' }]
 const fits = (l: ControlLine, s: Show) => (s === 'all' ? true : s === 'not' ? !l.offered : s === 'waits' ? l.waiting > 0 : s === 'set' ? l.set.length > 0 || l.from === 'record' : l.offered)
 
@@ -52,7 +52,8 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const their = useGet<Controls>(beside ? path(['museums', beside, 'controls']) : null).data
   const theirs = useMemo(() => new Map((their?.items ?? []).map((l) => [l.id, l])), [their])
   const src = late ? found : all
-  const lines = (src.data?.items ?? []).filter((l) => (!area || l.area === area) && fits(l, show))
+  const differs = (l: ControlLine) => { const x = theirs.get(l.id); return !!x && !l.id.includes('*') && !eachOwn(m, l) && JSON.stringify(x.value) !== JSON.stringify(l.value) }
+  const lines = (src.data?.items ?? []).filter((l) => (!area || l.area === area) && (show === 'differs' ? !beside || differs(l) : fits(l, show)))
   const open = id ? (all.data?.items.find((l) => l.id === id) ?? null) : null
   const at = open ? lines.findIndex((l) => l.id === open.id) : -1
   const listed = !!late || !!area || !!show
@@ -67,9 +68,9 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       <div className="filters">
         <Seek label="Find anything that can be changed" hint="Rain, speed, height of the eye" value={q} onText={(v) => { setQ(v); if (id) set({ id: '' }) }} />
         <Pill label="Part" empty="Every part" value={area} options={AREAS.map((a) => ({ value: a, label: AREA[a] }))} onPick={(v) => set({ area: v, id: '' })} />
-        <Pill label="Show" empty="What can be changed" value={show} options={SHOW} onPick={(v) => set({ show: v, id: '' })} />
+        <Pill label="Show" empty="What can be changed" value={show} options={beside ? [{ value: 'differs', label: `What differs from ${others.find((x) => x.id === beside)?.name ?? beside}` }, ...SHOW] : SHOW} onPick={(v) => set({ show: v, id: '' })} />
         <PlacePills m={m} scope={scope} hours={all.data?.hours ?? []} qualities={all.data?.qualities ?? []} onScope={(s) => set({ for: s === 'museum' ? '' : s })} />
-        {others.length ? <Pill label="Beside" empty="No other museum" value={beside} options={others.map((x) => ({ value: x.id, label: x.name }))} onPick={(v) => set({ beside: v })} /> : null}
+        {others.length ? <Pill label="Beside" empty="No other museum" value={beside} options={others.map((x) => ({ value: x.id, label: x.name }))} onPick={(v) => set({ beside: v, show: v ? 'differs' : show === 'differs' ? '' : show })} /> : null}
       </div>
       {scope !== 'museum' ? <p role="status" className="s">You see and change what holds in {sayPlace(m, scope)}. What is not set there comes from the next wider place.</p> : null}
       {src.error && !src.data ? <Refused error={src.error} again={src.again} /> : !src.data ? <Wait what="Reading everything that can be changed" /> : listed ? (

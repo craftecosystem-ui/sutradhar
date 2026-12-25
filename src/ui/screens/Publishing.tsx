@@ -8,6 +8,7 @@ import { typeOf, type ContentType, type Field, type Manifest } from '../../share
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
+import { Planned } from './Planned'
 import { DateTimeField } from '../controls/DateField'
 import { TextField } from '../controls/Field'
 import { Empty, Refused, Wait } from '../controls/State'
@@ -53,6 +54,7 @@ export function Publishing() {
   return (
     <>
       {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
+      <Planned museum={museum} />
       <Past museum={museum} />
     </>
   )

@@ -63,19 +63,12 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
       setAsk('')
     })
   }
-  const stopAll = () => run(async () => {
-    for (const j of working) await api<Job>(path(['museums', museum, 'jobs', j.id]), { method: 'PATCH', body: { state: 'stopped' } })
-    return `${count(working.length, 'job')} stopped.`
-  })
   const none = !key?.last4 && !mine.length
   return (
     <aside className="agent" aria-label="Agent" onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open], .float')) { e.stopPropagation(); onClose() } }}>
       <header>
         <span className="seal"><Icon name="agents" size={20} /></span>
         <h2>Agent</h2>
-        <button type="button" className="btn quiet" disabled={!on || busy} onClick={() => void stopAll()}>
-          Stop all
-        </button>
         <IconButton icon="close" label="Close the agent" onClick={onClose} />
       </header>
       <div className="talk" aria-live="polite">

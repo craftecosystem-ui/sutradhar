@@ -22,7 +22,7 @@ export function ColourField({ value, readOnly, onValue, ...text }: FieldText & {
   )
 }
 function Sliders({ value, onValue }: { value: string; onValue: (v: string) => void }) {
-  // a grey has no hue and black no strength: what was set last is kept while this is open
+  // a grey has no hue and black no strength: what was set last is kept while this is open, and a hue given to a grey is seen at once
   const [last, setLast] = useState<Hsl>(() => toHsl(value))
   const now = toHex(last) === value.toLowerCase() ? last : toHsl(value)
   const ground = (i: number) => {
@@ -35,7 +35,7 @@ function Sliders({ value, onValue }: { value: string; onValue: (v: string) => vo
       {PARTS.map((p, i) => (
         <label key={p.name} className="shade">
           <span>{p.name}</span>
-          <input type="range" min={0} max={p.max} value={now[i]} aria-valuetext={now[i] + p.unit} onChange={(e) => { const n = now.map((x, j) => (j === i ? Number(e.target.value) : x)) as Hsl; setLast(n); onValue(toHex(n)) }} style={{ backgroundImage: ground(i) }} />
+          <input type="range" min={0} max={p.max} value={now[i]} aria-valuetext={now[i] + p.unit} onChange={(e) => { const n = now.map((x, j) => (j === i ? Number(e.target.value) : i === 0 && j === 1 && !x ? 60 : x)) as Hsl; setLast(n); onValue(toHex(n)) }} style={{ backgroundImage: ground(i) }} />
           <span className="num s">{now[i]}{p.unit}</span>
         </label>
       ))}

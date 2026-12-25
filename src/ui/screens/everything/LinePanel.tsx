@@ -18,6 +18,7 @@ import { href } from '../../lib/pages'
 import { editOf } from '../../lib/record'
 import { refresh } from '../../lib/useGet'
 import { useSide } from '../../shell/side'
+import { Effect } from './Effect'
 import { PlacePills } from './PlacePills'
 import Link from 'next/link'
 
@@ -83,6 +84,7 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
           {typed && typed.state !== 'refused' && typed.state !== 'conflict' ? <span className="s" role="status">Saving</span> : l.draft ? <span className="s" role="status">In your draft. Visitors still have: {sayValue(l, l.value)}.</span> : null}
         </div>
       ) : null}
+      {l.by === 'value' && l.offered && right ? <Effect museum={museum} m={m} scope={scope} name={named(l)[0]} newer={JSON.stringify(l.draft?.value ?? null)} /> : null}
       {beside ? (
         <div className="stack tight">
           <span className="name">In {beside.name}</span>

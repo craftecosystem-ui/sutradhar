@@ -69,6 +69,18 @@ const sideways = () => page.evaluate(() => { const d = document.documentElement;
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
   const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
   return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
+// at the end of a page nothing lies under the tray; what a box of its own hides does not count
+const under = () => page.evaluate(async () => {
+  const tray = document.querySelector('.tray'); if (!tray || document.querySelector('dialog[open], .float')) return []
+  for (let i = 0, h = -1; i < 6 && h !== document.documentElement.scrollHeight; i++) { h = document.documentElement.scrollHeight; window.scrollTo(0, h); await new Promise((r) => setTimeout(r, 250)) }
+  const t = tray.getBoundingClientRect()
+  const hid = [...document.querySelectorAll('#page :is(button, a, input, textarea, summary, li, p, td, dd, h2, h3)')].filter((e) => {
+    let { top, bottom, left, right } = e.getBoundingClientRect(); if (right - left < 2 || bottom - top < 2 || e.closest('.hide, .skip, [inert]')) return false
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') { const b = p.getBoundingClientRect(); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); left = Math.max(left, b.left); right = Math.min(right, b.right) }
+    return Math.min(bottom, t.bottom) - Math.max(top, t.top) > 1 && Math.min(right, t.right) - Math.max(left, t.left) > 1
+  }).slice(0, 3).map((e) => `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)}"`)
+  window.scrollTo(0, 0); return hid
+})
 // a finger needs 44 px; a mouse 36, and 28 in a line of a list or inside the frame of a segmented choice (WCAG 2.2 asks for 24)
 const small = (w) => page.evaluate((least, line) => [...document.querySelectorAll('button, a[href], select, input, summary, [role=option], [role=menuitem]')].filter((e) => {
   const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.hide, .skip') || e.closest('[inert]')) return false
@@ -101,6 +113,7 @@ for (const s of scenes) {
       // pictures further down load when one comes near: in a photograph of the whole page all of them
       await page.evaluate(async () => { const l = [...document.querySelectorAll('img[loading=lazy]')]; for (const i of l) i.loading = 'eager'; await Promise.race([Promise.all(l.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]) })
       await page.screenshot({ path: `${out}/${s.name}-${w}.png`, fullPage: !s.fold && !(await page.$('dialog[open], .float')) })
+      for (const t of await under()) note(s.name, w, 'under the tray at the end', t)
       // the tray stands over the page as one scrolls; what lies under it now is free a moment later
       await page.addStyleTag({ content: '.tray { position: static !important }' })
       await page.evaluate(axe)

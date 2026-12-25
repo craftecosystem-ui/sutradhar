@@ -22,7 +22,7 @@ import { kinds, recordHref, roomName, useManifest, useMuseum, useMuseumId } from
 import { inCell, sheetOf } from '../../lib/sheet'
 import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
-import { at, inLanguage, say } from '../../lib/value'
+import { applies, at, inLanguage, say } from '../../lib/value'
 import { Thumb } from '../../controls/Thumb'
 import { IconButton } from '../../controls/Button'
 import { Icon, type IconName } from '../../controls/icons'
@@ -34,6 +34,7 @@ import { sayAbout } from '../../lib/about'
 import { change, takeBack } from '../../lib/edits'
 import { smallPictureOf } from '../../../shared/manifest'
 import { safeUrl } from '../../lib/safeUrl'
+import { Cell, typed } from './Cell'
 import { Beginning, Bones, RECORD_STATE, StateChip } from './look'
 import { OnPlan } from './OnPlan'
 import { RecordPanel } from './RecordPanel'
@@ -124,6 +125,8 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const open: Box | null = box ?? (asks === 'new' || asks === 'import' ? asks : null)
   const [turn, setTurn] = useState(0)
   const [cols, setCols] = useState<{ type: string; list: string[] | null }>(() => ({ type: '', list: null }))
+  // typing in the table itself
+  const [write, setWrite] = useState(false)
   const drafts = useDrafts(museum)
   // one column more, asked for by who led here
   const col = url.get('col') ?? ''
@@ -176,7 +179,17 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const missing = [...(words?.languages ?? []).map((l) => ({ value: 'no:' + inLanguage(words!.path, l), label: `No ${m.languages.find((x) => x.id === l)?.name ?? l} title yet` })), ...once(type.fields).filter((f) => !f.required && (/licen[cs]e$/i.test(f.path) || f.path === type.picturePath)).map((f) => ({ value: 'no:' + f.path, label: `Without: ${f.label.toLowerCase()}` }))]
   const views = me.prefs.views.filter((v) => v.museum === museum && v.type === type.id)
   const query = { q: late, room, state, exhibition, empty }
-  const now = views.find((v) => (Object.keys(query) as (keyof typeof query)[]).every((k) => (v.query[k] ?? '') === query[k]))
+  const putCols = (list: string[]) => {
+    setCols({ type: type.id, list })
+    try {
+      localStorage.setItem(colKey(museum, type.id), JSON.stringify(list))
+    } catch {
+      /* for this visit only */
+    }
+  }
+  // how it is looked at belongs to a view too; a view kept before these were says nothing about them
+  const looks: Record<string, string> = { sort, down, as: view, cols: shown.join(' ') }
+  const now = views.find((v) => (Object.keys(query) as (keyof typeof query)[]).every((k) => (v.query[k] ?? '') === query[k]) && Object.keys(looks).every((k) => !('as' in v.query) || (v.query[k] ?? '') === looks[k]))
   const saveViews = async (next: SavedView[]) => {
     try {
       know('/me', await api('/me', { method: 'PATCH', body: { prefs: { views: next } } }))
@@ -184,9 +197,14 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       toast({ text: wordsOf(e), bad: true })
     }
   }
-  const use = (v: Record<string, string>) => {
+  const use = ({ as, cols: c, ...v }: Record<string, string>) => {
     setQ(v.q ?? '')
-    set({ room: '', state: '', exhibition: '', empty: '', ...v, q: '' })
+    if (as) {
+      const to = VIEWS.find((x) => x.value === as)
+      if (to) seeAs(to.value)
+      putCols((c ?? '').split(' ').filter(Boolean))
+    }
+    set({ room: '', state: '', exhibition: '', empty: '', ...(as ? { sort: '', down: '', col: '' } : {}), ...v, q: '' })
   }
 
   const field = (f: Field): Column<RecordRow> => ({ key: 'f:' + f.path, head: f.label + (f.unit ? ` (${f.unit})` : ''), sorts: true, number: f.control === 'number' || f.control === 'slider', cell: (r) => { const v = at(r.item, f.path); return v === undefined || v === null || v === '' ? <span className="mute">{f.inherited?.says ?? 'Empty'}</span> : say(v, { ...(fieldAt(type, f.path, r.item) ?? f), unit: undefined }) } })
@@ -197,12 +215,12 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       { key: 'title', head: 'Title', sorts: true, width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<span className="t">{r.title || r.id}</span></span> },
       ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute">{words}</span> } }] : []),
-      ...once(type.fields).filter((f) => shown.includes(f.path)).map(field),
+      ...once(type.fields).filter((f) => shown.includes(f.path)).map((f) => (write && typed(f) && inCell(f) && may(me, museum, needs(m, type, f.path)) ? { ...field(f), number: false, cell: (r: RecordRow) => { const own = fieldAt(type, f.path, r.item) ?? f; return applies(own, r.item) && r.state !== 'leaving' ? <Cell museum={museum} r={r} f={own} onDone={again} /> : field(f).cell(r) } } : field(f))),
       { key: 'state', head: 'State', sorts: true, width: type.picturePath ? 150 : undefined, cell: (r) => <StateChip state={r.state} proposals={r.proposals} always /> },
     ],
     // `shown` is a new list each time; its words are what counts
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [museum, m, type, rooms, shown.join('|')],
+    [museum, m, type, rooms, shown.join('|'), write, again],
   )
   const finds = !!(late || room || state || empty)
   // ---- the record beside the list
@@ -311,8 +329,9 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           empty="Everything"
           value={viewNow}
           options={[{ value: 'changed', label: 'What was changed' }, ...missing, ...views.map((v) => ({ value: v.id, label: v.name })), { value: 'edit', label: 'Save or remove a view' }]}
-          onPick={(v) => (v === 'edit' ? setOpen('view') : !v ? use({}) : v === 'changed' ? use({ state: 'changed' }) : v.startsWith('no:') ? use({ empty: v.slice(3) }) : use(views.find((x) => x.id === v)?.query ?? {}))}
+          onPick={(v) => (v === 'edit' ? setOpen('view') : !v ? use(now?.query.as ? { as: view, cols: usual(type).join(' ') } : {}) : v === 'changed' ? use({ state: 'changed' }) : v.startsWith('no:') ? use({ empty: v.slice(3) }) : use(views.find((x) => x.id === v)?.query ?? {}))}
         />
+        {view === 'table' && edits ? <button type="button" className="btn" aria-pressed={write} onClick={() => setWrite(!write)}><Icon name="pencil" size={18} />Type in the table</button> : null}
         {views3.length > 1 ? (
           <div role="group" aria-label="See as" className="switch">
             {views3.map((v) => (
@@ -347,7 +366,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
       {open === 'new' && edits && type.many ? <NewRecord museum={museum} manifest={m} type={type} exhibition={exhibition || undefined} onClose={() => setOpen(null)} /> : null}
       {open === 'import' && edits ? (
-        <Import museum={museum} type={type} read={() => everyRow(true)} onClose={() => setOpen(null)} onDone={(o) => { toast({ text: told(o), bad: !o.kept.length }); setTurn((n) => n + 1) }} />
+        <Import museum={museum} type={type} exhibition={exhibition || undefined} read={() => everyRow(true)} onClose={() => setOpen(null)} onDone={(o) => { toast({ text: told(o), bad: !o.kept.length }); setTurn((n) => n + 1) }} />
       ) : null}
       {open === 'trash' ? <Trash museum={museum} manifest={m} onClose={() => setOpen(null)} onBack={() => setTurn((n) => n + 1)} /> : null}
       {open === 'columns' ? (
@@ -359,20 +378,14 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
                 label={f.label}
                 checked={shown.includes(f.path)}
                 onFlip={(on) => {
-                  const list = on ? [...shown, f.path] : shown.filter((x) => x !== f.path)
-                  setCols({ type: type.id, list })
-                  try {
-                    localStorage.setItem(colKey(museum, type.id), JSON.stringify(list))
-                  } catch {
-                    /* for this visit only */
-                  }
+                  putCols(on ? [...shown, f.path] : shown.filter((x) => x !== f.path))
                 }}
               />
             ))}
           </div>
         </Dialog>
       ) : null}
-      {open === 'view' ? <Views views={views} canSave={finds || !!exhibition} onClose={() => setOpen(null)} onSave={(name) => void saveViews([...me.prefs.views, { id: crypto.randomUUID(), name, museum, type: type.id, query: Object.fromEntries(Object.entries(query).filter(([, v]) => v)) }])} onRemove={(id) => void saveViews(me.prefs.views.filter((v) => v.id !== id))} /> : null}
+      {open === 'view' ? <Views views={views} onClose={() => setOpen(null)} onSave={(name) => void saveViews([...me.prefs.views, { id: crypto.randomUUID(), name, museum, type: type.id, query: { ...Object.fromEntries(Object.entries({ ...query, ...looks }).filter(([, v]) => v)), as: view } }])} onRemove={(id) => void saveViews(me.prefs.views.filter((v) => v.id !== id))} /> : null}
     </>
   )
 }
@@ -415,29 +428,25 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
     </ul>
   )
 }
-function Views({ views, canSave, onSave, onRemove, onClose }: { views: SavedView[]; canSave: boolean; onSave: (name: string) => void; onRemove: (id: string) => void; onClose: () => void }) {
+function Views({ views, onSave, onRemove, onClose }: { views: SavedView[]; onSave: (name: string) => void; onRemove: (id: string) => void; onClose: () => void }) {
   const [name, setName] = useState('')
   return (
     <Dialog title="Saved views" onClose={onClose}>
-      {canSave ? (
-        <form
-          className="line end"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (name.trim()) {
-              onSave(name.trim())
-              onClose()
-            }
-          }}
-        >
-          <TextField className="grow" label="Keep what is chosen now as" value={name} maxLength={60} onText={setName} data-first />
-          <button type="submit" className="btn main" disabled={!name.trim()}>
-            Save the view
-          </button>
-        </form>
-      ) : (
-        <p>Search, or choose a room or a state first. Then it can be kept here under a name.</p>
-      )}
+      <p>A view keeps what is found, the order, the columns, and whether it is pictures, a table or a plan.</p>
+      <form
+        className="line end"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!name.trim()) return
+          onSave(name.trim())
+          onClose()
+        }}
+      >
+        <TextField className="grow" label="Keep what is chosen now as" value={name} maxLength={60} onText={setName} data-first />
+        <button type="submit" className="btn main" disabled={!name.trim()}>
+          Save the view
+        </button>
+      </form>
       {views.map((v) => (
         <div key={v.id} className="line">
           <span className="grow wrap">{v.name}</span>
