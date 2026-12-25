@@ -84,7 +84,7 @@ test('taken back: every place, translation, recording and summary; what waits; w
   const zero = (await ask('GET', `${M}/batches`, me)).body.items[0]?.number ?? 0
   const first = await out(await put(s.id, a)); assert.equal((await now(a)).context, WORDS); const t = (await findMuseum(db, H)).manifest!.types.find((x) => x.id === 'artworks')!, at = { type: 'artworks', exhibition: EX, id: a }
   assert.match((await barred(db, H, at, t, 'context', 'translate'))!, /not agreed to translations/); assert.match((await barred(db, H, at, t, 'i18n.hi.context', 'voice'))!, /not agreed that it is read aloud/); assert.equal(await barred(db, H, at, t, 'title', 'voice'), null)
-  await out(await set(a, 'i18n.hi.context', HINDI)); await out(await set(b, 'description', SHORT, { from: [s.id] })); const full = await out(await set(a, 'title', 'The bird block')); assert.equal((await set(b, 'title', 'x', { from: ['nobody'] })).status, 404)
+  await out(await set(a, 'i18n.hi.context', HINDI)); await out(await set(b, 'description', SHORT, { stories: [s.id] })); const full = await out(await set(a, 'title', 'The bird block')); assert.equal((await set(b, 'title', 'x', { stories: ['nobody'] })).status, 404)
   // and a recording that was made of it
   await db.run("INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ('sound-1', 'audio', 'bird-1.mp3', 'The bird.mp3', 'audio/mpeg', 5, now(), $1)", [H]); await db.run("INSERT INTO sd_made (museum, file, how, service, model, type, item, exhibition, path, hash, job) VALUES ($1, 'sound-1', 'voice', 'x', 'y', 'artworks', $2, $3, 'context', 'h', 'j')", [H, a, EX])
   // copied by hand, with a word of one's own around it
@@ -159,6 +159,7 @@ test('a recording on show and a picture go by the same press; a safety copy brin
   assert.equal((await tell(s.secret, 'DELETE', '/consent')).status, 200)
   assert.deepEqual((await off())[0].places.map((x) => x.path).sort(), ['highRes', 'stops[0].text'])
   const p = await ask('POST', `${M}/stories/off`, me); assert.equal(p.status, 200, JSON.stringify(p.body)); for (const x of p.body.batches) await settled(me, H, { ...p, status: 202, body: x })
+  assert.deepEqual((await off())[0].drops.map((x) => x.file).sort(), ['uncle-face', 'uncle-voice'], 'both are still in the library')
   const left = await site(); assert.ok(!left.includes(voice), 'the voice'); assert.ok(!left.includes(face), 'the picture'); assert.ok(!has(left, T)); const now1 = (await stood()).published as unknown as Tour; assert.equal(now1.stops.length, first.stops.length); assert.deepEqual(now1.stops.slice(1), first.stops.slice(1)); assert.equal(now1.stops[0].text, was, 'a stop needs a text: the one from before the story')
   await out(await edit('artworks', ids[7], 'title', 'After the copy'))
   // the copy from before
@@ -191,4 +192,14 @@ test('under the lock: the one press passes, takes nothing else along, says so in
     const after = await photograph(db); for (const m of ['clay', 'hand-block', 'metal']) assert.deepEqual(after[m], before[m], m); assert.equal((await db.one<{ state: string }>('SELECT state FROM sd_changes WHERE id = $1', [wait.body.changes[0].id]))!.state, 'draft')
     const line = (await ask('GET', '/log?museum=stone', me)).body.items.map((x: { line: string }) => x.line).find((x: string) => /Passed the lock/.test(x)); assert.ok(line && /because a maker took back a story/.test(line) && !line.includes('temple tank at night'), line)
   } finally { delete process.env.SUTRADHAR_LOOK_ONLY }
+})
+
+test('a thing for sale: what is on show loses the words, what the studio has begun stays a draft, and a text it needs is the one from before', async () => {
+  const S = '/museums/stone', T = 'My brother turned this bowl on the last evening before the wheel broke and never made another one like it.', at = { type: 'listings', id: 'old' }, both = async () => (await db.one<{ draft: Record<string, unknown>; live: Record<string, unknown> }>("SELECT draft, live FROM market_listings WHERE site = 'stone' AND id = 'old'"))!, old = (await both()).draft.description
+  const inv = (await ask('POST', `${S}/invites`, me, { title: 'The bowl', maker: 'Asha', lang: 'en', link: false })).body.invite.id; await ask('POST', `${S}/invites/${inv}/consent`, me, { uses: ['site'], how: 'paper', said: 'A letter' })
+  const id = (await ask('POST', `${S}/invites/${inv}/stories?key=bowl-0001`, me, { text: T })).body.id; await ask('POST', `${S}/stories/${id}/answer`, me, { yes: true, text: T, how: 'paper', said: 'In the letter' })
+  const p = await ask('POST', `${S}/stories/${id}/put`, me, { ...at, path: 'description', base: await base(me, 'stone', 'listings', 'old') }); assert.equal(p.status, 200, JSON.stringify(p.body)); const r = await publish(me, 'stone', p.body.changes.map((c: Change) => c.id)); assert.equal(r.status, 200, JSON.stringify(r.body)); const was = await both(); assert.equal(was.live.description, T)
+  await db.run("UPDATE market_listings SET draft = jsonb_set(draft::jsonb, '{title}', '\"Begun in the studio\"') WHERE site = 'stone' AND id = 'old'"); await ask('DELETE', `${S}/stories/${id}/consent`, me)
+  const o = await ask('POST', `${S}/stories/off`, me); assert.equal(o.status, 200, JSON.stringify(o.body)); assert.equal(o.body.look, null); await settled(me, 'stone', { ...o, status: 202, body: o.body.batches[0] })
+  const now = await both(); assert.deepEqual(now.live, { ...was.live, description: old }); assert.deepEqual(now.draft, { ...was.draft, title: 'Begun in the studio', description: old })
 })
