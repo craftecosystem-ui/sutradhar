@@ -33,7 +33,7 @@ export const DAYS = [
     await k.press('Image: choose another'); await k.snap('the files'); await k.file('Upload', 'public/sutradhar/museums/hand-block.jpg'); await k.snap('it is uploaded')
     if (!(await drafts(k)).length) await k.press('hand-block.jpg'); if (!(await drafts(k)).length) await k.press('Use')
     const [d] = await drafts(k); k.must(d && String(d.after).includes('hand-block'), 'the new picture is not in the draft: ' + JSON.stringify(d?.after ?? null))
-    await k.wait(1500); await k.snap('the new picture'); k.must(await k.page.evaluate((u) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i.naturalWidth > 0); i.onerror = () => yes(false); i.src = u }), String(d.after)), 'the new picture does not load: ' + d.after)
+    await k.wait(1500); await k.snap('the new picture'); k.must(await k.page.evaluate(() => { const i = document.querySelector('.side-pic img'); return !!i && i.src.includes('hand-block') && i.naturalWidth > 0 }), 'the new picture does not load: ' + d.after)
   } },
   { name: '03-lamp', from: '/m/clay/today', before: (k) => clear(k, 'clay'), walk: async (k) => {
     await k.press('Museum', 'a'); await k.type('Find:', 'Lantern'); await k.wait(1500); if (await k.is('in Objects', 'button')) await k.press('in Objects', 'button'); else if (!(await k.is('Lantern', 'a'))) { await k.wrong('the search says there is no Lantern: it looks only among artworks'); await k.press('Kind'); await k.press('Objects', 'option') }

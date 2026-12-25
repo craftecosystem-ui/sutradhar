@@ -10,7 +10,8 @@ export function safeUrl(raw: unknown, use: UrlUse, base?: string): string | unde
   if (typeof raw !== 'string' || !raw.trim()) return undefined
   let url: URL
   try {
-    url = new URL(raw.trim(), base ?? (typeof location === 'undefined' ? 'http://localhost/' : location.href))
+    // a file that Sutradhar itself serves (without a bucket) lies here, not at the museum
+    url = new URL(raw.trim(), (raw.trim().startsWith('/sutradhar/api/') ? undefined : base) ?? (typeof location === 'undefined' ? 'http://localhost/' : location.href))
   } catch {
     return undefined
   }
