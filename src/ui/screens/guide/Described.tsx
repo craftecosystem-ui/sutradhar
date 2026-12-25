@@ -23,10 +23,11 @@ export function DescribePart({ museum, m, t, id, exhibition, item }: { museum: s
 /** The picture that a description speaks of. Nobody can judge the words without it. */
 export function Pictured({ museum, m, c }: { museum: string; m: Manifest | undefined; c: Pick<Change, 'made' | 'type' | 'item' | 'exhibition' | 'path'> }) {
   const on = c.made?.how === 'description', t = m && typeOf(m, c.type)
+  const [broken, setBroken] = useState<string | null>(null)
   const got = useGet<RecordAnswer>(on && t ? path(['museums', museum, 'records', c.type, c.item], { exhibition: c.exhibition }) : null)
   if (!on || !t || !m) return null
   if (!got.data) return got.error ? <p className="bad bold">The picture cannot be read just now. Look at it before you take this.</p> : <span className="bone pictured" />
   const src = pictureFor(t, got.data.draft ?? got.data.published, c.path), whole = safeUrl(src, 'image', m.address), small = src ? safeUrl(smallPictureOf(m, src), 'image', m.address) : undefined
-  if (!whole) return <p className="bad bold">The picture is not there any more.</p>
-  return <a className="pictured" href={whole} target="_blank" rel="noreferrer" aria-label="Open the picture that this describes, in a new tab"><img src={small} alt="" loading="lazy" decoding="async" /></a>
+  if (!whole || broken === src) return <p className="bad bold">The picture cannot be shown just now. Look at it before you take this.</p>
+  return <a className="pictured" href={whole} target="_blank" rel="noreferrer" aria-label="Open the picture that this describes, in a new tab"><img src={small} alt="" loading="lazy" decoding="async" onError={() => setBroken(src)} /></a>
 }

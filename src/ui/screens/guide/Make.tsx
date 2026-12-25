@@ -78,7 +78,7 @@ export function Make({ museum, m, kind, records: all, pick, begin = [], head, on
             <div className="ticks">{can.map((l) => <Tick key={l.id} label={l.name} note={kind === 'guide' ? use?.voices[l.id]?.name : undefined} checked={langs.includes(l.id)} onFlip={(on) => setLangs(on ? [...langs, l.id] : langs.filter((x) => x !== l.id))} />)}</div>
           </fieldset> : null}
           {kind === 'guide' && can.length < m.languages.length ? <p className="s">Other languages have no voice yet. An owner chooses them under Connections.</p> : null}
-          <Tick label={says.again} checked={again} onFlip={setAgain} />
+          {kind === 'describe' && all.length === 1 ? null : <Tick label={says.again} checked={again} onFlip={setAgain} />}
           <div role="status">
             {tongues && !langs.length ? <p className="s">Choose a language. The price is said before anything begins.</p> : !records.length ? <p><b>{says.nothing}</b></p> : now?.wrong ? null : !e ? <Wait what="Working out the price" /> : (
               <div className="stack tight">

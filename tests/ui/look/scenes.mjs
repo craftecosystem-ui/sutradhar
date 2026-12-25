@@ -107,6 +107,10 @@ const DESCRIBED = () => {
     return real(...a)
   }
 }
+const priced = async (k) => {
+  if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
+  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('are sent to Google')
+}
 const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.querySelector(w + ' .pictured img'); return !!i && i.complete && i.naturalWidth > 0 }, { timeout: 20000 }, where)
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
 /** A maker's link, made as the museum makes it. */
@@ -224,7 +228,8 @@ export const scenes = [
     must((await k.api('GET', '/me')).body.prefs.largerText === true, 'larger text was not kept')
     await k.click('Larger text', 'label')
   } },
-  { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven') } },
+  { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven')
+    const free = await k.page.evaluate(() => document.activeElement.getBoundingClientRect().top - document.querySelector('.head-bar').getBoundingClientRect().bottom); must(free >= 0, 'the field one writes in lies under the bar at the top: ' + free) } },
   { name: 'account-second', at: '/account', before: async (k) => {
     await k.go('/account'); await k.api('POST', '/people/add', { entries: [{ pattern: PHONE.who, museum: 'hand-block', role: 'viewer' }] })
     must((await k.api('POST', '/auth/dev', { email: PHONE.who })).status === 200, 'they cannot sign in')
@@ -526,10 +531,8 @@ export const scenes = [
       const a = await k.page.evaluate(() => window.asked.find((x) => x.request)); must(a?.own === true && a.trial === true && a.request === 'Shorten the labels', 'no trial was asked for: ' + JSON.stringify(a))
   } },
   // a picture without words: the way to have it described says the price and who gets the picture, and the words are judged beside the picture
-  { name: 'describe', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/welcome-film'), before: (k) => k.play(DESCRIBED), act: async (k) => {
-      if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
-      await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('are sent to Google')
-    }, test: async (k) => {
+  { name: 'describe', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/welcome-film'), before: (k) => k.play(DESCRIBED), act: priced, test: async (k) => {
+      await priced(k)
       await k.click('Begin', 'dialog button'); await k.wait(400); const l = await k.page.evaluate(() => window.asked), last = l.at(-1)
       must(last.kind === 'describe' && last.most === 0.4 && last.records[0].id === 'welcome-film' && !('langs' in last), 'something else was asked for: ' + JSON.stringify(last))
       await k.go(M + '/content?type=videos'); await k.quiet(); await see(k, 'table'); await k.wait(300); await k.page.click('thead input[type=checkbox]'); await k.quiet(); await k.click('Have pictures described'); await k.wait(700); await k.quiet(); await k.page.screenshot({ path: k.out + '/describe-many-1440.png' }); await see(k, 'pictures')
