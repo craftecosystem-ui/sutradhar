@@ -32,10 +32,11 @@ import { StateChip } from './look'
 
 const FIRST = 5
 const plain = (f: Field) => !f.path.includes('[]') && !f.path.includes('*') && f.path !== 'id'
-/** What people change most: the title, what must be there, then the first of the label. */
+/** What people change most: the title, what must be there, the text beside the work, then the first of the label; who made the model only below. */
 export function firstFields(t: ContentType, item: unknown): Field[] {
   const all = t.fields.filter((f) => plain(f) && applies(f, item))
-  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Label' && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
+  const credit = (f: Field) => /^credit/i.test(f.label)
+  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Words' && f.control === 'longtext').slice(0, 1), ...all.filter((f) => f.group === 'Label' && !credit(f) && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
   return [...new Set(early)].slice(0, FIRST)
 }
 export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {

@@ -31,7 +31,9 @@ export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({})
   const groups = new Map<string, ControlLine[]>()
   for (const l of lines) { const k = area ? named(l)[1] : l.area; const g = groups.get(k); if (g) g.push(l); else groups.set(k, [l]) }
-  const keys = [...groups.keys()].sort((a, b) => (area ? 0 : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
+  // beside another museum the parts in which something can be changed come first
+  const first = (k: string) => Number(!!p.beside && groups.get(k)!.some((l) => l.offered))
+  const keys = [...groups.keys()].sort((a, b) => first(b) - first(a) || (area ? 0 : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
   const all = lines.length <= FEW || keys.length === 1
   return (
     <div className="vlist">

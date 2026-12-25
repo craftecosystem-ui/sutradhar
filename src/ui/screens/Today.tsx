@@ -107,6 +107,7 @@ function YouNamed({ museum }: { museum: string }) {
           <li key={n.id}>
             <Link prefetch={false} href={placeOf(n)}>
               <span className="t">{n.title}{n.read ? null : <span className="badge">New</span>}</span>
+              <span className="wrap">{n.text}</span>
               <span className="s">{n.byName ?? n.by}, {when(n.at)}</span>
             </Link>
           </li>

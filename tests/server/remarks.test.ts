@@ -55,7 +55,8 @@ test('what names me: not my own, read when I say so, and gone with my access', a
   await db.run('DELETE FROM sd_remarks')
   const x = await write(on('task', task), 'Can you?', ['asha@gmail.com']), y = await write(on('task', task), 'And this?', ['asha@gmail.com', OWNER])
   assert.deepEqual((await named(me)).items, [], 'one’s own is no news'); assert.equal((await named(viewer)).unread, 0)
-  const all = await named(); assert.deepEqual([all.unread, all.items.map((i) => i.id)], [2, [y.id, x.id]]); assert.deepEqual([all.items[1].kind, all.items[1].id_of, all.items[1].title, all.items[1].type, all.items[1].museum], ['task', task, 'Mend the lamp', null, 'clay']); assert.ok(!JSON.stringify(all).includes('Can you'))
+  const all = await named(); assert.deepEqual([all.unread, all.items.map((i) => i.id)], [2, [y.id, x.id]]); assert.deepEqual([all.items[1].kind, all.items[1].id_of, all.items[1].title, all.items[1].type, all.items[1].museum], ['task', task, 'Mend the lamp', null, 'clay']); assert.deepEqual(all.items.map((i) => i.text), ['And this?', 'Can you?'])
+  const long = await write(on('task', task), 'w'.repeat(900), ['asha@gmail.com']); assert.equal((await named()).items[0].text.length, 200); await ask('DELETE', `${M}/remarks/${long.id}`, me); assert.ok(!JSON.stringify(await named()).includes('www'), 'nothing of a deleted one')
   // another cannot mark it for her
   await ask('PATCH', '/me/named', viewer, { read: [x.id] }); assert.equal((await named()).unread, 2)
   const one = (await ask<Named>('PATCH', '/me/named', asha, { read: [x.id] })).body; assert.deepEqual([one.unread, one.items.map((i) => i.read)], [1, [false, true]])
