@@ -27,7 +27,12 @@ export interface Ask { model: string; system: string; tools: Tool[]; history: un
 export type Trouble = 'key' | 'model' | 'credit' | 'refused' | 'no' | 'later'
 export interface Company {
   name: string
+  /** The first is the one we suggest. */
   models: string[]
+  /** In the company's own words, for the screen. */
+  price(model: string): string
+  /** What the company itself lists for this key. */
+  list(key: string): Promise<{ id: string; name: string }[]>
   key: RegExp
   keyLooks: string
   /** Throws when the key or the model is not accepted. */
@@ -45,6 +50,7 @@ export const TURN_MS = 200_000
 /** Dollars for a million tokens: read, read again from the cache, written. */
 interface Price { in: number; again: number; out: number }
 const rupees = (dollars: number) => (dollars / 1e6) * config.rupeesPerDollar
+const says = (p: Price) => `$${p.in} read, $${p.out} written, for a million tokens`
 /** Kept in the cache costs a quarter more than read, at both. */
 const KEEPING = 1.25
 
@@ -62,14 +68,16 @@ const CLAUDE: Record<string, Price> = {
 const CLAUDE_DEAREST: Price = { in: 5, again: 0.5, out: 25 }
 const realClaude = {
   probe: async (key: string, model: string): Promise<void> => { await new Anthropic({ apiKey: key, authToken: null, timeout: 15_000, maxRetries: 1 }).models.retrieve(model) },
+  list: async (key: string): Promise<{ id: string; name: string }[]> => { const all: { id: string; name: string }[] = []; for await (const m of new Anthropic({ apiKey: key, authToken: null, timeout: 15_000, maxRetries: 1 }).models.list({ limit: 100 })) { all.push({ id: m.id, name: m.display_name }); if (all.length >= 300) break } return all },
   turn: (key: string, p: ClaudeParams): Promise<ClaudeMessage> => new Anthropic({ apiKey: key, authToken: null, timeout: TURN_MS, maxRetries: 1 }).beta.messages.stream(p, { signal: AbortSignal.timeout(TURN_MS) }).finalMessage(),
 }
 let claude = realClaude
 /** Tests speak in its place. */
-export const setClaude = (f?: typeof realClaude) => { claude = f ?? realClaude }
+export const setClaude = (f?: Partial<typeof realClaude>) => { claude = { ...realClaude, ...f } }
 
 const anthropic: Company = {
   name: 'Anthropic', models: Object.keys(CLAUDE), key: /^sk-ant-[\w-]{20,300}$/, keyLooks: 'it begins with “sk-ant-”',
+  price: (m) => (m.includes('haiku') ? 'up to 100,000 tokens $0.1 read and $0.5 written, above that $0.5 and $2.5, for a million; counted at the higher price' : says(CLAUDE[m])), list: (key) => claude.list(key),
   probe: (key, model) => claude.probe(key, model),
   async turn(key, a) {
     const m = await claude.turn(key, {
@@ -136,15 +144,17 @@ async function gptFetch<T>(key: string, path: string, ms: number, body?: unknown
 }
 const realGpt = {
   probe: async (key: string, model: string): Promise<void> => { await gptFetch(key, `models/${encodeURIComponent(model)}`, 15_000) },
+  list: async (key: string): Promise<{ id: string; name: string }[]> => (await gptFetch<{ data: { id: string }[] }>(key, 'models', 15_000)).data.map((m) => ({ id: m.id, name: m.id })),
   turn: (key: string, p: GptParams): Promise<GptResponse> => gptFetch(key, 'responses', TURN_MS, p),
 }
 let gpt = realGpt
 /** Tests speak in its place. */
-export const setGpt = (f?: typeof realGpt) => { gpt = f ?? realGpt }
+export const setGpt = (f?: Partial<typeof realGpt>) => { gpt = { ...realGpt, ...f } }
 const NO_MONEY = /^(credit_balance_exhausted|insufficient_quota|billing_\w+|\w+_(spend|usage)_limit_exceeded)$/
 
 const openai: Company = {
   name: 'OpenAI', models: Object.keys(GPT), key: /^sk-(?!ant-)[\w-]{20,300}$/, keyLooks: 'it begins with “sk-”',
+  price: (m) => says(GPT[m]), list: (key) => gpt.list(key),
   probe: (key, model) => gpt.probe(key, model),
   async turn(key, a) {
     const r = await gpt.turn(key, {

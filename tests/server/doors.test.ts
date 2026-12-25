@@ -103,7 +103,7 @@ test('the cookie: for this address alone and only under /sutradhar; the museumâ€
 test('people, keys, publishing, money and what cannot be undone need a sign-in of the last twelve hours; the rest does not', async () => {
   const old = await signIn(db, OWNER), hash = (await import('../../src/server/auth/session')).hashOf(old.split('=')[1])
   await db.run("UPDATE sessions SET created_at = now() - interval '13 hours' WHERE token_hash = $1", [hash])
-  for (const [method, path] of [['POST', '/people'], ['PATCH', '/people'], ['DELETE', '/people'], ['PATCH', '/roles'], ['POST', '/connect/x'], ['DELETE', '/connections/x'], ['PUT', '/museums/clay/key'], ['POST', '/museums/clay/read-keys'], ['POST', '/museums/clay/hooks'],
+  for (const [method, path] of [['POST', '/people'], ['PATCH', '/people'], ['DELETE', '/people'], ['PATCH', '/roles'], ['POST', '/connect/x'], ['DELETE', '/connections/x'], ['PUT', '/museums/clay/key'], ['PUT', '/museums/clay/services/anthropic'], ['DELETE', '/museums/clay/services/anthropic'], ['PUT', '/museums/clay/uses/agent'], ['PUT', '/museums/clay/money'], ['PUT', '/services/anthropic'], ['DELETE', '/services/anthropic'], ['PUT', '/services/money'], ['POST', '/museums/clay/read-keys'], ['POST', '/museums/clay/hooks'],
     ['POST', '/museums/clay/publish'], ['POST', '/museums/clay/batches/1/back'], ['POST', '/museums/clay/bin/x/gone'], ['POST', '/museums'], ['PATCH', '/museums/clay'], ['PUT', '/museums/clay/rules'], ['PUT', '/museums/clay/copies'], ['PUT', '/museums/clay/visitors/keep'], ['POST', '/museums/clay/visitors/person']]) {
     const r = await ask(method, path, old, {})
     assert.deepEqual([r.status, r.body.error], [401, 'sign_in_again'], `${method} ${path}`)

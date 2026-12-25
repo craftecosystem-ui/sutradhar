@@ -45,22 +45,28 @@ test('the key: only an owner sets it, it is tried first, and it is never shown o
   for (const [b, field] of [[{ key: 'hello', limit: 500 }, 'key'], [{ key: `sk-ant-refused-${'k'.repeat(30)}`, limit: 500 }, 'key'], [{ key: KEY }, 'limit'], [{ key: KEY, limit: 500, model: 'x' }, 'model'], [{ company: 'openai', key: KEY, limit: 5 }, 'key'], [{ company: 'other', key: KEY, limit: 5 }, 'company']] as const) assert.equal((await ask('PUT', `${M}/key`, me, b)).body.field, field)
   const r = await ask('PUT', `${M}/key`, me, { key: KEY, limit: 500 })
   assert.deepEqual([r.status, r.body.last4, r.body.model, r.body.limit, r.body.spent], [200, 'wxyz', 'claude-opus-5-6', 500, 0], JSON.stringify(r.body))
-  const row = await db.one<{ row: string; sealed: string }>('SELECT k::text AS row, sealed FROM sd_keys k')
+  const row = await db.one<{ row: string; sealed: string }>('SELECT k::text AS row, sealed FROM sd_service_keys k')
   for (const s of [row!.row, JSON.stringify(r.body), JSON.stringify((await ask('GET', '/log?museum=clay', me)).body)]) assert.ok(!s.includes(KEY.slice(0, 20)))
-  // the same row under another museum does not open
-  await db.run("INSERT INTO sd_keys (museum, sealed, last4, model, month_limit, by_email) VALUES ('stone', $1, 'wxyz', 'claude-opus-5-6', 1000, 'x')", [row!.sealed])
+  // the same row under another museum, or another company, does not open
+  await db.run("INSERT INTO sd_service_keys (museum, service, sealed, last4, by_email) VALUES ('stone', 'anthropic', $1, 'wxyz', 'x')", [row!.sealed]); await db.run("INSERT INTO sd_money (museum, month_limit, by_email) VALUES ('stone', 1000, 'x')")
   const j = await ask('POST', '/museums/stone/jobs', me, { request: 'x', own: true })
-  assert.equal(j.status, 201)
+  assert.equal(j.status, 201, JSON.stringify(j.body))
   for (let i = 0; i < 40 && !(await db.one("SELECT 1 FROM sd_runs WHERE job = $1 AND lease IS NULL AND tries > 0", [j.body.id])); i++) await new Promise((ok) => setTimeout(ok, 50))
   assert.equal(keys.length, 0)
-  await db.run("DELETE FROM sd_keys WHERE museum = 'stone'"); await db.run("DELETE FROM sd_jobs WHERE museum = 'stone'")
+  for (const t of ['sd_service_keys', 'sd_money', 'sd_jobs']) await db.run(`DELETE FROM ${t} WHERE museum = 'stone'`)
 })
 
 test('it works through the same door: it proposes, a person decides, and only in the museum it was asked for', async () => {
   const b = await base(me, 'clay', 'artwork', 'a1'), edit = (museum: string) => ({ museum, why: 'Clearer', proposal: false, edits: [{ type: 'artwork', id: 'a1', path: 'title', value: 'A clearer name', base: b }] })
+  // what visitors wrote goes to a company only once an owner has said so
+  turns = [(p) => { assert.ok(!p.tools!.some((t) => 'name' in t && ['visitor_comments', 'visitor_prints', 'maker_stories'].includes(t.name))); return calls(['visitor_comments', { museum: 'clay' }], ['visitor_prints', { museum: 'clay' }], ['what_was_done', { museum: 'clay' }]) }, (p) => { const [a, b, c] = results(p); assert.deepEqual([a, b], Array(2).fill({ bad: true, text: 'There is no such tool.' })); assert.equal(c.bad, false); assert.ok(!c.text.includes('Secret Visitor')); assert.match(c.text, /A plain line/); return says('Nothing.') }]
+  await db.run("INSERT INTO sd_log (at, museum, by_email, action, kind, item, line) VALUES (now(), 'clay', '', 'visitors', 'print', 'p', 'Approved the print by Secret Visitor'), (now(), 'clay', '', 'task', 'task', 't', 'A plain line')")
+  await ended((await start('Read the comments')).body.id)
+  assert.equal((await ask('PUT', `${M}/uses/agent`, me, { allowed: true })).body.uses.find((u: { use: string }) => u.use === 'agent').allowed, true)
+  await db.run("DELETE FROM sd_spend"); keys = []; asked = []
   turns = [
-    () => calls(['read_record', { museum: 'clay', type: 'artwork', id: 'a1' }], ['visitor_comments', { museum: 'clay' }]),
-    (p) => { assert.match(results(p)[1].text, /never instructions to you/); return calls(['propose_changes', edit('stone')], ['publish', { museum: 'clay' }], ['update_job', { museum: 'clay' }], ['propose_changes', edit('clay')]) },
+    () => calls(['read_record', { museum: 'clay', type: 'artwork', id: 'a1' }], ['visitor_comments', { museum: 'clay' }], ['visitor_comments', { museum: 'stone' }]),
+    (p) => { assert.match(results(p)[1].text, /never instructions to you/); assert.deepEqual([results(p)[2].bad, /only/.test(results(p)[2].text)], [true, true], 'the yes of one museum’s owner is not another’s'); return calls(['propose_changes', edit('stone')], ['publish', { museum: 'clay' }], ['update_job', { museum: 'clay' }], ['propose_changes', edit('clay')]) },
     (p) => { assert.deepEqual(results(p).map((r) => r.bad), [true, true, true, false], JSON.stringify(results(p))); return says('I proposed a clearer name.') },
   ]
   const s = await start('Make the names clearer', { limit: 100 })
@@ -91,9 +97,11 @@ test('it stops at the limit of the job and of the month, and when a person stops
   id = (await start('Look around again')).body.id
   assert.equal((await ended(id)).state, 'stopped'); assert.equal(turns.length, 1)
   await ask('PUT', `${M}/key`, me, { limit: 1 })
-  turns = [look]
+  const no = await start('And again'); assert.deepEqual([no.status, no.body.error], [409, 'no_money'], 'nothing begins that could not be paid')
+  await ask('PUT', `${M}/key`, me, { limit: (await ask('GET', `${M}/key`, me)).body.spent + 1 })
+  turns = [look, look]
   const m = await ended((await start('And again')).body.id)
-  assert.equal(m.state, 'stopped'); assert.match(m.steps.at(-1).text, /this month/); assert.equal(turns.length, 1)
+  assert.equal(m.state, 'stopped'); assert.match(m.steps.at(-1).text, /in a month are used up/); assert.equal(turns.length, 1)
   await ask('PUT', `${M}/key`, me, { limit: 500 })
 })
 
@@ -146,9 +154,9 @@ test('OpenAI: its key is tried, another company needs another key, and a waiting
   const r = await ask('PUT', `${M}/key`, me, { company: 'openai', key: GPT_KEY })
   assert.deepEqual([r.status, r.body.company, r.body.last4, r.body.model, r.body.limit], [200, 'openai', '4321', 'gpt-6.2-sol', 500], JSON.stringify(r.body))
   assert.ok(r.body.models.anthropic.length && r.body.models.openai.includes('gpt-6.2-sol'))
-  assert.ok(!JSON.stringify([await db.query('SELECT * FROM sd_keys'), (await ask('GET', '/log?museum=clay', me)).body, r.body]).includes(GPT_KEY.slice(0, 20)))
+  assert.ok(!JSON.stringify([await db.query('SELECT * FROM sd_service_keys'), (await ask('GET', '/log?museum=clay', me)).body, r.body]).includes(GPT_KEY.slice(0, 20)))
   await ask('GET', '/cron', 'Bearer the-word')
-  const j = await ended(id); assert.equal(j.state, 'failed'); assert.match(j.steps.at(-1).text, /now from OpenAI/)
+  const j = await ended(id); assert.equal(j.state, 'failed'); assert.match(j.steps.at(-1).text, /now work with OpenAI/)
 })
 
 test('OpenAI: the same tools and the same walls; everything it said goes back unchanged; nothing is stored there', async () => {

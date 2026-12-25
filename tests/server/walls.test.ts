@@ -101,6 +101,10 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   // the owner's: the key for agents, rules, safety copies, visitors' data, other systems
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
   await go('DELETE', '/museums/:m/key')
+  await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
+  await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })
+  await go('PUT', '/museums/:m/money', {}, { limit: 100 })
+  await go('DELETE', '/museums/:m/services/:service', { service: 'anthropic' })
   // metal has no kinds of record yet, so nothing can be asked of them
   if (m === 'metal') await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }, { status: 400 })
   else await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })

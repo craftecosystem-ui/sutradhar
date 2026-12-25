@@ -15,7 +15,7 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export interface ApiError {
   /**
    * For the program: bad_request, sign_in, not_on_list (signed out: nobody has given this `address` access), not_allowed, person_only (an agent tried what only a person may do), not_found,
-   * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, failed.
+   * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, no_money (the limit of the month or of the job), failed.
    */
   error: string
   /** For the person. */
@@ -646,7 +646,8 @@ export interface Money { limit: number | null; spent: number; held: number; rupe
  * GET /museums/:m/services. Keys, choices and money only by an owner, after a fresh sign-in (401 sign_in_again):
  * PUT …/services/:service { key } (tried first; 400 with `field: "key"` when it is refused) and DELETE;
  * PUT …/uses/:use UseBody; PUT …/money { limit }. Each answers with the whole again.
- * The key for all museums: GET /services, PUT and DELETE /services/:service, PUT /services/money: only who is an owner of every museum.
+ * GET …/services/:service/models: all the company lists for the key that holds, those without a known price as not usable.
+ * The key for all museums: GET /services (`uses` is empty), PUT and DELETE /services/:service, PUT /services/money: only who is an owner of every museum.
  */
 export interface Services { ready: boolean; items: ServiceState[]; uses: UseState[]; money: Money }
 /** `service` null: back to what holds by itself. `allowed`: see UseState. `voices`: those given are set, null takes one away. */
@@ -973,6 +974,17 @@ export interface Api {
   'GET /museums/:m/key': OwnKey
   'PUT /museums/:m/key': OwnKey
   'DELETE /museums/:m/key': OwnKey
+  'GET /museums/:m/services': Services
+  'PUT /museums/:m/services/:service': Services
+  'DELETE /museums/:m/services/:service': Services
+  'GET /museums/:m/services/:service/models': { items: ServiceModel[] }
+  'PUT /museums/:m/uses/:use': Services
+  'PUT /museums/:m/money': Services
+  'GET /museums/:m/spending': Spending
+  'GET /services': Services
+  'PUT /services/:service': Services
+  'DELETE /services/:service': Services
+  'PUT /services/money': Services
   'POST /museums/:m/preview': PreviewToken
   'GET /museums/:m/rules': PublishRules
   'PUT /museums/:m/rules': PublishRules

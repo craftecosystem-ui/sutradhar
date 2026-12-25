@@ -157,6 +157,25 @@ create table if not exists sd_pace (museum text not null, day date not null, roo
 alter table sd_pace enable row level security`,
   },
   {
+    // keys of several companies, for one museum or for all ('*'); who does what; how much it may cost; what a machine made
+    name: '006_services',
+    sql: `create table if not exists sd_service_keys (
+  museum text not null, service text not null, sealed text not null, last4 text not null, by_email text not null, at timestamptz not null default now(), primary key (museum, service));
+alter table sd_service_keys enable row level security;
+create table if not exists sd_service_uses (
+  museum text not null, what text not null, service text, model text, allowed boolean, voices jsonb not null default '{}', by_email text not null, at timestamptz not null default now(), primary key (museum, what));
+alter table sd_service_uses enable row level security;
+create table if not exists sd_money (museum text primary key, month_limit numeric not null, by_email text not null, at timestamptz not null default now());
+alter table sd_money enable row level security;
+alter table sd_spend add column if not exists service text;
+alter table sd_spend add column if not exists what text not null default 'agent';
+alter table sd_spend add column if not exists shared boolean not null default false;
+alter table sd_spend add column if not exists held boolean not null default false;
+alter table sd_spend add column if not exists ref text;
+create unique index if not exists sd_spend_ref on sd_spend(ref);
+create index if not exists sd_spend_shared on sd_spend(at) where shared`,
+  },
+  {
     // the roster, our own list of sessions, links that are used once, limits against guessing, letters that are tried again
     name: '010_roster',
     sql: `create table if not exists sd_people (
