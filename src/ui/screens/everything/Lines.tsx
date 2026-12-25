@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { AREAS, type Area } from '../../../shared/control'
 import type { Manifest } from '../../../shared/manifest'
 import type { Change, ControlLine } from '../../../shared/types'
-import { TextField, Tick } from '../../controls/Field'
+import { LongField, TextField, Tick } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
 import { NumberField } from '../../controls/NumberField'
 import { Select } from '../../controls/Select'
@@ -71,13 +71,16 @@ function Line({ l, whose, museum, m, scope, edits, drafts, beside, open, onOpen 
 function Value({ l, name, museum, m, scope, h }: { l: ControlLine; name: string; museum: string; m: Manifest; scope: string; h: ReturnType<typeof holds> }) {
   const keep = useKeep(museum)
   const to = targetOf(m, l, scope), f = l.form
+  // settled once: a field that changes its kind while one types would lose the focus
+  const [long] = useState(typeof h.value === 'string' && (h.value.length > 60 || h.value.includes('\n')))
   const put = (v: Json | undefined) => { if (to && l.base !== null) keep({ ...to, base: l.base, ...editOf(v) }) }
   const wrong = h.typed?.state === 'refused' ? h.typed.message : undefined
   if (to && f && l.can && l.offered && l.base !== null && reaches(l, scope)) {
     if (f.control === 'number' || f.control === 'slider') { const v = typeof h.value === 'number' ? h.value : undefined; return <div className="vedit"><NumberField label={name} value={h.own ? v : undefined} usual={v} min={f.min} max={f.max} step={f.step} unit={f.unit} wrong={wrong} onValue={put} /></div> }
     if (f.control === 'switch') return <div className="vedit"><Tick swing label={<span className="hide">{name}</span>} checked={h.value === true} onFlip={put} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
-    // what is long, or has a form of its own, is written in the panel
-    if (f.control === 'text' && (h.value === null || (typeof h.value === 'string' && h.value.length <= 60 && !h.value.includes('\n')))) return <div className="vedit"><TextField label={name} value={h.own && typeof h.value === 'string' ? h.value : ''} placeholder={!h.own && h.value ? String(h.value) : undefined} maxLength={f.maxLength} wrong={wrong} onText={(v) => put(v)} /></div>
+    // what has a form of its own is written in the panel; a long text shows three lines here, and is whole there
+    if (f.control === 'longtext' || (f.control === 'text' && long)) { const v = typeof h.value === 'string' ? h.value : ''; return <div className="vedit"><LongField label={name} rows={3} value={v} maxLength={f.maxLength} wrong={wrong} onText={(t) => put(t)} /></div> }
+    if (f.control === 'text' && (h.value === null || typeof h.value === 'string')) return <div className="vedit"><TextField label={name} value={h.own && typeof h.value === 'string' ? h.value : ''} placeholder={!h.own && h.value ? String(h.value) : undefined} maxLength={f.maxLength} wrong={wrong} onText={(v) => put(v)} /></div>
     if (f.control === 'choice' && f.options) return <div className="vedit"><Select aria-label={name} value={h.value === null ? '' : JSON.stringify(h.value)} options={f.options.map((o) => ({ value: JSON.stringify(o.value), label: o.label }))} onPick={(v) => put(v ? (JSON.parse(v) as Json) : undefined)} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
   }
   return <span className={'clip' + (h.own ? ' bold' : '')}>{f?.control === 'colour' && typeof h.value === 'string' ? <i className="dab" style={{ background: h.value }} /> : null}{sayValue(l, h.value)}</span>

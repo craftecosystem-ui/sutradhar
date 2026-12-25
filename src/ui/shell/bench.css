@@ -337,7 +337,8 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 /* the way in, in a line of a list: no underline, the whole height of the line */
 .rowlink { display: inline-flex; align-items: center; min-height: var(--h); color: var(--ink); font-weight: 600; text-decoration: none; }
 .rowlink:hover { color: var(--accent); }
-.outside { color: var(--mute); }
+.outside { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; color: var(--mute); }
+.outside .icon { flex: none; }
 .bench .nav a:hover { color: var(--ink); }
 /* the head of a table lies under the bar and the tabs */
 .bench .tablebox { --head: calc(3.5rem + 45px); }
@@ -429,6 +430,7 @@ span.thumb { background-size: cover; background-position: center; }
 .vedit .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .vedit .field { gap: 0; }
 .vedit { max-width: 320px; }
+.vedit textarea.in { min-height: 0; resize: none; }
 .vtag { display: none; }
 .dab { display: inline-block; width: 18px; height: 18px; margin-inline-end: 8px; border: 1px solid var(--edge); border-radius: 50%; vertical-align: -4px; }
 @container (max-width: 860px) {
