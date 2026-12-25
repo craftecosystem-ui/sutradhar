@@ -31,7 +31,7 @@ export function Planned({ museum }: { museum: string }) {
   return (
     <section aria-labelledby="planned" className="stack">
       <h2 id="planned" className="rule">What is planned</h2>
-      <Planner label="What is planned" items={all} onOpen={setOpen} />
+      <Planner label="Its days" items={all} onOpen={setOpen} />
       {one ? (
         <Dialog title={one.label} onClose={() => setOpen(null)} foot={one.task ? <button type="button" className="btn main" onClick={() => router.push(href(museum, 'tasks'))}>To the tasks</button> : null}>
           <p>{one.says}</p>

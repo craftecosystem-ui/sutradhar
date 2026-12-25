@@ -18,6 +18,8 @@ import { useGet } from '../../lib/useGet'
 import { when } from '../../lib/when'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+/** The plan is in India's time, so the next time is too, wherever one sits. */
+const inIndia = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 const EVENTS = { point: 'When somebody has pointed at something', comment: 'When a visitor has written a comment', published: 'When something was published' }
 type Way = 'day' | 'week' | 'once' | keyof typeof EVENTS
 export function sayRoutine(w: RoutineWhen): string {
@@ -56,7 +58,7 @@ export function Routines({ museum, able, onClose }: { museum: string; /** The mu
             <li key={r.id} className="line">
               <span className="grow wrap">
                 <b>{r.name}</b><br />
-                <span className="s">{sayRoutine(r.when)}, for at most ₹{r.limit}. {r.on ? (r.next ? `Next: ${when(r.next)}. ` : '') : 'Switched off. '}{r.last ? `Last: ${when(r.last.at)}.` : 'It has not begun yet.'}</span>
+                <span className="s">{sayRoutine(r.when)}, for at most ₹{r.limit}. {r.on ? (r.next ? `Next: ${inIndia(r.next)}. ` : '') : 'Switched off. '}{r.last ? `Last: ${when(r.last.at)}.` : 'It has not begun yet.'}</span>
                 {r.failed ? <><br /><span className="bad">The last time it did not begin: {r.failed}</span></> : null}
               </span>
               {r.last ? <Link className="btn small" aria-label={`What came of ${r.name}`} href={href(museum, 'agents') + '?job=' + encodeURIComponent(r.last.job)} onClick={onClose}>What came of it</Link> : null}

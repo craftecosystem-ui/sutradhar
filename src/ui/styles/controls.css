@@ -554,7 +554,7 @@ li[aria-expanded='true']:dir(rtl) > .twist .icon { rotate: -90deg; }
 .plannerday { align-self: flex-start; min-width: 1.6rem; padding: 1px 4px; border-radius: var(--r1); font-size: var(--t1); font-weight: 560; text-align: center; }
 .plannerday i { display: none; font-style: normal; font-weight: 400; }
 .plannerdays > li[aria-current] .plannerday { background: var(--fill); color: var(--on-fill); }
-.planitem { display: block; width: 100%; min-height: var(--hs); padding: 2px 6px; overflow: hidden; border: 0; border-radius: var(--r1); background: var(--tint); color: var(--ink); font-size: var(--t1); line-height: 1.35; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.planitem { display: block; width: 100%; min-height: var(--h); padding: 2px 6px; overflow: hidden; border: 0; border-radius: var(--r1); background: var(--tint); color: var(--ink); font-size: var(--t1); line-height: 1.35; text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .planitem:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 .planitem[data-ground='good'] { background: var(--green-soft); } .planitem[data-ground='warn'] { background: var(--amber-soft); }
 .planitem.more { background: none; color: var(--mute); }

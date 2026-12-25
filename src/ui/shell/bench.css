@@ -448,7 +448,9 @@ span.thumb { background-size: cover; background-position: center; }
 .who > .voices { flex-basis: 100%; padding-inline-start: 16px; border-inline-start: 2px solid var(--line); }
 .beside .pair { align-items: stretch; }
 .effect { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: var(--r3); background: var(--soft); }
-.companies.plain, .rows.plain { margin: 0; padding: 0; }
+:is(ul, ol).plain { margin: 0; padding: 0; list-style: none; }
+/* where it is narrow the buttons of a line go under its text, they do not squeeze it */
+.rows > .line > .grow.wrap { flex-basis: min(100%, 16rem); }
 .tally { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
 .tally dt { color: var(--mute); font-size: var(--t1); }
 .tally dd { margin: 0; font-size: var(--t3); font-weight: 600; font-variant-numeric: tabular-nums; }

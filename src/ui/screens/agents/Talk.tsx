@@ -61,7 +61,7 @@ export function Talk({ museum, job, small, onChanged }: { museum: string; job: J
   const said = (j?.talk ?? []).filter((s, i) => i || s.text !== job.request), waits = j ? j.changes.proposed + j.changes.draft : 0
   return (
     <div className="stack tight jobtalk">
-      {job.trial ? <p className="notice"><b>Only a trial.</b> It says what it would do, and changes and proposes nothing.</p> : null}
+      {job.trial ? <p className="notice"><span><b>Only a trial.</b> It says what it would do, and changes and proposes nothing.</span></p> : null}
       {j?.plan.length ? (
         <ol className="plain jobplan" aria-label="Its plan">
           {j.plan.map((p, i) => <li key={i} data-done={p.done || undefined}><Icon name={p.done ? 'check' : 'next'} size={16} /><span className="wrap">{p.text}</span>{p.done ? <span className="hide">, done</span> : null}</li>)}
