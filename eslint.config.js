@@ -10,7 +10,7 @@ const OURS = [
   own("JSXOpeningElement[name.name='select']", 'Take SelectField, Select or Pill.'),
   own("JSXOpeningElement[name.name='progress']", 'Take Progress.'),
   own("JSXOpeningElement[name.name='audio'] > JSXAttribute[name.name='controls']", 'Take Sound.'),
-  own(TYPED('date'), 'Take DateField.'),
+  own(TYPED('date|month|week'), 'Take DateField.'),
   own(TYPED('datetime-local|time'), 'Take DateTimeField.'),
   own(TYPED('color'), 'Take ColourField.'),
   own(TYPED('range'), 'Take Slider, NumberField or Compare.'),
