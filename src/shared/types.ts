@@ -365,6 +365,8 @@ export interface Change {
   batch: number | null
   /** Overtaken by a save in the museum's own studio. */
   stale: boolean
+  /** Only in a list, and only of a draft: it is in a publication that is planned for then. `?planned=0` leaves these out; `counts.drafts` does not count them. */
+  planned?: string
   by: string
   /** The agent that did it for that person. */
   agent: string | null

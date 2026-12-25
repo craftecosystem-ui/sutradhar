@@ -6,7 +6,7 @@ import type { Q } from '../db'
 import { HttpError, notReady } from '../errors'
 import { config } from '../config'
 import { timingSafeEqual } from 'node:crypto'
-import { decide, edit, listChanges, withdraw } from './changes'
+import { decide, edit, HAS_ITS_DAY, listChanges, withdraw } from './changes'
 import { binRoutes } from './bin'
 import { doWhatIsDue } from './clock'
 import { batches, cancel, check, publish, putBack } from './publish'
@@ -45,7 +45,7 @@ async function waiting(q: Q): Promise<Map<string, Counts>> {
   const add = (m: string, k: keyof Counts, n: number) => { const c = out.get(m) ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0, takeOff: 0 }; c[k] += n; out.set(m, c) }
   const [items, changes, points, tasks, stories, off] = await Promise.all([
     q.query<{ m: string; n: number }>("SELECT e.site AS m, count(*) AS n FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE ci.collection IN ('artworks', 'exhibits', 'infographics', 'videos', 'objects') GROUP BY e.site UNION ALL SELECT v.museum, count(*) FROM sd_values v JOIN sd_museums x ON x.id = v.museum WHERE x.manifest IS NOT NULL AND v.scope = 'museum' AND position('/' in v.key) > 0 GROUP BY v.museum"),
-    q.query<{ m: string; s: string; n: number }>("SELECT museum AS m, state AS s, count(*) AS n FROM sd_changes WHERE state IN ('draft', 'proposed') GROUP BY museum, state"),
+    q.query<{ m: string; s: string; n: number }>("SELECT museum AS m, state AS s, count(*) AS n FROM sd_changes WHERE state IN ('draft', 'proposed') AND NOT " + HAS_ITS_DAY + ' GROUP BY museum, state'),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_points WHERE state IN ('open', 'working', 'proposed') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_stories WHERE state IN ('sent', 'no') GROUP BY museum"),

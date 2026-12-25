@@ -19,7 +19,7 @@ import { api, ApiError, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { sayMade } from '../lib/made'
 import { Pictured } from './guide/Described'
-import { may, mayTakeBack, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, useMe, useOutbox, openDrafts } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { editOf } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
@@ -44,7 +44,7 @@ async function readAll(museum: string): Promise<Change[]> {
   const out: Change[] = []
   let cursor: string | null = null
   do {
-    const p: Page<Change> = await api(path(['museums', museum, 'changes'], { state: 'draft', cursor, limit: 200 }))
+    const p: Page<Change> = await api(openDrafts(museum, { cursor, limit: 200 }))
     out.push(...p.items)
     cursor = p.next
   } while (cursor)
@@ -53,7 +53,7 @@ async function readAll(museum: string): Promise<Change[]> {
 export function Publishing() {
   const museum = useMuseumId()
   const manifest = useManifest(museum)
-  const l = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
+  const l = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   return (
     <>
       {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
@@ -311,7 +311,7 @@ function Compare({ museum, c, m }: { museum: string; c: Change; m: Manifest | un
     </section>
   )
 }
-/** What is planned stands above the changes, or one would publish at once what already has its day. */
+/** What is planned stands above the changes, apart from what still waits for somebody. */
 function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
   const me = useMe(), toast = useToast()
   const [busy, setBusy] = useState(false)
@@ -321,7 +321,7 @@ function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
     setBusy(true)
     try {
       await api<Batch>(path(['museums', museum, 'batches', String(b.number)]), { method: 'DELETE' })
-      toast('Called off. The changes are in the draft again.')
+      toast('Called off. The changes wait below again.')
     } catch (e) {
       toast({ text: words(e), bad: true })
     }
@@ -333,7 +333,7 @@ function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
     <ul className="plain" aria-label="Planned">
       {ahead.map((b) => (
         <li key={b.number} className="notice">
-          <span className="grow wrap"><b>Goes out {when(b.plannedFor)}</b>{b.note ? `: ${b.note}` : ''}. {b.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{b.records.length > 3 ? ` and ${b.records.length - 3} more` : ''}. Until then its changes stay in the draft.</span>
+          <span className="grow wrap"><b>Goes out {when(b.plannedFor)}</b>{b.note ? `: ${b.note}` : ''}. {b.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{b.records.length > 3 ? ` and ${b.records.length - 3} more` : ''}. Nobody has to do anything more.</span>
           {may(me, museum, 'publish') ? <button type="button" className="btn" disabled={busy} aria-label={`Call off Publication ${b.number}`} onClick={() => void off(b)}>Call off</button> : null}
         </li>
       ))}
@@ -346,7 +346,7 @@ function Past({ museum }: { museum: string }) {
   const toast = useToast()
   const [turn, setTurn] = useState(0)
   const [ask, setAsk] = useState<Batch | null>(null)
-  const drafts = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'draft', limit: 200 }))
+  const drafts = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   // what is planned stands at the top of the page, until it goes out or is called off
   const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
   const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), [turn, drafts.data?.items.length ?? 0, ahead].join('/'))

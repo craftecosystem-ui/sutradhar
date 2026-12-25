@@ -18,7 +18,7 @@ import { useToast } from '../../controls/Toast'
 import { api, path, words as wordsOf } from '../../lib/api'
 import { download, toCsv } from '../../lib/csv'
 import { needs, fieldAt, once } from '../../lib/fields'
-import { may, useDrafts, useMe } from '../../lib/me'
+import { may, useMe, useOpenDrafts } from '../../lib/me'
 import { kinds, recordHref, roomName, useManifest, useMuseum, useMuseumId } from '../../lib/museum'
 import { inCell, sheetOf } from '../../lib/sheet'
 import { know, useLate } from '../../lib/useGet'
@@ -137,7 +137,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const [cols, setCols] = useState<{ type: string; list: string[] | null }>(() => ({ type: '', list: null }))
   // typing in the table itself
   const [write, setWrite] = useState(false)
-  const drafts = useDrafts(museum)
+  const drafts = useOpenDrafts(museum)
   // one column more, asked for by who led here
   const col = url.get('col') ?? ''
   const kept = (cols.type === type.id ? cols.list : typeof window === 'undefined' ? null : readCols(colKey(museum, type.id))) ?? usual(type)

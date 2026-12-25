@@ -163,7 +163,11 @@ for (const m of ['clay', 'stone']) test(`${m}: a proposal, a planned publication
   const ids = [t.body.changes[0].id], soon = new Date(Date.now() + 3600_000).toISOString(), was = await visitors(m)
   const plan = await alone(m, () => publish(me, m, ids, { at: soon }))
   assert.equal(plan.body.state, 'planned', JSON.stringify(plan.body)); assert.deepEqual(await visitors(m), was)
+  // what already has its day is no longer among what one could publish, and is not counted there
+  const open = async () => (await ask('GET', `/museums/${m}/changes?state=draft&planned=0`, me)).body, all = async () => (await ask('GET', `/museums/${m}/changes?state=draft`, me)).body.items.find((x: { id: number }) => x.id === ids[0]), waits = async () => (await ask('GET', `/museums/${m}`, me)).body.counts.drafts
+  const left = await waits(); assert.ok(!(await open()).items.some((x: { id: number }) => x.id === ids[0])); assert.equal((await open()).total, left); assert.equal((await all()).planned, soon)
   const off = await alone(m, () => ask('DELETE', `/museums/${m}/batches/${plan.body.number}`, me))
+  assert.ok((await open()).items.some((x: { id: number }) => x.id === ids[0])); assert.equal((await open()).total, left + 1); assert.equal(await waits(), left + 1); assert.equal((await all()).planned, undefined)
   assert.equal(off.body.state, 'cancelled')
   const again = await publish(me, m, ids, { at: soon })
   assert.equal(again.status, 200)

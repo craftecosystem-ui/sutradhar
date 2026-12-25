@@ -18,14 +18,14 @@ import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { kinds, recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { clock, linkOf } from '../lib/story'
-import type { Invite, InviteBody, Story, StoryState } from '../../shared/types'
+import type { Invite, InviteBody, StoriesOff, Story, StoryState } from '../../shared/types'
 import { tellWords } from '../../shared/tell-words'
 import { Menu } from '../controls/Menu'
 import { RadioField } from '../controls/Radio'
 import { AddTold, Allowed, NoteAnswer, NoteConsent } from './stories/Consent'
 import { PageWords, usePageWords } from './stories/PageWords'
 import { PutStory } from './stories/Put'
-import { TakeOff } from './stories/TakeOff'
+import { TakeOff, takeOffNow } from './stories/TakeOff'
 import { refresh, useGet, type Got } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { count, dayOf, when } from '../lib/when'
@@ -82,6 +82,7 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
   const [text, setText] = useState(s.text)
   const [busy, setBusy] = useState(false)
   const [act, setAct] = useState<Act | null>(null)
+  const publishes = may(useMe(), museum, 'publish')
   const at = path(['museums', museum, 'stories', s.id])
   const put = async (body: { text?: string; state?: 'shown' }, said: string) => {
     setBusy(true)
@@ -96,6 +97,20 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
   }
   const changed = text.trim() !== s.text, c = s.consent, asks = invite?.link !== false, used = s.state === 'yes' && !!c?.uses.includes('site')
   const done = () => { setAct(null); again() }
+  /** Both steps from here. After the first there is no way back: what goes wrong in the second stands on top of the page, with its button. */
+  const back = async () => {
+    await api(at + '/consent', { method: 'DELETE' })
+    try {
+      const stands = publishes && (await api<StoriesOff>(path(['museums', museum, 'stories', 'off']))).items.some((x) => x.places.length)
+      const off = stands ? await takeOffNow(museum) : null
+      toast(off?.bad ? { text: `Taken back, but the words are still on the site. ${off.bad}`, bad: true } : off?.look ? { text: off.look } : `Taken back for the maker.${off ? ' ' + off.said : ''}`)
+    } catch (e) {
+      toast({ text: `Taken back, but the words may still be on the site: ${words(e)}`, bad: true })
+    }
+    refresh(path(['museums', museum]))
+    refresh('/museums')
+    again()
+  }
   return (
     <details className="entry" open={open}>
       <summary>
@@ -143,12 +158,12 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
               Open the work
             </Link>
           ) : null}
+          <button type="button" className="btn danger" aria-label={`Take back for the maker: ${s.title}`} onClick={() => setAct('back')}><Icon name="undo" size={18} />Take back for the maker</button>
           <Menu
             label={`More about the story ${s.title}`}
             items={[
               ...(c ? [{ label: 'Something else came from it', onPick: () => setAct('other') }, { label: 'Note a new consent', onPick: () => setAct('consent') }] : []),
               { label: 'Put in the bin', icon: 'bin' as const, apart: !!c, onPick: () => setAct('bin') },
-              { label: 'Take back for the maker', icon: 'undo' as const, danger: true, onPick: () => setAct('back') },
             ]}
           />
         </div>
@@ -157,7 +172,7 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
         {act === 'answer' ? <NoteAnswer museum={museum} story={s} onClose={() => setAct(null)} onDone={done} /> : null}
         {act === 'put' || act === 'other' ? <PutStory museum={museum} m={m} story={s} other={act === 'other'} onClose={() => setAct(null)} /> : null}
         {act === 'bin' ? <Sure title={`Put the story about ${s.title} in the bin?`} yes="Put in the bin" danger onClose={() => setAct(null)} onYes={async () => { await api(at, { method: 'DELETE' }); again() }}><p>It can be put back from the bin, with the maker’s voice and words. What stands on the site stays there.</p></Sure> : null}
-        {act === 'back' ? <Sure title={`Take back the story about ${s.title} for its maker?`} yes="Take it back for good" danger onClose={() => setAct(null)} onYes={async () => { await api(at + '/consent', { method: 'DELETE' }); refresh(path(['museums', museum])); refresh('/museums'); again() }}><p>Do this when the maker has asked for it. The recording and the words are deleted for good, also from drafts and from the bin. If they stand on the site, you are asked at once to take them off.</p></Sure> : null}
+        {act === 'back' ? <Sure title={`Take back the story about ${s.title} for its maker?`} yes={publishes ? 'Take it back and off the site' : 'Take it back for good'} danger onClose={() => setAct(null)} onYes={back}><p>Do this when the maker has asked for it. The recording and the words are deleted for good, also from drafts and from the bin. {publishes ? 'If they stand on the site, they are taken off in the same step, and nothing else is published.' : 'If they stand on the site, somebody with the right to publish has to take them off: tell them.'}</p></Sure> : null}
       </div>
     </details>
   )

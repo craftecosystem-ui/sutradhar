@@ -3,7 +3,7 @@ import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Change, ChangesAnswer, Connection, Job, JobState, Services } from '../../shared/types'
+import type { Change, ChangesAnswer, Connection, Job, JobState, Page, Services } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
 import { Icon } from '../controls/icons'
 import { Refused, Wait } from '../controls/State'
@@ -27,6 +27,9 @@ import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
 
 const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', paused: 'paused', stopped: 'stopped' }
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
+/** Proposals that wait say more than what the agent last told of itself. */
+const sayJob = (j: Job, open: number) => (open && (j.state === 'waiting' || j.state === 'running') ? `${open} ${open === 1 ? 'waits' : 'wait'} for you` : SAID[j.state])
 export function Agents() {
   const museum = useMuseumId()
   const url = useSearchParams()
@@ -43,6 +46,8 @@ export function Agents() {
   const own = !!key && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
+  const props = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'proposed', limit: 500 }))
+  const open = Map.groupBy(props.data?.items ?? [], (c) => c.job ?? '')
   const [ask, setAsk] = useState('')
   const [where, setWhere] = useState(about ? 'record' : '')
   const [busy, setBusy] = useState(false)
@@ -52,9 +57,9 @@ export function Agents() {
   const working = !!l.data?.some((j) => j.state === 'waiting' || j.state === 'running')
   useEffect(() => {
     if (!working) return
-    const t = setInterval(() => document.visibilityState === 'visible' && setTurn((n) => n + 1), 15_000)
+    const t = setInterval(() => { if (document.visibilityState === 'visible') { setTurn((n) => n + 1); refresh(path(['museums', museum, 'changes'])) } }, 15_000)
     return () => clearInterval(t)
-  }, [working])
+  }, [working, museum])
   // side by side where there is room; else the list, and a task in its place when it is pressed
   const picked = url.get('job') ?? ''
   const list = useRef<HTMLDivElement>(null), one = useRef<HTMLDivElement>(null), was = useRef(picked)
@@ -141,7 +146,7 @@ export function Agents() {
                   <span>
                     <span className="t">{j.request}</span>
                     <span className="s">
-                      {j.agent ?? (j.own ? 'The museum’s own agent' : 'No agent yet')}, {SAID[j.state]}
+                      {j.agent ?? (j.own ? 'The museum’s own agent' : 'No agent yet')}, {sayJob(j, open.get(j.id)?.length ?? 0)}
                     </span>
                   </span>
                 </button>
@@ -180,7 +185,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
   const [off, setOff] = useState<ReadonlySet<number>>(new Set())
   const [busy, setBusy] = useState(false)
   const open = (l.data ?? []).filter((c) => c.state === 'proposed')
-  const on = open.filter((c) => !off.has(c.id))
+  const on = open.filter((c) => !off.has(c.id)), rest = open.filter((c) => off.has(c.id))
   const inDraft = (l.data ?? []).filter((c) => c.state === 'draft' && mayTakeBack(me, c))
   const run = async (f: () => Promise<string>) => {
     setBusy(true)
@@ -196,19 +201,29 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
     setBusy(false)
   }
   const set = (state: JobState) => api<Job>(path(['museums', museum, 'jobs', job.id]), { method: 'PATCH', body: { state } })
+  const answer = (list: Change[], take: boolean) => api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: list.map((c) => c.id), take } })
+  /** The ticked ones into the draft, the others refused: one answer for all of them. */
+  const both = () => run(async () => {
+    await answer(on, true)
+    await answer(rest, false)
+    if (job.state === 'proposed') await set('done')
+    setOff(new Set())
+    return `${on.length} in your draft, ${rest.length} refused. Visitors see it when you publish.`
+  })
   const decide = (take: boolean) => run(async () => {
-    await api<ChangesAnswer>(path(['museums', museum, 'changes', 'decide']), { method: 'POST', body: { ids: on.map((c) => c.id), take } })
+    await answer(on, take)
+    setOff(new Set())
     // everything decided: the job ends, or goes back to the agent
     // (the museum's own agent waits for a word: it does not begin again, and cost, by itself)
-    if (job.state === 'proposed' && on.length === open.length && (take || !talks(job))) await set(take || job.kind ? 'done' : 'waiting')
-    return take ? 'In your draft. Visitors see it when you publish.' : job.kind ? 'Refused. Nothing was changed.' : talks(job) ? 'Refused. Say below what it should do instead.' : 'Sent back. Say in the field above what to do instead.'
+    if (job.state === 'proposed' && on.length === open.length && (take || !talks(job))) await set(take || job.kind || inDraft.length ? 'done' : 'waiting')
+    return take ? 'In your draft. Visitors see it when you publish.' : job.kind || inDraft.length ? 'Refused. Nothing of it was changed.' : talks(job) ? 'Refused. Say below what it should do instead.' : 'Sent back. Say in the field above what to do instead.'
   })
   return (
     <section aria-label="The chosen job" className="stack">
       <div>
         <h2 className="wrap">{job.request}</h2>
         <div className="mute">
-          {job.by}, {when(job.at)}. {SAID[job.state][0].toUpperCase() + SAID[job.state].slice(1)}.{job.cost !== null ? ` Cost so far: ₹${job.cost}.` : ''}
+          {job.by}, {when(job.at)}. {capital(sayJob(job, open.length))}.{job.cost !== null ? ` Cost so far: ₹${job.cost}.` : ''}
         </div>
       </div>
       {job.steps.length ? (
@@ -248,8 +263,9 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
               {on.length === open.length ? 'Take into my draft' : `Take ${on.length} into my draft`}
             </button>
             <button type="button" className="btn" disabled={busy || !on.length} onClick={() => void decide(false)}>
-              Not like this
+              {rest.length && on.length ? `Not these ${on.length}` : 'Not like this'}
             </button>
+            {rest.length && on.length ? <button type="button" className="btn" disabled={busy} onClick={() => void both()}>Take {on.length}, refuse the other {rest.length}</button> : null}
           </>
         ) : null}
         {inDraft.length ? (
@@ -262,6 +278,7 @@ function One({ museum, job, turn, onChanged }: { museum: string; job: Job; turn:
             Do it by hand
           </Link>
         ) : null}
+        {(job.state === 'running') && !job.own && !job.kind && l.data?.length && !open.length ? <button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await set('proposed'); await set('done'); return 'The job is done.' })}>That was all</button> : null}
         {job.state === 'waiting' || job.state === 'running' ? (
           <button type="button" className="btn danger" disabled={busy} onClick={() => void run(async () => { await set('stopped'); return 'Stopped.' })}>
             Stop

@@ -255,7 +255,7 @@ export const scenes = [
     await k.click('Note the answer'); await k.click('The maker said yes', 'dialog label'); await k.fill('What they said, when', 'Yes, read aloud to them'); await k.page.screenshot({ path: k.out + '/stories-answer-1440.png' }); await k.click('Write it down', 'dialog button'); await k.wait(800); await k.quiet()
     await k.click('Put it into a work'); await k.fill('Work', LAST.title); await k.wait(700); await k.click(LAST.title, '[role=option]'); await k.wait(500); await k.choose('Where', 'Context'); await k.page.screenshot({ path: k.out + '/stories-put-1440.png' }); await k.click('Put them there', 'dialog button'); await k.wait(900); await k.quiet()
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].path === 'context' && l[0].after.startsWith('The blue border comes last'), 'the words are not in the draft: ' + JSON.stringify(l.map((c) => [c.item, c.path])))
-    await k.click('More about the story the blue border'); await k.wait(200); await k.click('Take back for the maker', '[role^=menuitem]'); await k.wait(200); await k.page.screenshot({ path: k.out + '/stories-back-1440.png' }); await k.click('Take it back for good'); await k.wait(900); await k.quiet()
+    await k.click('Take back for the maker', '.btn'); await k.wait(200); await k.page.screenshot({ path: k.out + '/stories-back-1440.png' }); await k.click('Take it back and off the site'); await k.wait(900); await k.quiet()
     must(!(await k.api('GET', A + '/changes?state=draft')).body.items.length, 'the draft still has the words')
   } },
   // on the site already, and taken back: first on Today, one press, and the site is empty there

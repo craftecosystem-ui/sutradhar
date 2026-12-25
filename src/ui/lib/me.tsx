@@ -77,7 +77,10 @@ export function useOutbox(museum?: string) {
   const edits = useMemo<Kept[]>(() => (museum ? state.edits.filter((e) => e.museum === museum) : state.edits), [state, museum])
   return { box, state: useMemo(() => ({ ...state, edits }), [state, edits]) }
 }
-/** Drafts of a museum that wait to be published. */
+/** Those among them that somebody still has to publish: not what already has its day. */
+export const openDrafts = (museum: string, more: { limit?: number; cursor?: string | null } = {}) => path(['museums', museum, 'changes'], { state: 'draft', planned: '0', ...more })
+export const useOpenDrafts = (museum: string) => useGet<Page<Change>>(openDrafts(museum))
+/** All drafts of a museum, also what is planned: for what a field shows. */
 export const useDrafts = (museum: string | null) => useGet<Page<Change>>(museum && path(['museums', museum, 'changes'], { state: 'draft' }))
 
 /** Keeps edits: into the browser at once, to the server when typing stops. */

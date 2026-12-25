@@ -184,3 +184,16 @@ test('a job: asked by a person, taken and told by an agent, stopped at its limit
   assert.equal((await up({ cost: 11 }, two)).body.state, 'stopped')
   assert.equal((await up({ step: 'Still here' }, two)).error, true)
 })
+
+test('a job that waits is under way as soon as its first proposals are there, and the agent may go on with it', async () => {
+  const t = await tokenOf(), id = (await ask('POST', '/museums/clay/jobs', me, { request: 'Shorter labels' })).body.id as string, state = async () => (await ask('GET', '/museums/clay/jobs', me)).body.items.find((j: { id: string }) => j.id === id)
+  const send = async (item: string, job = id) => { const r = await ask('GET', `/museums/clay/records/artwork/${item}`, me); return ask('POST', '/museums/clay/changes', `Bearer ${t}`, { job, edits: [{ type: 'artwork', id: item, path: 'title', value: 'Short ' + item, base: r.body.base }] }) }
+  assert.equal((await state()).state, 'waiting'); assert.equal((await send('a1')).status, 200)
+  const j = await state(); assert.equal(j.state, 'running'); assert.ok(j.agent); assert.equal(j.steps.at(-1).text, 'Begun')
+  assert.equal((await send('a2')).status, 200); assert.equal((await state()).steps.length, j.steps.length, 'it begins once')
+  assert.equal((await ask('PATCH', `/museums/clay/jobs/${id}`, `Bearer ${t}`, { state: 'proposed' })).body.state, 'proposed')
+  await ask('PATCH', `/museums/clay/jobs/${id}`, me, { state: 'done' }); await send('a1'); assert.equal((await state()).state, 'done', 'what is over is not begun again')
+  // a person who writes for a job begins nothing
+  const own = (await ask('POST', '/museums/clay/jobs', me, { request: 'By hand' })).body.id as string, b = (await ask('GET', '/museums/clay/records/artwork/a2', me)).body.base
+  await ask('POST', '/museums/clay/changes', me, { job: own, proposal: true, edits: [{ type: 'artwork', id: 'a2', path: 'title', value: 'By me', base: b }] }); assert.equal((await ask('GET', '/museums/clay/jobs', me)).body.items.find((x: { id: string }) => x.id === own).state, 'waiting')
+})

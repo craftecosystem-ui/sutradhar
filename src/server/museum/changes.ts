@@ -180,12 +180,14 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     await needConsent(q, s.invite, 'site')
     if (c.who.agent) await needConsent(q, s.invite, 'agents')
   }
+  let begins = false
   if (c.who.agent && job) {
     // what was stopped or taken back stays so, whatever was still under way
     const j = await q.one<{ own: boolean; state: string }>('SELECT own, state FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
     // by its key and not by its name, which any program can give itself
     if (j?.own && c.who.agent.key !== job && !isOwn(c.who.agent)) return clash('This job is with the museum’s own agent.')
     if (j && (j.own ? !['running', 'paused'].includes(j.state) : j.state === 'stopped')) return clash(JOB_OVER)
+    begins = !!j && !j.own && j.state === 'waiting'
   }
   const changes: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = [], groups = Map.groupBy(edits, (e) => `${e.t.id}|${e.ex}|${e.id}`)
   for (const group of groups.values()) {
@@ -225,9 +227,13 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     const some = changes.filter((x) => (x.state === 'proposed') === proposed), what = [...new Set(some.map((x) => x.title))]
     if (some.length) await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null }, proposed ? 'propose' : 'edit', `${proposed ? 'Proposed' : 'Made'} ${some.length} ${some.length === 1 ? 'change' : 'changes'} to ${what.length > 3 ? `${what.length} records` : what.map((x) => `“${x}”`).join(', ')}`, some.length === 1 ? { kind: some[0].type, id: some[0].item } : undefined)
   }
+  // proposals are there: whoever looks must not read that the job still waits for its agent, and no other agent may take it
+  if (begins && changes.length) await q.run("UPDATE sd_jobs SET state = 'running', agent = $3, steps = steps || $4::jsonb, updated_at = $5 WHERE museum = $1 AND id = $2 AND state = 'waiting'", [c.museum.id, job, c.who.agent!.name, json([{ at: nowIso(), text: 'Begun' }]), nowIso()])
   return { changes: changes.map((x) => toChange(c.museum, x)), bases, ...(held.length ? { held } : {}) }
 }
 
+/** That a draft already has its day: it is in a publication that is planned. Of a row of sd_changes named `sd_changes`. */
+export const HAS_ITS_DAY = "EXISTS (SELECT 1 FROM sd_batches b WHERE b.museum = sd_changes.museum AND b.state = 'planned' AND b.change_ids @> to_jsonb(sd_changes.id))"
 export async function listChanges(c: Call): Promise<Page<Change>> {
   const p = c.url.searchParams, states = (p.get('state') ?? 'draft,proposed').split(',').filter((s) => ['proposed', 'draft', 'published', 'refused', 'undone'].includes(s)), limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 200))
   if (!states.length) return bad('“state” is one of proposed, draft, published, refused, undone.', 'state')
@@ -235,6 +241,7 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
   const and = (sql: string, v: Param) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)) }
   if (p.get('job')) and('job = ?', p.get('job'))
   if (p.get('mine') === '1') and('by_id = ?', c.who.person.id)
+  if (p.get('planned') === '0') where.push(`NOT ${HAS_ITS_DAY}`)
   const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_changes WHERE ${where.join(' AND ')}`, params))!.n
   if (Number(p.get('cursor'))) and('id < ?', Number(p.get('cursor')))
   const rows = await c.db.query<ChangeRow>(`SELECT * FROM sd_changes WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), stale = new Map<string, boolean>()
@@ -242,7 +249,9 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
     const t = typesOf(c.museum).types.find((y) => y.id === x.type) ?? (x.type === VALUE ? valuesOfMuseum(c.museum) : null)
     stale.set(String(x.id), !t || isStale(await readOne(c.db, c.museum, t, x.exhibition, x.item), x))
   }
-  return { items: page.map((x) => toChange(c.museum, x, stale.get(String(x.id)) ?? false)), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
+  const days = new Map<number, string>()
+  if (page.some((x) => x.state === 'draft')) for (const b of await c.db.query<{ change_ids: number[]; planned_for: string }>("SELECT change_ids, planned_for FROM sd_batches WHERE museum = $1 AND state = 'planned'", [c.museum.id])) for (const i of b.change_ids) days.set(Number(i), b.planned_for)
+  return { items: page.map((x) => ({ ...toChange(c.museum, x, stale.get(String(x.id)) ?? false), ...(x.state === 'draft' && days.has(Number(x.id)) ? { planned: days.get(Number(x.id)) } : {}) })), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
 }
 
 /** Takes proposals as drafts, or refuses them. */

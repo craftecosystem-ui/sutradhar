@@ -22,6 +22,8 @@ import { applies, at, say } from '../../lib/value'
 import { when } from '../../lib/when'
 import { setAgent, useAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
+import { useToast } from '../../controls/Toast'
+import { FilePicker } from '../../fields/FilePicker'
 import { SidePanel, useNarrow } from '../../controls/SidePanel'
 import { useSide } from '../../shell/side'
 import { altFields } from '../../lib/describe'
@@ -75,9 +77,12 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
   const [first] = useState(() => firstFields(t, r.item).map((f) => f.path))
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
   const [old, setOld] = useState(false)
+  const [picks, setPicks] = useState(false)
+  const toast = useToast()
   const all = t.fields.filter((f) => plain(f) && applies(f, r.item))
   const writes = may(me, museum, needs(m, t))
   const pic = t.picturePath ? safeUrl(at(r.item, t.picturePath), 'image', m.address) : undefined
+  const picture = writes ? t.fields.find((f) => f.path === t.picturePath && f.accept === 'image') : undefined, change = picture && r.of(picture)
   const stand = t.standPath ? m.stands.find((s) => s.id === at(r.item, t.standPath as string)) : undefined
   const room = stand?.room ?? (t.roomPath ? String(at(r.item, t.roomPath) ?? '') : '')
   const clash = r.edits.some((e) => e.state === 'conflict') || rec.conflicts.length > 0
@@ -95,7 +100,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
   }
   return (
     <div className="side-body">
-      {pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
+      {pic && change && !change.readOnly ? <button type="button" className="side-pic" aria-label="Change the picture" onClick={() => setPicks(true)}><img src={pic} alt="" /><span className="btn small"><Icon name="picture" size={18} />Change</span></button> : pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
       <div>
         <h3 className="big">{r.title}</h3>
         <div className="line under">
@@ -148,6 +153,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
         {t.fields.some((f) => f.translations) ? <Link className="btn quiet" href={`${href(museum, 'languages')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(id)}${exhibition ? '&exhibition=' + encodeURIComponent(exhibition) : ''}`}><Icon name="languages" />Languages</Link> : null}
         {t.many && writes && rec.state !== 'leaving' ? <button type="button" className="btn quiet danger" onClick={() => void r.away(onChanged)}><Icon name="bin" />Take away</button> : null}
       </div>
+      {picks && change ? <FilePicker museum={museum} kind="image" onClose={() => setPicks(false)} onPick={(f) => { setPicks(false); change.onValue(f.url); toast('The new picture is in your draft. Visitors see it when you publish.') }} /> : null}
       {old ? <History museum={museum} type={t.id} id={id} exhibition={exhibition} base={rec.base} mayWrite={writes} onClose={() => setOld(false)} onBack={() => { r.got.again(); onChanged() }} /> : null}
     </div>
   )
