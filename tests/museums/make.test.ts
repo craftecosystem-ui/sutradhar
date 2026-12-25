@@ -9,7 +9,7 @@ import { manifestOf, urlOf, type MuseumId } from './read'
 interface Made { id: string; files: Record<string, string> }
 const at = '../../scripts/museums/make.mjs'
 const { make } = (await import(at)) as { make: (path: string, o: { commit: string }) => Promise<Made> }
-const REPOS: Record<MuseumId, string> = { 'hand-block': 'virtual-walkthrough', clay: 'virtual-walkthrough-clay', stone: 'virtual-walkthrough-stone' }
+const REPOS: Record<MuseumId, string> = { 'hand-block': 'virtual-walkthrough', clay: 'virtual-walkthrough-clay', stone: 'virtual-walkthrough-stone', metal: 'virtual-walkthrough-metal' }
 
 for (const [id, name] of Object.entries(REPOS)) {
   const repo = fileURLToPath(new URL(`../../../${name}`, import.meta.url))

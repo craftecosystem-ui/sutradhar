@@ -17,7 +17,7 @@ before(async () => {
 })
 after(async () => { delete process.env.SUTRADHAR_LOCAL_CONTENT; await db.close() })
 
-for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: every record is there as its build brings it, and its own checks refuse none`, async () => {
+for (const m of ['clay', 'hand-block', 'stone', 'metal']) test(`${m}: every record is there as its build brings it, and its own checks refuse none`, async () => {
   const own = ownContent(m), man = (await ask('GET', `/museums/${m}/manifest`, me)).body
   for (const t of man.types) {
     const have = new Map<string, Record<string, unknown>>()
@@ -36,7 +36,7 @@ for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: every record is the
 })
 
 // what a build brings has no history of its own in the museum's tables
-for (const [m, type, n, path] of [['hand-block', 'artworks', 1, 'title'], ['clay', 'introduction', 0, 'title'], ['clay', 'makers', 0, 'name'], ['stone', 'sculptures', 1, 'title']] as const) test(`${m}, ${type}: the first change can be put back, by the version and by the publication`, async () => {
+for (const [m, type, n, path] of [['hand-block', 'artworks', 1, 'title'], ['clay', 'introduction', 0, 'title'], ['clay', 'makers', 0, 'name'], ['stone', 'sculptures', 1, 'title'], ['metal', 'sculptures', 1, 'title']] as const) test(`${m}, ${type}: the first change can be put back, by the version and by the publication`, async () => {
   const id = ownContent(m)[type][n].id, was = String(ownContent(m)[type][n][path]), ids = (r: { body: { changes: { id: number }[] } }) => r.body.changes.map((x) => x.id)
   const now = async () => (await ask('GET', `/museums/${m}/records/${type}/${id}`, me)).body.published
   const versions = async () => (await ask('GET', `/museums/${m}/history?type=${type}&id=${id}`, me)).body.items
@@ -57,10 +57,9 @@ for (const [m, type, n, path] of [['hand-block', 'artworks', 1, 'title'], ['clay
   assert.deepEqual(await now(), before)
 })
 
-test('metal has nothing yet, each museum has its picture, and a second start changes nothing', async () => {
+test('each museum has its picture, and a second start changes nothing', async () => {
   const l = (await ask('GET', '/museums', me)).body.items as { id: string; picture: string }[]
   for (const m of ['clay', 'hand-block', 'stone', 'metal']) assert.equal(l.find((x) => x.id === m)!.picture, `/sutradhar/museums/${m}.jpg`)
-  assert.deepEqual((await ask('GET', '/museums/metal/manifest', me)).body.types, [])
   const was = await photograph(db); await prepareLocal(db); assert.deepEqual(await photograph(db), was)
 })
 

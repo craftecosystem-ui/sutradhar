@@ -11,7 +11,7 @@ function* paths(v: unknown, at = ''): Generator<string> {
 }
 
 /** In the build's own content but in no field: each is told in `leftOver`. */
-const LEFT: Record<string, string[]> = { 'hand-block': [], clay: [], stone: [] }
+const LEFT: Record<string, string[]> = { 'hand-block': [], clay: [], stone: [], metal: [] }
 
 for (const id of MUSEUMS) test(`${id}: every value the build brings has a field, or is told as left over`, () => {
   const m = manifestOf(id), content = contentOf(id), left = new Set<string>()
@@ -28,7 +28,7 @@ for (const id of MUSEUMS) test(`${id}: every value the build brings has a field,
   assert.deepEqual([...left].filter((p) => !told.some((w) => p === w || p.startsWith(`${w}.`))).sort(), LEFT[id])
 })
 
-for (const id of [...MUSEUMS, 'metal']) test(`${id}: what the manifest points to is there`, () => {
+for (const id of MUSEUMS) test(`${id}: what the manifest points to is there`, () => {
   const m = manifestOf(id), rooms = new Set(m.rooms.map((r) => r.id)), levels = new Set(m.levels.map((l) => l.id)), types = new Map(m.types.map((t) => [t.id, t]))
   const once = (what: string, ids: string[]) => assert.equal(new Set(ids).size, ids.length, `${what} of ${id} named twice: ${ids.filter((x, i) => ids.indexOf(x) !== i).join(', ')}`)
   once('rooms', m.rooms.map((r) => r.id)); once('stands', m.stands.map((s) => s.id)); once('settings', m.settings.map((s) => s.id)); once('types', [...types.keys()])
@@ -43,8 +43,8 @@ for (const id of [...MUSEUMS, 'metal']) test(`${id}: what the manifest points to
       assert.ok(f.control !== 'slider' || (f.min !== undefined && f.max !== undefined), `${t.id}.${f.path}`)
     }
   }
-  if (m.state === 'live') {
-    const content = contentOf(id as (typeof MUSEUMS)[number])
+  {
+    const content = contentOf(id)
     for (const s of m.settings) assert.ok(types.get(s.type)?.fields.some((f) => f.path === s.path) && (!s.item || content[s.type].some((x) => x.id === s.item)), s.id)
     for (const w of m.walks) for (const s of w.stops) {
       assert.ok(!s.room || rooms.has(s.room), `${w.id} ${s.id}`)

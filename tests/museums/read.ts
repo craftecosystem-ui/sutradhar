@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import type { Gate, Item, Manifest } from '../../src/shared/manifest'
 
-export const MUSEUMS = ['hand-block', 'clay', 'stone'] as const
+export const MUSEUMS = ['hand-block', 'clay', 'stone', 'metal'] as const
 export type MuseumId = (typeof MUSEUMS)[number]
 export const urlOf = (path: string) => new URL(`../../museums/${path}`, import.meta.url)
 const read = (path: string): unknown => JSON.parse(readFileSync(urlOf(path), 'utf8'))

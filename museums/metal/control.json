@@ -6,38 +6,972 @@
  "qualities": ["low","medium","high","ultra"],
  "items": [
   {
-   "id": "works.title",
+   "id": "sculptures.title",
    "area": "works",
-   "name": "Title of a work",
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
+   "name": "Title (work)",
+   "code": [{"file":"outbox/9/museum/src/museum/config/amenities.ts","line":14,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
    "wants": ["lang"],
-   "by": {"open":true},
+   "by": {"record":{"type":"sculptures","path":"title"}},
    "since": null
   },
   {
-   "id": "works.text",
+   "id": "sculptures.text",
    "area": "works",
-   "name": "Text of a work",
+   "name": "Story (work)",
+   "help": "Two or three sentences read best beside a work.",
    "words": ["label","caption","description"],
    "code": [
     {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
+     "file": "outbox/9/museum/src/museum/config/grandObjects/crafts.ts",
+     "line": 132,
+     "text": "function sourced(id: string, slug: string, position: Vec3, rotationDeg: number, zone: ZoneId, o: { h?: number; finish?: string; title?: Lang3; text?: Lang3; int"
     }
    ],
-   "form": {"control":"json"},
-   "reach": [],
+   "form": {"control":"text","maxLength":1200},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
    "wants": ["lang"],
-   "by": {"open":true},
+   "by": {"record":{"type":"sculptures","path":"text"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.place",
+   "area": "works",
+   "name": "Place (work)",
+   "words": ["move","position","where"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/amenities.ts","line":126,"text":"place: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"place"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.date",
+   "area": "works",
+   "name": "Date (work)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/spectacleObjects/court.ts",
+     "line": 113,
+     "text": "export function sunPatch(date: Date, minElevationDeg = 8): [number, number] | null {"
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"date"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.material",
+   "area": "works",
+   "name": "Metal (work)",
+   "help": "As the lending museum states it.",
+   "code": [{"file":"outbox/9/museum/src/museum/config/artworks.ts","line":13,"text":"material?: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"material"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.confirmed",
+   "area": "works",
+   "name": "These facts are confirmed (work)",
+   "help": "By the lending museum, the scanner, or the workshop.",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/market.ts",
+     "line": 58,
+     "text": "const { confirmed, maker, ...l } = parseJson<Listing>(r.live), m = maker ? makers.find((x) => x.id === maker && !x.placeholder) : undefined"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"confirmed"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.model",
+   "area": "works",
+   "name": "3D model (work)",
+   "help": "A GLB file with its textures inside, under 60 MB.",
+   "words": ["3D","scan","glb"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/exhibits.ts","line":15,"text":"model?: string"}],
+   "form": {"control":"file","accept":"model"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"model"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.license",
+   "area": "works",
+   "name": "Licence (work)",
+   "words": ["rights","copyright"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/grandObjects/crafts.ts",
+     "line": 135,
+     "text": "const credit = e ? { author: e.credit.author, source: e.credit.source, license: e.credit.license, title: e.credit.title, licenseUrl: e.credit.licenseUrl } : und"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"CC0","label":"CC0","help":"Free to use. No credit required, but we give it."},
+     {"value":"CC BY 4.0","label":"CC BY 4.0","help":"Free to use with credit and a link to the original."},
+     {"value":"Workshop","label":"Workshop","help":"Made or lent by the workshop, shown with its permission."}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"license"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.credit",
+   "area": "works",
+   "name": "Credit (work)",
+   "words": ["credit","author"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/grandObjects/crafts.ts","line":150,"text":"credit,"}],
+   "form": {"control":"text","maxLength":240},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"credit"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.source",
+   "area": "works",
+   "name": "Link to the original (work)",
+   "help": "Begins with https://. CC BY needs it.",
+   "words": ["credit","author"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/grandObjects/crafts.ts",
+     "line": 135,
+     "text": "const credit = e ? { author: e.credit.author, source: e.credit.source, license: e.credit.license, title: e.credit.title, licenseUrl: e.credit.licenseUrl } : und"
+    }
+   ],
+   "form": {"control":"text","maxLength":500},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"source"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.slot",
+   "area": "works",
+   "name": "Stands at (work)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx",
+     "line": 80,
+     "text": "try { await stoneApi.save({ ...o, slot: piece.slot }, studio.stamps[o.id]?.updatedAt ?? 'new') } catch (e) { toast(errMsg(e), 'error'); setBusy(false); return }"
+    }
+   ],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"slot"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.height",
+   "area": "works",
+   "name": "Height as shown (work)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/amenities.ts","line":19,"text":"height: 3.0,"}],
+   "form": {"control":"number","min":0.01,"max":8,"step":0.01,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"height"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.real",
+   "area": "works",
+   "name": "Real height (work)",
+   "help": "Only if the source states it.",
+   "words": ["bigger","smaller"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx",
+     "line": 159,
+     "text": "<Field label=\"Real height (m)\" error={of('real')} hint=\"Only if the source states it.\">{(w) => <Input {...w} type=\"number\" step=\"0.01\" min={RANGE.real[0]} max={"
+    }
+   ],
+   "form": {"control":"number","min":0.005,"max":40,"step":0.01,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"real"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.turn",
+   "area": "works",
+   "name": "Turn (work)",
+   "words": ["rotate","face"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/metal/engine/works.ts",
+     "line": 47,
+     "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180 + spin"
+    }
+   ],
+   "form": {"control":"slider","min":-180,"max":180,"step":1,"unit":"°"},
+   "now": 0,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"turn"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.visible",
+   "area": "works",
+   "name": "On show (work)",
+   "help": "Off keeps it in the studio only. Visitors see the change at the next release.",
+   "words": ["hide","show","remove"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/stone.ts",
+     "line": 100,
+     "text": "for (const p of added) await putItem(c.db, 'objects', { ...p, visible: !taken.has(p.slot) }, ex.id, { actor: user, expectedUpdatedAt: 'new' })"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"visible"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.held",
+   "area": "works",
+   "name": "On hold (work)",
+   "help": "For a work whose metal or rights are in doubt. Anybody may put it on hold; only an admin can lift it.",
+   "code": [{"file":"outbox/9/museum/src/admin/pages/content/stamps.ts","line":29,"text":"export function mergeStamps(held: Stamps | null, fetched: Stamps): Stamps {"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"held"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.releaseNote",
+   "area": "works",
+   "name": "Why the hold can be lifted (work)",
+   "help": "Who confirmed what it is made of, and how.",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/PieceEditor.tsx",
+     "line": 181,
+     "text": "{wasHeld ? <>{text('releaseNote', 'Why the hold can be lifted', { rows: 2, hint: 'Who confirmed the material, how, and when. Kept in the activity log.' })}{erro"
+    }
+   ],
+   "form": {"control":"longtext","maxLength":600},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"releaseNote"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.dims",
+   "area": "works",
+   "name": "Measured size of the model (work)",
+   "help": "Width, height and depth in metres, triangles and bytes. Measured by the server from an uploaded file, never typed.",
+   "code": [{"file":"outbox/9/museum/src/admin/MediaPicker.tsx","line":54,"text":"const [dims, setDims] = useState<Dims>({})"}],
+   "form": null,
+   "now": {"says":"its own in each"},
+   "reach": [],
+   "by": {"none":"It is measured from the file of the model. Its size in the room is set with its scale."},
+   "since": null
+  },
+  {
+   "id": "film.stops",
+   "area": "walks",
+   "name": "Stops (film)",
+   "help": "Between 2 and 80. The first is at 0 seconds.",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/metal/engine/film.ts",
+     "line": 18,
+     "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.t",
+   "area": "walks",
+   "name": "At (film)",
+   "words": ["opening film","arrival","intro","tour","route","guided walk"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/grandObjects/crafts.ts",
+     "line": 16,
+     "text": "const study = (t: Lang3): Lang3 => [t[0] + STUDY[0], t[1] + STUDY[1], t[2] + STUDY[2]]"
+    }
+   ],
+   "form": {"control":"number","min":0,"max":1800,"step":0.5,"unit":"s"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].t"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.p",
+   "area": "walks",
+   "name": "Camera (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/diyas.ts",
+     "line": 49,
+     "text": "pts.forEach((p, i) => out.push({ x: p.x, y: p.y, z: p.z, set, seq: s0 + ((s1 - s0) * i) / Math.max(1, pts.length - 1), scale: p.scale ?? 1 }))"
+    }
+   ],
+   "form": {"control":"point","min":-400,"max":400,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].p"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.l",
+   "area": "walks",
+   "name": "Looks at (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/deepzoom.ts",
+     "line": 185,
+     "text": "for (const t of dziLevelTiles(info, l)) keys.push(`${DEEPZOOM_FOLDER}/${set}/${dziTilePath(info, l, t.col, t.row)}`)"
+    }
+   ],
+   "form": {"control":"point","min":-400,"max":400,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].l"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.say",
+   "area": "walks",
+   "name": "Spoken line (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/FilmEditor.tsx",
+     "line": 43,
+     "text": "<Field label=\"Spoken line\" hint={`${s.say?.length ?? 0} of 240 characters. Shown for about six seconds.`}>{(w) => <Textarea {...w} rows={2} maxLength={240} valu"
+    }
+   ],
+   "form": {"control":"text","maxLength":240},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"film","path":"stops[].say"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.hour",
+   "area": "walks",
+   "name": "Hour turns to (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/metal/engine/film.ts",
+     "line": 27,
+     "text": "let hr: Hour = 'day'; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].hour"}},
+   "since": null
+  },
+  {
+   "id": "opening.hour",
+   "area": "home",
+   "name": "The hour a visit begins in (opening hour)",
+   "words": ["time of day","morning","night","name of the museum","welcome","loading page"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/metal/ui/StoneApp.tsx",
+     "line": 72,
+     "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"local","label":"The visitor’s own"},{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}]
+   },
+   "now": "local",
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"opening","path":"hour"}},
+   "since": null
+  },
+  {
+   "id": "introduction.title",
+   "area": "home",
+   "name": "Title on the first page (introduction)",
+   "help": "In English. Empty: the museum’s name.",
+   "words": ["name of the museum","welcome","loading page"],
+   "code": [{"file":"outbox/9/museum/app/page.tsx","line":23,"text":"<h1>{(lang === 'en' && texts?.title) || t('entry.name')}</h1>"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"introduction","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "introduction.intro",
+   "area": "home",
+   "name": "Introduction (introduction)",
+   "help": "On the first page and in the guide. In English. Empty: the museum’s own.",
+   "words": ["name of the museum","welcome","loading page"],
+   "code": [
+    {"file":"outbox/9/museum/app/page.tsx","line":25,"text":"<p className=\"lp-text\">{(lang === 'en' && texts?.intro) || t('land.text')}</p>"},
+    {
+     "file": "outbox/9/museum/app/guide/page.tsx",
+     "line": 24,
+     "text": "<header><h1>{t('guide.title')}</h1><p className=\"pg-lead\">{(lang === 'en' && texts?.intro) || t('guide.lead')} {t('guide.count', { works: pieces.length, rooms: ZONES.length })}</p>"
+    }
+   ],
+   "form": {"control":"longtext"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"introduction","path":"intro"}},
+   "since": null
+  },
+  {
+   "id": "listings.title",
+   "area": "bazaar",
+   "name": "Title (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/amenities.ts","line":14,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "listings.description",
+   "area": "bazaar",
+   "name": "Description (listing in the bazaar)",
+   "help": "Say only what can be seen, or what the workshop has confirmed.",
+   "words": ["products","shop","market"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/artworks.ts","line":16,"text":"description?: string"}],
+   "form": {"control":"longtext","maxLength":2000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"description"}},
+   "since": null
+  },
+  {
+   "id": "listings.category",
+   "area": "bazaar",
+   "name": "Kind (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/market/MarketPage.tsx",
+     "line": 11,
+     "text": "const blank = (): Listing => ({ id: '', title: '', description: '', category: 'sculpture', photos: [], material: '', size: '', confirmed: false, availability: '"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"sculpture","label":"Sculpture"},
+     {"value":"vessel","label":"Vessels"},
+     {"value":"architecture","label":"For buildings"},
+     {"value":"inlay","label":"Inlay"},
+     {"value":"gift","label":"Small gifts"},
+     {"value":"commission","label":"Made for you"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"category"}},
+   "since": null
+  },
+  {
+   "id": "listings.piece",
+   "area": "bazaar",
+   "name": "Work in the collection (listing in the bazaar)",
+   "help": "Gives the 3D model.",
+   "code": [{"file":"outbox/9/museum/src/museum/config/objects.ts","line":204,"text":"'team-piece': true,"}],
+   "form": {"control":"item","to":"sculptures"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"piece"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos",
+   "area": "bazaar",
+   "name": "Photographs (listing in the bazaar)",
+   "help": "At most 8.",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/market/ListingEditor.tsx",
+     "line": 55,
+     "text": "{l.photos.length ? <ul className=\"market-photos\">{l.photos.map((p, i) => <li key={p.src}><img src={safeUrl(p.src, \"image\")} alt=\"\" /><Field label={`What photogr"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos.src",
+   "area": "bazaar",
+   "name": "Photograph (listing in the bazaar)",
+   "code": [{"file":"outbox/9/museum/src/museum/config/videos.ts","line":11,"text":"src: string"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos[].src"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos.alt",
+   "area": "bazaar",
+   "name": "What it shows, in words (listing in the bazaar)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/amenities.ts",
+     "line": 22,
+     "text": "alt: 'A pale panel by the entrance with the two partner logos: DC Handicrafts, presenting the exhibition, and IIT Kharagpur, in collaboration.',"
+    }
+   ],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos[].alt"}},
+   "since": null
+  },
+  {
+   "id": "listings.price.minor",
+   "area": "bazaar",
+   "name": "Price, in the smallest coin (paise, cents) (listing in the bazaar)",
+   "help": "Leave empty for “Price on request”.",
+   "words": ["cost","money"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/market.ts",
+     "line": 215,
+     "text": "try { const o = await createOrder(c.db, { ref, enquiry: id, currency: firm[0].l.price!.currency, lines: firm.map(({ i, l }) => ({ id: i.id, title: i.title, qty:"
+    }
+   ],
+   "form": {"control":"number","min":1,"step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"price.minor"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.price.currency",
+   "area": "bazaar",
+   "name": "Currency (listing in the bazaar)",
+   "words": ["cost","money"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/market.ts",
+     "line": 215,
+     "text": "try { const o = await createOrder(c.db, { ref, enquiry: id, currency: firm[0].l.price!.currency, lines: firm.map(({ i, l }) => ({ id: i.id, title: i.title, qty:"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"INR","label":"INR"},{"value":"USD","label":"USD"},{"value":"EUR","label":"EUR"},{"value":"GBP","label":"GBP"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"price.currency"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.guide",
+   "area": "bazaar",
+   "name": "The price is only a guide (listing in the bazaar)",
+   "help": "Visitors see “About”, and nobody can pay it.",
+   "words": ["cost","money"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/spectacleObjects/rooms.ts",
+     "line": 233,
+     "text": "links: [{ label: 'Accessible text guide', href: '/guide', note: 'Every room and item as plain text — printable, screen-reader friendly' }],"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"guide"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.availability",
+   "area": "bazaar",
+   "name": "Availability (listing in the bazaar)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/orders.ts",
+     "line": 49,
+     "text": "const sold = (v: unknown) => { if (v == null) return null; const l = parseJson<Listing>(v); return JSON.stringify(l.availability === 'available' ? { ...l, avail"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"ask","label":"Ask the workshop"},
+     {"value":"available","label":"Available"},
+     {"value":"order","label":"Made to order"},
+     {"value":"sold","label":"Sold"},
+     {"value":"none","label":"Not for sale"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"availability"}},
+   "since": null
+  },
+  {
+   "id": "listings.leadTime",
+   "area": "bazaar",
+   "name": "Lead time (listing in the bazaar)",
+   "help": "For example “About six weeks”.",
+   "words": ["products","shop","market"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/admin/pages/stone/market/ListingEditor.tsx",
+     "line": 65,
+     "text": "<Field label=\"Lead time\" error={err('leadTime')} hint=\"For example “About six weeks”. Optional.\"><Input maxLength={LIMITS.leadTime} value={l.leadTime} onChange="
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"leadTime"}},
+   "since": null
+  },
+  {
+   "id": "listings.material",
+   "area": "bazaar",
+   "name": "Metal (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/artworks.ts","line":13,"text":"material?: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"material"}},
+   "since": null
+  },
+  {
+   "id": "listings.size",
+   "area": "bazaar",
+   "name": "Size (listing in the bazaar)",
+   "help": "Its real size, not the height it is shown at in the museum.",
+   "words": ["products","shop","market"],
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/grandObjects/crafts.ts",
+     "line": 272,
+     "text": "export function herdFloorPlace(): { position: Vec3; aDeg: number; plinth: string; size: [number, number]; zone: ZoneId } {"
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"size"}},
+   "since": null
+  },
+  {
+   "id": "listings.confirmed",
+   "area": "bazaar",
+   "name": "The workshop has confirmed the metal and the size (listing in the bazaar)",
+   "help": "Visitors see them only when this is on.",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/server/handlers/market.ts",
+     "line": 58,
+     "text": "const { confirmed, maker, ...l } = parseJson<Listing>(r.live), m = maker ? makers.find((x) => x.id === maker && !x.placeholder) : undefined"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"confirmed"}},
+   "since": null
+  },
+  {
+   "id": "listings.maker",
+   "area": "bazaar",
+   "name": "Maker (listing in the bazaar)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/grandObjects/installations.ts",
+     "line": 410,
+     "text": "description: 'Water pots, cups, lamps and bowls made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms "
+    }
+   ],
+   "form": {"control":"item","to":"makers"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"maker"}},
+   "since": null
+  },
+  {
+   "id": "makers.name",
+   "area": "bazaar",
+   "name": "Name (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/artworks.ts","line":42,"text":"name: 'Bankura terracotta',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"name"}},
+   "since": null
+  },
+  {
+   "id": "makers.cluster",
+   "area": "bazaar",
+   "name": "Village or cluster (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":4,"text":"cluster: string"}],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"cluster"}},
+   "since": null
+  },
+  {
+   "id": "makers.craft",
+   "area": "bazaar",
+   "name": "Craft (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/grandObjects/crafts.ts","line":87,"text":"craft: CraftSlug"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"craft"}},
+   "since": null
+  },
+  {
+   "id": "makers.bio",
+   "area": "bazaar",
+   "name": "Their story (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":6,"text":"bio: string"}],
+   "form": {"control":"longtext","maxLength":5000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"bio"}},
+   "since": null
+  },
+  {
+   "id": "makers.portrait",
+   "area": "bazaar",
+   "name": "Portrait (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":7,"text":"portrait: string"}],
+   "form": {"control":"file","maxLength":1000,"accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"portrait"}},
+   "since": null
+  },
+  {
+   "id": "makers.contact",
+   "area": "bazaar",
+   "name": "Contact (maker)",
+   "help": "Visitors can see it.",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":8,"text":"contact: string"}],
+   "form": {"control":"text","maxLength":300},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"contact"}},
+   "since": null
+  },
+  {
+   "id": "makers.website",
+   "area": "bazaar",
+   "name": "Website (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":9,"text":"website: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"website"}},
+   "since": null
+  },
+  {
+   "id": "makers.shopUrl",
+   "area": "bazaar",
+   "name": "Where to buy (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":10,"text":"shopUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"shopUrl"}},
+   "since": null
+  },
+  {
+   "id": "makers.commissionUrl",
+   "area": "bazaar",
+   "name": "Where to order a work (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":11,"text":"commissionUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"commissionUrl"}},
+   "since": null
+  },
+  {
+   "id": "makers.verified",
+   "area": "bazaar",
+   "name": "Details are confirmed (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":12,"text":"verified: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"verified"}},
+   "since": null
+  },
+  {
+   "id": "makers.placeholder",
+   "area": "bazaar",
+   "name": "Stand-in, not shown to visitors (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/config/artworks.ts","line":34,"text":"placeholder?: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"placeholder"}},
+   "since": null
+  },
+  {
+   "id": "makers.sort",
+   "area": "bazaar",
+   "name": "Order in lists (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":14,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"sort"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.title",
+   "area": "home",
+   "name": "Title (exhibition)",
+   "code": [{"file":"outbox/9/museum/src/museum/config/amenities.ts","line":14,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.subtitle",
+   "area": "home",
+   "name": "Subtitle (exhibition)",
+   "code": [
+    {
+     "file": "outbox/9/museum/src/museum/config/infographics.ts",
+     "line": 253,
+     "text": "export const EXHIBITION_TITLE: { kicker: string; title: string; subtitle: string; intro: string; i18n?: ContentI18n<'kicker' | 'title' | 'subtitle' | 'intro'> }"
+    }
+   ],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"subtitle"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.slug",
+   "area": "home",
+   "name": "Web address (exhibition)",
+   "help": "2 to 60 small letters, digits and “-”.",
+   "code": [{"file":"outbox/9/museum/src/museum/config/grandObjects/crafts.ts","line":66,"text":"const CRAFT = new Map(CRAFTS.map((c) => [c.slug, c]))"}],
+   "form": {"control":"text","maxLength":60},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"slug"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.status",
+   "area": "home",
+   "name": "Who can visit (exhibition)",
+   "help": "The exhibition people arrive in is always open to everybody.",
+   "code": [{"file":"outbox/9/museum/src/museum/content/exhibition.ts","line":9,"text":"status: 'draft' | 'published'"}],
+   "form": {"control":"choice","options":[{"value":"draft","label":"Only staff"},{"value":"published","label":"Everybody"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"status"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.sort",
+   "area": "home",
+   "name": "Order in lists (exhibition)",
+   "code": [{"file":"outbox/9/museum/src/museum/content/artisans.ts","line":14,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"sort"}},
    "since": null
   },
   {
@@ -75,112 +1009,10 @@
    "since": null
   },
   {
-   "id": "works.model",
-   "area": "works",
-   "name": "Model file",
-   "words": ["3D","scan","glb"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "works.source",
-   "area": "works",
-   "name": "Where the model or picture comes from",
-   "words": ["credit","author"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "works.licence",
-   "area": "works",
-   "name": "Licence",
-   "words": ["rights","copyright"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "works.place",
-   "area": "works",
-   "name": "Place in the room",
-   "words": ["move","position","where"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "works.turn",
-   "area": "works",
-   "name": "Turn",
-   "words": ["rotate","face"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "works.height",
    "area": "works",
    "name": "Height at which it hangs or stands",
    "words": ["higher","lower"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "works.size",
-   "area": "works",
-   "name": "Size",
-   "words": ["bigger","smaller"],
    "code": [
     {
      "file": "outbox/9/museum/src/metal/content/types.ts",
@@ -347,24 +1179,6 @@
    "since": null
   },
   {
-   "id": "works.shown",
-   "area": "works",
-   "name": "Shown or hidden",
-   "words": ["hide","show","remove"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/content/types.ts",
-     "line": 8,
-     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; foot?: number[][] }"
-    }
-   ],
-   "form": {"control":"switch"},
-   "reach": [],
-   "wants": ["work"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "works.dates",
    "area": "works",
    "name": "Shown from and until",
@@ -479,6 +1293,9 @@
    "form": {"control":"text"},
    "now": {"says":"its own in each room"},
    "nowAt": [
+    {"at":"room:link","value":"The Last Link"},
+    {"at":"room:chain","value":"The Chain"},
+    {"at":"room:cymbals","value":"The Cymbals"},
     {"at":"room:round","value":"The Round"},
     {"at":"room:copper","value":"The Copper Bell"},
     {"at":"room:bronze","value":"The Bronze Bell"},
@@ -487,7 +1304,30 @@
     {"at":"room:iron","value":"The Iron Bell"},
     {"at":"room:bidri","value":"The Bidri Bell"},
     {"at":"room:silver","value":"The Silver Bell"},
-    {"at":"room:gold","value":"The Gold Bell"}
+    {"at":"room:gold","value":"The Gold Bell"},
+    {"at":"room:gong","value":"The Gong"},
+    {"at":"room:treasury","value":"The Treasury"},
+    {"at":"room:drawers","value":"The Drawers"},
+    {"at":"room:lamps","value":"The Lamps"},
+    {"at":"room:images","value":"The Images"},
+    {"at":"room:steps","value":"The Last Steps"},
+    {"at":"room:dancer","value":"The Dancer"},
+    {"at":"room:table","value":"The Table"},
+    {"at":"room:house","value":"The House"},
+    {"at":"room:counter","value":"The Counter"},
+    {"at":"room:scales","value":"The Scales"},
+    {"at":"room:blade","value":"The Blade"},
+    {"at":"room:shield","value":"The Shield"},
+    {"at":"room:struck","value":"The Struck"},
+    {"at":"room:blown","value":"The Blown"},
+    {"at":"room:necklace","value":"The Necklace"},
+    {"at":"room:mirror","value":"The Mirror"},
+    {"at":"room:heavens","value":"The Heavens"},
+    {"at":"room:hours","value":"The Hours"},
+    {"at":"room:fire","value":"The Fire"},
+    {"at":"room:ironworks","value":"The Ironworks"},
+    {"at":"room:carillon","value":"The Carillon"},
+    {"at":"room:bazaar","value":"The Bazaar"}
    ],
    "reach": [],
    "wants": ["room","lang"],
@@ -501,7 +1341,19 @@
    "code": [{"file":"outbox/9/museum/src/metal/world/plan.ts","line":94,"text":"const LINES: Partial<Record<ZoneId, string>> = {"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each room"},
-   "nowAt": [{"at":"room:round","value":"The floor about the gong"}],
+   "nowAt": [
+    {"at":"room:link","value":"Where one arrives"},
+    {"at":"room:chain","value":"A bridge that hangs from its own links"},
+    {"at":"room:cymbals","value":"The gate, two discs apart"},
+    {"at":"room:round","value":"The floor about the gong"},
+    {"at":"room:gong","value":"It rises with those who stand on it"},
+    {"at":"room:treasury","value":"The way up through the west wall"},
+    {"at":"room:drawers","value":"The way up through the east wall"},
+    {"at":"room:lamps","value":"Lamps that hang and lamps that stand"},
+    {"at":"room:images","value":"Images, each in a niche"},
+    {"at":"room:steps","value":"The way draws in towards the crown"},
+    {"at":"room:dancer","value":"The hall under the crown of the bell"}
+   ],
    "reach": [],
    "wants": ["room","lang"],
    "by": {"open":true},
@@ -516,6 +1368,27 @@
    "form": {"control":"longtext"},
    "now": {"says":"its own in each room"},
    "nowAt": [
+    {
+     "at": "room:link",
+     "value": {
+      "line": "Where every visit begins",
+      "about": "A round floor, sixteen metres across, at the end of a long chain above the clouds. To the north hangs the great bell, with seven rings turning round it. The chain leads there, and nothing stands in between."
+     }
+    },
+    {
+     "at": "room:chain",
+     "value": {
+      "line": "A bridge between two chains",
+      "about": "A bridge seventy-three metres long and a little over three metres wide. It hangs between two chains, and lamps burn along it. It leads straight north to the gate. Behind the gate a narrower way goes on to the Round."
+     }
+    },
+    {
+     "at": "room:cymbals",
+     "value": {
+      "line": "The gate: two discs of brass",
+      "about": "The gate of the museum is a pair of cymbals: two discs of brass, nine metres across, one on each side of the way. From the bridge you see only their thin edges. Between them you see their faces. The west one carries a map of India in relief, the east one the logos of the two partners who present the museum. Two stairs rise from here to the lip of the great bell."
+     }
+    },
     {
      "at": "room:round",
      "value": {
@@ -578,6 +1451,137 @@
       "line": "Grains, wires and hanging drops",
       "about": "A room inside a bell of gold, the brightest of the eight. Its craft is the work of the goldsmith: small grains, fine wires, and drops that hang from the lip. Its tone is the high Sa."
      }
+    },
+    {
+     "at": "room:gong",
+     "value": {
+      "line": "It rises with whoever stands on it",
+      "about": "A round floor of bronze, twenty metres across, that rises along a post in the middle of the shaft. In its centre stands a round table of sand. Strike the gong, choose a floor, and it goes there on one long note. From the Round to the lamps it takes twenty-four seconds. Its gates are shut while it moves."
+     }
+    },
+    {
+     "at": "room:treasury",
+     "value": {
+      "line": "The way up in the west wall",
+      "about": "A vaulted way inside the wall that climbs round the shaft, half a turn for each floor. It has no steps. Lamps burn along it, and small windows look into the hollow of the great bell."
+     }
+    },
+    {
+     "at": "room:drawers",
+     "value": {
+      "line": "The way up in the east wall",
+      "about": "The twin of the way in the west wall. It climbs on the other side, half a turn for each floor, without steps, past lamps and small windows."
+     }
+    },
+    {
+     "at": "room:lamps",
+     "value": {
+      "line": "Lamps, and vessels of worship",
+      "about": "The east half of the highest ring, fifty-six metres above the Round. Its only light is fire. Along the outer wall stand lamps, candle holders, vessels for incense and bells used in worship. Sacred images stand in raised niches on the inner side."
+     }
+    },
+    {
+     "at": "room:images",
+     "value": {
+      "line": "Sacred images, each in its niche",
+      "about": "The west half of the highest ring. Images of the Buddha, of Shiva, Vishnu, Krishna, Ganesha and others stand in raised niches on the inner side, and all of them face the visitor. Nobody walks above them."
+     }
+    },
+    {
+     "at": "room:steps",
+     "value": {
+      "line": "Seven times seven steps",
+      "about": "A dark, narrow stair with seven landings and one lamp on each. The gong does not carry anybody here: the last part everybody goes on foot. It leads into the hall under the crown."
+     }
+    },
+    {
+     "at": "room:dancer",
+     "value": {
+      "line": "Shiva, Lord of the Dance",
+      "about": "The hall under the crown, twenty-one metres across and twenty-two and a half metres high, lit by flames. In its middle stands Shiva Nataraja, the Lord of the Dance, made in Tamil Nadu in the 1000s, at his true size and raised. Twelve works stand round him. Eight leaves of eight metals close above. By night they open, and the seven rings stand in one line behind him."
+     }
+    },
+    {
+     "at": "room:table",
+     "value": {
+      "line": "Pots, ladles and water jars",
+      "about": "The east half of the first ring. Pots, ladles and water jars stand in seven bays under a ceiling hung with bowls."
+     }
+    },
+    {
+     "at": "room:house",
+     "value": {"line":"Lamps and things of the house","about":"The west half of the first ring. Lamps and other things of the house stand in seven bays."}
+    },
+    {
+     "at": "room:counter",
+     "value": {"line":"Coins and locks","about":"The east half of the second ring: a street of booths with coins and locks. It is the lowest of all the rings."}
+    },
+    {
+     "at": "room:scales",
+     "value": {
+      "line": "Scales and weights",
+      "about": "The west half of the second ring: booths with scales and weights. From this ring two bridges go out to the lip of the great bell."
+     }
+    },
+    {
+     "at": "room:blade",
+     "value": {
+      "line": "Arms, as the work of smiths",
+      "about": "The east half of the third ring. It has the form of a star, with one work in each point. Arms are shown here as craft, and never in a game."
+     }
+    },
+    {
+     "at": "room:shield",
+     "value": {"line":"Shields and armour","about":"The west half of the third ring, the other points of the star. A balcony looks out over the eight bells."}
+    },
+    {
+     "at": "room:struck",
+     "value": {
+      "line": "Music that is struck",
+      "about": "The east half of the fourth ring, the highest of the rings inside. Bells and gongs stand along a waving wall. What is struck here, sounds."
+     }
+    },
+    {
+     "at": "room:blown",
+     "value": {
+      "line": "Music that is blown",
+      "about": "The west half of the fourth ring. Horns and other instruments that are blown stand along a waving wall, under a vault that opens like a horn."
+     }
+    },
+    {
+     "at": "room:necklace",
+     "value": {"line":"What is worn","about":"The east half of the fifth ring: small dark rooms like beads on a string, with a few pieces in each, close to the eye."}
+    },
+    {
+     "at": "room:mirror",
+     "value": {
+      "line": "Mirrors, and what belongs to them",
+      "about": "The west half of the fifth ring: more small dark rooms, each with a few pieces and one small light for each piece."
+     }
+    },
+    {
+     "at": "room:heavens",
+     "value": {"line":"Globes and astrolabes","about":"The east half of the sixth ring. Globes and astrolabes stand under a blue dome with stars."}
+    },
+    {
+     "at": "room:hours",
+     "value": {
+      "line": "Dials and clocks",
+      "about": "The west half of the sixth ring. In the south a beam of sunlight falls through the wall on a great dial and tells the hour."
+     }
+    },
+    {"at":"room:fire","value":{"line":"Where metal is melted","about":"A hall under the Round, with a casting floor and a channel for molten metal."}},
+    {"at":"room:ironworks","value":{"line":"The great machines","about":"The west side of the hall under the Round, with great machines at their true size."}},
+    {
+     "at": "room:carillon",
+     "value": {
+      "line": "Bells to play on",
+      "about": "The east half of the walk on the lip of the great bell, in the open air above the clouds, with bells that visitors can play."
+     }
+    },
+    {
+     "at": "room:bazaar",
+     "value": {"line":"Nine stalls above the clouds","about":"The west half of the walk on the lip of the great bell, in the open air, with nine stalls."}
     }
    ],
    "reach": [],
@@ -616,7 +1620,8 @@
     }
    ],
    "form": {"control":"slider","min":0,"max":2,"step":0.05},
-   "now": {"link":1.5,"chain":1.6,"cymbals":1.9},
+   "now": {"says":"its own in each room"},
+   "nowAt": [{"at":"room:link","value":1.5},{"at":"room:chain","value":1.6},{"at":"room:cymbals","value":1.9}],
    "reach": [],
    "wants": ["room","hour"],
    "by": {"open":true},
@@ -634,7 +1639,8 @@
     }
    ],
    "form": {"control":"slider","min":0,"max":2,"step":0.05},
-   "now": {"link":1.5,"chain":1.6,"cymbals":1.9},
+   "now": {"says":"its own in each room"},
+   "nowAt": [{"at":"room:link","value":1.5},{"at":"room:chain","value":1.6},{"at":"room:cymbals","value":1.9}],
    "reach": [],
    "wants": ["room","hour","quality"],
    "by": {"open":true},
@@ -655,6 +1661,9 @@
    "form": {"control":"slider","min":1800,"max":9000,"step":100,"unit":"K"},
    "now": {"says":"its own in each room"},
    "nowAt": [
+    {"at":"room:link","value":9407366},
+    {"at":"room:chain","value":8025456},
+    {"at":"room:cymbals","value":11831882},
     {"at":"room:round","value":7301746},
     {"at":"room:copper","value":11561290},
     {"at":"room:bronze","value":9859914},
@@ -663,7 +1672,14 @@
     {"at":"room:iron","value":7172214},
     {"at":"room:bidri","value":5001048},
     {"at":"room:silver","value":11844031},
-    {"at":"room:gold","value":13213758}
+    {"at":"room:gold","value":13213758},
+    {"at":"room:gong","value":11570510},
+    {"at":"room:treasury","value":6122342},
+    {"at":"room:drawers","value":6708587},
+    {"at":"room:lamps","value":10977100},
+    {"at":"room:images","value":8876650},
+    {"at":"room:steps","value":8221800},
+    {"at":"room:dancer","value":11115654}
    ],
    "reach": [],
    "wants": ["room","hour"],
@@ -736,7 +1752,19 @@
    "code": [{"file":"outbox/9/museum/src/metal/world/plan.ts","line":98,"text":"const ARRIVE: Partial<Record<ZoneId, [string, [number, number, number]]>> = {"}],
    "form": {"control":"point"},
    "now": {"says":"its own in each room"},
-   "nowAt": [{"at":"room:round","value":["round",[0,19.6,0]]}],
+   "nowAt": [
+    {"at":"room:link","value":["start",[0,150,0]]},
+    {"at":"room:chain","value":["chain",[0,136,0]]},
+    {"at":"room:cymbals","value":["gate",[0,63,0]]},
+    {"at":"room:round","value":["round",[0,19.6,0]]},
+    {"at":"room:gong","value":["gong",[0,7.4,0]]},
+    {"at":"room:treasury","value":["mouth-south",[-0.6,24.3,270]]},
+    {"at":"room:drawers","value":["mouth-north",[0.6,-24.3,90]]},
+    {"at":"room:lamps","value":["lamp-hall-south",[0,20.4,0]]},
+    {"at":"room:images","value":["lamp-west",[-15.4,8.6,300]]},
+    {"at":"room:steps","value":["lamp-south",[-0.6,25.6,270]]},
+    {"at":"room:dancer","value":["crown",[0,8.6,0]]}
+   ],
    "reach": [],
    "wants": ["room"],
    "by": {"open":true},
@@ -817,7 +1845,19 @@
    "code": [{"file":"outbox/9/museum/src/metal/world/plan.ts","line":94,"text":"const LINES: Partial<Record<ZoneId, string>> = {"}],
    "form": {"control":"list"},
    "now": {"says":"its own in each room"},
-   "nowAt": [{"at":"room:round","value":"The floor about the gong"}],
+   "nowAt": [
+    {"at":"room:link","value":"Where one arrives"},
+    {"at":"room:chain","value":"A bridge that hangs from its own links"},
+    {"at":"room:cymbals","value":"The gate, two discs apart"},
+    {"at":"room:round","value":"The floor about the gong"},
+    {"at":"room:gong","value":"It rises with those who stand on it"},
+    {"at":"room:treasury","value":"The way up through the west wall"},
+    {"at":"room:drawers","value":"The way up through the east wall"},
+    {"at":"room:lamps","value":"Lamps that hang and lamps that stand"},
+    {"at":"room:images","value":"Images, each in a niche"},
+    {"at":"room:steps","value":"The way draws in towards the crown"},
+    {"at":"room:dancer","value":"The hall under the crown of the bell"}
+   ],
    "reach": [],
    "wants": ["museum"],
    "by": {"open":true},
@@ -844,24 +1884,6 @@
    "now": {"says":"as the code has it"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
-   "since": null
-  },
-  {
-   "id": "sky.hour",
-   "area": "sky",
-   "name": "Hour at the start",
-   "words": ["time of day","morning","night"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/ui/daylight.ts",
-     "line": 10,
-     "text": "let state: Daylight = { live: true, hours: 12, fixed: null, place: { lat: 23, lon: 88, name: '' } }"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
    "since": null
   },
   {
@@ -993,7 +2015,7 @@
    ],
    "form": {"control":"slider","min":0,"max":2,"step":0.05},
    "now": {"says":"its own in each room"},
-   "nowAt": [{"at":"room:round","value":0.05}],
+   "nowAt": [{"at":"room:round","value":0.05},{"at":"room:dancer","value":0.02}],
    "reach": [],
    "wants": ["hour","room"],
    "by": {"open":true},
@@ -1137,18 +2159,6 @@
    "now": 5,
    "reach": [],
    "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walking.film",
-   "area": "walking",
-   "name": "The flight at the entrance",
-   "words": ["opening film","arrival","intro"],
-   "code": [{"file":"outbox/9/museum/src/metal/content/film.ts","line":4,"text":"export const FILM_STOPS: FilmStop[] = ["}],
-   "form": {"control":"switch"},
-   "reach": [],
-   "wants": ["exhibition"],
    "by": {"open":true},
    "since": null
   },
@@ -1443,7 +2453,7 @@
    ],
    "form": {"control":"slider","min":0,"max":2,"step":0.05},
    "now": {"says":"its own in each room"},
-   "nowAt": [{"at":"room:round","value":0.05}],
+   "nowAt": [{"at":"room:round","value":0.05},{"at":"room:dancer","value":0.02}],
    "reach": [],
    "wants": ["museum","hour"],
    "by": {"open":true},
@@ -1601,69 +2611,6 @@
    "since": null
   },
   {
-   "id": "walks.stops",
-   "area": "walks",
-   "name": "Stops and their order",
-   "words": ["tour","route","guided walk"],
-   "code": [{"file":"outbox/9/museum/src/metal/tour/stops.ts","line":12,"text":"export const STOPS: Stop[] = ["}],
-   "form": {"control":"list"},
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.words",
-   "area": "walks",
-   "name": "Words at a stop",
-   "code": [{"file":"outbox/9/museum/src/metal/tour/stops.ts","line":12,"text":"export const STOPS: Stop[] = ["}],
-   "form": {"control":"longtext"},
-   "reach": [],
-   "wants": ["lang"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.time",
-   "area": "walks",
-   "name": "Time at a stop",
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/tour/guide.ts",
-     "line": 14,
-     "text": "const THINK = 4, EVERY = 0.12, THERE = 0.3, DRIFT = 0.6, ARRIVED = 2.2, GROUND = 'mouth'"
-    }
-   ],
-   "form": {"control":"slider","min":3,"max":90,"step":1,"unit":"s"},
-   "now": 4,
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.camera",
-   "area": "walks",
-   "name": "Where one stands and looks",
-   "code": [{"file":"outbox/9/museum/src/metal/tour/stops.ts","line":12,"text":"export const STOPS: Stop[] = ["}],
-   "form": {"control":"point"},
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.light",
-   "area": "walks",
-   "name": "Hour and music at a stop",
-   "code": [{"file":"outbox/9/museum/src/metal/tour/stops.ts","line":12,"text":"export const STOPS: Stop[] = ["}],
-   "form": {"control":"choice","options":[{"value":"keep","label":"As it is"}]},
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "walks.recording",
    "area": "walks",
    "name": "Recording at a stop",
@@ -1694,17 +2641,6 @@
    "form": {"control":"switch"},
    "reach": [],
    "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.film",
-   "area": "walks",
-   "name": "The opening film",
-   "code": [{"file":"outbox/9/museum/src/metal/content/film.ts","line":4,"text":"export const FILM_STOPS: FilmStop[] = ["}],
-   "form": {"control":"json"},
-   "reach": [],
-   "wants": ["exhibition"],
    "by": {"open":true},
    "since": null
   },
@@ -1783,18 +2719,6 @@
    "words": ["reward","passport","seal"],
    "code": [{"file":"outbox/9/museum/src/metal/ui/seals.ts","line":11,"text":"export const MOTIF: Record<string, Motif> = {"}],
    "form": {"control":"list"},
-   "reach": [],
-   "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "games.strike",
-   "area": "games",
-   "name": "Bells one can strike",
-   "code": [{"file":"outbox/9/museum/src/metal/ui/Strike.tsx","line":14,"text":"const REST = 700, GATE = 7"}],
-   "form": {"control":"switch"},
-   "now": 700,
    "reach": [],
    "wants": ["museum"],
    "by": {"open":true},
@@ -2037,24 +2961,6 @@
    "since": null
   },
   {
-   "id": "home.door",
-   "area": "home",
-   "name": "Words at the door",
-   "words": ["name of the museum","welcome","loading page"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/ui/Threshold.tsx",
-     "line": 27,
-     "text": "export function Shell({ progress, children, leaving }: { progress: number; children?: ReactNode; leaving?: boolean }) {"
-    }
-   ],
-   "form": {"control":"json"},
-   "reach": [],
-   "wants": ["exhibition","lang"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "home.tips",
    "area": "home",
    "name": "Tips while the museum loads",
@@ -2109,96 +3015,6 @@
    "form": null,
    "reach": [],
    "by": {"none":"It says what the program does. Words that differ from it would be untrue, so it changes with the program."},
-   "since": null
-  },
-  {
-   "id": "home.exhibitions",
-   "area": "home",
-   "name": "Exhibitions: name, address, who can visit",
-   "code": [{"file":"outbox/9/museum/src/server/handlers/content.ts","line":27,"text":"const EXHIBITION_KEYS = ['kicker', 'title', 'subtitle', 'intro'] as const"}],
-   "form": {"control":"json"},
-   "now": ["kicker","title","subtitle","intro"],
-   "reach": [],
-   "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "bazaar.goods",
-   "area": "bazaar",
-   "name": "Goods: title, words, matter, size",
-   "words": ["products","shop","market"],
-   "code": [{"file":"outbox/9/museum/src/metal/market/types.ts","line":23,"text":"export interface Price { minor: number; currency: Currency }"}],
-   "form": {"control":"list"},
-   "reach": [],
-   "wants": ["lang"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "bazaar.price",
-   "area": "bazaar",
-   "name": "Price, marked as an estimate",
-   "words": ["cost","money"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/market/types.ts",
-     "line": 124,
-     "text": "export const GUIDE = 'This is a guide price, worked out by the museum from what similar work sells for. The workshop has not confirmed it, and gives the real pr"
-    }
-   ],
-   "form": {"control":"number","min":0},
-   "now": "This is a guide price, worked out by the museum from what similar work sells for. The workshop has not confirmed it, and gives the real price when it replies.",
-   "reach": [],
-   "wants": ["work"],
-   "by": {"open":true},
-   "since": null,
-   "people": true
-  },
-  {
-   "id": "bazaar.maker",
-   "area": "bazaar",
-   "name": "Maker of a thing",
-   "code": [{"file":"outbox/9/museum/src/metal/market/types.ts","line":23,"text":"export interface Price { minor: number; currency: Currency }"}],
-   "form": {"control":"json"},
-   "reach": [],
-   "wants": ["work"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "bazaar.makers",
-   "area": "bazaar",
-   "name": "Makers: name, village, story, portrait",
-   "words": ["artisans","craftspeople"],
-   "code": [{"file":"outbox/9/museum/src/server/handlers/artisans.ts","line":10,"text":"const TEXT_FIELDS = ["}],
-   "form": {"control":"json"},
-   "now": [["name","name",120],["cluster","cluster",200],["craft","craft",120],["bio","bio",5000],["portrait","portrait",1000],["contact","contact",300]],
-   "reach": [],
-   "wants": ["lang"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "bazaar.photos",
-   "area": "bazaar",
-   "name": "Pictures of a thing",
-   "code": [{"file":"outbox/9/museum/src/metal/market/types.ts","line":23,"text":"export interface Price { minor: number; currency: Currency }"}],
-   "form": {"control":"list"},
-   "reach": [],
-   "wants": ["work"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "bazaar.shown",
-   "area": "bazaar",
-   "name": "Shown or not",
-   "code": [{"file":"outbox/9/museum/src/metal/market/types.ts","line":23,"text":"export interface Price { minor: number; currency: Currency }"}],
-   "form": {"control":"switch"},
-   "reach": [],
-   "wants": ["work"],
-   "by": {"open":true},
    "since": null
   },
   {
@@ -2678,7 +3494,7 @@
    "id": "look.accent",
    "area": "look",
    "name": "Accent colour",
-   "words": ["colour","brand"],
+   "words": ["colour","brand","background","dark","light"],
    "code": [
     {
      "file": "outbox/9/museum/src/metal/ui/stone-ui.css",
@@ -2689,24 +3505,6 @@
    "form": {"control":"colour"},
    "reach": [],
    "wants": ["exhibition"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "look.colours",
-   "area": "look",
-   "name": "Colours of the panels",
-   "words": ["background","dark","light"],
-   "code": [
-    {
-     "file": "outbox/9/museum/src/metal/ui/stone-ui.css",
-     "line": 3,
-     "text": "--rock: #1b1714; --text: var(--ink); --soft: var(--muted); --line: var(--hairline); --lamp: var(--accent); --lamp-2: #74291a; --on: var(--accent-ink);"
-    }
-   ],
-   "form": {"control":"colour"},
-   "reach": [],
-   "wants": ["museum"],
    "by": {"open":true},
    "since": null
   },

@@ -15,7 +15,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, cpSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, cpSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -26,12 +26,12 @@ import { drawPlan } from './plan.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const OUT = resolve(HERE, '../../museums')
-/** The branch a museum is made from, when no other is named, and the folders that are read. */
+/** The branch a museum is made from, when no other is named, and the folders that are read. `at`: where the museum lies in a repository that holds more than it. */
 const MUSEUMS = {
   'hand-block': { ref: 'main', take: ['src', 'app'], gate: true },
   clay: { ref: 'main', take: ['src', 'app'], gate: true },
   stone: { ref: 'join/next', take: ['src', 'app'], gate: true },
-  metal: { ref: 'outbox/9', take: ['outbox/9/design', 'outbox/9/museum/src/site.ts'], gate: false },
+  metal: { ref: 'rooms/9', at: 'outbox/9/museum/', take: ['src', 'app'], gate: true },
 }
 /** A gate must answer the same in a browser and on a server, so its code finds neither page nor address. */
 const NOWHERE = ['window', 'document', 'location', 'navigator', 'localStorage', 'sessionStorage', 'fetch']
@@ -69,14 +69,14 @@ export function print(v, indent = '') {
 }
 
 /** Files of the commit, for finding the line that reads something. */
-function reader(root) {
+function reader(root, at = '') {
   const files = []
   const go = (d) => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) { const p = d ? `${d}/${e.name}` : e.name; if (e.isDirectory()) { if (e.name !== '.sutradhar') go(p) } else if (/\.(ts|tsx|mjs)$/.test(e.name)) files.push(p) } }
   go('')
   files.sort()
   const lines = new Map(), used = new Set()
   const read = (f) => { if (!lines.has(f)) lines.set(f, readFileSync(join(root, f), 'utf8').split('\n')); return lines.get(f) }
-  const evidence = (file, i) => { used.add(file); return { file, line: i + 1, text: read(file)[i].trim().slice(0, 200) } }
+  const evidence = (file, i) => { used.add(file); return { file: at + file, line: i + 1, text: read(file)[i].trim().slice(0, 200) } }
   const comment = (l) => /^\s*(\*|\/\/|\/\*)/.test(l)
   return {
     used,
@@ -109,8 +109,10 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'sutradhar-museum-')), root = join(tmp, 'at')
   try {
     mkdirSync(root)
-    git(repo, 'archive', '--format=tar', '-o', join(tmp, 'at.tar'), commit, ...m.take)
+    git(repo, 'archive', '--format=tar', '-o', join(tmp, 'at.tar'), commit, ...m.take.map((d) => (m.at ?? '') + d))
     execFileSync('tar', ['-xf', '../at.tar'], { cwd: root }) // a plain name: some tars take "C:" for another machine
+    // the adapters find every museum at the top
+    if (m.at) { for (const d of m.take) renameSync(join(root, m.at, d), join(root, d)); rmSync(join(root, m.at.split('/')[0]), { recursive: true, force: true }) }
     cpSync(join(HERE, 'adapters'), join(root, '.sutradhar'), { recursive: true })
     const inputs = new Set()
     const bundle = async (entry, extra) => {
@@ -131,7 +133,7 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     }
     writeFileSync(join(tmp, 'facts.mjs'), await bundle(`facts-${id}.mjs`))
     const { default: facts } = await import(pathToFileURL(join(tmp, 'facts.mjs')).href)
-    const look = reader(root)
+    const look = reader(root, m.at)
     const { content, ...known } = facts({ ...look, root: basename(root) })
     for (const f of look.used) inputs.add(f)
     const digest = createHash('sha256')
@@ -144,7 +146,7 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     const manifest = Manifest.parse(tidy({ schema: 1, id, ...known, source: { repository, ref, commit, digest: digest.digest('hex') }, ...(plan ? { plan: { picture: 'plan.svg', box: plan.box } } : {}) }))
     files['manifest.json'] = `${print(tidy(manifest))}\n`
     if (content) files['content.json'] = `${print(JSON.parse(JSON.stringify(content)))}\n`
-    return { id, ref, commit, files, manifest, content, gate, inputs: [...inputs].sort() }
+    return { id, ref, commit, files, manifest, content, gate, inputs: [...inputs].sort().map((f) => (m.at ?? '') + f) }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

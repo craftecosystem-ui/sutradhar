@@ -71,24 +71,27 @@ const GALLERY: Wrong[] = [
   ['exhibitions', 'status', set('status', 'draft')],
   ['introduction', 'title', set('title', 7)],
 ]
+/** Metal was made from stone's code and keeps its rules. */
+const CARVED: Wrong[] = [
+  ['sculptures', 'title', set('title', ' ')],
+  ['sculptures', 'height', set('height', 80)],
+  ['sculptures', 'slot', set('slot', 'the-moon')],
+  ['sculptures', 'license', set('license', 'mine')],
+  ['sculptures', 'tint', set('tint', 'grey')],
+  ['sculptures', 'source', set('source', 'http://example.org')],
+  ['sculptures', 'model', set('model', '/pieces/../secret')],
+  ['sculptures', 'warmth', set('warmth', 100)],
+  ['film', 'stops[2].t', set('stops.2.t', 0)],
+  ['film', 'stops[1].hour', set('stops.1.hour', 'noon')],
+  ['opening', 'hour', set('hour', 'noon')],
+  ['makers', 'name', set('name', '')],
+  ['exhibitions', 'title', set('title', '')],
+]
 const WRONG: Record<MuseumId, Wrong[]> = {
   'hand-block': GALLERY,
   clay: GALLERY,
-  stone: [
-    ['sculptures', 'title', set('title', ' ')],
-    ['sculptures', 'height', set('height', 80)],
-    ['sculptures', 'slot', set('slot', 'the-moon')],
-    ['sculptures', 'license', set('license', 'mine')],
-    ['sculptures', 'tint', set('tint', 'grey')],
-    ['sculptures', 'source', set('source', 'http://example.org')],
-    ['sculptures', 'model', set('model', '/pieces/../secret')],
-    ['sculptures', 'warmth', set('warmth', 100)],
-    ['film', 'stops[2].t', set('stops.2.t', 0)],
-    ['film', 'stops[1].hour', set('stops.1.hour', 'noon')],
-    ['opening', 'hour', set('hour', 'noon')],
-    ['makers', 'name', set('name', '')],
-    ['exhibitions', 'title', set('title', '')],
-  ],
+  stone: CARVED,
+  metal: CARVED,
 }
 for (const id of MUSEUMS) test(`${id}: ${WRONG[id].length} wrong records are refused, each with its field`, async () => {
   const gate = await gateOf(id), content = contentOf(id)

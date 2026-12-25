@@ -110,13 +110,9 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })
   await go('PUT', '/museums/:m/money', {}, { limit: 100 })
   await go('DELETE', '/museums/:m/services/:service', { service: 'anthropic' })
-  // metal has no kinds of record yet, so nothing can be asked of them
-  if (m === 'metal') await go('PUT', '/museums/:m/rules', {}, { on: ['second'] }, { status: 400 })
-  else {
-    const p = await go('POST', '/museums/:m/prepared', {}, { kind: 'rules', on: ['second'], why: 'Two pairs of eyes' })
-    await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
-    await go('PATCH', '/museums/:m/prepared/:id', { id: p.body.id }, { state: 'done' })
-  }
+  const ready = await go('POST', '/museums/:m/prepared', {}, { kind: 'rules', on: ['second'], why: 'Two pairs of eyes' })
+  await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
+  await go('PATCH', '/museums/:m/prepared/:id', { id: ready.body.id }, { state: 'done' })
   await go('PUT', '/museums/:m/rules', {}, { on: [] })
   const copy = await go('POST', '/museums/:m/copies'), cid = copy.body.id
   await go('PUT', '/museums/:m/copies', {}, { every: 'off', keep: 7, before: false })
@@ -243,7 +239,7 @@ test('stone: the size of an uploaded model is what the server measures, whatever
   assert.equal((await ask('GET', `/museums/stone/records/sculptures/${id}`, me)).body.draft.dims, undefined)
 })
 
-test('stone: a listing is made, published and taken away; a museum without its checks takes no content', async () => {
+test('stone: a listing is made, published and taken away; a kind of record that metal does not have is not taken', async () => {
   const c = await change(me, 'stone', 'listings', 'a-bowl', '', { title: 'A bowl', description: 'Turned from one block.', category: 'vessel', availability: 'ask', piece: ownContent('stone').sculptures[0].id }, { op: 'create', base: 'new~0' })
   assert.equal(c.status, 200, JSON.stringify(c.body))
   assert.equal((await publish(me, 'stone', ids(c))).status, 200)
@@ -251,9 +247,10 @@ test('stone: a listing is made, published and taken away; a museum without its c
   assert.equal(live!.live.title, 'A bowl')
   assert.equal((await publish(me, 'stone', ids(await change(me, 'stone', 'listings', 'a-bowl', '', null, { op: 'delete' })))).status, 200)
   assert.equal((await db.one<{ archived: number }>("SELECT archived FROM market_listings WHERE site = 'stone' AND id = 'a-bowl'"))!.archived, 1)
+  const rows = async () => (await db.one<{ n: number }>('SELECT count(*) AS n FROM content_items WHERE exhibition_id = $1', [HOMES.metal]))!.n, had = await rows()
   const m = await ask('POST', '/museums/metal/changes', me, { edits: [{ type: 'objects', id: 'x', path: 'title', value: 'x', base: 'new~0' }] })
   assert.ok(m.status >= 400)
-  assert.equal((await db.one<{ n: number }>("SELECT count(*) AS n FROM content_items WHERE exhibition_id = $1", [HOMES.metal]))!.n, 0)
+  assert.equal(await rows(), had)
 })
 
 test('the key for all museums, and its limit: no row of any museum moves', async () => {
@@ -265,7 +262,7 @@ test('the key for all museums, and its limit: no row of any museum moves', async
 })
 
 test('nothing that writes has been left out', () => {
-  const content = /changes|prepared|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
+  const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
     const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)

@@ -77,7 +77,7 @@ export const grant = (db: Db, pattern: string, museum: string, role: string) => 
 /* ------------------------------------------------------------------ the four real museums */
 export const REAL = ['clay', 'hand-block', 'stone', 'metal'] as const
 export const HOMES: Record<string, string> = { ...HOME, metal: 'metal-bell' }
-export const ownContent = (m: string): Record<string, { id: string; [k: string]: unknown }[]> => (m === 'metal' ? {} : JSON.parse(fs.readFileSync(path.join(process.cwd(), 'museums', m, 'content.json'), 'utf8')))
+export const ownContent = (m: string): Record<string, { id: string; [k: string]: unknown }[]> => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'museums', m, 'content.json'), 'utf8'))
 /** All four in one database, each with the records its own build brings, and with what visitors leave. */
 export async function realWorld(): Promise<Db> {
   const db = await emptyWorld()
@@ -98,7 +98,7 @@ export async function realWorld(): Promise<Db> {
       await db.run(`INSERT INTO visitor_prints (id, session_id, display_name, storage_key, url, width, height, size, created_at, site) VALUES ($1, 'session-1', 'V', $2, '', 100, 100, 10, $3, $4)`, [`print-${m}-${n}`, `prints-pending/${n}.png`, AT, m])
       await db.run("INSERT INTO market_enquiries (id, site, ref, purpose, name, created_at, updated_at) VALUES ($1, $2, $3, 'ask', 'V', $4, $4)", [`enquiry-${m}-${n}`, m, `R${n}`, AT])
     }
-    await db.run("INSERT INTO market_listings (site, id, draft, live, created_at, updated_at) VALUES ($1, 'old', $3, NULL, $2, $2)", [m, AT, JSON.stringify({ title: 'Old', description: 'Turned from one block.', category: 'vessel', availability: 'ask', photos: [], ...(m === 'stone' ? { piece: c.sculptures[0].id } : {}) })])
+    await db.run("INSERT INTO market_listings (site, id, draft, live, created_at, updated_at) VALUES ($1, 'old', $3, NULL, $2, $2)", [m, AT, JSON.stringify({ title: 'Old', description: 'Turned from one block.', category: 'vessel', availability: 'ask', photos: [], ...(c.sculptures ? { piece: c.sculptures[0].id } : {}) })])
     const now = Date.now()
     for (const [t, type, zone, kind, id, seconds] of [[0, 'session_start'], [1000, 'zone_enter', 'hall'], [61_000, 'zone_dwell', 'hall', null, null, 60], [70_000, 'item_view', 'hall', 'artwork', 'x1'], [90_000, 'item_dwell', 'hall', 'artwork', 'x1', 20]] as [number, string, string?, string?, string?, number?][])
       await db.run('INSERT INTO analytics_events (session_id, t, type, zone, item_kind, item_id, seconds, received_at, site, exhibition_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $2, $8, $9)', [`s-${m}`, now - 3600_000 + t, type, zone ?? null, kind ?? null, id ?? null, seconds ?? null, m, ex])
