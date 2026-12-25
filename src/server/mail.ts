@@ -5,6 +5,7 @@
  */
 import 'server-only'
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2'
+import { boxOf } from '@/shared/address'
 import { BASE } from '@/shared/base'
 import type { Prefs } from '@/shared/types'
 import { rightsOf } from './auth/access'
@@ -59,6 +60,8 @@ export async function sendMail(db: Db): Promise<number> {
         add(k, `${l.line}${l.by_email && l.by_email !== u.email ? ` (${l.agent ? `${l.agent}, for ` : ''}${l.by_email})` : ''}`)
       }
       for (const t of await db.query<{ title: string }>("SELECT title FROM sd_tasks WHERE museum = $1 AND lower(who) = $2 AND by_email <> $2 AND at > $3 AND at <= $4 LIMIT 50", [m.id, u.email, u.upto, until])) add('waiting', `A task for you: ${t.title}`)
+      // that there is one, not what it says
+      if (wants.named) for (const r of await db.query<{ title: string; by_email: string }>("SELECT r.title, r.by_email FROM sd_named x JOIN sd_remarks r ON r.id = x.remark WHERE x.museum = $1 AND x.box = $2 AND r.by_id <> $3 AND x.read_at IS NULL AND r.at > $4 AND r.at <= $5 ORDER BY r.at LIMIT 50", [m.id, boxOf(u.email), u.id, u.upto, until])) add('named', `${r.by_email} has named you in a remark on “${r.title}”`)
       if (mine.includes('publish')) {
         const v = (await db.one<{ c: number; e: number }>('SELECT (SELECT count(*) FROM comments WHERE site = $1 AND created_at > $2 AND created_at <= $3) AS c, (SELECT count(*) FROM market_enquiries WHERE site = $1 AND created_at > $2 AND created_at <= $3) AS e', [m.id, u.upto, until]))!
         if (Number(v.c)) add('visitor', `${v.c} new ${Number(v.c) === 1 ? 'comment' : 'comments'}`)

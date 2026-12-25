@@ -99,7 +99,7 @@ export interface Prefs {
   contrast: boolean
   still: boolean
   shortcuts: boolean
-  emails: { waiting: boolean; agent: boolean; visitor: boolean; trouble: boolean; published: boolean }
+  emails: { waiting: boolean; agent: boolean; visitor: boolean; trouble: boolean; published: boolean; /** Somebody has named me in a remark. */ named: boolean }
   /** Saved views of the table, by museum and type. */
   views: SavedView[]
 }
@@ -926,6 +926,14 @@ export interface Task {
   at: string
   updatedAt: string
 }
+/** GET|POST /museums/:m/remarks?kind=record|task|point&id=&type=&exhibition= (the last two with a record), DELETE /museums/:m/remarks/:id. Whoever may see the museum reads them, everybody but a viewer writes. Nothing is edited; one's own can be deleted, and anybody's with the right `people`. Never for agents. The newest 500, the newest last. */
+export type RemarkOn = 'record' | 'task' | 'point'
+export interface Remark { id: string; by: string; at: string; text: string; /** `name`: null before their first sign-in. */ people: { address: string; name: string | null }[]; mine: boolean }
+/** `people`: whole addresses, at most 20. 400 with field `people` for one who cannot see this museum. */
+export interface RemarkBody { text: string; people?: string[] }
+/** GET /me/named: the newest 100 remarks of others that name me, in museums I may see now; `unread` counts all. PATCH /me/named { read: ids | 'all' } → the same. The words are read at the place itself. `id` is the remark, `id_of` what it stands on, `type` null but for a record. */
+export interface NamedItem { id: string; museum: string; kind: RemarkOn; type: string | null; id_of: string; exhibition: string | null; title: string; by: string; at: string; read: boolean }
+export interface Named { items: NamedItem[]; unread: number }
 export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | 'sort' | 'link'>>
 
 /** paused: a person stopped it for now, or the month's money is used up; it goes on where it was. */
@@ -1035,6 +1043,11 @@ export interface Api {
   'POST /auth/signout': { ok: true }
   'GET /me': Me
   'PATCH /me': Me
+  'GET /me/named': Named
+  'PATCH /me/named': Named
+  'GET /museums/:m/remarks': { items: Remark[] }
+  'POST /museums/:m/remarks': Remark
+  'DELETE /museums/:m/remarks/:id': { ok: true }
   'GET /me/sessions': { items: Session[] }
   'DELETE /me/sessions/:id': { ok: true }
   'GET /people': People

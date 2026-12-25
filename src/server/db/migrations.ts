@@ -293,4 +293,16 @@ alter table sd_jobs add constraint sd_jobs_state_check check (state in ('waiting
 alter table sd_routines enable row level security;
 create index if not exists sd_routines_museum on sd_routines(museum, at)`,
   },
+  {
+    // what people write to one another on a record, a task or a point, and whom it names
+    name: '017_remarks',
+    sql: `create table if not exists sd_remarks (
+  id text primary key, museum text not null, kind text not null check (kind in ('record', 'task', 'point')), type text not null default '', item text not null, exhibition text, title text not null default '',
+  text text not null, by_id text not null, by_email text not null, at timestamptz not null default now());
+alter table sd_remarks enable row level security;
+create index if not exists sd_remarks_item on sd_remarks(museum, kind, item, at);
+create table if not exists sd_named (remark text not null references sd_remarks(id) on delete cascade, museum text not null, box text not null, address text not null, read_at timestamptz, primary key (remark, box));
+alter table sd_named enable row level security;
+create index if not exists sd_named_box on sd_named(box, museum)`,
+  },
 ]

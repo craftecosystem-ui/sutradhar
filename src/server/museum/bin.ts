@@ -141,6 +141,7 @@ async function empty(db: Db, r: BinRow): Promise<boolean> {
         await q.run('DELETE FROM analytics_events WHERE site = $1 AND exhibition_id = $2 AND received_at <= $3', [r.museum, r.item, Date.parse(r.at)])
         await q.run('DELETE FROM analytics_heat WHERE site = $1 AND exhibition_id = $2 AND (day < $3 OR NOT EXISTS (SELECT 1 FROM exhibitions WHERE id = $2))', [r.museum, r.item, r.at.slice(0, 10)])
       }
+      if (r.kind === 'task') await q.run("DELETE FROM sd_remarks WHERE museum = $1 AND kind = 'task' AND item = $2", [r.museum, r.item])
       await q.run('DELETE FROM sd_bin WHERE id = $1', [r.id])
     })
     return true
