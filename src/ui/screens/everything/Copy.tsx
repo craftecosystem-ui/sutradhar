@@ -140,7 +140,7 @@ export function InMuseums({ museum, l, value, others, onClose }: { museum: strin
     setBusy(true)
     setWrong('')
     try {
-      const a = await api<FillAllAnswer>('/controls/fill', { method: 'POST', body: { values: { [l.id]: value }, museums: to } satisfies FillAllBody })
+      const a = await api<FillAllAnswer>(path(['controls', 'fill']), { method: 'POST', body: { values: { [l.id]: value }, museums: to } satisfies FillAllBody })
       for (const x of a.items) again(x.museum)
       if (a.items.every((x) => x.changes.length && !x.problem)) { toast(`In the draft of ${count(a.items.length, 'museum')}. Each is published in its own museum.`); return onClose() }
       setGot(a)
