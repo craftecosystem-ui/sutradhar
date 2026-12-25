@@ -13,7 +13,10 @@ import { useRecord } from '../fields/useRecord'
 import { roomName, useManifest, useMuseumId } from '../lib/museum'
 import { applies, at, withAt } from '../lib/value'
 import { Title } from '../shell/Title'
+import { inside } from '../lib/label'
 import { boxOf, outlineOf } from './RoomPlan'
+import { About, aboutOf } from './films/About'
+import { NumberField } from '../controls/NumberField'
 
 export function Films() {
   const museum = useMuseumId()
@@ -57,17 +60,23 @@ interface Shot {
   name: string
   text: string
   at: [number, number] | null
+  /** Which way one looks: 0 north, 90 east. */
+  looks?: number
   t: number | undefined
 }
 const flat = (p: unknown): [number, number] | null => (Array.isArray(p) && p.length === 3 && p.every((x) => typeof x === 'number') ? [p[0] as number, p[2] as number] : null)
+/** The two fields a place on the plan is made of, where a museum has them apart: x and z. */
+const crossOf = (deep: readonly Field[]) => {
+  const x = deep.find((f) => /(^|\.)x$/.test(f.path)), z = deep.find((f) => /(^|\.)z$/.test(f.path))
+  return x && z ? { x, z } : null
+}
 /** The place of an entry, whatever the museum calls it: three numbers, or x and z. */
 function placeOf(e: Json, deep: readonly Field[]): [number, number] | null {
   const point = deep.find((f) => f.control === 'point')
   if (point) return flat(at(e, point.path))
-  const x = deep.find((f) => /(^|\.)x$/.test(f.path))
-  const z = deep.find((f) => /(^|\.)z$/.test(f.path))
-  const a = x && at(e, x.path)
-  const b = z && at(e, z.path)
+  const c = crossOf(deep)
+  const a = c && at(e, c.x.path)
+  const b = c && at(e, c.z.path)
   return typeof a === 'number' && typeof b === 'number' ? [a, b] : null
 }
 function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: ContentType; list: Field; walk: Walk }) {
@@ -78,10 +87,16 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
   const stops = Array.isArray(p.value) ? p.value : []
   const deep = inEntry(m, list)
   const text = deep.find((f) => f.control === 'longtext') ?? deep.find((f) => f.path === 'say') ?? deep.find((f) => f.control === 'text')
-  const shots = stops.map((e): Shot => ({ name: entryName(e, deep), text: text ? String(at(e, text.path) ?? '') : '', at: placeOf(e, deep), t: typeof at(e, 't') === 'number' ? (at(e, 't') as number) : undefined }))
+  const turn = deep.find((f) => /yaw/i.test(f.path)), cross = crossOf(deep), point = deep.find((f) => f.control === 'point'), about = aboutOf(m, deep)
+  const apart = new Set([cross?.x, cross?.z, about?.kind, about?.id, deep.find((f) => f.path === 'id')].filter(Boolean))
+  const shots = stops.map((e): Shot => ({ name: entryName(e, deep), text: text ? String(at(e, text.path) ?? '') : '', at: placeOf(e, deep), looks: turn && typeof at(e, turn.path) === 'number' ? (at(e, turn.path) as number) : undefined, t: typeof at(e, 't') === 'number' ? (at(e, 't') as number) : undefined }))
   const k = Math.min(i, Math.max(0, stops.length - 1))
   const now = stops[k]
   const put = (next: Json[]) => p.onValue(next)
+  const change = (sets: readonly (readonly [string, Json | undefined])[]) => put(stops.map((y, n) => (n === k ? sets.reduce<Json>((r, [q, v]) => withAt(r, q, v), y) : y)))
+  const old = point && at(now, point.path)
+  const place = p.readOnly || now === undefined ? undefined : cross ? (x: number, z: number) => change([[cross.x.path, x], [cross.z.path, z]]) : point ? (x: number, z: number) => change([[point.path, [x, Array.isArray(old) ? Number(old[1]) || 0 : 0, z]]]) : undefined
+  const id = deep.find((f) => f.path === 'id'), here = placeOf(now ?? null, deep), there = here ? m.rooms.filter((r) => inside(r.outline, here[0], here[1])) : [], room = there.length === 1 ? there[0] : null
   const swap = (to: number) => {
     put(stops.map((x, n) => (n === k ? stops[to] : n === to ? stops[k] : x)))
     setI(to)
@@ -93,6 +108,7 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
       film={walk.kind === 'film'}
       i={k}
       setI={setI}
+      onPlace={place}
       side={
         <>
           {now !== undefined ? (
@@ -100,9 +116,20 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
               <h2 className="wrap">
                 {k + 1}. {shots[k].name || 'No name yet'}
               </h2>
-              {deep.filter((x) => applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => (
+              {deep.filter((x) => !apart.has(x) && applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => (
                 <FieldControl key={k + x.path} {...p} field={x} record={now} source={undefined} wrong={undefined} value={at(now, x.path) as Json | undefined} onValue={(v) => put(stops.map((y, n) => (n === k ? withAt(y, x.path, v === '' ? undefined : v) : y)))} />
               ))}
+              {about ? <About key={'about' + k} museum={museum} m={m} fields={about} record={now} readOnly={p.readOnly} onChange={change} /> : null}
+              {cross ? (
+                <fieldset>
+                  <legend className="name">Where one stands{room ? `: ${room.name}` : ''}</legend>
+                  <div className="pairof">
+                    {([[cross.x, 'East'], [cross.z, 'South']] as const).map(([f, label]) => { const v = at(now, f.path) as number | undefined; return <NumberField key={k + f.path} label={label} unit={f.unit} min={f.min} step={f.step} value={v} readOnly={p.readOnly} wrong={f.max !== undefined && (v ?? 0) > f.max ? `At most ${f.max}.` : undefined} onValue={(n) => change([[f.path, n]])} /> })}
+                  </div>
+                  {place ? <div className="note">Or draw the point on the plan to the place.</div> : null}
+                </fieldset>
+              ) : null}
+              {id ? <details className="more"><summary>More</summary><FieldControl key={k + 'id'} {...p} field={{ ...id, label: 'Its name for the program' }} record={now} source={undefined} wrong={undefined} value={at(now, 'id') as Json | undefined} onValue={(v) => change([['id', v === '' ? undefined : v]])} /></details> : null}
               {p.wrong ? <div role="alert" className="bad bold">{p.wrong}</div> : null}
             </>
           ) : (
@@ -153,7 +180,7 @@ function Fixed({ m, walk }: { m: Manifest; walk: Walk }) {
   )
 }
 /** The way on the plan, the list of stops, and Play: it goes from stop to stop and shows the words of each. */
-function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; film: boolean; i: number; setI: (i: number) => void; side: React.ReactNode }) {
+function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can be drawn to another place. */ onPlace?: (x: number, z: number) => void; m: Manifest; shots: Shot[]; film: boolean; i: number; setI: (i: number) => void; side: React.ReactNode }) {
   const [runs, setRuns] = useState(false)
   const next = shots[i + 1]
   const stay = film && shots[i]?.t !== undefined && next?.t !== undefined ? Math.max(0.5, next.t - (shots[i].t as number)) : Math.min(12, 2 + (shots[i]?.text.length ?? 0) / 16)
@@ -166,7 +193,13 @@ function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; 
   const placed = shots.filter((s) => s.at)
   const box = m.rooms.length ? boxOf(m.rooms) : null
   const s = box ? Math.max(box[2] - box[0], box[3] - box[1]) / 90 : 1
-  const here = shots[i]?.at
+  const [held, setHeld] = useState<[number, number] | null>(null)
+  const here = held ?? shots[i]?.at, looks = shots[i]?.looks
+  const spot = (e: React.PointerEvent<SVGElement>): [number, number] => {
+    const svg = e.currentTarget.ownerSVGElement!, p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    const near = (v: number) => Math.round(v * 10) / 10
+    return [near(p.x), near(p.y)]
+  }
   return (
     <div className="cols">
       <div className="main stack">
@@ -177,7 +210,17 @@ function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; 
                 <path key={r.id} d={outlineOf(r)} fill="var(--paper)" stroke="var(--edge)" strokeWidth={s * 0.2} />
               ))}
               <polyline points={placed.map((x) => (x.at as number[]).join(',')).join(' ')} fill="none" stroke="var(--accent)" strokeWidth={s * 0.35} strokeDasharray={`${s} ${s * 0.6}`} />
-              {here ? <circle cx={here[0]} cy={here[1]} r={s * 1.4} fill="var(--accent)" stroke="var(--paper)" strokeWidth={s * 0.3} /> : null}
+              {here && looks !== undefined ? <path d={`M0 0L${-s * 3} ${-s * 6.5}A${s * 7.2} ${s * 7.2} 0 0 1 ${s * 3} ${-s * 6.5}Z`} transform={`translate(${here[0]} ${here[1]}) rotate(${looks})`} fill="var(--accent)" opacity={0.22} pointerEvents="none" /> : null}
+              {here ? <circle cx={here[0]} cy={here[1]} r={s * 1.4} fill="var(--accent)" stroke="var(--paper)" strokeWidth={s * 0.3} pointerEvents="none" /> : null}
+              {here && onPlace ? (
+                <circle
+                  className="standpoint" cx={here[0]} cy={here[1]} r={s * 3.2} fill="transparent"
+                  onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setHeld(here) }}
+                  onPointerMove={(e) => held && setHeld(spot(e))}
+                  onPointerUp={() => { if (held && shots[i]?.at?.join() !== held.join()) onPlace(held[0], held[1]); setHeld(null) }}
+                  onPointerCancel={() => setHeld(null)}
+                />
+              ) : null}
             </svg>
           </div>
         ) : null}
@@ -188,7 +231,7 @@ function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; 
           </button>
           <span className="grow wrap" aria-live={runs ? 'polite' : 'off'}>{shots[i]?.text}</span>
         </div>
-        <ol className="pick" aria-label={film ? 'Shots' : 'Stops'} style={{ listStyle: 'none', padding: 0, maxHeight: 420, overflow: 'auto' }}>
+        <ol className="pick" aria-label={film ? 'Shots' : 'Stops'} style={{ listStyle: 'none', padding: 0 }}>
           {shots.map((x, n) => (
             <li key={n}>
               <button type="button" aria-pressed={n === i} onClick={() => { setRuns(false); setI(n) }}>

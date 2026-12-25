@@ -2,6 +2,8 @@
 export interface View { x: number; y: number; w: number; h: number }
 type Box = readonly [number, number, number, number]
 export const viewOf = ([a, b, c, d]: Box): View => ({ x: a, y: b, w: c - a, h: d - b })
+/** With room all round, so that a chosen room is seen as one among others. */
+export const around = (v: View, part = 0.16): View => { const by = Math.max(v.w, v.h) * part; return { x: v.x - by, y: v.y - by, w: v.w + 2 * by, h: v.h + 2 * by } }
 /** Metres for one pixel of the picture, which shows the whole view and keeps its shape. */
 export const metres = (v: View, wide: number, high: number) => Math.max(v.w / Math.max(wide, 1), v.h / Math.max(high, 1))
 /** The middle always stays over the plan, so that it cannot be lost. */

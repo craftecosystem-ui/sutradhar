@@ -5,7 +5,7 @@ import { IconButton } from '../controls/Button'
 import type { Manifest, Room, Stand } from '../../shared/manifest'
 import type { RecordRow } from '../../shared/types'
 import { labels, parts } from '../lib/label'
-import { closer, held, markSize, metres, spread, viewOf, type View } from '../lib/planview'
+import { around, closer, held, markSize, metres, spread, viewOf, type View } from '../lib/planview'
 import type { Trouble } from '../lib/troubles'
 import { boxOf, outlineOf } from './RoomPlan'
 
@@ -18,7 +18,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
   const frame = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<[number, number]>([720, 600])
   const all = useMemo(() => viewOf(boxOf(rooms)), [rooms])
-  const fit = useMemo(() => (room ? viewOf(boxOf([room])) : all), [room, all])
+  const fit = useMemo(() => (room ? around(viewOf(boxOf([room]))) : all), [room, all])
   // what the hand has made of it counts until another room or level is chosen
   const [mine, setMine] = useState<{ of: View; view: View } | null>(null)
   const view = mine?.of === fit ? mine.view : fit
@@ -117,7 +117,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
         <div ref={frame} className="planframe" style={{ aspectRatio: `${all.w} / ${all.h}` }} tabIndex={0} role="group" aria-label="The plan. Arrow keys move it, plus and minus come closer and go back, 0 shows all of it." onKeyDown={keys} onClickCapture={(e) => { if (dragged.current) { e.stopPropagation(); dragged.current = false } }}>
           <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="The plan of this level. Rooms and stands can be chosen in the lists beside it.">
             {rooms.map((r) => (
-              <path key={r.id} d={outlineOf(r)} fill={r === room ? 'var(--tint)' : FLOOR} stroke={r === room ? BLUE : GREY} strokeWidth={px * 1.8} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
+              <path key={r.id} d={outlineOf(r)} fill={r === room ? 'var(--tint)' : FLOOR} stroke={r === room ? BLUE : GREY} strokeWidth={px * 1.8} opacity={room && r !== room ? 0.45 : 1} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
                 <title>{r.name}</title>
               </path>
             ))}
@@ -136,7 +136,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
               }
               const at = spot.get(t.id) ?? { x: t.at[0], y: t.at[2] }, off = Math.hypot(at.x - t.at[0], at.y - t.at[2]) > px * 5
               return (
-                <g key={t.id} style={{ cursor: 'pointer' }} onClick={() => onStand(t)}>
+                <g key={t.id} style={{ cursor: 'pointer' }} opacity={room && t.room !== room.id ? 0.35 : 1} onClick={() => onStand(t)}>
                   <title>{said(t)}</title>
                   {off ? <line x1={t.at[0]} y1={t.at[2]} x2={at.x} y2={at.y} stroke={INK} strokeWidth={px} /> : null}
                   <circle cx={at.x} cy={at.y} r={px * (half + 2)} fill="transparent" />

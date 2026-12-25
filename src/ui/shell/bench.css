@@ -370,3 +370,22 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 /* the plan: its buttons lie in its corner, where no bar covers them */
 .planbox { position: relative; }
 .planbuttons { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; flex-direction: column; gap: 2px; padding: 3px; border-radius: var(--r2); background: var(--raised); box-shadow: var(--float); }
+
+/* ---- services paid with a key */
+.companies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.companies > li { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r3); }
+.companies .line { margin-block-start: auto; padding-block-start: 6px; }
+.who { padding-block: 10px; border-block-start: 1px solid var(--line); }
+.spentbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.spentbar i { display: block; height: 100%; background: var(--accent); }
+.spentbar i[data-full] { background: var(--red); }
+.spentrow { min-height: var(--h); }
+
+.dropover { position: fixed; z-index: 80; inset: 12px; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: var(--r3); background: color-mix(in srgb, var(--paper) 82%, transparent); color: var(--accent); font-size: var(--t4); font-weight: 620; pointer-events: none; }
+.standpoint { cursor: grab; touch-action: none; }
+.standpoint:active { cursor: grabbing; }
+.pairof { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.aboutwork { display: flex; align-items: flex-end; gap: 12px; }
+span.thumb { background-size: cover; background-position: center; }
+.aboutwork > .large { width: 64px; height: 64px; flex: none; border-radius: var(--r2); background-size: cover; background-position: center; }
+.more > summary { min-height: var(--h); display: flex; align-items: center; color: var(--mute); font-weight: 560; cursor: pointer; }

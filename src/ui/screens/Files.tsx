@@ -1,4 +1,5 @@
 'use client'
+import { href } from '../lib/pages'
 import { Beginning } from './content/look'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
@@ -50,7 +51,7 @@ export function Files() {
   }
   return (
     <>
-      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
+      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main drop museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
       <LookOnly museum={museum} />
       <div className="filters">
         <Seek label="Find a file" hint="Name of the file" value={q} onText={setQ} />
@@ -58,7 +59,7 @@ export function Files() {
         <Pill label="Kind" empty="Every kind" value={kind} options={KINDS} onPick={setKind} />
         <Pill label="Use" empty="Used or not" value={idle ? 'idle' : ''} options={[{ value: 'idle', label: 'Only what nobody uses' }]} onPick={(v) => setIdle(v === 'idle')} />
       </div>
-      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} begin={<Beginning title="No files yet" act={writes && !look ? <Uploads museum={museum} onDone={sent} /> : undefined}>Pictures, sounds and models you upload are kept here.</Beginning>} />
+      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} begin={<Beginning title="No files yet" act={<div className="line" style={{ justifyContent: 'center' }}>{writes && !look ? <Uploads museum={museum} onDone={sent} /> : null}<Link className="btn" href={href(museum, 'content')}>See the works and their pictures</Link></div>}>{writes && !look ? 'Drop pictures, sounds or models anywhere on this page, or choose them from this computer. ' : ''}The pictures the museum came with stand with its works.</Beginning>} />
       {on ? (
         <SidePanel into={into} title="File" onClose={() => setOn(null)}>
           <div className="side-body">
