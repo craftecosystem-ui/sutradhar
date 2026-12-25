@@ -114,10 +114,12 @@
    "app/bazaar/pay/[token]/page.tsx#dynamic",
    "app/credits/page.tsx#dynamic",
    "app/gallery/[slug]/page.tsx#dynamic",
+   "app/gallery/page.tsx#revalidate",
    "app/guide/page.tsx#dynamic",
    "app/layout.tsx#viewport",
    "app/makers/[id]/page.tsx#dynamic",
    "app/qr/[kind]/[id]/page.tsx#dynamic",
+   "app/sitemap.ts#revalidate",
    "src/museum/config/quality.ts#AUTO_TIER_KEY",
    "src/museum/navigation/perch.ts#FLAG_KEY",
    "src/museum/spectacle/cues.ts#SEEN_KEY",
@@ -160,7 +162,6 @@
  {
   "why": "What the program remembers while it runs.",
   "names": [
-   "app/gallery/page.tsx#metadata",
    "app/landing/words.ts#bn",
    "app/landing/words.ts#hi",
    "src/museum/analytics/ids.ts#fallbackSeq",
@@ -178,6 +179,8 @@
    "src/museum/i18n/hi.ts#hi",
    "src/museum/lighting/weather/weatherState.ts#weatherNow",
    "src/museum/state/visitor.ts#visitor",
+   "src/museum/sutradhar/page.ts#begun",
+   "src/museum/sutradhar/page.ts#told",
    "src/museum/utils/errorReporter.ts#installed",
    "src/museum/utils/errorReporter.ts#sent",
    "src/stone/aloft/lift.ts#touched",
@@ -198,6 +201,7 @@
    "src/stone/i18n/works.hi.ts#works",
    "src/stone/market/store.ts#read",
    "src/stone/sound/recorded.ts#began",
+   "src/stone/sutradhar/lines.ts#turn",
    "src/stone/tour/guide.ts#asked",
    "src/stone/tour/guide.ts#jumping",
    "src/stone/tour/guide.ts#last",
@@ -225,6 +229,8 @@
    "src/stone/ui/session.ts#page",
    "src/stone/ui/session.ts#toastT",
    "src/stone/ui/session.ts#turning",
+   "src/stone/ui/sound.ts#asked",
+   "src/stone/ui/sound.ts#may",
    "src/stone/world/collection.ts#sf",
    "src/stone/world/hush.ts#until",
    "src/stone/xr/Headset.tsx#running"
@@ -252,7 +258,8 @@
    "src/stone/xr/card.ts#GAP",
    "src/stone/xr/card.ts#NAMES",
    "src/stone/xr/card.ts#TOP",
-   "src/stone/xr/card.ts#WIDE"
+   "src/stone/xr/card.ts#WIDE",
+   "src/stone/xr/rig.ts#SMOOTH"
   ]
  },
  {
@@ -264,6 +271,7 @@
    "src/museum/models/propSchemas.ts#LIST",
    "src/museum/models/propSchemas.ts#SOURCED_FINISHES",
    "src/museum/models/propSchemas.ts#VESSEL_FORMS",
+   "src/stone/games/atlas/Atlas.tsx#SIX",
    "src/stone/games/atlas/places.ts#AT",
    "src/stone/games/atlas/places.ts#SITE",
    "src/stone/games/atlas/scene.ts#RISE",
@@ -662,11 +670,9 @@
    "src/stone/world/way.ts#MOST",
    "src/stone/world/way.ts#PAST",
    "src/stone/world/way.ts#ROUND",
-   "src/stone/world/way.ts#RUN",
    "src/stone/world/way.ts#SMALL",
    "src/stone/world/way.ts#STOREY",
-   "src/stone/world/way.ts#VAIN",
-   "src/stone/world/way.ts#WALK"
+   "src/stone/world/way.ts#VAIN"
   ]
  },
  {
@@ -726,6 +732,13 @@
    "src/museum/navigation/perch.ts#SKY_RIM_PITCH",
    "src/museum/navigation/perch.ts#SPHERE_WELL_PATH",
    "src/museum/navigation/perch.ts#SPIRAL",
+   "src/museum/sutradhar/pace.ts#FEWEST",
+   "src/museum/sutradhar/pace.ts#MOST",
+   "src/museum/sutradhar/pace.ts#ONE_IN",
+   "src/museum/sutradhar/pace.ts#SETTLE",
+   "src/museum/sutradhar/pace.ts#SPAN",
+   "src/museum/sutradhar/page.ts#HOLDS",
+   "src/museum/sutradhar/page.ts#WIDEST",
    "src/stone/aloft/perch.ts#LOWEST",
    "src/stone/aloft/perch.ts#MOUNTAIN_IS_WHOLE",
    "src/stone/engine/again.ts#PAUSES",
@@ -772,6 +785,7 @@
    "src/stone/engine/engine.ts#PORTION",
    "src/stone/engine/engine.ts#REACH",
    "src/stone/engine/engine.ts#ROCK",
+   "src/stone/engine/engine.ts#STANDS",
    "src/stone/engine/engine.ts#TALL",
    "src/stone/engine/lamps.ts#TRIM",
    "src/stone/engine/life.ts#C",
@@ -783,6 +797,7 @@
    "src/stone/engine/panels.ts#BLUE",
    "src/stone/engine/panels.ts#GROUND",
    "src/stone/engine/panels.ts#INK",
+   "src/stone/engine/panels.ts#OWN_HIGH",
    "src/stone/engine/panels.ts#PAPER",
    "src/stone/engine/panels.ts#RED",
    "src/stone/engine/parts.ts#PLACE",
@@ -814,7 +829,32 @@
    "src/stone/engine/visitor.ts#WAIT",
    "src/stone/engine/water.ts#DROPS",
    "src/stone/engine/water.ts#N",
-   "src/stone/engine/water.ts#PRINTS"
+   "src/stone/engine/water.ts#PRINTS",
+   "src/stone/sutradhar/glide.ts#PACE",
+   "src/stone/sutradhar/light.ts#COMMON",
+   "src/stone/sutradhar/lines.ts#GAMES",
+   "src/stone/sutradhar/lines.ts#HOUR",
+   "src/stone/sutradhar/lines.ts#LANG",
+   "src/stone/sutradhar/lines.ts#MAKINGS",
+   "src/stone/sutradhar/lines.ts#REACH",
+   "src/stone/sutradhar/lines.ts#SEALS",
+   "src/stone/sutradhar/lines.ts#SETTINGS",
+   "src/stone/sutradhar/lines.ts#THROUGH",
+   "src/stone/sutradhar/lines.ts#TIMES",
+   "src/stone/sutradhar/lines.ts#WALK",
+   "src/stone/sutradhar/lines.ts#WARM",
+   "src/stone/sutradhar/look.ts#LETTERS",
+   "src/stone/sutradhar/pages.ts#NUMBERED",
+   "src/stone/sutradhar/pages.ts#SECTIONS",
+   "src/stone/sutradhar/reach.ts#ID",
+   "src/stone/sutradhar/settings.ts#LANG",
+   "src/stone/sutradhar/shown.ts#BEHIND",
+   "src/stone/sutradhar/shown.ts#HOURS",
+   "src/stone/sutradhar/tweak.ts#GREY",
+   "src/stone/sutradhar/tweak.ts#MONTH",
+   "src/stone/sutradhar/tweak.ts#RAIN",
+   "src/stone/sutradhar/tweak.ts#SUN",
+   "src/stone/sutradhar/tweak.ts#TWEAKED"
   ]
  },
  {
@@ -832,6 +872,7 @@
    "src/stone/market/Commission.tsx#SHAPE",
    "src/stone/market/Commission.tsx#START",
    "src/stone/market/Commission.tsx#TINT",
+   "src/stone/market/offer.ts#ALL",
    "src/stone/market/parts.tsx#OUTLINE",
    "src/stone/market/pay.ts#ORDER_STATES",
    "src/stone/market/rules.ts#RESERVED",
@@ -846,6 +887,7 @@
    "src/stone/ui/Card.tsx#H",
    "src/stone/ui/Card.tsx#PIC",
    "src/stone/ui/Help.tsx#EXPOS",
+   "src/stone/ui/Help.tsx#KEYS",
    "src/stone/ui/Help.tsx#STAFF",
    "src/stone/ui/Help.tsx#TOUCH",
    "src/stone/ui/Hud.tsx#VERB",
@@ -856,12 +898,15 @@
    "src/stone/ui/Menus.tsx#PAD",
    "src/stone/ui/Menus.tsx#QUALITY",
    "src/stone/ui/Menus.tsx#W",
+   "src/stone/ui/Threshold.tsx#TIPS",
    "src/stone/ui/column.ts#BESIDE",
    "src/stone/ui/column.ts#GAP",
+   "src/stone/ui/daylight.ts#HOMES",
    "src/stone/ui/framed.ts#REST",
    "src/stone/ui/plan2d.ts#GROUND",
    "src/stone/ui/planNames.ts#LEAD",
    "src/stone/ui/planNames.ts#WIDE",
+   "src/stone/ui/prefs.ts#RANK",
    "src/stone/ui/session.ts#ARRIVED",
    "src/stone/ui/session.ts#REACH"
   ]
@@ -890,7 +935,9 @@
    "src/stone/sound/rooms.ts#NORTH",
    "src/stone/sound/rooms.ts#OPEN",
    "src/stone/sound/storm.ts#FALLS",
-   "src/stone/sound/synth.ts#TAIL"
+   "src/stone/sound/storm.ts#STORM",
+   "src/stone/sound/synth.ts#TAIL",
+   "src/stone/sound/weather.ts#RAINS"
   ]
  }
 ]

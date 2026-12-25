@@ -38,6 +38,8 @@ const MUSEUMS = {
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
 /** Where a museum's own texts stand. */
 const TEXTS = /(i18n\/en|config\/home)\.ts$/
+/** Where a museum writes down what can be set: that alone is not reading it. */
+const DECLARES = /sutradhar\/(settings|lines)\.ts$/
 /** A kind of record → where on the owner's list it belongs. */
 const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', visit: 'visitors', ease: 'visitors',
   rooms: 'rooms', sky: 'sky', walks: 'walks', games: 'games', map: 'map', home: 'home', front: 'home', words: 'languages', bazaar: 'bazaar', visitors: 'visitors', languages: 'languages', look: 'look' }
@@ -77,7 +79,7 @@ function codeOf(root, at) {
   /** Holds it, itself or inside, a number, a text or a switch? */
   const holds = (n) => { n = bare(n); return !!n && (value(n) !== NONE ? !['[]', '{}'].includes(JSON.stringify(value(n))) : ts.isObjectLiteralExpression(n) ? n.properties.some((p) => holds(p.initializer)) : ts.isArrayLiteralExpression(n) && n.elements.some(holds)) }
   return {
-    files, lines, evidence,
+    files, lines, evidence, text,
     /** "file#CONST.key" or "file~words" → { code, now, name } or null. */
     at(spec) {
       const cut = spec.search(/[#~]/), f = at + spec.slice(0, cut), what = spec.slice(cut + 1)
@@ -178,11 +180,12 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
     }
     const reachOf = (d, g, k) => [...(d.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(d.REACH?.[`${g}.${k}`] ?? [])]
     for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {
-      const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`]
-      const where = (says) => code.files.filter((x) => !x.endsWith('sutradhar/settings.ts')).flatMap((x) => { const i = code.lines(x).findIndex((l) => says(l, x)); return i < 0 ? [] : [code.evidence(x, i + 1)] })
-      let read = where((l) => asks.some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`)))
+      const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'r', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`]
+      // only a file that holds one of the words is read line by line: a museum with a line for each of its texts has more than a thousand
+      const where = (words, says) => code.files.filter((x) => !DECLARES.test(x) && words.some((w) => code.text(x).includes(w))).flatMap((x) => { const i = code.lines(x).findIndex((l) => says(l, x)); return i < 0 ? [] : [code.evidence(x, i + 1)] })
+      let read = where([...asks, ...(g === 'search' ? [`w.${k}`] : [])], (l) => asks.some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`)))
       // a group whose names are made of what there is: the line of the text itself, and the one line that asks by name
-      if (!read.length) { const by = where((l) => named.some((x) => l.includes(x))); if (by.length) read = [...where((l, x) => TEXTS.test(x) && (l.trimStart().startsWith(`'${k}':`) || l.trimStart().startsWith(`${k}: '`))), ...by] }
+      if (!read.length) { const by = where(named, (l) => named.some((x) => l.includes(x))); if (by.length) read = [...where([`'${k}':`, `${k}: '`], (l, x) => TEXTS.test(x) && (l.trimStart().startsWith(`'${k}':`) || l.trimStart().startsWith(`${k}: '`))), ...by] }
       if (!read.length) { wrong.push(`${g}.${k}: the museum declares it and reads it nowhere`); continue }
       add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, now: f.says ? { says: f.says } : f.built, by: { value: true }, ...(() => {
         // limits and reach are those of the version visitors have: a wider one would do nothing there

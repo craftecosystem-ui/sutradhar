@@ -14,6 +14,8 @@ export const wayOf = (l) => (!offered(l) ? null : 'record' in l.by ? {
   route: 'POST /museums/:m/changes', tool: l.people ? null : 'propose_changes', test: 'tests/museums/gates.test.ts',
 } : { screen: 'Everything', route: 'POST /museums/:m/changes', tool: l.people ? null : 'propose_controls', test: 'tests/server/controls.test.ts' })
 const NAMES = { works: 'Works', rooms: 'Rooms', sky: 'Sky and weather', walking: 'Walking and camera', quality: 'Quality', sound: 'Sound', walks: 'Walks and films', games: 'Games, stations, workshop', map: 'Map and menu', home: 'Home page and door', bazaar: 'Bazaar', visitors: 'Visitors', languages: 'Languages', search: 'Search engines and sharing', look: 'Look' }
+/** Lines that a museum has for its texts one by one. */
+const TEXT = /^(words|front)\./
 const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ')
 const row = (...c) => `| ${c.map(cell).join(' | ')} |`
 const value = (v) => (v === undefined ? '' : v?.says ?? (typeof v === 'object' ? JSON.stringify(v) : String(v)).slice(0, 60))
@@ -33,7 +35,11 @@ export function table() {
       const of = c.items.filter((l) => l.area === a)
       if (!of.length) continue
       out.push('', `### ${NAMES[a]}`, '', row('Line', 'What', 'Now', 'Reaches', 'Still wanted', 'In Sutradhar', 'Code'), row(...Array(7).fill('---')))
-      for (const l of of) out.push(row(`\`${l.id}\``, l.name, value(l.now), l.reach.join(', '), (l.wants ?? []).join(', '), state(l), `${l.code[0].file}:${l.code[0].line}`))
+      // a museum with a line for each of its texts: one row for all of one kind
+      const texts = new Map()
+      for (const l of of) if (TEXT.test(l.id) && !isOpen(l)) { const k = l.id.split('.').slice(0, 2).join('.'); texts.set(k, [...(texts.get(k) ?? []), l]) }
+      for (const l of of) if (!texts.has(l.id.split('.').slice(0, 2).join('.')) || isOpen(l)) out.push(row(`\`${l.id}\``, l.name, value(l.now), l.reach.join(', '), (l.wants ?? []).join(', '), state(l), `${l.code[0].file}:${l.code[0].line}`))
+      for (const [k, [l, ...more]] of texts) out.push(row(`\`${k}${more.length || l.id !== k ? '.…' : ''}\``, more.length ? `${more.length + 1} texts: “${l.name}” and so on` : l.name, 'as in the museum', l.reach.join(', '), (l.wants ?? []).join(', '), state(l), `${l.code[0].file}:${l.code[0].line}`))
     }
   }
   return `${out.join('\n')}\n`
