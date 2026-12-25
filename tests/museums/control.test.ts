@@ -37,3 +37,20 @@ for (const id of museums()) test(`${id}: every line has a control or a reason, o
   }
   assert.equal(c.items.filter(isOpen).length, OPEN[id], 'the number of open lines: fewer, then lower it here; more, then give the new ones a control or a reason')
 })
+
+/** What a tool writes where a person does the same another way: where. Anything else a tool writes to must be written to from a screen too. */
+const BY_HAND: Record<string, string> = {
+  'POST /museums/:m/files/small': 'museums/:/files', // Files: a person sends the file itself, of any size
+  'POST /museums/:m/drops': 'museums/:/files', // a page for one file, for a person whom a program asks; without a program: Files
+  'POST /museums/:m/exports': 'museums/:/records', // a one-time address for a program that cannot take the bytes itself; a person has the record or the file before them
+}
+test('no tool can do what nobody can do by hand', () => {
+  const ui = readdirSync(at('src/ui'), { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => readFileSync(at(`src/ui/${f.replaceAll('\\', '/')}`), 'utf8')).join('\n')
+  const asked = new Set([...ui.matchAll(/\bpath\(\s*\[([^\]]*)\]/g)].map((m) => m[1].split(',').map((x) => /^\s*'([^']+)'\s*$/.exec(x)?.[1] ?? ':').join('/')))
+  const used = new Set<string>()
+  for (const t of TOOLS) if (t.does) for (const r of t.routes) if (!r.startsWith('GET ')) {
+    if (BY_HAND[r]) used.add(r)
+    assert.ok(asked.has(BY_HAND[r] ?? r.split(' ')[1].slice(1).replace(/:\w+/g, ':')), `${t.name}: no screen uses ${r}`)
+  }
+  assert.deepEqual([...used].sort(), Object.keys(BY_HAND).sort(), 'what is named here and no longer needed goes')
+})

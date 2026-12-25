@@ -185,22 +185,14 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
 | Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
 | Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
-| Light and air: where the sun stands, season, strength, light in the rooms, warmth of lamps, mist, eyes getting used to the dark | Hidden | The same |
-| Walking: eye height, swaying, clicking the floor, ripple, jumping, swimming, looking round, help when stuck | Hidden. Walking and running speed: clay and hand block read them on their branch, and no manifest offers them yet | The same; for the speeds a new manifest after the release |
-| Quality: at the start, full models, reflections, shadows, sharpness on walls, glow, rooms loaded ahead, memory | Hidden | The same |
-| Sound: footsteps, echo, spoken guide, voice, silence until the first click | Hidden | The same |
-| Works: looking closely, turning one, the visitor's lamp, real size, where a label opens, next and previous, unconfirmed facts, sharing | Hidden | The same |
-| Visit: map, photograph, headset, whole screen, side panel, hints; film on arrival, where one begins, passport, card to take home; other visitors, guided tours, own prints | Hidden | The same |
+| Values of the ledger, `docs/CONTROL.md` (light, sky, walking, quality, sound, works, visit, ease of use, words for search engines, words and order of the home page), also for one room, work, hour or language | "Everything" shows only lines that a released museum reads, and none is released. Clay and hand block read them on their branches `sutradhar/hooks` and, for the rest, `sutradhar/more`. Stone and metal still have open lines, counted in `tests/museums/control.test.ts` | The museums' releases, and after each `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
-| Ease of use in the museums: captions, calm motion, text size, contrast, keyboard, reading aloud | Hidden | The same |
-| A value for one room, or for all museums at once | The API keeps them; hidden, since no museum reads them | The same |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
 | Checks: links that lead nowhere | Hidden | Decided: not in the first version. The server does not call addresses that people wrote into records. Beside a link in a record stands "Open in a new tab", for a person to look |
 | Checks: contrast, buttons without a name | Hidden | A browser in the museums' own checks |
 | The most important place of a picture | Kept by the server, hidden | Museums that read it |
 | Walks and films: the museum's own picture while playing; tracks for voice, sound and hour | Hidden | Museums that can play a walk inside our window |
 | Versions of a museum: a preview for chosen people, a copy to work in | Hidden | A decision about where such a copy runs |
-| Title and picture for search engines; asking visitors before counting or using their place | Hidden | Museums that read them |
 | Adding a type or a field, or importing a plan, in a museum with its own program | Hidden; there for museums made here | A release of that museum |
 
 Not a gap: the choices about e-mail do not show on a server that sends none.

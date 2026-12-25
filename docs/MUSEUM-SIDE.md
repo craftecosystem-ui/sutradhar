@@ -37,7 +37,13 @@ The museum lays the changes in state `draft` over what visitors see (not `propos
 
 ## `sd_values`
 
-One record is read by clay and hand block: scope `museum`, key `walking`, `{ speed: 0.6–2.5, run: 1–5 }` (metres a second). A value out of range changes nothing. Stone declares none. To offer it, the museum's manifest needs a type `walking`, `many: false`, of the museum, stored in `{ table: 'sd_values', key: 'walking' }`: add it only when the museum's release with this is out.
+Clay and hand block read, with `SUTRADHAR_VALUES=1`, one row for each line of the ledger (`docs/CONTROL.md`) that somebody has set: `key` is the line's id (`light.lamps`), `scope` where it holds (one place: `*`, `museum`, `exhibition:<id>`, `room:<id>` or `work:<type>/<id>`; then, in this order, `;lang:<id>`, `;hour:<id>`, `;quality:<id>`), `json` the value. The nearest wins, by the same `src/shared/reach.ts` as here.
+
+- What may be set, with its form, its limits and what the museum does without it, stands in one file of the museum: `src/museum/sutradhar/settings.ts`. The ledger is made from it, so a new line there needs `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit>` here and nothing else.
+- A row that is unknown, out of its limits or in a place it does not reach is left out, and the museum's own value holds. Without the switch, without the table, or when the query fails, the museum is as it was built.
+- The values come with the museum's content (`/api/content`), so they need no request of their own. `?static` leaves the content out, and with it the values.
+- Of what a visitor chooses for themselves, their own choice goes first.
+- After a museum's release: `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit> --released <commit>`, then `--table`. That names the lines that release reads; before it, they are shown to nobody.
 
 ## When the museums' releases are out
 
