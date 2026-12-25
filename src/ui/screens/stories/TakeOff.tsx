@@ -82,7 +82,7 @@ export function TakeOff({ museum }: { museum: string }) {
               ) : null}
             </div>
           ))}
-          {x.drops.length ? <p className="s">Files made from it. Put them in the bin too: {x.drops.map((d, i) => <span key={d.file}>{i ? ', ' : ''}<Link className="rowlink" prefetch={false} href={`${href(museum, 'files')}?id=${encodeURIComponent(d.file)}`}>{d.name}</Link></span>)}</p> : null}
+          {x.drops.length ? <p className="s">Files made from it. Whoever has the address of one can open it until it is in the bin and deleted for good: {x.drops.map((d, i) => <span key={d.file}>{i ? ', ' : ''}<Link className="rowlink" prefetch={false} href={`${href(museum, 'files')}?id=${encodeURIComponent(d.file)}`}>{d.name}</Link></span>)}</p> : null}
         </article>
       ))}
     </section>
