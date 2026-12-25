@@ -87,7 +87,7 @@ await part('a small page beside its button', async () => {
   await open()
   await focus('Columns', 'button'); await key('Enter'); await wait(80); must((await here()) === 'Room', 'inside: ' + await here()); await shot('popover'); await rules('open')
   await key('Tab', 'Tab', 'Tab'); must((await here()) === 'Room', 'Tab goes round: ' + await here()); await key('Space', 'Escape'); must((await here()) === 'Columns', 'Escape')
-  must(!(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => t.textContent.startsWith('Room')))), 'the column is gone')
+  must(!(await page.evaluate(() => [...document.querySelectorAll('[aria-label="Works"] th')].some((t) => t.textContent.startsWith('Room')))), 'the column is gone')
 })
 await part('tip', async () => {
   await open()

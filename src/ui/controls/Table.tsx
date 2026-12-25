@@ -340,7 +340,7 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
                 {columns.map((c, k) => (
                   <td key={c.key} className={c.number ? 'n' : undefined} {...(onCells ? { id: `${gid}${i}-${k}`, role: 'gridcell', 'aria-readonly': c.text?.(r) == null || undefined, 'aria-selected': !!picked && within(picked, i, k), 'data-at': (now?.r === i && now.c === k) || undefined, onMouseDown: (e: MouseEvent) => press(e, i, k), onMouseEnter: (e: MouseEvent) => { if (e.buttons !== 1 || write !== null || !now || drawing || document.activeElement !== sheet.current) return; if (!from) setFrom(now); setCell({ r: i, c: k }) } } : {})}>
                     {k ? null : way(r, open === ids[i])}
-                    {write !== null && now?.r === i && now.c === k ? <CellEdit label={`${c.head}, ${title(r)}`} start={write} choices={c.choices} number={c.number} onDone={wrote} onDrop={() => { setWrite(null); sheet.current?.focus({ preventScroll: true }) }} /> : null}
+                    {write !== null && now?.r === i && now.c === k ? <CellEdit label={`${c.head}, ${title(r)}`} start={write} was={words({ r: i, c: k }) ?? ''} choices={c.choices} number={c.number} onDone={wrote} onDrop={() => { setWrite(null); sheet.current?.focus({ preventScroll: true }) }} /> : null}
                     {c.cell(r)}
                   </td>
                 ))}

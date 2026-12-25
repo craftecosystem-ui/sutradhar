@@ -63,13 +63,13 @@ export function SelectField<T extends string>({ label, note, wrong, must, classN
   )
 }
 /** A box; `some`: a part of what it stands for. `swing`: a switch, for what holds at once. */
-export function Tick({ label, checked, some, swing, onFlip, disabled, note }: { label: ReactNode; checked: boolean; some?: boolean; swing?: boolean; onFlip: (v: boolean) => void; disabled?: boolean; note?: ReactNode }) {
+export function Tick({ label, bare, checked, some, swing, onFlip, disabled, note }: { label: ReactNode; /** In a table: the name is only read. */ bare?: boolean; checked: boolean; some?: boolean; swing?: boolean; onFlip: (v: boolean) => void; disabled?: boolean; note?: ReactNode }) {
   const id = useId()
   return (
     <div>
       <label className="tick">
         <input type="checkbox" role={swing ? 'switch' : undefined} ref={(b) => { if (b) b.indeterminate = !!some && !checked }} checked={checked} disabled={disabled} aria-describedby={note ? id : undefined} onChange={(e) => onFlip(e.target.checked)} />
-        <span>{label}</span>
+        <span className={bare ? 'hide' : undefined}>{label}</span>
       </label>
       {note ? (
         <div id={id} className="mute small" style={{ paddingInlineStart: swing ? 44 : 28, marginTop: -4 }}>

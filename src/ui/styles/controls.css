@@ -188,7 +188,7 @@ input[type='range']:disabled { cursor: not-allowed; opacity: 0.5; }
 .orderlist li { display: flex; align-items: center; min-height: var(--hr); border-radius: var(--r1); }
 .orderlist li:hover { background: var(--over); }
 .orderlist li[data-drawn] { background: var(--tint); box-shadow: 0 2px 8px var(--shade); }
-.orderlist .tick { flex: 1; min-height: var(--hr); }
+.orderlist .tick { flex: 1; padding-inline-start: 8px; min-height: var(--hr); }
 .grip { display: grid; place-items: center; flex: none; width: 1.75rem; min-height: var(--hs); padding: 0; border: 0; border-radius: var(--r1); background: none; color: var(--mute); touch-action: none; }
 button.grip { cursor: grab; } button.grip:active { cursor: grabbing; }
 .table td.gap { padding: 0; border: 0; }
