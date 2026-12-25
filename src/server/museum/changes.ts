@@ -209,7 +209,8 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     bases[`${t.id}/${id}`] = baseOf(s, open)
   }
   if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
-  if (changes.length && isOwn(c.who.agent)) await countActs(q, c.museum.id, changes.length)
+  // what describes pictures is under the same limits as the museum's own agent
+  if (changes.length && (isOwn(c.who.agent) || o.made?.how === 'description')) await countActs(q, c.museum.id, changes.length)
   for (const proposed of [false, true]) {
     const some = changes.filter((x) => (x.state === 'proposed') === proposed), what = [...new Set(some.map((x) => x.title))]
     if (some.length) await log(q, c.museum.id, { id: c.who.person.id, email: c.who.person.email, agent: c.who.agent?.name ?? null }, proposed ? 'propose' : 'edit', `${proposed ? 'Proposed' : 'Made'} ${some.length} ${some.length === 1 ? 'change' : 'changes'} to ${what.length > 3 ? `${what.length} records` : what.map((x) => `“${x}”`).join(', ')}`, some.length === 1 ? { kind: some[0].type, id: some[0].item } : undefined)

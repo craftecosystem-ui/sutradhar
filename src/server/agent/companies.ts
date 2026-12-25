@@ -11,6 +11,8 @@ import { config } from '../config'
 
 export interface Tool { name: string; description: string; schema: Record<string, unknown> }
 export interface Asked { id: string; name: string; input: unknown }
+/** Its bytes as base64. */
+export interface Picture { mime: string; data: string }
 export type Part = { text: string } | { image: string; mime: string }
 export interface Done { id: string; name: string; bad: boolean; parts: Part[] }
 export interface Answer {
@@ -40,7 +42,7 @@ export interface Company {
   /** Throws when the key or the model is not accepted. */
   probe(key: string, model: string): Promise<void>
   turn(key: string, a: Ask): Promise<Answer>
-  begin(text: string): unknown[]
+  begin(text: string, picture?: Picture): unknown[]
   /** What the last answer asked for and nobody has done yet. */
   waiting(history: unknown[]): Asked[]
   results(done: Done[]): unknown[]
@@ -97,7 +99,7 @@ const anthropic: Company = {
       rupees: rupees(u.input_tokens * p.in + kept * p.in * KEEPING + again * p.again + u.output_tokens * p.out),
     }
   },
-  begin: (text) => [{ role: 'user', content: text }],
+  begin: (text, p) => [{ role: 'user', content: p ? [{ type: 'image', source: { type: 'base64', media_type: p.mime, data: p.data } }, { type: 'text', text }] : text }],
   waiting(history) {
     const last = history.at(-1) as Param | undefined
     return last?.role === 'assistant' && Array.isArray(last.content) ? last.content.flatMap((b) => (b.type === 'tool_use' ? [{ id: b.id, name: b.name, input: b.input }] : [])) : []
@@ -181,7 +183,7 @@ const openai: Company = {
       rupees: rupees(REGION * ((long ? 2 : 1) * ((all - again - kept) * p.in + kept * p.in * KEEPING + again * p.again) + (long ? 1.5 : 1) * out * p.out)),
     }
   },
-  begin: (text) => [{ role: 'user', content: text }],
+  begin: (text, p) => [{ role: 'user', content: p ? [{ type: 'input_image', image_url: `data:${p.mime};base64,${p.data}`, detail: 'high' }, { type: 'input_text', text }] : text }],
   waiting(history) {
     const items = history as GptItem[], done = new Set(items.flatMap((i) => (i.type === 'function_call_output' ? [i.call_id] : [])))
     return items.flatMap((i) => {
@@ -267,7 +269,7 @@ const google: Company = {
       rupees: rupees(read * p.in * (Date.now() >= GEMINI_KEEPING_FROM ? KEEPING : 1) + again * p.again + out * p.out),
     }
   },
-  begin: (text) => [{ type: 'user_input', content: [{ type: 'text', text }] }],
+  begin: (text, p) => [{ type: 'user_input', content: [...(p ? [{ type: 'image', mime_type: p.mime, data: p.data }] : []), { type: 'text', text }] }],
   waiting(history) {
     const steps = history as GeminiStep[], done = new Set(steps.flatMap((s) => (s.type === 'function_result' ? [s.call_id] : [])))
     return steps.flatMap((s) => (s.type === 'function_call' && !done.has(s.id) ? [{ id: s.id!, name: s.name!, input: s.arguments }] : []))

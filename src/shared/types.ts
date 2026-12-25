@@ -783,7 +783,8 @@ export interface RecordRef { type: string; id: string; exhibition?: string | nul
  *   describe   what the pictures of `records` show, as the text for who cannot see them: proposals
  *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
  *              `paths`: only these fields ("title", "stops[].text"). What has a translation already is left out unless `again`; what waits as a draft or proposal always
- * Today `guide` (right `works`) and `translate` (right `words`); the others answer 501 not_ready.
+ *              Only pictures without a text, or with one a machine wrote that nobody has changed since (`again`), in the museum's first language; the others follow by `translate`. Under the day's limits of the museum's own agent (AgentLimits): then the job is paused
+ * Today `guide` (right `works`), `translate` and `describe` (right `words` or `works`); `listen` answers 501 not_ready.
  */
 export type MakeBody =
   | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
@@ -791,7 +792,7 @@ export type MakeBody =
   | { kind: 'describe'; records: RecordRef[]; again?: boolean }
   | { kind: 'listen'; stories: string[] }
 /** `rupees`: what it will cost at most, by today's prices, without tax: send it back as `most`. `by`: at which company. `skipped`: what is left out, and why (`again` takes what has been spoken already). `room` false: the month's limit does not allow it, `why` says so. */
-export interface Estimate { rupees: number; sounds: number; /** Of a translation: records, each counted once for a language. */ records: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
+export interface Estimate { rupees: number; sounds: number; /** To be described. */ pictures: number; /** Of a translation: records, each counted once for a language. */ records: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
 export type MakeStart = MakeBody & { /** What the person saw and agreed to, in rupees. It stops there. */ most: number }
 /** Everything a machine made says so. In FileAnswer and in Change; `taken`: the person who took it. */
 export interface MadeBy { how: 'voice' | 'sound' | 'picture' | 'translation' | 'description' | 'transcript'; service: Service; model: string; voice: string | null; at: string; taken: string | null }
@@ -831,7 +832,7 @@ export interface Term { word: string; about: string; never: boolean; in: Record<
 
 /**
  * What the museum's own agent is kept to; null: no limit of that kind. PUT the whole of it (left out is null), right `people`, after a fresh sign-in; never by an agent.
- * `money`: rupees a day, beside the month's limit. `acts`: how many changes, points, tasks and the like it writes in a day. `types`: kinds of record, "value" for what the ledger lists.
+ * `money`: rupees a day, beside the month's limit; describing pictures counts too. `acts`: how many changes, points, tasks and the like it writes in a day. `types`: kinds of record, "value" for what the ledger lists.
  * `langs`: it then changes only words in these languages. `areas`: of the ledger; it then changes nothing but the lines of these areas, and in records what is in no area only if `types` names their kind too. A day begins at midnight in India.
  */
 export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }

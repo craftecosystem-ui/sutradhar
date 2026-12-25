@@ -1,5 +1,5 @@
 /**
- * What a service makes for many records in one job: the spoken guide, and translations (translate.ts).
+ * What a service makes for many records in one job: the spoken guide, translations (translate.ts), and what pictures show (pictures.ts).
  *
  * The spoken guide: texts of records, read by a voice an owner chose, into sounds of the library. A person asks for it, sees first what
  * it costs at most, and it stops there. Every sound says that a machine made it; where the museum has a field for it, a proposal
@@ -27,6 +27,9 @@ import { filesOf } from '../museum/storage'
 import { readOne, typeIn } from '../museum/stores'
 import { afterAnswer } from '../museum/whole'
 import { endJob, toJob, type JobRow } from '../museum/work'
+import { dayHasRoom, dayIsPaid } from './limits'
+import { altFields, atMost as pictureCost, byMachine, describePicture, lettersFor, load, pictureOf, sourceOf, type Seen } from './pictures'
+import type { AgentService, Picture } from './companies'
 import { hold, letGo, noRoom, round, settle, type Paid, type Tokens } from './money'
 import { join } from './mp3'
 import { atMost, cuts, doubts, groups, nameOf as companyOf, translate, translates, translateTrouble, Unreadable, whole, type Job as Turn, type Lines, type TranslateService } from './translate'
@@ -35,7 +38,7 @@ import { NOT_HELD, notStopped, stopped } from './stop'
 import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 /** What the job is shown as, beside its proposals. */
-const NAME = 'The spoken guide', TRANSLATOR = 'The translator', MOST_TASKS = 200, MOST_RECORDS = 100, SESSION_MS = 150_000, LEASE_MS = 330_000, TRIES = 3
+const NAME = 'The spoken guide', TRANSLATOR = 'The translator', DESCRIBER = 'The describer of pictures', MOST_TASKS = 200, MOST_RECORDS = 100, SESSION_MS = 150_000, LEASE_MS = 330_000, TRIES = 3
 
 /* ------------------------------------------------------------------ what is to be spoken */
 interface Spoken {
@@ -53,7 +56,15 @@ interface Translated {
   service: TranslateService; model: string; pieces: number; rupees: number
   asked?: true; left?: string
 }
-type Task = Spoken | Translated
+/** One picture, and where the words for it belong. */
+interface Described {
+  kind: 'describe'
+  record: Spoken['record']; title: string; lang: string; path: string; picture: string; letters: number
+  service: AgentService; model: string; pieces: number; rupees: number
+  asked?: true; left?: string
+}
+type Task = Spoken | Translated | Described
+const WHO = { guide: NAME, translate: TRANSLATOR, describe: DESCRIBER }
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 const baseLang = (m: MuseumInfo) => m.manifest?.languages[0]?.id ?? 'en'
 /** "stops[].text" for every entry there is. */
@@ -97,7 +108,8 @@ function readWhat(m: MuseumInfo, b: Record<string, unknown>) {
 interface Plan { tasks: Task[]; skipped: Estimate['skipped'] }
 async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>): Promise<Plan> {
   if (b.kind === 'translate') return planTranslation(q, m, b)
-  if (b.kind !== 'guide') return ['describe', 'listen'].includes(b.kind as string) ? notReady('This is not built yet.') : bad('“kind” is “guide” or “translate”.', 'kind')
+  if (b.kind === 'describe') return planPictures(q, m, b)
+  if (b.kind !== 'guide') return b.kind === 'listen' ? notReady('This is not built yet.') : bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
   const { refs, langs, base, there } = readWhat(m, b)
   const voices = new Map<string, Chosen | string>(await Promise.all(langs.map(async (l) => [l, await voiceFor(q, m.id, l)] as const))), nameOf = (l: string) => there.find((x) => x.id === l)?.name ?? l
   const made = b.again === true ? [] : await q.query<{ type: string; item: string; exhibition: string | null; path: string; hash: string }>('SELECT d.type, d.item, d.exhibition, d.path, d.hash FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = $2', [m.id, 'voice'])
@@ -181,8 +193,43 @@ async function planTranslation(q: Q, m: MuseumInfo, b: Record<string, unknown>):
   return { tasks, skipped }
 }
 
+async function planPictures(q: Q, m: MuseumInfo, b: Record<string, unknown>): Promise<Plan> {
+  const refs = Array.isArray(b.records) && b.records.length && b.records.length <= MOST_RECORDS ? (b.records as RecordRef[]) : bad(`Between 1 and ${MOST_RECORDS} records.`, 'records'), by = await choose(q, m.id, 'pictures'), lang = baseLang(m)
+  if (typeof by === 'string') return { tasks: [], skipped: [{ title: m.name, lang: null, why: by }] }
+  const tasks: Described[] = [], skipped: Plan['skipped'] = [], seen = new Set<string>()
+  for (const r of refs) {
+    if (typeof r?.type !== 'string' || typeof r.id !== 'string') return bad('A record is { type, id, exhibition? }.', 'records')
+    const t = typeIn(m, r.type)
+    if ('lines' in t) return bad('A record is { type, id, exhibition? }.', 'records')
+    const ex = await placeIn(q, m, t, r.exhibition), item = (await readOne(q, m, t, ex, r.id)).item, title = titleOf(t, item, r.id), key = `${t.id}/${ex}/${r.id}`, no = (why: string) => skipped.push({ title, lang: null, why }), record = { type: t.id, id: r.id, exhibition: ex }
+    if (seen.has(key)) continue
+    seen.add(key)
+    if (!item) { no('There is no such record.'); continue }
+    // before anything is paid: here no machine may propose
+    if (t.store.table === 'market_listings') { no('Only a person changes what is for sale.'); continue }
+    const fields = altFields(t)
+    if (!fields.length) { no('It has no field for what a picture shows.'); continue }
+    const open = await openChanges(q, m.id, { type: t.id, exhibition: ex, id: r.id })
+    for (const f of fields) for (const path of entries(item, f.path)) {
+      const picture = pictureOf(t, item, path), now = getAt(item, path)
+      if (!picture) { no('There is no picture in it.'); continue }
+      if (open.some((x) => x.path === '' || overlap(x.path, path))) { no('A text for it waits already as a draft or a proposal.'); continue }
+      if (typeof now === 'string' && now.trim()) {
+        const machine = await byMachine(q, m.id, record, path, now)
+        if (!machine || b.again !== true) { no(machine ? 'A machine has described it already.' : 'A person has written a text for it.'); continue }
+      }
+      if (!sourceOf(m, picture)) { no('The picture does not lie in the museum’s library or at its own address.'); continue }
+      const at = /\[\d+\]/.exec(path)?.[0], x: Described = { kind: 'describe', record, title: at ? `${title} (${Number(at.slice(1, -1)) + 1})` : title, lang, path, picture, letters: lettersFor(f), service: by.service as AgentService, model: by.model, pieces: 1, rupees: 0 }
+      tasks.push({ ...x, rupees: pictureCost(seenAs(x, m)) })
+    }
+  }
+  if (tasks.length > MOST_TASKS) return bad(`That would be ${tasks.length} pictures; at most ${MOST_TASKS} at once.`, 'records')
+  return { tasks, skipped }
+}
+const seenAs = (t: Described, m: MuseumInfo): Seen => ({ service: t.service, model: t.model, language: m.manifest?.languages.find((l) => l.id === t.lang)?.name ?? t.lang, title: t.title, most: t.letters })
+
 /** How a task is done, piece by piece: each is paid once and kept until all are there. */
-interface Doing { name: string; use: 'guide' | 'translate'; parts: number; most(part: number): number; run(key: string, part: number): Promise<{ bytes: Buffer; rupees: number; tokens?: Tokens }>; trouble(e: unknown): ReturnType<typeof translateTrouble> }
+interface Doing { name: string; use: 'guide' | 'translate' | 'pictures'; parts: number; /** What is needed before anything is paid; a text: why it cannot be done. */ ready?(): Promise<string | null>; most(part: number): number; run(key: string, part: number): Promise<{ bytes: Buffer; rupees: number; tokens?: Tokens }>; trouble(e: unknown): ReturnType<typeof translateTrouble> }
 function speaking(t: Spoken): Doing {
   const co = SPEAKERS[t.service], parts = pieces(t.text, co.most(t.model)), most = (p: number) => co.rupees(t.model, parts[p].length)
   return { name: co.name, use: 'guide', parts: parts.length, most, trouble: speechTrouble, run: async (key, p) => ({ bytes: join(await co.say(key, { model: t.model, voice: t.voice, lang: t.lang, text: parts[p] })).bytes, rupees: most(p) }) }
@@ -194,6 +241,15 @@ function translating(t: Translated, m: MuseumInfo, house: House): Doing & { resu
     name: companyOf(t.service), use: 'translate', parts: sets.length, most: (p) => atMost(turn, words(p)), trouble: (e) => translateTrouble(t.service, e),
     run: async (key, p) => { const r = await translate(key, turn, words(p)); return { bytes: Buffer.from(JSON.stringify(r.said)), rupees: r.rupees, tokens: r.tokens } },
     result: (parts) => whole(t.texts, all, parts.flatMap((x) => JSON.parse(x.toString('utf8')) as string[])),
+  }
+}
+function describing(t: Described, m: MuseumInfo): Doing {
+  let picture: Picture | null = null
+  const s = seenAs(t, m)
+  return {
+    name: companyOf(t.service), use: 'pictures', parts: 1, most: () => pictureCost(s), trouble: (e) => translateTrouble(t.service, e),
+    ready: async () => { const p = await load(m, t.picture); if (typeof p === 'string') return p; picture = p; return null },
+    run: async (key) => { const r = await describePicture(key, s, picture!); return { bytes: Buffer.from(r.said), rupees: r.rupees, tokens: r.tokens } },
   }
 }
 const sum = (l: { rupees: number }[]) => l.reduce((n, x) => n + x.rupees, 0)
@@ -209,9 +265,11 @@ async function room(q: Q, m: string, tasks: Task[]): Promise<string | null> {
   }
   return null
 }
+/** Pictures are described under the day's limits of the museum's own agent. */
+const day = async (q: Q, m: string, tasks: Task[]) => (tasks[0]?.kind === 'describe' ? (await dayIsPaid(q, m)) ?? (await dayHasRoom(q, m)) : null)
 /** A sound goes into the museum's library; words in another language need only the right to words, and end as proposals of ours. */
 function mayMake(c: Call, b: Record<string, unknown>, now = false) {
-  if (b.kind === 'translate') { if (!c.access.rights.includes('words') && !c.access.rights.includes('works')) notAllowed(); return }
+  if (b.kind === 'translate' || b.kind === 'describe') { if (!c.access.rights.includes('words') && !c.access.rights.includes('works')) notAllowed(); return }
   c.need('works')
   const shut = now && lookOnly(c.museum)
   if (shut) throw new HttpError(409, 'look_only', shut)
@@ -219,20 +277,20 @@ function mayMake(c: Call, b: Record<string, unknown>, now = false) {
 async function estimate(c: Call): Promise<Estimate> {
   const b = await c.json()
   mayMake(c, b)
-  const { tasks, skipped } = await plan(c.db, c.museum, b), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? (await stopped(c.db, c.museum.id)) ?? await room(c.db, c.museum.id, tasks) : null
-  return { rupees: up(sum(tasks)), sounds: tasks.filter((t) => t.kind === 'guide').length, records: tasks.filter((t) => t.kind === 'translate').length, pieces: tasks.reduce((n, t) => n + t.pieces, 0), by, sends: by.length ? `These texts are sent to ${[...new Set(by.map((x) => SERVICES[x.service].name))].join(' and ')}.` : '', skipped, room: !why, why }
+  const { tasks, skipped } = await plan(c.db, c.museum, b), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? (await stopped(c.db, c.museum.id)) ?? (await room(c.db, c.museum.id, tasks)) ?? (await day(c.db, c.museum.id, tasks)) : null
+  return { rupees: up(sum(tasks)), sounds: tasks.filter((t) => t.kind === 'guide').length, pictures: tasks.filter((t) => t.kind === 'describe').length, records: tasks.filter((t) => t.kind === 'translate').length, pieces: tasks.reduce((n, t) => n + t.pieces, 0), by, sends: by.length ? `${tasks[0].kind === 'describe' ? 'These pictures, each with the title of its record,' : 'These texts'} are sent to ${[...new Set(by.map((x) => SERVICES[x.service].name))].join(' and ')}.` : '', skipped, room: !why, why }
 }
 async function start(c: Call): Promise<Job> {
   const b = await c.json(), most = typeof b.most === 'number' && b.most > 0 && b.most <= 1e6 ? b.most : bad('How much may it cost at most, in rupees? Ask for the estimate first.', 'most')
   mayMake(c, b, true)
-  if (b.kind !== 'translate' && !filesOf(c.museum.id)) return notReady('The place for this museum’s files is not set up here.')
+  if (b.kind === 'guide' && !filesOf(c.museum.id)) return notReady('The place for this museum’s files is not set up here.')
   await notStopped(c.db, c.museum.id)
   const { tasks, skipped } = await plan(c.db, c.museum, b), cost = up(sum(tasks)), a = actorOf(c.who, c.museum.id)
   if (!tasks.length) return clash(skipped[0]?.why ?? 'There is nothing to do.')
   if (cost > most) return clash(`It would cost ₹${cost} by now, more than the ₹${most} that were agreed. Look at the estimate again.`)
-  const why = await room(c.db, c.museum.id, tasks)
+  const why = (await room(c.db, c.museum.id, tasks)) ?? (await day(c.db, c.museum.id, tasks))
   if (why) throw new HttpError(409, 'no_money', why)
-  const langs = [...new Set(tasks.map((t) => t.lang))], spoken = tasks[0].kind === 'guide', n = spoken ? tasks.length : new Set(tasks.map((t) => json(t.record))).size, request = `${n} ${spoken ? (n === 1 ? 'text' : 'texts') : n === 1 ? 'record' : 'records'} ${spoken ? 'spoken' : 'translated'}: ${[...new Set(tasks.map((t) => t.title.replace(/ \(\d+\)$/, '')))].slice(0, 5).join(', ')} (${langs.join(', ')})`
+  const langs = [...new Set(tasks.map((t) => t.lang))], what = tasks[0].kind, spoken = what === 'guide', n = what !== 'translate' ? tasks.length : new Set(tasks.map((t) => json(t.record))).size, request = `${n} ${what === 'describe' ? (n === 1 ? 'picture' : 'pictures') : spoken ? (n === 1 ? 'text' : 'texts') : n === 1 ? 'record' : 'records'} ${what === 'describe' ? 'described' : spoken ? 'spoken' : 'translated'}: ${[...new Set(tasks.map((t) => t.title.replace(/ \(\d+\)$/, '')))].slice(0, 5).join(', ')} (${langs.join(', ')})`
   const r = await c.db.tx(async (q) => {
     const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $6, true) RETURNING *', [randomUUID(), c.museum.id, request, most, a.email, nowIso()]))!
     await q.run('INSERT INTO sd_makes (job, museum, person, tasks) VALUES ($1, $2, $3, $4)', [row.id, c.museum.id, c.who.person.id, json(tasks)])
@@ -265,9 +323,9 @@ async function session(db: Db, id: string, began: number): Promise<void> {
   const until = () => new Date(Date.now() + LEASE_MS).toISOString()
   const run = await db.one<{ museum: string; person: string; tasks: Task[]; tries: number }>('UPDATE sd_makes SET lease = $2 WHERE job = $1 AND (lease IS NULL OR lease < now()) RETURNING museum, person, tasks, tries', [id, until()])
   if (!run) return
-  const { tasks, museum } = run, spoken = tasks[0]?.kind !== 'translate', job = () => db.one<JobRow>('SELECT * FROM sd_jobs WHERE id = $1', [id])
+  const { tasks, museum } = run, what = tasks[0]?.kind ?? 'guide', spoken = what === 'guide', who = WHO[what], job = () => db.one<JobRow>('SELECT * FROM sd_jobs WHERE id = $1', [id])
   const step = (text: string) => db.run("UPDATE sd_jobs SET steps = steps || $2::jsonb, updated_at = $3 WHERE id = $1 AND state = 'running'", [id, json([{ at: nowIso(), text: text.slice(0, 1000) }]), nowIso()])
-  const end = (state: 'proposed' | 'done' | 'failed' | 'stopped', text?: string) => db.tx((q) => endJob(q, id, state, text))
+  const end = (state: 'proposed' | 'done' | 'failed' | 'stopped' | 'paused', text?: string) => db.tx((q) => endJob(q, id, state, text))
   const save = (q: Q = db) => q.run('UPDATE sd_makes SET tasks = $2, tries = $3, lease = $4 WHERE job = $1', [id, json(tasks), run.tries, until()])
   const costs = (q: Q) => q.run('UPDATE sd_jobs SET cost = (SELECT coalesce(sum(rupees), 0) FROM sd_spend WHERE job = $1), updated_at = $2 WHERE id = $1', [id, nowIso()])
   /** Stopped by a person: it waits where it is, and the scheduler asks again. */
@@ -275,15 +333,15 @@ async function session(db: Db, id: string, began: number): Promise<void> {
   try {
     let j = await job()
     if (!j || !['waiting', 'running'].includes(j.state)) return
-    if (j.state === 'waiting') await db.run("UPDATE sd_jobs SET state = 'running', agent = $2, steps = steps || $3::jsonb, updated_at = $4 WHERE id = $1 AND state = 'waiting'", [id, spoken ? NAME : TRANSLATOR, json([{ at: nowIso(), text: 'Begun' }]), nowIso()])
+    if (j.state === 'waiting') await db.run("UPDATE sd_jobs SET state = 'running', agent = $2, steps = steps || $3::jsonb, updated_at = $4 WHERE id = $1 AND state = 'waiting'", [id, who, json([{ at: nowIso(), text: 'Begun' }]), nowIso()])
     // a server that stopped in the middle of a call: it may have been paid, and is counted
     await db.run('UPDATE sd_spend SET held = false WHERE job = $1 AND held', [id])
     await db.tx(costs)
     const m = await findMuseum(db, museum), house = await houseOf(db, museum)
     const kept = async (n: number) => (await db.query<{ sound: string }>("SELECT encode(sound, 'base64') AS sound FROM sd_make_parts WHERE job = $1 AND task = $2 ORDER BY part", [id, n])).map((r) => Buffer.from(r.sound, 'base64'))
     for (const [n, t] of tasks.entries()) {
-      if (t.left || (t.kind === 'translate' && t.asked)) continue
-      const d = t.kind === 'translate' ? translating(t, m, house) : speaking(t), co = { name: d.name }
+      if (t.left || (t.kind !== 'guide' && t.asked)) continue
+      const d = t.kind === 'translate' ? translating(t, m, house) : t.kind === 'describe' ? describing(t, m) : speaking(t), co = { name: d.name }
       for (let p = 0; !(t.kind === 'guide' && t.file) && p < d.parts; p++) {
         if (await db.one('SELECT 1 FROM sd_make_parts WHERE job = $1 AND task = $2 AND part = $3', [id, n, p])) continue
         // before every call, since each costs: may it still be, here, and by this person?
@@ -294,6 +352,10 @@ async function session(db: Db, id: string, began: number): Promise<void> {
         if (!(await mayStillBe(db, run.person, museum))) return await end('stopped', 'Stopped: whoever asked for this has no access here any more.')
         if (run.tries >= TRIES) return await end('failed', `${co.name} did not answer, several times. What was made is kept; let it go on later.`)
         if (Date.now() - began > SESSION_MS) return
+        const full = await day(db, museum, tasks)
+        if (full) return await end('paused', full)
+        const not = await d.ready?.()
+        if (not) { t.left = not; await save(); await step(`${t.title}: ${not}`); break }
         const k = await keyFor(db, museum, t.service), rupees = d.most(p), paid: Paid = { museum, job: id, service: t.service, model: t.model, use: d.use, shared: typeof k !== 'string' && k.shared }
         if (typeof k === 'string') return await end('failed', k)
         if (Number(j.cost ?? 0) + rupees > Number(j.cost_limit) + 0.005) return await end('stopped', 'Stopped: it reached the limit of its cost.')
@@ -309,12 +371,12 @@ async function session(db: Db, id: string, began: number): Promise<void> {
           const x = d.trouble(e), odd = e instanceof Unreadable
           if (odd) await settle(db, ref, e.rupees, e.tokens); else if (x?.answered) await letGo(db, ref); else await settle(db, ref, rupees)
           await db.tx(costs)
-          if (!odd) console.error(`[sutradhar] ${spoken ? 'the spoken guide' : 'the translator'} was not answered:`, x ? x.log : (e as { code?: string }).code ?? (e as Error).message)
+          if (!odd) console.error(`[sutradhar] ${who} was not answered:`, x ? x.log : (e as { code?: string }).code ?? (e as Error).message)
           if (x?.kind === 'key') return await end('failed', `${co.name} does not accept the key, or the key may not do this.`)
           if (x?.kind === 'credit') return await end('failed', `The account at ${co.name} has no credit left, or has reached its own limit.`)
           if (x?.kind === 'model') return await end('failed', `${co.name} does not let this key use the model.`)
           if (!odd && x?.kind !== 'no' && x?.kind !== 'refused') { await save(); await step('No answer just now. It goes on in a few minutes.'); return }
-          t.left = odd ? `The answer of ${co.name} was no translation that can be used.` : spoken ? `${co.name} refused this text or voice.` : `${co.name} refused these words.`; run.tries = 0
+          t.left = odd ? `The answer of ${co.name} was no ${what === 'describe' ? 'description' : 'translation'} that can be used.` : what === 'describe' ? `${co.name} refused this picture.` : spoken ? `${co.name} refused this text or voice.` : `${co.name} refused these words.`; run.tries = 0
           await db.run('DELETE FROM sd_make_parts WHERE job = $1 AND task = $2', [id, n])
           await step(`${t.title}, ${t.lang}: ${t.left}`)
           break
@@ -330,6 +392,19 @@ async function session(db: Db, id: string, began: number): Promise<void> {
         await db.tx(async (q) => { await q.run('DELETE FROM sd_make_parts WHERE job = $1 AND task = $2', [id, n]); await save(q) })
         await step(`${t.title}, ${t.lang}: ${no.length < t.texts.length ? `${t.texts.length - no.length} ${t.texts.length - no.length === 1 ? 'text' : 'texts'} proposed` : 'nothing proposed'}${no.length ? `. The museum did not take ${no.length}: ${[...new Set(no)].join(' ')}` : ''}`)
         if (no.length === t.texts.length) { t.left = no[0]; await save() }
+        continue
+      }
+      if (t.kind === 'describe') {
+        if (t.left) continue
+        j = await job()
+        if (j?.state !== 'running' || (await heldBack(j))) return
+        const no = await proposeDescription(db, run.person, id, m, t, (await kept(n))[0].toString('utf8'))
+        if (no === JOB_OVER) return
+        // what has been paid for is kept, and proposed when there is room again
+        if (no instanceof HttpError) return await end('paused', no.message)
+        if (no) t.left = no; else t.asked = true
+        await db.tx(async (q) => { await q.run('DELETE FROM sd_make_parts WHERE job = $1 AND task = $2', [id, n]); await save(q) })
+        await step(`${t.title}: ${no ?? 'described'}`)
         continue
       }
       if (!t.file && !t.left) {
@@ -353,10 +428,11 @@ async function session(db: Db, id: string, began: number): Promise<void> {
       }
     }
     const made = tasks.filter((t) => (t.kind === 'guide' ? t.file : t.asked && !t.left)).length, left = tasks.filter((t) => t.left).length, waits = await db.one("SELECT 1 FROM sd_changes WHERE museum = $1 AND job = $2 AND state = 'proposed' LIMIT 1", [museum, id])
+    if (what === 'describe') return await end(waits ? 'proposed' : made ? 'done' : 'failed', `${made} of ${tasks.length} described.${waits ? ' They wait as proposals. Look at the picture before you take one.' : ''}`)
     if (!spoken) return await end(waits ? 'proposed' : made ? 'done' : 'failed', `${made} of ${tasks.length} translated.${waits ? ' They wait as proposals. Nobody has read them yet.' : ''}`)
     await end(waits ? 'proposed' : made ? 'done' : 'failed', `${made} ${made === 1 ? 'sound is' : 'sounds are'} in the library${left ? `, ${left} could not be made` : ''}.${waits ? ' Where the museum plays them, they wait as proposals.' : made ? ' No field of the museum plays them by itself.' : ''}`)
   } catch (e) {
-    console.error(`[sutradhar] ${spoken ? 'the spoken guide' : 'the translator'} paused:`, (e as { code?: string }).code ?? (e as Error).stack)
+    console.error(`[sutradhar] ${who} paused:`, (e as { code?: string }).code ?? (e as Error).stack)
     // a fault of ours: three times, then no more
     if (++run.tries >= TRIES) await end('failed', 'It could not be finished. What was made is kept.')
     else { await db.run('UPDATE sd_makes SET tries = $2 WHERE job = $1', [id, run.tries]); await step('Something went wrong. It goes on in a few minutes.') }
@@ -381,6 +457,21 @@ async function propose(db: Db, person: string, job: string, m: MuseumInfo, t: Sp
     await put(c, [e], { proposal: true, job, why: `Spoken by a machine: ${SPEAKERS[t.service].name}, ${t.voiceName}. Listen to it before you take it.` }, { how: 'voice', service: t.service, model: t.model, voice: t.voiceName, at: nowIso(), taken: null })
     return null
   } catch (e) { if (e instanceof HttpError && e.status < 500) return e.message; throw e }
+}
+/** Only where still nobody has written something. Answers why not, or null; an error: the day is full. */
+async function proposeDescription(db: Db, person: string, job: string, m: MuseumInfo, t: Described, said: string): Promise<string | HttpError | null> {
+  const c = await askerFor(db, person, job, m, DESCRIBER), ex = t.record.exhibition, type = typeIn(m, t.record.type)
+  if (!c) return GONE
+  const now = await readOne(db, m, type, ex, t.record.id), open = await openChanges(db, m.id, { type: type.id, exhibition: ex, id: t.record.id }), there = now.item && getAt(now.item, t.path)
+  // a server that stopped in between may have proposed it already
+  if (open.some((o) => o.job === job && o.path === t.path)) return null
+  if (!now.item || pictureOf(type, now.item, t.path) !== t.picture) return 'The picture was changed meanwhile.'
+  if (open.some((x) => x.path === '' || overlap(x.path, t.path)) || (typeof there === 'string' && there.trim() && !(await byMachine(db, m.id, t.record, t.path, there)))) return 'Somebody has written a text meanwhile.'
+  try {
+    const e = await readEdit(c, { type: type.id, id: t.record.id, ...(ex ? { exhibition: ex } : {}), path: t.path, value: said, base: baseOf(now, open) }, 0)
+    await put(c, [e], { proposal: true, job, why: `Described by a machine: ${companyOf(t.service)}, ${t.model}. Look at the picture before you take it.` }, { how: 'description', service: t.service, model: t.model, voice: null, at: nowIso(), taken: null })
+    return null
+  } catch (e) { if (e instanceof HttpError && e.status < 500) return e.code === 'day_full' ? e : e.message; throw e }
 }
 /** The words of a record in one language: together, or, where the museum refuses one, each by itself. Answers why for each that was refused. */
 async function proposeWords(db: Db, person: string, job: string, m: MuseumInfo, t: Translated, words: string[][], house: House): Promise<string[]> {
