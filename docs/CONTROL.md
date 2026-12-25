@@ -7,7 +7,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
 | metal | 45a4138 | 880 | 0 | 844 | 33 | 3 | 60 |
-| stone | aff195e | 1792 | 0 | 1762 | 29 | 1 | 10 |
+| stone | 82c5ed9 | 1799 | 0 | 1769 | 29 | 1 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -25,7 +25,7 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 | Games, stations, workshop | 2 of 2 | 0 of 0 | 0 of 4 | 0 of 12 |
 | Map and menu | 5 of 6 | 4 of 5 | 0 of 10 | 0 of 11 |
 | Home page and door | 7 of 20 | 7 of 19 | 1 of 19 | 0 of 231 |
-| Bazaar | 0 of 12 | 0 of 12 | 0 of 37 | 0 of 38 |
+| Bazaar | 0 of 12 | 0 of 12 | 0 of 37 | 0 of 45 |
 | Visitors | 7 of 20 | 7 of 20 | 0 of 18 | 0 of 18 |
 | Languages | 5 of 5 | 5 of 5 | 0 of 658 | 0 of 1323 |
 | Search engines and sharing | 2 of 5 | 2 of 5 | 0 of 5 | 0 of 5 |
@@ -1424,25 +1424,25 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.place` | Place (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/amenities.ts:169 |
 | `sculptures.date` | Date (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/spectacleObjects/court.ts:149 |
 | `sculptures.material` | Material (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/artworks.ts:40 |
-| `sculptures.confirmed` | These facts are confirmed (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:75 |
+| `sculptures.confirmed` | These facts are confirmed (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:76 |
 | `sculptures.model` | 3D model (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/exhibits.ts:28 |
 | `sculptures.license` | Licence (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/grandObjects/crafts.ts:193 |
 | `sculptures.credit` | Credit (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/grandObjects/crafts.ts:208 |
 | `sculptures.source` | Link to the original (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/grandObjects/crafts.ts:193 |
-| `sculptures.slot` | Stands at (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:71 |
+| `sculptures.slot` | Stands at (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:72 |
 | `sculptures.height` | Height as shown (sculpture) | its own in each | exhibition, work |  | after its release | src/museum/config/amenities.ts:37 |
-| `sculptures.real` | Real height (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:34 |
+| `sculptures.real` | Real height (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:35 |
 | `sculptures.turn` | Turn (sculpture) | 0 | exhibition, work |  | after its release | src/stone/engine/engine.ts:699 |
 | `sculptures.light` | Light (sculpture) | 1 | exhibition, work |  | after its release | src/stone/engine/engine.ts:1300 |
 | `sculptures.warmth` | Warmth of its light (sculpture) | the colour of the lamps in its room | exhibition, work |  | after its release | src/stone/engine/engine.ts:1300 |
 | `sculptures.polish` | Polish (sculpture) | 0.08 | exhibition, work |  | after its release | src/stone/engine/engine.ts:706 |
 | `sculptures.tint` | Stone colour (sculpture) | the model’s own colours | exhibition, work |  | after its release | src/stone/engine/engine.ts:705 |
-| `sculptures.visible` | On show (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:75 |
-| `sculptures.held` | On hold (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:82 |
-| `sculptures.releaseNote` | Why the hold can be lifted (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:32 |
+| `sculptures.visible` | On show (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:76 |
+| `sculptures.held` | On hold (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:83 |
+| `sculptures.releaseNote` | Why the hold can be lifted (sculpture) | its own in each | exhibition, work |  | after its release | src/stone/content/check.ts:33 |
 | `sculptures.dims` | Measured size of the model (sculpture) | its own in each |  |  | It is measured from the file of the model. Its size in the room is set with its scale. | src/stone/content/fit.ts:15 |
-| `works.title` | Its title in one language | the title of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
-| `works.text` | Its text in one language | the text of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `works.title` | Its title in one language | the title of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:136 |
+| `works.text` | Its text in one language | the text of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:136 |
 | `works.spoken` | Recording of its text | the voice of the device | work, lang |  | after its release | src/stone/sutradhar/shown.ts:80 |
 | `works.lamp` | Its lamp | true | museum, exhibition, work, hour |  | after its release | src/stone/sutradhar/light.ts:58 |
 | `works.press` | What a press on it does | panel | museum, exhibition, work |  | after its release | src/stone/sutradhar/shown.ts:77 |
@@ -1472,9 +1472,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.decorLamps` | Strength of the oil lamps | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:21 |
 | `rooms.sounds` | Loudness of the room’s own sounds | 1 | museum, exhibition, room, hour |  | after its release | src/stone/sound/index.ts:202 |
 | `rooms.echo` | Echo of the room | 1 | museum, exhibition, room |  | after its release | src/stone/sound/index.ts:203 |
-| `rooms.name` | Name of a room | its own name | room, lang |  | after its release | src/stone/i18n/core.ts:140 |
-| `rooms.line` | The line under its name | its own line | room, lang |  | after its release | src/stone/i18n/core.ts:140 |
-| `rooms.about` | What is told about a room | its own text | room, lang |  | after its release | src/stone/i18n/core.ts:140 |
+| `rooms.name` | Name of a room | its own name | room, lang |  | after its release | src/stone/i18n/core.ts:150 |
+| `rooms.line` | The line under its name | its own line | room, lang |  | after its release | src/stone/i18n/core.ts:150 |
+| `rooms.about` | What is told about a room | its own text | room, lang |  | after its release | src/stone/i18n/core.ts:150 |
 | `rooms.sign` | What the boards beside its doors say | the name of the room they lead to | room, lang |  | after its release | src/stone/sutradhar/shown.ts:21 |
 | `rooms.spoken` | Recording of what is told about a room | the voice of the device | room, lang |  | after its release | src/stone/sutradhar/shown.ts:81 |
 | `rooms.closed` | Rooms closed at present | none | museum, exhibition, hour, quality |  | after its release | src/stone/sutradhar/pages.ts:11 |
@@ -1577,8 +1577,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `film.stops` | Stops (film) | as the code has it | exhibition |  | after its release | src/stone/engine/film.ts:26 |
 | `film.stops.t` | At (film) | its own in each | exhibition |  | after its release | src/museum/config/grandObjects/crafts.ts:57 |
 | `film.stops.p` | Camera (film) | its own in each | exhibition |  | after its release | src/museum/config/diyas.ts:78 |
-| `film.stops.l` | Looks at (film) | its own in each | exhibition |  | after its release | src/stone/content/film.ts:5 |
-| `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | after its release | src/stone/content/film.ts:5 |
+| `film.stops.l` | Looks at (film) | its own in each | exhibition |  | after its release | src/stone/content/film.ts:9 |
+| `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | after its release | src/stone/content/film.ts:9 |
 | `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | after its release | src/stone/engine/film.ts:41 |
 | `walks.on` | Offer the guided tour | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:42 |
 | `walks.first` | Another walk: its stops | none | museum, exhibition |  | after its release | src/stone/tour/walks.ts:11 |
@@ -1592,8 +1592,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walks.film` | Offer the film | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:42 |
 | `walks.moments` | Moments shown in the help | all | museum, exhibition |  | after its release | src/stone/ui/Menus.tsx:180 |
 | `walks.photoPlaces` | Good views for photographs | all | museum, exhibition |  | after its release | src/stone/ui/framed.ts:16 |
-| `walks.filmLines` | The lines of the film in one language | the lines of the film, translated where the museum has them | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:147 |
-| `walks.makingFilms` | Speed of the demonstrations | 1 | museum, exhibition | work | after its release | src/stone/making/core.ts:26 |
+| `walks.filmLines` | The lines of the film in one language | {"1":"This palace is imagined. The stone carving inside it i | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:158 |
+| `walks.makingFilms` | Speed of the demonstrations | 1 | museum, exhibition |  | after its release | src/stone/making/core.ts:26 |
 
 ### Games, stations, workshop
 
@@ -1695,15 +1695,15 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `listings.price.currency` | Currency (listing in the bazaar) | its own in each | museum, work |  | after its release | src/stone/market/pay.ts:13 |
 | `listings.guide` | The price is only a guide (listing in the bazaar) | its own in each | museum, work |  | after its release | src/museum/config/spectacleObjects/rooms.ts:274 |
 | `listings.availability` | Availability (listing in the bazaar) | its own in each | museum, work |  | after its release | src/stone/market/rules.ts:49 |
-| `listings.leadTime` | Lead time (listing in the bazaar) | its own in each | museum, work | lang | after its release | src/stone/market/rules.ts:49 |
-| `listings.material` | Stone (listing in the bazaar) | its own in each | museum, work | lang | after its release | src/museum/config/artworks.ts:40 |
-| `listings.size` | Size (listing in the bazaar) | its own in each | museum, work | lang | after its release | src/museum/config/grandObjects/crafts.ts:393 |
-| `listings.confirmed` | The workshop has confirmed the stone and the size (listing in the bazaar) | its own in each | museum, work |  | after its release | src/stone/content/check.ts:75 |
+| `listings.leadTime` | Lead time (listing in the bazaar) | its own in each | museum, work |  | after its release | src/stone/market/rules.ts:49 |
+| `listings.material` | Stone (listing in the bazaar) | its own in each | museum, work |  | after its release | src/museum/config/artworks.ts:40 |
+| `listings.size` | Size (listing in the bazaar) | its own in each | museum, work |  | after its release | src/museum/config/grandObjects/crafts.ts:393 |
+| `listings.confirmed` | The workshop has confirmed the stone and the size (listing in the bazaar) | its own in each | museum, work |  | after its release | src/stone/content/check.ts:76 |
 | `listings.maker` | Maker (listing in the bazaar) | its own in each | museum, work |  | after its release | src/museum/config/grandObjects/installations.ts:544 |
-| `makers.name` | Name (maker) | its own in each | museum, work | lang | after its release | src/museum/config/artworks.ts:90 |
-| `makers.cluster` | Village or cluster (maker) | its own in each | museum, work | lang | after its release | src/museum/content/artisans.ts:14 |
-| `makers.craft` | Craft (maker) | its own in each | museum, work | lang | after its release | src/museum/config/grandObjects/crafts.ts:132 |
-| `makers.bio` | Their story (maker) | its own in each | museum, work | lang | after its release | src/museum/content/artisans.ts:16 |
+| `makers.name` | Name (maker) | its own in each | museum, work |  | after its release | src/museum/config/artworks.ts:90 |
+| `makers.cluster` | Village or cluster (maker) | its own in each | museum, work |  | after its release | src/museum/content/artisans.ts:14 |
+| `makers.craft` | Craft (maker) | its own in each | museum, work |  | after its release | src/museum/config/grandObjects/crafts.ts:132 |
+| `makers.bio` | Their story (maker) | its own in each | museum, work |  | after its release | src/museum/content/artisans.ts:16 |
 | `makers.portrait` | Portrait (maker) | its own in each | museum, work |  | after its release | src/museum/content/artisans.ts:18 |
 | `makers.contact` | Contact (maker) | its own in each | museum, work |  | after its release | src/museum/content/artisans.ts:19 |
 | `makers.website` | Website (maker) | its own in each | museum, work |  | after its release | src/stone/market/parts.tsx:153 |
@@ -1713,14 +1713,21 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `makers.placeholder` | Stand-in, not shown to visitors (maker) | its own in each | museum, work |  | after its release | src/museum/config/artworks.ts:79 |
 | `makers.sort` | Order in lists (maker) | its own in each | museum, work |  | after its release | src/museum/content/artisans.ts:28 |
 | `bazaar.on` | The bazaar is open | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:20 |
-| `bazaar.title` | The title of a thing in one language | its own title, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
-| `bazaar.text` | The text of a thing in one language | its own text, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `bazaar.title` | The title of a thing in one language | its own title, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:137 |
+| `bazaar.text` | The text of a thing in one language | its own text, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:137 |
+| `bazaar.material` | The material of a thing in one language | its own, translated where the museum has it. Shown once the workshop has confirmed it | work, lang |  | after its release | src/stone/i18n/core.ts:137 |
+| `bazaar.size` | The size of a thing in one language | its own, translated where the museum has it. Shown once the workshop has confirmed it | work, lang |  | after its release | src/stone/i18n/core.ts:137 |
+| `bazaar.time` | How long a thing takes, in one language | its own, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:137 |
 | `bazaar.order` | Place of a thing on the shelf | 0 | work |  | after its release | src/server/handlers/market.ts:96 |
 | `bazaar.categories` | Kinds of goods to choose from | all | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
 | `bazaar.orders` | What can be ordered to be made | all | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
 | `bazaar.stones` | Stones to choose from | all | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
 | `bazaar.finishes` | Surfaces to choose from | all | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
 | `bazaar.tallest` | Greatest height that can be ordered | 300 | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
+| `makers.spelled` | The name of a maker in one script | the name as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
+| `makers.from` | Where a maker works, in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
+| `makers.work` | The craft of a maker in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
+| `makers.story` | The story of a maker in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
 | `bazaar.paying` | Paying | {"max":20,"title":120,"minor":100000000000} |  |  | Money is for people: no payment is started or changed from here. | src/stone/market/pay.ts:15 |
 
 ### Visitors
@@ -1750,10 +1757,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `languages.list` | Languages in the menu, and their order | all | museum, exhibition |  | after its release | src/stone/i18n/core.ts:154 |
+| `languages.list` | Languages in the menu, and their order | all | museum, exhibition |  | after its release | src/stone/i18n/core.ts:165 |
 | `languages.start` | Language at the start | en | museum, exhibition |  | after its release | src/stone/ui/prefs.ts:16 |
-| `languages.state` | State of the texts | made | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:149 |
-| `languages.digits` | Figures | own | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:148 |
+| `languages.state` | State of the texts | made | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:160 |
+| `languages.digits` | Figures | own | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:159 |
 | `words.door.…` | 7 texts: “One mountain. Nothing in it was built; everything was taken away.” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:4 |
 | `words.account.…` | 22 texts: “Works I kept” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:11 |
 | `words.again.…` | 10 texts: “Take me there” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:13 |
@@ -1809,42 +1816,42 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `words.aloft.…` | 6 texts: “Seen from above” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:602 |
 | `words.expo.…` | 4 texts: “Exhibitions” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:608 |
 | `words.staff.…` | 16 texts: “Curators’ tools” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/en.ts:609 |
-| `words.site.…` | 5 texts: “The Carved Mountain” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.language.…` | 3 texts: “Choose a language” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.city.…` | 10 texts: “Kolkata” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.wall.…` | 7 texts: “FIRST COURT · MAP WALL” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.place.…` | 15 texts: “Mathura” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.unit.…` | 3 texts: “{n} mm” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.date.…` | 2 texts: “{day} {month} {year}” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.month.…` | 12 texts: “January” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.game.…` | 11 texts: “Tools” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.atlas.…` | 22 texts: “Turn the globe and tap where you think this sculpture comes from. Th…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.carve.…` | 44 texts: “There is a figure inside, drawn in chalk. Drag to carve down to it: …” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.hunt.…` | 53 texts: “A close detail of one carving” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.inlay.…` | 68 texts: “Drag across the table, from the foot of a stone to its tip. It is cu…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.mend.…` | 35 texts: “Drag each piece to its place in the figure. Start from the base and …” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.making.…` | 12 texts: “The tools are being laid out…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.quarry.…` | 12 texts: “Read the stone” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.figure.…` | 14 texts: “Draw on the block” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.jali.…` | 12 texts: “Draw the circles” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.lathe.…` | 14 texts: “Fix the stone” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.parchin.…` | 14 texts: “Wash and draw” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.gold.…` | 14 texts: “A cup of jade” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.tool.…` | 52 texts: “Abrasive stones” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.market.…` | 79 texts: “Sculpture” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.basket.…` | 14 texts: “Your basket” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.wish.…` | 18 texts: “Choose a kind of piece, a stone, a size next to a person, a finish a…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.form.…` | 40 texts: “Write to the workshop” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.thanks.…` | 5 texts: “Thank you. The workshop has it.” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.pay.…` | 33 texts: “Payment” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.page.…` | 9 texts: “Skip to the page” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.missing.…` | 4 texts: “Page not found” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.stopped.…` | 2 texts: “The museum stopped” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.maker.…` | 16 texts: “Maker not found” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.label.…` | 11 texts: “Label for {title}” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.credits.…` | 27 texts: “Who scanned the sculpture, photographed the stone and the sky, and s…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
-| `words.privacy.…` | 15 texts: “What the museum keeps” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:135 |
+| `words.site.…` | 5 texts: “The Carved Mountain” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.language.…` | 3 texts: “Choose a language” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.city.…` | 10 texts: “Kolkata” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.wall.…` | 7 texts: “FIRST COURT · MAP WALL” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.place.…` | 15 texts: “Mathura” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.unit.…` | 3 texts: “{n} mm” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.date.…` | 2 texts: “{day} {month} {year}” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.month.…` | 12 texts: “January” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.game.…` | 11 texts: “Tools” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.atlas.…` | 22 texts: “Turn the globe and tap where you think this sculpture comes from. Th…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.carve.…` | 44 texts: “There is a figure inside, drawn in chalk. Drag to carve down to it: …” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.hunt.…` | 53 texts: “A close detail of one carving” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.inlay.…` | 68 texts: “Drag across the table, from the foot of a stone to its tip. It is cu…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.mend.…` | 35 texts: “Drag each piece to its place in the figure. Start from the base and …” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.making.…` | 12 texts: “The tools are being laid out…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.quarry.…` | 12 texts: “Read the stone” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.figure.…` | 14 texts: “Draw on the block” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.jali.…` | 12 texts: “Draw the circles” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.lathe.…` | 14 texts: “Fix the stone” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.parchin.…` | 14 texts: “Wash and draw” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.gold.…` | 14 texts: “A cup of jade” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.tool.…` | 52 texts: “Abrasive stones” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.market.…` | 79 texts: “Sculpture” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.basket.…` | 14 texts: “Your basket” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.wish.…` | 18 texts: “Choose a kind of piece, a stone, a size next to a person, a finish a…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.form.…` | 40 texts: “Write to the workshop” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.thanks.…` | 5 texts: “Thank you. The workshop has it.” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.pay.…` | 33 texts: “Payment” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.page.…` | 9 texts: “Skip to the page” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.missing.…` | 4 texts: “Page not found” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.stopped.…` | 2 texts: “The museum stopped” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.maker.…` | 16 texts: “Maker not found” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.label.…` | 11 texts: “Label for {title}” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.credits.…` | 27 texts: “Who scanned the sculpture, photographed the stone and the sky, and s…” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
+| `words.privacy.…` | 15 texts: “What the museum keeps” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/i18n/core.ts:145 |
 
 ### Search engines and sharing
 
@@ -1864,8 +1871,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `look.paper` | Colour of the panels | as made | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
 | `look.ink` | Colour of the letters | as made | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
 | `look.corners` | Roundness of corners | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
-| `look.headings` | Letters of the headings | own | museum, exhibition | lang | after its release | src/stone/sutradhar/look.ts:9 |
-| `look.letters` | Letters of the text | own | museum, exhibition | lang | after its release | src/stone/sutradhar/look.ts:9 |
+| `look.headings` | Letters of the headings | own | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
+| `look.letters` | Letters of the text | own | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
 | `look.logo` | First logo | DC Handicrafts | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:33 |
 | `look.logoSecond` | Second logo | IIT Kharagpur | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:33 |
 | `look.address` | Address of the museum | as the code has it |  |  | An address is bought and joined by people. | src/site.ts:7 |

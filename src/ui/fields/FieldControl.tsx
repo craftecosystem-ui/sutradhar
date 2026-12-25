@@ -341,9 +341,10 @@ function ListField(p: FieldProps & { note?: ReactNode }) {
     </fieldset>
   )
 }
+/** Never one that was there before, also not in an entry that was taken away: what belongs to that one must not come to this one. */
 export function fresh(list: Json[]): string {
   const used = new Set(list.map((e) => at(e, 'id')))
-  let n = list.length + 1
-  while (used.has('new-' + n)) n++
-  return 'new-' + n
+  let n = Date.now()
+  while (used.has('new-' + n.toString(36))) n++
+  return 'new-' + n.toString(36)
 }

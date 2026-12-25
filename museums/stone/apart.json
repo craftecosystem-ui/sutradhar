@@ -695,8 +695,8 @@
    "src/stone/content/glb.ts#IDENTITY",
    "src/stone/content/glb.ts#RANGE",
    "src/stone/content/types.ts#LICENSES",
-   "src/stone/i18n/core.ts#KIND",
    "src/stone/i18n/core.ts#UNIT",
+   "src/stone/i18n/core.ts#WRITTEN",
    "src/stone/i18n/more/notes.ts#NOTES",
    "src/stone/i18n/page.ts#LENT",
    "src/stone/i18n/staff.ts#OPEN"

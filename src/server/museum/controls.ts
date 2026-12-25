@@ -47,7 +47,7 @@ export function lineFor(t: ValueType, id: unknown, museum: string): Line {
 export function rightsFor(l: Line, scope: string): Right[] {
   if (l.area === 'bazaar') return ['shop']
   if (l.area === 'visitors') return ['settings']
-  if (l.form?.translations || (l.reach.includes('lang') && ['text', 'longtext', 'lines'].includes(l.form?.control ?? ''))) return readScope(scope)?.lang ? ['words', 'works', 'settings'] : ['works', 'settings']
+  if (l.form?.translations || (l.reach.includes('lang') && ['text', 'longtext', 'lines', 'pairs'].includes(l.form?.control ?? ''))) return readScope(scope)?.lang ? ['words', 'works', 'settings'] : ['works', 'settings']
   return l.area === 'works' ? ['works'] : ['settings']
 }
 export const personOnly = (): never => { throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.') }
@@ -83,6 +83,8 @@ export async function wrongScope(q: Q, m: MuseumInfo, t: ValueType, l: Line, sco
 
 const kindOf = (v: unknown) => (Array.isArray(v) ? 'a list' : v === null ? 'nothing' : typeof v)
 const isText = (v: unknown): v is string => typeof v === 'string'
+/** A museum passes over the whole value when one of its texts is too long, so it is said here. */
+const tooLong = (f: { maxLength?: number }, name: string, all: readonly string[]) => { const x = all.find((t) => f.maxLength && t.length > f.maxLength); return x ? `Each text of ${name} may have ${f.maxLength} letters; “${x.slice(0, 40)}…” has ${x.length}.` : null }
 /** What is wrong with a value for this line; null: nothing. The limits are the ledger's. */
 export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Promise<string | null> {
   const f = l.form!, man = m.manifest!, name = `“${l.name}”`, unit = f.unit ? ` ${f.unit}` : ''
@@ -115,8 +117,8 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
       return Array.isArray(v) && new Set(v).size === v.length && v.every((x) => known.includes(x as string)) ? null : `${name} is any of ${f.options.map((o) => o.label).join(', ')}, each once.`
     }
     return Array.isArray(v) ? null : `${name} is a list.`
-    case 'lines': return Array.isArray(v) && v.every(isText) ? null : `${name} is a list of texts.`
-    case 'pairs': return typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(isText) ? null : `${name} is names with a text each.`
+    case 'lines': return !Array.isArray(v) || !v.every(isText) ? `${name} is a list of texts.` : tooLong(f, name, v)
+    case 'pairs': return typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(isText) ? tooLong(f, name, Object.values(v)) : `${name} is names with a text each.`
     case 'file': {
       const have = isText(v) ? await q.query<{ folder: string; stored_name: string }>(`SELECT folder, stored_name FROM media WHERE site = $1${f.accept ? ' AND mime LIKE $2' : ''}`, [m.id, ...(f.accept ? [files[f.accept]] : [])]) : []
       return have.some((h) => (v as string).endsWith(`/${h.folder}/${h.stored_name}`)) ? null : `Choose ${name} from this museum’s own files.`

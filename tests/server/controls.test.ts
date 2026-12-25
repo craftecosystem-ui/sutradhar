@@ -6,6 +6,7 @@ import path from 'node:path'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { doWhatIsDue } from '../../src/server/museum/clock'
+import { rightsFor } from '../../src/server/museum/controls'
 import { setMuseums } from '../../src/server/museum/registry'
 import { hashOf } from '../../src/server/auth/session'
 import { nearest } from '../../src/shared/reach'
@@ -31,6 +32,7 @@ const ledger = {
     line('exhibition.subtitle', { name: 'Subtitle', area: 'home', form: { control: 'text' }, now: '', by: { record: { type: 'exhibition', path: 'subtitle' } } }),
     line('sky.hours', { name: 'Hours', form: { control: 'list', options: [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }], whole: true }, now: { says: 'all' } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
+    line('film.lines', { name: 'Lines of the film', area: 'walks', form: { control: 'pairs', maxLength: 12 }, now: { 1: 'One.' }, reach: ['museum', 'lang'] }),
     line('sky.future', { form: num(), since: null }),
     line('sky.baked', { form: null, reach: [], since: null, by: { none: 'It needs a new bake.' } }),
   ],
@@ -113,6 +115,16 @@ test('a line that lies in a record changes that record, by the ledger’s limits
   assert.match((await send('x'.repeat(21))).body.message, /20 letters/)
   const r = await send('A new name'); assert.equal(r.body.changes[0].type, 'artwork'); await out(r)
   assert.equal((await db.one<{ t: string }>("SELECT json->>'title' AS t FROM content_items WHERE exhibition_id = $1 AND id = 'a1'", [HOME.clay]))!.t, 'A new name')
+})
+
+test('names with a text each: one that is too long is told here, for the museum would pass over all of them', async () => {
+  const at = 'museum;lang:ta'; assert.deepEqual((await look('film.lines', at)).value, { 1: 'One.' })
+  assert.match((await set('film.lines', at, { 1: 'x'.repeat(13), 2: 'b' })).body.message, /12 letters.* has 13/)
+  assert.match((await set('film.lines', at, { 1: 2 })).body.message, /a text each/)
+  const r = await set('film.lines', at, { 1: 'b' }); assert.equal(r.status, 200, JSON.stringify(r.body))
+  assert.equal((await ask('DELETE', `${M}/changes/${r.body.changes[0].id}`, me)).status, 200)
+  // who translates may write them, in a language of their own only
+  const l = ledger.items.find((x) => x.id === 'film.lines')!; assert.deepEqual([rightsFor(l as never, at).includes('words'), rightsFor(l as never, 'museum').includes('words')], [true, false])
 })
 
 test('a line of every entry of a list is shown and says where to change it; one of an exhibition finds its row', async () => {
