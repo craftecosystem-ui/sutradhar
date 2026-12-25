@@ -6,6 +6,7 @@ import { ROUTES } from '../../src/server/api/routes'
 import { setClaude } from '../../src/server/agent/own'
 import { setSpeech } from '../../src/server/agent/speech'
 import { goOnWithMakes } from '../../src/server/agent/make'
+import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
 import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
@@ -119,6 +120,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/key', {}, { company: 'anthropic', key: `sk-ant-${'k'.repeat(44)}`, model: 'claude-opus-5-6', limit: 100 })
   const plan = await go('POST', '/museums/:m/routines', {}, { name: 'Weekly', request: 'Look', when: { every: 'week', day: 1, at: '09:30' }, limit: 5 })
   await go('PATCH', '/museums/:m/routines/:id', { id: plan.body.id }, { on: false }); await go('DELETE', '/museums/:m/routines/:id', { id: plan.body.id })
+  // the links in its texts: nobody is called here
+  setCaller(async () => ({ status: 200, to: null })); await go('POST', '/museums/:m/links'); await db.run("UPDATE sd_link_checks SET state = 'running' WHERE museum = $1", [m]); await go('PATCH', '/museums/:m/links', {}, { state: 'stopped' })
   // a conversation with the museum's own agent, and all of it taken back
   setClaude({ probe: async () => {}, turn: async () => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content: [{ type: 'text', text: 'Yes.' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) as never })
   const own = await go('POST', '/museums/:m/jobs', {}, { request: 'Look', own: true }), quiet = async () => { for (let i = 0; i < 400 && !(await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state = 'done' AND r.lease IS NULL", [own.body.id])); i++) await new Promise((r) => setTimeout(r, 25)) }

@@ -822,8 +822,8 @@ export interface Stop { on: boolean; all: boolean; by: string | null; at: string
 
 /** GET|POST /museums/:m/routines, PATCH|DELETE …/:id: jobs that begin by themselves. Only an owner or editor, after a fresh sign-in: they cost money each time. The work is done with the rights of whoever saved it last. On an event: all that is new together, at most once an hour, and not while the job before still works. `when.day`: 1 is Monday. `when.at` is "HH:MM" in India's time. */
 export type RoutineWhen = { every: 'week'; day: 1 | 2 | 3 | 4 | 5 | 6 | 7; at: string } | { every: 'day'; at: string } | { on: string; at: string } | { event: 'point' | 'comment' | 'published' }
-export interface Routine { id: string; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
-export type RoutineBody = Partial<Pick<Routine, 'name' | 'request' | 'when' | 'limit' | 'on'>>
+export interface Routine { id: string; /** "links": it looks at the links (LinkCheck), asks no company and costs nothing; `request` is then empty, `limit` 0, and `last.job` the check. */ does: 'agent' | 'links'; name: string; request: string; when: RoutineWhen; /** Rupees each time. */ limit: number; on: boolean; by: string; next: string | null; last: { job: string; at: string } | null; /** Why it did not begin the last time. */ failed: string | null }
+export type RoutineBody = Partial<Pick<Routine, 'does' | 'name' | 'request' | 'when' | 'limit' | 'on'>>
 
 /** GET|PUT /museums/:m/house (right `words`): what every agent and every translation here is told. `never`: stays as it is, in every language. `in`: language → the word to use. */
 export interface House { style: string; glossary: Term[]; base: string; by: string | null; at: string | null }
@@ -837,6 +837,20 @@ export interface Term { word: string; about: string; never: boolean; in: Record<
 export interface AgentLimitsBody { money?: number | null; acts?: number | null; types?: string[] | null; langs?: string[] | null; areas?: Area[] | null }
 /** GET|PUT /museums/:m/agent/limits. When the day's money is used up a job is paused, and goes on where it was with PATCH "waiting". */
 export interface AgentLimits extends Required<AgentLimitsBody> { by: string | null; at: string | null; today: { money: number; acts: number } }
+
+/**
+ * GET /museums/:m/links: the last check, null before the first. POST starts one (everybody but a viewer; 409 while one is under way), PATCH { state: "stopped" } ends it. Ask again every few seconds while it is waiting or running; a big one goes on with the scheduler.
+ * ok, moved (for good: `to` is where), dead (the site itself says 404 or 410), refused (it answers, but not to a program), trouble (5xx, a bad certificate), none (no answer: that is not dead), skipped (not looked at; `said` has why).
+ */
+export type LinkFound = 'ok' | 'moved' | 'dead' | 'refused' | 'trouble' | 'none' | 'skipped'
+export interface LinkPlace { type: string; id: string; exhibition: string | null; title: string; path: string; /** Only in a draft. */ draft: boolean }
+export interface LinkCheck {
+  id: string; state: 'waiting' | 'running' | 'done' | 'stopped'; by: string; at: string; endedAt: string | null
+  total: number; looked: number; /** More than 2000 addresses: so many were left out. */ leftOut: number
+  counts: Record<LinkFound, number>
+  /** The worst first; `found` null: not looked at yet. At most 20 places each. */
+  items: { url: string; found: LinkFound | null; code: number | null; said: string | null; to: string | null; at: string | null; places: LinkPlace[] }[]
+}
 
 /** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
 export interface Hold { record: RecordRef; title: string; by: string; at: string }
@@ -1169,6 +1183,9 @@ export interface Api {
   'PATCH /museums/:m/routines/:id': Routine
   'GET /museums/:m/agent/limits': AgentLimits
   'PUT /museums/:m/agent/limits': AgentLimits
+  'GET /museums/:m/links': { check: LinkCheck | null }
+  'POST /museums/:m/links': { check: LinkCheck | null }
+  'PATCH /museums/:m/links': { check: LinkCheck | null }
   'GET /museums/:m/holds': { items: Hold[] }
   'PUT /museums/:m/holds/:type/:id': Hold
   'DELETE /museums/:m/holds/:type/:id': { ok: true }

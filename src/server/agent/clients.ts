@@ -25,7 +25,7 @@ export function fits(c: Client, redirect: string): boolean {
 /** Addresses that are not the open internet: a program's description is never fetched from inside our own network. */
 const inside = new BlockList()
 for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]] as const) inside.addSubnet(a, n, 'ipv4')
-for (const [a, n] of [['::', 96], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2002::', 16]] as const) inside.addSubnet(a, n, 'ipv6')
+for (const [a, n] of [['::', 96], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['2001::', 32], ['fec0::', 10], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2002::', 16]] as const) inside.addSubnet(a, n, 'ipv6')
 export const isInside = (ip: string) => { const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1]; return v4 ? inside.check(v4, 'ipv4') : isIP(ip) === 4 ? inside.check(ip, 'ipv4') : isIP(ip) !== 6 || /^::ffff:/i.test(ip) || inside.check(ip, 'ipv6') }
 
 const MAX = 64 * 1024

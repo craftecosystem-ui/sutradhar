@@ -9,12 +9,14 @@ import { rightsOf } from '../auth/access'
 import { toSignedIn, type UserRow } from '../auth/session'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, HttpError, notFound } from '../errors'
+import { startCheck } from './links'
 import { actorOf, log } from './log'
+import { findMuseum } from './registry'
 
 const DAY = 86_400_000, HOUR = 3_600_000, INDIA = 5.5 * HOUR, MOST = 20
 type Event = Extract<RoutineWhen, { event: string }>['event']
-interface Row { id: string; museum: string; name: string; request: string; begins: RoutineWhen; cost_limit: number | string; is_on: boolean; person: string; by_email: string; next: string | null; upto: string; tried: string | null; last_job: string | null; last_at: string | null; failed: string | null }
-const toRoutine = (r: Row): Routine => ({ id: r.id, name: r.name, request: r.request, when: r.begins, limit: Number(r.cost_limit), on: r.is_on, by: r.by_email, next: r.is_on ? r.next : null, last: r.last_job ? { job: r.last_job, at: r.last_at! } : null, failed: r.failed })
+interface Row { id: string; does: Routine['does']; museum: string; name: string; request: string; begins: RoutineWhen; cost_limit: number | string; is_on: boolean; person: string; by_email: string; next: string | null; upto: string; tried: string | null; last_job: string | null; last_at: string | null; failed: string | null }
+const toRoutine = (r: Row): Routine => ({ id: r.id, does: r.does, name: r.name, request: r.request, when: r.begins, limit: Number(r.cost_limit), on: r.is_on, by: r.by_email, next: r.is_on ? r.next : null, last: r.last_job ? { job: r.last_job, at: r.last_at! } : null, failed: r.failed })
 
 /** The first time after `now`, by India's clock, which has no summer time. null: never again, or on an event. */
 export function nextOf(w: RoutineWhen, now: number): string | null {
@@ -46,10 +48,11 @@ async function save(c: Call): Promise<Routine> {
     const of = <T>(k: string, read: (v: unknown) => T, old: T | undefined): T => (b[k] === undefined && old !== undefined ? old : read(b[k]))
     const begins = of('when', readWhen, was?.begins), on = of('on', (v) => (v === undefined || typeof v === 'boolean' ? v !== false : bad('Send true or false.', 'on')), was?.is_on), now = Date.now(), next = nextOf(begins, now)
     if (on && !('event' in begins) && !next) return bad('That day and time have passed.', 'when')
-    const row = (await q.one<Row>(`INSERT INTO sd_routines (id, museum, name, request, begins, cost_limit, is_on, person, by_email, next, upto, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
-      ON CONFLICT (id) DO UPDATE SET name = excluded.name, request = excluded.request, begins = excluded.begins, cost_limit = excluded.cost_limit, is_on = excluded.is_on, person = excluded.person, by_email = excluded.by_email, next = excluded.next, failed = NULL, tried = NULL,
+    const does = of('does', (v) => (v === undefined || v === 'agent' ? 'agent' as const : v === 'links' ? v : bad('“agent” or “links”.', 'does')), was?.does), links = does === 'links'
+    const row = (await q.one<Row>(`INSERT INTO sd_routines (id, museum, name, request, begins, cost_limit, is_on, person, by_email, next, upto, at, does) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11, $12)
+      ON CONFLICT (id) DO UPDATE SET does = excluded.does, name = excluded.name, request = excluded.request, begins = excluded.begins, cost_limit = excluded.cost_limit, is_on = excluded.is_on, person = excluded.person, by_email = excluded.by_email, next = excluded.next, failed = NULL, tried = NULL,
         upto = CASE WHEN sd_routines.is_on AND sd_routines.begins = excluded.begins THEN sd_routines.upto ELSE excluded.upto END RETURNING *`,
-      [was?.id ?? randomUUID(), m, of('name', (v) => text(v, 'name', 80), was?.name), of('request', (v) => text(v, 'request', 6000), was?.request), json(begins), of('limit', (v) => (typeof v === 'number' && v > 0 && v <= 100_000 ? v : bad('What may it cost each time, in rupees?', 'limit')), was ? Number(was.cost_limit) : undefined), on, a.id, a.email, next, nowIso()]))!
+      [was?.id ?? randomUUID(), m, of('name', (v) => text(v, 'name', 80), was?.name), links ? '' : of('request', (v) => text(v, 'request', 6000), was?.request || undefined), json(begins), links ? 0 : of('limit', (v) => (typeof v === 'number' && v > 0 && v <= 100_000 ? v : bad('What may it cost each time, in rupees?', 'limit')), Number(was?.cost_limit) || undefined), on, a.id, a.email, next, nowIso(), does]))!
     await log(q, m, a, 'job', `${was ? 'Changed' : 'Made'} the planned job “${row.name}”${row.is_on ? '' : ', which is off'}`, { kind: 'routine', id: row.id })
     return row
   })
@@ -71,7 +74,7 @@ const NEWS: Record<Event, { sql: string; one: string; many: string }> = {
 /** For the scheduler. One that is missed comes once, late, and not as often as it was missed. */
 export async function beginRoutines(db: Db): Promise<number> {
   const hour = new Date(Date.now() - HOUR).toISOString()
-  const due = await db.query<{ id: string }>(`SELECT r.id FROM sd_routines r WHERE r.is_on AND ${NOT_HELD('r.museum')} AND (r.next <= $1 OR (r.begins->>'event' IS NOT NULL AND (r.tried IS NULL OR r.tried < $2)
+  const due = await db.query<{ id: string }>(`SELECT r.id FROM sd_routines r WHERE r.is_on AND (r.does = 'links' OR ${NOT_HELD('r.museum')}) AND (r.next <= $1 OR (r.begins->>'event' IS NOT NULL AND (r.tried IS NULL OR r.tried < $2)
     AND NOT EXISTS (SELECT 1 FROM sd_jobs j WHERE j.id = r.last_job AND j.state IN ('waiting', 'running', 'paused')))) ORDER BY r.next NULLS LAST, r.tried NULLS FIRST, r.id LIMIT 50`, [nowIso(), hour])
   let n = 0
   for (const { id } of due) if (await begin(db, id)) n++
@@ -91,6 +94,11 @@ async function begin(db: Db, id: string): Promise<boolean> {
       if (kind && !news.length) return false
       const u = await q.one<UserRow>('SELECT * FROM users WHERE id = $1', [r.person])
       if (!u || !(await rightsOf(q, toSignedIn(u))).in(r.museum).rights.includes('settings')) throw new HttpError(403, 'not_allowed', `${r.by_email} set this and may not do so here any more. Somebody who may has to save it again.`)
+      if (r.does === 'links') {
+        const check = await startCheck(q, await findMuseum(q, r.museum), { id: r.person, email: r.by_email, agent: null })
+        await on(q, r, 'last_job = $5, last_at = $6, failed = NULL, upto = $7', [check, nowIso(), upto])
+        return true
+      }
       const job = randomUUID(), at = nowIso(), said = kind ? `${r.request}\n\nThis began because of ${news.length} new ${news.length === 1 ? kind.one : kind.many}: ${news.slice(-50).map((x) => x.id).join(', ')}${news.length > 50 ? ' (the newest 50)' : ''}` : r.request
       await q.run("INSERT INTO sd_jobs (id, museum, request, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $6, true)", [job, r.museum, said, r.cost_limit, r.by_email, at])
       await readyRun(q, r.museum, job, r.person, { by: 'person', who: r.by_email, at, text: said })
