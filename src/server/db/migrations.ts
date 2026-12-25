@@ -336,4 +336,28 @@ alter table sd_links_seen enable row level security`,
     sql: `create table if not exists sd_says (job text primary key, museum text not null, text text not null, at timestamptz not null default now());
 alter table sd_says enable row level security`,
   },
+  {
+    // what makers agreed to, where the words of their stories went, and what was taken back: of that only sums of the words, not the words
+    name: '022_consents',
+    sql: `create table if not exists sd_consents (
+  id text primary key, museum text not null, invite text not null, who text not null, uses jsonb not null, how text not null check (how in ('link', 'told', 'paper')), said text not null, by_email text not null default '',
+  at timestamptz not null default now(), ended_at timestamptz);
+alter table sd_consents enable row level security;
+create unique index if not exists sd_consents_one on sd_consents(invite) where ended_at is null;
+create table if not exists sd_story_places (
+  id text primary key, museum text not null, story text not null, type text not null, item text not null, exhibition text, path text not null, title text not null default '',
+  kind text not null check (kind in ('words', 'translation', 'voice', 'summary', 'picture', 'copy')), answer text not null check (answer in ('yes', 'no')), by_email text not null, at timestamptz not null default now(), cleared_at timestamptz, batch integer);
+alter table sd_story_places enable row level security;
+create index if not exists sd_story_places_item on sd_story_places(museum, type, item);
+create table if not exists sd_story_ends (
+  story text primary key, museum text not null, invite text not null, title text not null, by_email text not null default '', at timestamptz not null default now(), prints jsonb not null);
+alter table sd_story_ends enable row level security;
+create index if not exists sd_story_ends_museum on sd_story_ends(museum);
+create table if not exists sd_tell_words (
+  museum text not null, lang text not null, sum text not null, by_email text not null, at timestamptz not null default now(), primary key (museum, lang));
+alter table sd_tell_words enable row level security;
+alter table sd_invites add column if not exists ask text not null default '';
+alter table sd_invites add column if not exists link boolean not null default true;
+alter table sd_stories add column if not exists answer jsonb`,
+  },
 ]

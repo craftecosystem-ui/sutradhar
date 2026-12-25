@@ -47,6 +47,8 @@ export interface Route {
   agents: ForAgents
   /** Only after a sign-in not older than `config.freshHours`: what gives others power, reaches visitors, costs money or cannot be undone (docs/PLAN.md). */
   fresh?: true
+  /** Shows how things stand now, to be worked on: words that a maker took back are not hidden from people here as long as visitors still read them. */
+  now?: true
   /** Answers from the configuration alone, without the database, in place of `run`. */
   bare?(req: Request): unknown
   /** Which rows it writes; null for one that only reads. The isolation test walks over every route that names something. */

@@ -30,6 +30,7 @@ import { endJob, toJob, type JobRow } from '../museum/work'
 import { dayHasRoom, dayIsPaid } from './limits'
 import { altFields, atMost as pictureCost, byMachine, describePicture, lettersFor, load, pictureOf, sourceOf, type Seen } from './pictures'
 import type { AgentService, Picture } from './companies'
+import { barred } from '../museum/consent'
 import { hold, letGo, noRoom, round, settle, type Paid, type Tokens } from './money'
 import { join } from './mp3'
 import { atMost, cuts, doubts, groups, nameOf as companyOf, translate, translates, translateTrouble, Unreadable, whole, type Job as Turn, type Lines, type TranslateService } from './translate'
@@ -109,7 +110,7 @@ interface Plan { tasks: Task[]; skipped: Estimate['skipped'] }
 async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<Call, 'access'>): Promise<Plan> {
   if (b.kind === 'translate') return planTranslation(q, m, b)
   if (b.kind === 'describe') return planPictures(q, m, b, who)
-  if (b.kind !== 'guide') return b.kind === 'listen' ? notReady('This is not built yet.') : bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
+  if (b.kind !== 'guide') return b.kind === 'listen' ? notReady('This is not built yet. When it is, only recordings go out whose maker has agreed that a company’s computer writes them down.') : bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
   const { refs, langs, base, there } = readWhat(m, b)
   const voices = new Map<string, Chosen | string>(await Promise.all(langs.map(async (l) => [l, await voiceFor(q, m.id, l)] as const))), nameOf = (l: string) => there.find((x) => x.id === l)?.name ?? l
   const made = b.again === true ? [] : await q.query<{ type: string; item: string; exhibition: string | null; path: string; hash: string }>('SELECT d.type, d.item, d.exhibition, d.path, d.hash FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = $2', [m.id, 'voice'])
@@ -135,6 +136,8 @@ async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<C
       if (fresh.length < found.length) no(`${fresh.length ? `${found.length - fresh.length} texts have` : 'It has'} been spoken already, and not changed since.`)
       const co = SPEAKERS[v.service], play = sound && inLang(sound, lang, base)
       for (const x of fresh) {
+        const not = await barred(q, m.id, { type: t.id, exhibition: ex, id: r.id }, t, x.path, 'voice')
+        if (not) { no(not); continue }
         const at = /\[\d+\]/.exec(x.path)?.[0]
         tasks.push({ kind: 'guide', record: { type: t.id, id: r.id, exhibition: ex }, title: at ? `${title} (${Number(at.slice(1, -1)) + 1})` : title, lang, path: x.path, text: x.text, service: v.service, model: v.model, voice: v.voice, voiceName: v.name, pieces: pieces(x.text, co.most(v.model)).length, rupees: co.rupees(v.model, x.text.length), field: play ? (at ? play.replace('[]', at) : play) : null })
       }
@@ -167,7 +170,7 @@ async function planTranslation(q: Q, m: MuseumInfo, b: Record<string, unknown>):
     const open = await openChanges(q, m.id, { type: t.id, exhibition: ex, id: r.id }), waits = (path: string) => open.some((x) => x.path === '' || overlap(x.path, path))
     for (const lang of langs) {
       if (lang === base) continue
-      const no = (why: string) => skipped.push({ title, lang, why }), texts: Translated['texts'] = [], left = { there: 0, waits: 0, moves: 0 }
+      const no = (why: string) => skipped.push({ title, lang, why }), texts: Translated['texts'] = [], left = { there: 0, waits: 0, moves: 0, barred: 0 }
       if (!translates(service, lang)) { no(`${companyOf(service)} does not translate into ${name(lang)}.`); continue }
       for (const f of fields) {
         const general = inLang(f, lang, base)
@@ -176,6 +179,8 @@ async function planTranslation(q: Q, m: MuseumInfo, b: Record<string, unknown>):
           const v = getAt(item, path), values = strings(v), to = sameEntry(general, path)
           if (!values.length) continue
           // the published words are translated: what somebody is still changing would be out of date at once
+          const not = await barred(q, m.id, { type: t.id, exhibition: ex, id: r.id }, t, path, 'translate')
+          if (not) { no(not); left.barred++; continue }
           if (waits(path)) { left.moves++; continue }
           if (waits(to)) { left.waits++; continue }
           if (b.again !== true && strings(getAt(item, to)).length) { left.there++; continue }
@@ -184,7 +189,7 @@ async function planTranslation(q: Q, m: MuseumInfo, b: Record<string, unknown>):
       }
       const n = (x: number, one: string, more: string) => (x ? no(`${x} ${x === 1 ? one : more}`) : 0)
       n(left.there, 'text is there already.', 'texts are there already.'); n(left.waits, 'text already waits as a draft or a proposal.', 'texts already wait as drafts or proposals.'); n(left.moves, 'text is being changed. Publish it first.', 'texts are being changed. Publish them first.')
-      if (!texts.length) { if (!left.there && !left.waits && !left.moves) no('There are no words in it yet.'); continue }
+      if (!texts.length) { if (!left.there && !left.waits && !left.moves && !left.barred) no('There are no words in it yet.'); continue }
       const task: Translated = { kind: 'translate', record: { type: t.id, id: r.id, exhibition: ex }, title, lang, texts, service, model: by.model, pieces: 0, rupees: 0 }, d = translating(task, m, house)
       tasks.push({ ...task, pieces: d.parts, rupees: Array.from({ length: d.parts }, (_, i) => d.most(i)).reduce((x, y) => x + y, 0) })
     }

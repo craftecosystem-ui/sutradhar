@@ -1,4 +1,6 @@
 /** Three museums with something in each, and a photograph of every row, by whose it is. */
+import { consentText, tellWords } from '../../src/shared/tell-words'
+import type { ConsentUse } from '../../src/shared/types'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Db } from '../../src/server/db'
@@ -59,6 +61,13 @@ export const base = async (as: string, m: string, type: string, id: string) => (
 export async function change(as: string, m: string, type: string, id: string, path: string, value: unknown, more: object = {}) {
   return ask('POST', `/museums/${m}/changes`, as, { edits: [{ type, id, path, value, base: await base(as, m, type, id), ...more }] })
 }
+/** An owner reads the words of the maker's page and allows them. */
+export async function allowPage(as: string, m: string, ...langs: string[]) {
+  const { items } = (await ask('GET', `/museums/${m}/tell-words`, as)).body as { items: { lang: string; sum: string }[] }
+  for (const l of langs) { const r = await ask('PUT', `/museums/${m}/tell-words/${l}`, as, { sum: items.find((x) => x.lang === l)!.sum }); if (r.status !== 200) throw new Error(JSON.stringify(r.body)) }
+}
+/** What the maker's page sends when they press “I agree”. */
+export const saidYes = (told: { lang: string; museum: string; title: string; ask: string }, uses: ConsentUse[]) => ({ uses, said: consentText(tellWords(told.lang)!, told, uses) })
 export async function publish(as: string, m: string, ids: number[], more: object = {}) {
   const c = await ask('POST', `/museums/${m}/check`, as, { ids })
   return settled(as, m, await ask('POST', `/museums/${m}/publish`, as, { ids, digest: c.body.digest, ...more }))

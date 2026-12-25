@@ -3,6 +3,7 @@ import 'server-only'
 import type { ContentType } from '@/shared/manifest'
 import type { Hold } from '@/shared/types'
 import type { Call, Route } from '../api/call'
+import { namesOf } from '../auth/access'
 import { nowIso, type Q } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
 import { apply, openChanges } from './drafts'
@@ -13,16 +14,17 @@ import { readOne, typeIn } from './stores'
 import { working } from './work'
 
 interface Row { type: string; item: string; exhibition: string; title: string; by_id: string; by_email: string; at: string }
-const toHold = (r: Row): Hold => ({ record: { type: r.type, id: r.item, exhibition: r.exhibition || null }, title: r.title, by: r.by_email, at: r.at })
+const toHold = (r: Row): Hold => ({ record: { type: r.type, id: r.item, exhibition: r.exhibition || null }, title: r.title, by: r.by_email, byName: null, at: r.at })
+const named = async (q: Q, rows: Row[]): Promise<Hold[]> => { const name = await namesOf(q, rows.map((r) => r.by_email)); return rows.map((r) => ({ ...toHold(r), byName: name(r.by_email) })) }
 const KEY = 'museum = $1 AND type = $2 AND item = $3 AND exhibition = $4'
 
-export const holdsOf = async (q: Q, museum: string): Promise<Hold[]> => (await q.query<Row>('SELECT * FROM sd_holds WHERE museum = $1 ORDER BY at DESC, type, item', [museum])).map(toHold)
+export const holdsOf = async (q: Q, museum: string): Promise<Hold[]> => named(q, await q.query<Row>('SELECT * FROM sd_holds WHERE museum = $1 ORDER BY at DESC, type, item', [museum]))
 /** An agent is told a name and never an address. */
 export async function holdOf(q: Q, museum: string, type: string, ex: string | null, id: string, agent: boolean): Promise<Hold | null> {
   const r = await q.one<Row>(`SELECT * FROM sd_holds WHERE ${KEY}`, [museum, type, id, ex ?? ''])
   if (!r) return null
-  const name = agent ? (await q.one<{ display_name: string | null }>('SELECT display_name FROM users WHERE id = $1', [r.by_id]))?.display_name?.trim() : null
-  return { ...toHold(r), ...(agent ? { by: name && !name.includes('@') ? name : 'Somebody who works here' } : {}) }
+  const [h] = await named(q, [r])
+  return agent ? { ...h, by: h.byName ?? 'Somebody who works here' } : h
 }
 
 async function which(c: Call): Promise<{ t: ContentType; id: string; ex: string | null; key: string[] }> {
@@ -40,7 +42,7 @@ async function put(c: Call): Promise<Hold> {
     const r = (await q.one<Row>(`SELECT * FROM sd_holds WHERE ${KEY}`, key)) ?? clash('This was let go just now. Please try again.')
     if (r.by_id !== a.id) return clash(`${r.by_email} has taken over “${r.title}”.`)
     if (made) await log(q, c.museum.id, a, 'take-over', `Took over “${title}”: agents only propose there`, { kind: t.id, id })
-    return toHold(r)
+    return (await named(q, [r]))[0]
   })
 }
 async function drop(c: Call): Promise<{ ok: true }> {

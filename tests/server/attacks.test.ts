@@ -60,8 +60,8 @@ test('a curator of clay reaching for stone: by stoneâ€™s address, and by stoneâ€
   const draft = ids(await change(me, 'stone', 'sculpture', 'a1', 'title', `${S} draft`)), out = await publish(me, 'stone', ids(await change(me, 'stone', 'sculpture', 'a2', 'title', `${S} out`)))
   assert.equal(out.status, 200, JSON.stringify(out.body))
   const point = await a('/points', { words: `${S} point`, kind: 'light' }), task = await a('/tasks', { title: `${S} task` }), job = await a('/jobs', { request: `${S} job` }), file = (await upload('stone', `${S}.jpg`, JPG)).r, gone = await a('/tasks', { title: `${S} gone` })
-  const invite = await a('/invites', { title: `${S} invite`, maker: 'M', lang: 'en' })
-  for (const r of [point, task, job, file, gone]) assert.equal(r.status, 201, JSON.stringify(r.body))
+  const invite = await a('/invites', { title: `${S} invite`, maker: 'M', lang: 'en', link: false })
+  for (const r of [point, task, job, file, gone, invite]) assert.equal(r.status, 201, JSON.stringify(r.body))
   await ask('DELETE', `/museums/stone/tasks/${gone.body.id}`, me)
   const bin = (await ask('GET', '/museums/stone/bin', me)).body.items[0].id as string, stone = [String(draft[0]), String(out.body.number), point.body.id, task.body.id, job.body.id, file.body.id, bin, invite.body.id ?? invite.body.invite?.id, 'a1', 'pot'].filter(Boolean) as string[]
   const was = (await photograph(db)).stone, clean = (r: { body: unknown }, what: string) => assert.ok(!JSON.stringify(r.body).includes(S), what)

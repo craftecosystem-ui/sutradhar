@@ -5,7 +5,7 @@ import type { Db } from '../../src/server/db'
 import { setFiles } from '../../src/server/museum/storage'
 import type { BinItem } from '../../src/shared/types'
 import { ask, OWNER, signIn } from './world'
-import { change, fullWorld, grant, HOME, item, memoryFiles, photograph, publish, theirs } from './museums'
+import { allowPage, change, fullWorld, grant, HOME, item, memoryFiles, photograph, publish, saidYes, theirs } from './museums'
 
 let db: Db, me: string, editor: string, curator: string, broken = false
 const files = memoryFiles(), M = '/museums/clay', cron = () => ask('GET', '/cron', 'Bearer the-word')
@@ -146,7 +146,9 @@ test('what visitors left: back as it was; a print leaves the wall at once; their
 })
 
 test('a task, a story and a safety copy; a maker takes a story out of the bin too', async () => {
-  const k = await ask('POST', `${M}/tasks`, curator, { title: 'Mend the lamp' }), inv = await ask('POST', `${M}/invites`, me, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7 }), tell = { 'x-tell': inv.body.secret }
+  await allowPage(me, M.split('/')[2], 'hi')
+  const k = await ask('POST', `${M}/tasks`, curator, { title: 'Mend the lamp' }), inv = await ask('POST', `${M}/invites`, me, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7, ask: 'Asha' }), tell = { 'x-tell': inv.body.secret }
+  assert.equal((await ask('POST', '/tell/consent', null, saidYes((await ask('GET', '/tell', null, undefined, tell)).body, []), tell)).status, 200)
   const s = await ask('POST', '/tell/stories?key=11111111-aaaa&seconds=4', null, Buffer.from([0, 1, 2, 255]), { ...tell, 'content-type': 'audio/webm' }), c = await ask('POST', `${M}/copies`, me)
   assert.deepEqual([k.status, s.status, c.status], [201, 201, 201], JSON.stringify([k.body, s.body, c.body]))
   const rows = async () => JSON.stringify([await db.query('SELECT * FROM sd_tasks'), await db.query("SELECT id, invite, at, encode(sound, 'hex') AS s FROM sd_stories"), await db.query("SELECT id, at, md5(content) AS c FROM sd_copies WHERE why = 'hand'")]), was = await rows()

@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { boxOf, isAddress } from '@/shared/address'
 import type { Named, NamedItem, Remark, RemarkOn } from '@/shared/types'
 import type { Call, Route } from '../api/call'
-import { boxSql, rightsOf } from '../auth/access'
+import { namesOf, rightsOf } from '../auth/access'
 import { nowIso, type Param, type Q } from '../db'
 import { bad, notAllowed, notFound } from '../errors'
 import { apply, openChanges } from './drafts'
@@ -35,8 +35,8 @@ async function titleNow(q: Q, c: Call, on: On): Promise<string> {
   return now ? titleOf(t, now, on.id) : notFound('There is no such record.')
 }
 async function answer(q: Q, me: string, rows: Row[]): Promise<Remark[]> {
-  const people = rows.length ? await q.query<{ remark: string; address: string; name: string | null }>(`SELECT n.remark, n.address, (SELECT max(u.display_name) FROM users u WHERE ${boxSql('u.email')} = n.box) AS name FROM sd_named n WHERE n.remark IN (${marks(rows.length, 1)}) ORDER BY n.address`, rows.map((r) => r.id)) : []
-  return rows.map((r) => ({ id: r.id, by: r.by_email, at: r.at, text: r.text, people: people.filter((p) => p.remark === r.id).map(({ address, name }) => ({ address, name })), mine: r.by_id === me }))
+  const people = rows.length ? await q.query<{ remark: string; address: string }>(`SELECT n.remark, n.address FROM sd_named n WHERE n.remark IN (${marks(rows.length, 1)}) ORDER BY n.address`, rows.map((r) => r.id)) : [], name = await namesOf(q, [...rows.map((r) => r.by_email), ...people.map((p) => p.address)])
+  return rows.map((r) => ({ id: r.id, by: r.by_email, byName: name(r.by_email), at: r.at, text: r.text, people: people.filter((p) => p.remark === r.id).map(({ address }) => ({ address, name: name(address) })), mine: r.by_id === me }))
 }
 
 async function list(c: Call): Promise<{ items: Remark[] }> {
@@ -87,7 +87,8 @@ async function named(c: Call): Promise<Named> {
   if (!ms.length) return { items: [], unread: 0 }
   const FROM = `FROM sd_named n JOIN sd_remarks r ON r.id = n.remark WHERE n.box = $1 AND r.by_id <> $2 AND n.museum IN (${marks(ms.length, 3)}) AND (r.kind <> 'task' OR EXISTS (SELECT 1 FROM sd_tasks t WHERE t.museum = r.museum AND t.id = r.item))`, p: Param[] = [boxOf(c.who.person.email), c.who.person.id, ...ms]
   const rows = await c.db.query<Row & { museum: string; read: boolean }>(`SELECT r.*, n.read_at IS NOT NULL AS read ${FROM} ORDER BY r.at DESC, r.id LIMIT ${NAMED}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n ${FROM} AND n.read_at IS NULL`, p)
-  return { items: rows.map((r): NamedItem => ({ id: r.id, museum: r.museum, kind: r.kind, type: r.type || null, id_of: r.item, exhibition: r.exhibition, title: r.title, by: r.by_email, at: r.at, read: r.read })), unread: Number(n!.n) }
+  const name = await namesOf(c.db, rows.map((r) => r.by_email))
+  return { items: rows.map((r): NamedItem => ({ id: r.id, museum: r.museum, kind: r.kind, type: r.type || null, id_of: r.item, exhibition: r.exhibition, title: r.title, by: r.by_email, byName: name(r.by_email), at: r.at, read: r.read })), unread: Number(n!.n) }
 }
 async function markRead(c: Call): Promise<Named> {
   const { read } = await c.json(), ids = read === 'all' ? null : Array.isArray(read) && read.length <= 500 && read.every((x) => typeof x === 'string') ? (read as string[]) : bad('Send { read: ids } or { read: "all" }.', 'read'), ms = await readable(c)

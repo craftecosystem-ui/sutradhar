@@ -9,7 +9,8 @@ import { goOnWithMakes } from '../../src/server/agent/make'
 import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
-import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
+import { findMuseum } from '../../src/server/museum/registry'
+import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, saidYes, settled, versionOf } from './museums'
 
 let db: Db, me: string
 const files = memoryFiles(), used = new Map<string, Set<string>>()
@@ -100,14 +101,27 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const fig = (await ask('GET', `/museums/${m}/figures?days=7`, me)).body
   assert.deepEqual([fig.visits, fig.usualStay, fig.rooms[0].stay, fig.works[0].opened, fig.works[0].looked], [1, 90, 60, 1, 20])
   // a maker's story, by a link and no account
-  const inv = await go('POST', '/museums/:m/invites', {}, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7 }), extra = { 'x-tell': inv.body.secret }, sent = { ...extra, 'content-type': 'audio/webm' }
+  const hi = (await ask('GET', `/museums/${m}/tell-words`, me)).body.items.find((x: { lang: string }) => x.lang === 'hi').sum; await go('PUT', '/museums/:m/tell-words/:lang', { lang: 'hi' }, { sum: hi })
+  const inv = await go('POST', '/museums/:m/invites', {}, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7, ask: 'Asha' }), extra = { 'x-tell': inv.body.secret }, sent = { ...extra, 'content-type': 'audio/webm' }
+  await go('POST', '/tell/consent', {}, saidYes((await ask('GET', '/tell', null, undefined, extra)).body, ['site']), { extra }); await go('POST', '/museums/:m/invites/:id/consent', { id: inv.body.invite.id }, { uses: ['site'], how: 'told', said: 'By telephone' })
   const st = await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=11111111-aaaa&seconds=4' })
   await go('PATCH', '/museums/:m/stories/:id', { id: st.body.id }, { text: 'My first pot broke.', state: 'shown' })
   await go('POST', '/tell/stories/:id', { id: st.body.id }, { yes: true, text: 'My first pot broke.' }, { extra })
   await go('DELETE', '/tell/stories/:id', { id: st.body.id }, undefined, { extra })
   const st2 = await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=22222222-aaaa&seconds=4' })
   await go('DELETE', '/museums/:m/stories/:id', { id: st2.body.id })
-  await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id })
+  // told in person
+  const here = (await go('POST', '/museums/:m/invites', {}, { title: 'The second pot', maker: 'Asha', lang: 'bn', link: false })).body.invite.id; await go('POST', '/museums/:m/invites/:id/consent', { id: here }, { uses: [], how: 'told', said: 'At the table' })
+  const heard = (await go('POST', '/museums/:m/invites/:id/stories', { id: here }, { text: 'It broke too.' }, { query: 'key=44444444-aaaa' })).body.id; await go('POST', '/museums/:m/stories/:id/answer', { id: heard }, { yes: true, text: 'It broke too.', how: 'told', said: 'She nodded' })
+  // one that goes to the site, and off again
+  const st3 = (await go('POST', '/tell/stories', {}, Buffer.from('sound'), { extra: sent, query: 'key=33333333-aaaa&seconds=4' })).body.id, tale = `In ${m} my uncle sang to the fire every night, and nobody was allowed to speak before the song was over.`
+  await go('PATCH', '/museums/:m/stories/:id', { id: st3 }, { text: tale, state: 'shown' }); await go('POST', '/tell/stories/:id', { id: st3 }, { yes: true, text: tale }, { extra })
+  const kinds = (await findMuseum(db, m)).manifest!.types.filter((x) => x.many && x.store.table === 'content_items'), spot = kinds.flatMap((x) => { const w = x.fields.find((y) => y.control === 'longtext' && !y.required && !/[.[]/.test(y.path)), r = (ownContent(m)[x.id] ?? [])[0]; return w && r ? [{ type: x.id, id: r.id, path: w.path }] : [] })[0]; assert.ok(spot)
+  const there = async () => (await ask('GET', `/museums/${m}/records/${spot.type}/${spot.id}`, me)).body, asked = { ...spot, base: (await there()).base }
+  const pw = await go('POST', '/museums/:m/stories/:id/put', { id: st3 }, asked), pc = await ask('POST', `/museums/${m}/check`, me, { ids: ids(pw) }); await go('POST', '/museums/:m/publish', {}, { ids: ids(pw), digest: pc.body.digest }); assert.equal((await there()).published[spot.path], tale)
+  await go('DELETE', '/museums/:m/stories/:id/consent', { id: st3 }); await go('POST', '/museums/:m/stories/:id/places', { id: st3 }, { ...spot, kind: 'copy', from: true })
+  const away = await go('POST', '/museums/:m/stories/off'); await settled(me, m, { ...away, status: 202, body: away.body.batches[0] }); assert.ok(!JSON.stringify((await there()).published).includes('my uncle sang')); await go('DELETE', '/tell/consent', {}, undefined, { extra })
+  await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id }); await go('DELETE', '/museums/:m/tell-words/:lang', { lang: 'hi' })
   await go('POST', '/v1/museums/:id/pace', { id: m }, { room, tier: 'high', ms: 16.7 }, { status: 204 })
   assert.equal((await ask('GET', `/museums/${m}/pace`, me)).body.rooms[0].now, 17)
   // the ledger: values under a name, and many at once (metal reads none yet: all are left out, and named)
