@@ -410,7 +410,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
           </>
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Bones as={view === 'table' ? 'table' : 'pictures'} what={'Reading ' + type.plural.toLowerCase()} />}
       </div>
-      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} twin={at1 >= 0 ? rows?.[at1].twin : undefined} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
+      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} twin={at1 >= 0 ? rows?.[at1].twin : undefined} alone={!!rows && at1 < 0} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
       {open === 'new' && edits && type.many ? <NewRecord museum={museum} manifest={m} type={type} exhibition={exhibition || undefined} onClose={() => setOpen(null)} /> : null}
       {open === 'import' && edits ? (
         <Import museum={museum} type={type} exhibition={exhibition || undefined} read={() => everyRow(true)} onClose={() => setOpen(null)} onDone={(o) => { toast({ text: told(o), bad: !o.kept.length }); setTurn((n) => n + 1) }} />

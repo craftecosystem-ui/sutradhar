@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useId, useState, type ReactNode } from 'react'
 import { type Language, GROUPS, type ContentType, type Field, type Manifest } from '../../../shared/manifest'
-import type { Version } from '../../../shared/types'
+import type { Records, Version } from '../../../shared/types'
 import { Refused } from '../../controls/State'
 import { FieldControl } from '../../fields/FieldControl'
 import { useRecord, type OneRecord } from '../../fields/useRecord'
@@ -42,7 +42,7 @@ export function firstFields(t: ContentType, item: unknown): Field[] {
   const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Words' && f.control === 'longtext').slice(0, 1), ...all.filter((f) => f.group === 'Label' && !credit(f) && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
   return [...new Set(early)].slice(0, FIRST)
 }
-export function RecordPanel({ museum, m, t, id, exhibition, place, twin, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; twin?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
+export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; twin?: { at: number; of: number }; /** It is not in the list beside it. */ alone?: boolean; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
   const r = useRecord(museum, m, t, id, exhibition)
   const title = r.rec ? r.title : ''
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
@@ -60,7 +60,7 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, twin, onStep,
       onStep={onStep && place ? onStep : undefined}
       acts={<Link href={whole} className="btn quiet small"><Icon name="expand" size={16} />Open whole</Link>}
     >
-      {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} twin={twin} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
+      {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} twin={twin} alone={alone} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
     </SidePanel>
   )
 }
@@ -71,7 +71,7 @@ const Bones = () => (
     {[0, 1, 2].map((i) => <span key={i} className="bone" style={{ height: 56 }} />)}
   </div>
 )
-function Body({ museum, m, t, r, id, exhibition, twin, onChanged }: { twin?: { at: number; of: number }; museum: string; m: Manifest; t: ContentType; r: OneRecord; id: string; exhibition: string | null; onChanged: () => void }) {
+function Body({ museum, m, t, r, id, exhibition, twin: told, alone, onChanged }: { twin?: { at: number; of: number }; alone?: boolean; museum: string; m: Manifest; t: ContentType; r: OneRecord; id: string; exhibition: string | null; onChanged: () => void }) {
   const me = useMe()
   const rec = r.rec!
   // the first fields stay the same while one types, though a choice may bring others
@@ -80,6 +80,8 @@ function Body({ museum, m, t, r, id, exhibition, twin, onChanged }: { twin?: { a
   const [old, setOld] = useState(false)
   const [picks, setPicks] = useState(false)
   const beside = useBeside(museum, m, t)
+  // the list has not come to it, so its number among those of the same name is asked for
+  const mine = useGet<Records>(alone && t.many ? path(['museums', museum, 'records'], { type: t.id, q: id, exhibition, limit: 50 }) : null).data, twin = told ?? mine?.items.find((x) => x.id === id)?.twin
   const toast = useToast()
   const all = t.fields.filter((f) => plain(f) && applies(f, r.item))
   const writes = may(me, museum, needs(m, t))
