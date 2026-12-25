@@ -35,6 +35,14 @@ const no = (error: string, error_description: string, status = 400) => say({ err
 /** For a person's browser, when there is nowhere safe to send it. */
 const page = (text: string) => new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Not connected</title><body style="font:18px system-ui;max-width:32em;margin:15vh auto;padding:0 1em"><h1 style="font-size:1.4em">This agent cannot be connected</h1><p>${text}</p>`, { status: 400, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
 
+const MOST = 20_000
+/** What was sent, and no more of it than any honest program sends: anybody may ask here. */
+async function textOf(req: Request): Promise<string> {
+  const parts: Uint8Array[] = []
+  let n = 0
+  for await (const x of (req.body ?? []) as AsyncIterable<Uint8Array>) { parts.push(x); if ((n += x.byteLength) >= MOST) break }
+  return Buffer.concat(parts).toString('utf8').slice(0, MOST)
+}
 const registering = limiter(10, MINUTE), exchanging = limiter(60, MINUTE), asking = limiter(30, MINUTE)
 const ip = (req: Request) => req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'here'
 
@@ -66,9 +74,9 @@ export async function oauth(req: Request, path: string): Promise<Response> {
 
 async function register(req: Request, db: Db): Promise<Response> {
   if (!registering(ip(req))) return no('temporarily_unavailable', 'Too many at once. Please wait a minute.', 429)
-  const text = await req.text()
+  const text = await textOf(req)
   let b: Record<string, unknown>
-  try { b = text.length < 20_000 ? JSON.parse(text) : null } catch { b = null as never }
+  try { b = text.length < MOST ? JSON.parse(text) : null } catch { b = null as never }
   if (typeof b !== 'object' || b === null) return no('invalid_client_metadata', 'Send the description of the program as JSON.')
   const r = b.redirect_uris
   if (!Array.isArray(r) || !r.length || r.length > 20 || !r.every(goodRedirect)) return no('invalid_redirect_uri', 'Addresses to return to are https, or http on localhost.')
@@ -106,7 +114,7 @@ interface TokenRow { id: string; person: string; app: string; scopes: AgentScope
 
 async function token(req: Request, db: Db, me: string): Promise<Response> {
   if (!exchanging(ip(req))) return no('temporarily_unavailable', 'Too many at once. Please wait a minute.', 429)
-  const b = new URLSearchParams((await req.text()).slice(0, 20_000)), client = b.get('client_id') ?? '', resource = b.get('resource')
+  const b = new URLSearchParams(await textOf(req)), client = b.get('client_id') ?? '', resource = b.get('resource')
   if (resource && !sameResource(resource, req)) return no('invalid_target', 'This server has only one resource: its /agent.')
   const pair = () => ({ access: word(), renew: word() })
   const give = (x: ReturnType<typeof pair>, scopes: AgentScope[]) => say({ access_token: x.access, token_type: 'Bearer', expires_in: TOKEN / 1000, refresh_token: x.renew, scope: scopes.join(' ') })
@@ -155,7 +163,7 @@ async function token(req: Request, db: Db, me: string): Promise<Response> {
   return no('unsupported_grant_type', 'Only "authorization_code", "refresh_token" and, for a helper, "client_credentials".')
 }
 async function revoke(req: Request, db: Db): Promise<Response> {
-  const h = hashOf(new URLSearchParams((await req.text()).slice(0, 20_000)).get('token') ?? '')
+  const h = hashOf(new URLSearchParams(await textOf(req)).get('token') ?? '')
   await db.run('UPDATE sd_tokens SET revoked_at = $2 WHERE (hash = $1 OR renew = $1) AND revoked_at IS NULL', [h, nowIso()])
   return say({}) // also when it was not known (RFC 7009)
 }

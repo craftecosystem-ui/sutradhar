@@ -95,3 +95,14 @@ test('a museum’s picture that begins with two slashes is another site’s addr
   for (const picture of ['//evil.example/x.jpg', '/\\evil.example/x.jpg', '/\t/evil.example/x.jpg']) assert.equal((await ask('PATCH', M, me, { picture })).status, 400, picture)
   assert.equal((await ask('PATCH', M, me, { picture: '/sutradhar/museums/clay.jpg' })).status, 200)
 })
+
+test('the open addresses for programs read no more than they need', async () => {
+  for (const path of ['register', 'token', 'revoke']) {
+    let read = 0
+    const body = new ReadableStream<Uint8Array>({ pull(c) { if (read >= 8 * 1024 * 1024) return c.close(); read += 65_536; c.enqueue(new Uint8Array(65_536).fill(97)) } })
+    await oauth(new Request(`http://localhost:3400/oauth/${path}`, { method: 'POST', headers: { host: 'localhost:3400' }, body, duplex: 'half' } as RequestInit), path)
+    assert.ok(read < 1024 * 1024, `${path} read ${read}`)
+  }
+})
+
+// the last one: it opens the real museums in place of the small ones
