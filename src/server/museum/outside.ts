@@ -1,7 +1,7 @@
 /** For programmers: keys that read what a museum has published, and other systems that are told when something happens. */
 import 'server-only'
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
-import { lookup } from 'node:dns'
+import { lookup, type LookupAddress, type LookupAllOptions } from 'node:dns'
 import { request } from 'node:https'
 import { isIP, type LookupFunction } from 'node:net'
 import type { Hook, HookEvent, ReadKey } from '@/shared/types'
@@ -53,8 +53,12 @@ const EVENTS: HookEvent[] = ['published', 'comment', 'enquiry'], FAILS = 30, AT_
 interface HookRow { id: string; museum: string; url: string; events: HookEvent[]; sealed: string; by_email: string; at: string; upto: string; last_at: string | null; last_status: string | null; fails: number }
 const toHook = (r: HookRow): Hook => ({ id: r.id, url: r.url, events: r.events, by: r.by_email, at: r.at, lastAt: r.last_at, lastSaid: r.last_status, off: r.fails >= FAILS })
 
-/** The name is looked up once, and the call goes to the address that was judged. */
-export const onlyOpen: LookupFunction = (host, o, done) => lookup(host, { ...o, all: true }, (e, list) => {
+type Names = (host: string, o: LookupAllOptions, done: (e: NodeJS.ErrnoException | null, list: LookupAddress[]) => void) => void
+let names: Names = lookup
+/** Tests answer in place of the name server. */
+export const setNames = (f?: Names) => { names = f ?? lookup }
+/** The name is looked up once, and the call goes to the address that was judged: the connection itself asks here, and nowhere else. */
+export const onlyOpen: LookupFunction = (host, o, done) => names(host, { ...o, all: true }, (e, list) => {
   const all = (list as { address: string; family: number }[] | undefined) ?? []
   if (e || !all.length || all.some((x) => isInside(x.address))) return done(e ?? Object.assign(new Error('not an open address'), { code: 'EINSIDE' }), '', 4)
   if ((o as { all?: boolean }).all) (done as unknown as (e: null, l: typeof all) => void)(null, all)

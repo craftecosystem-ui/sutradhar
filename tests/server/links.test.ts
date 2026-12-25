@@ -1,12 +1,14 @@
 /** Do the links still lead somewhere: which are called, how, and what is said of each. Nobody on the net is called here. */
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
+import { request } from 'node:https'
 import { after, before, beforeEach, test } from 'node:test'
 import type { LinkCheck, Routine } from '../../src/shared/types'
 import type { Db } from '../../src/server/db'
 import { isInside } from '../../src/server/agent/clients'
 import { hashOf } from '../../src/server/auth/session'
 import { addressesIn, askOnce, goOnWithLinks, look, pacer, setCaller, unfit, type Said } from '../../src/server/museum/links'
+import { setNames } from '../../src/server/museum/outside'
 import { beginRoutines } from '../../src/server/museum/routines'
 import { ask, OWNER, signIn } from './world'
 import { base, change, fullWorld, grant, photograph, publish } from './museums'
@@ -25,7 +27,7 @@ before(async () => {
   db = await fullWorld(); me = await signIn(db, OWNER); token = randomBytes(32).toString('base64url')
   await db.run(`INSERT INTO sd_tokens (id, person, email, client, app, hash, scopes, expires_at) SELECT $1, id, email, 'Test agent', 'x', $2, '["read","propose","draft"]', now() + interval '1 hour' FROM users WHERE email = $3`, [randomUUID(), hashOf(token), OWNER])
 })
-after(async () => { setCaller(); await db.close() })
+after(async () => { setCaller(); setNames(); await db.close() })
 beforeEach(() => { calls = []; net = {}; setCaller(fake) })
 const agent = (method: string, path: string, body?: unknown) => ask(method, path, null, body, { authorization: `Bearer ${token}` })
 const now = async () => (await ask<{ check: LinkCheck | null }>('GET', L, me)).body.check
@@ -52,6 +54,28 @@ test('how one is asked: no cookie, no key, nothing read, five seconds at most', 
   assert.deepEqual(await askOnce('https://a.example/', 'HEAD', start(true) as never), { status: 301, to: '/b' }); await askOnce('https://a.example/', 'GET', start(true) as never); assert.equal(closed, 2)
   assert.deepEqual(seen.map((s) => Object.keys(s.headers).sort()), [['accept', 'user-agent'], ['accept', 'range', 'user-agent']]); assert.ok(seen.every((s) => s.agent === false))
   await assert.rejects(askOnce('https://a.example/', 'HEAD', start(false) as never, 20), { code: 'ESLOW' })
+})
+
+test('the call goes to the very address that was judged: one look-up for each call, at each step too, in both families', async () => {
+  // names whose second answer is this computer: whoever looked twice would go there. The open ones are kept for documentation, so nobody is reached
+  const OPEN = [{ address: '192.0.2.7', family: 4 }, { address: '2001:db8::7', family: 6 }], looked: string[] = [], tried: string[] = []
+  let answers: Record<string, { address: string; family: number }[][]> = {}
+  setNames((host, _o, done) => { looked.push(host); setTimeout(() => done(null, answers[host]?.shift() ?? [{ address: '127.0.0.1', family: 4 }]), 5) })
+  // the real request with the options as they are; it is only watched, and ended at the last address it tries
+  const watched = (many: number) => ((url: string, o: object, got: () => void) => { const r = request(url, o, got); r.on('socket', (s) => s.on('connectionAttempt', (ip: string, port: number) => { tried.push(`${ip} ${port}`); if (tried.length === many) setImmediate(() => r.destroy(Object.assign(new Error('seen'), { code: 'ESEEN' }))) })); return r }) as never
+  answers = { 'a.example': [OPEN] }; await assert.rejects(askOnce('https://a.example/', 'HEAD', watched(2)), { code: 'ESEEN' })
+  assert.deepEqual(looked, ['a.example']); assert.deepEqual(tried.sort(), ['192.0.2.7 443', '2001:db8::7 443'])
+  // one inside address among open ones is enough to call none of them; also written as IPv6
+  for (const [address, family] of [['127.0.0.1', 4], ['10.0.0.1', 4], ['169.254.169.254', 4], ['::1', 6], ['fe80::1', 6], ['fe80::1%1', 6], ['fd00::1', 6], ['::ffff:10.0.0.1', 6], ['::ffff:7f00:1', 6], ['0:0:0:0:0:ffff:a00:1', 6], ['::7f00:1', 6], ['64:ff9b::7f00:1', 6], ['2002:7f00:1::', 6]] as const) {
+    answers = { 'a.example': [[...OPEN, { address, family }]] }; tried.length = 0; await assert.rejects(askOnce('https://a.example/', 'HEAD', watched(1)), { code: 'EINSIDE' }, address); assert.deepEqual(tried, [], address)
+  }
+  // a site that sends us on: the next name is judged by its own look-up, and that address is the one that is called
+  looked.length = tried.length = 0; answers = { 'b.example': [OPEN.slice(0, 1), OPEN.slice(0, 1)] }
+  setCaller((url, m) => { tried.length = 0; return url.includes('a.example') ? Promise.resolve({ status: 302, to: 'https://b.example/y' }) : askOnce(url, m, watched(1)) })
+  assert.equal((await look('https://a.example/x', free)).found, 'none'); assert.deepEqual(tried, ['192.0.2.7 443']); assert.deepEqual(looked, ['b.example', 'b.example'], 'HEAD and GET, each once')
+  answers = {}; assert.equal((await look('https://a.example/x', free)).found, 'skipped'); assert.deepEqual(tried, [])
+  setNames()
+  for (const u of ['https://[::ffff:127.0.0.1]/', 'https://[::ffff:7f00:1]/', 'https://[fe80::1]/']) { setCaller(async () => ({ status: 302, to: u })); assert.equal((await look('https://a.example/x', free)).found, 'skipped', u) }
 })
 
 test('what is said of each: only the site’s own word makes a link dead', async () => {
