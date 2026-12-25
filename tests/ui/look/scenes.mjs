@@ -172,7 +172,7 @@ export const scenes = [
   } },
   { name: 'people-one', route: '/people', at: M + '/people', act: async (k) => { await k.click('Asha Rao', '.roster button') }, test: async (k) => {
     await k.click('Asha Rao', '.roster button'); await k.choose('Hand Block Printing', 'Editor'); await k.has('The role was changed')
-    await k.click('Suspend', 'dialog button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', 'dialog button'); await k.has('can come in again')
+    await k.click('Suspend', '.onperson button'); await k.click('Suspend', 'dialog button.main'); await k.has('is suspended'); await k.click('Bring them back', '.onperson button'); await k.has('can come in again')
   } },
   { name: 'people-add', route: '/people', at: M + '/people', act: async (k) => { await k.click('Add people', '#page button'); await k.fill('Addresses', 'one@example.org\nasha@example.org\n@gmail.com\nnonsense'); await k.click('Check the list') } },
   { name: 'today', museum: 'hand-block', at: M + '/today', fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => { await k.has('Go on where you were'); await k.click(ONE.title, '.today-cols a'); await k.wait(800); must(k.page.url().includes('open=') && (await k.page.$('.sidepanel h3')), 'the work did not open beside the list') } },

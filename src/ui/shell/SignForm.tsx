@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Me } from '../../shared/types'
 import { TextField } from '../controls/Field'
+import { PasswordField } from '../controls/PasswordField'
 import { Loaded } from '../controls/State'
 import { api, ApiError, words } from '../lib/api'
 import type { Options } from '../lib/door'
@@ -10,7 +11,6 @@ import { to } from '../lib/base'
 import { refuse, useRefused, type Refused } from '../lib/refused'
 import { useGet } from '../lib/useGet'
 import { CodeStep } from './CodeStep'
-import { Password } from './Password'
 
 interface GoogleId {
   initialize(o: { client_id: string; callback: (r: { credential?: string }) => void }): void
@@ -157,7 +157,7 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
               }}
             >
               <TextField label="E-mail address" type="email" name="email" autoComplete="username" value={mail} onText={setMail} />
-              <Password label="Password" value={password} onText={setPassword} />
+              <PasswordField label="Password" name="password" autoComplete="current-password" value={password} onText={setPassword} />
               <div className="line">
                 <button type="submit" className="btn main" disabled={busy || !mail.trim() || !password}>
                   Sign in

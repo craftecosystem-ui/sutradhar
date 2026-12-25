@@ -1,13 +1,13 @@
 'use client'
 import { useState, type FormEvent } from 'react'
 import { strengthOf } from '../../shared/password'
+import { PasswordField } from '../controls/PasswordField'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, ApiError, words } from '../lib/api'
 import { to } from '../lib/base'
 import { useMe } from '../lib/me'
 import { refresh, useGet } from '../lib/useGet'
-import { Password } from '../shell/Password'
 
 /** The first password, or another one. */
 export function AccountPassword() {
@@ -46,8 +46,8 @@ export function AccountPassword() {
           open ? (
             <form className="stack" onSubmit={(e) => void save(e)}>
               <input type="email" name="email" autoComplete="username" readOnly hidden value={me.person.email} />
-              {w.password ? <Password label="Your password now" value={now} onText={setNow} wrong={wrong?.at === 'now' ? wrong.text : ''} /> : null}
-              <Password label="New password" fresh about={about} value={next} onText={setNext} wrong={wrong && wrong.at !== 'now' ? wrong.text : ''} />
+              {w.password ? <PasswordField label="Your password now" name="password" autoComplete="current-password" value={now} onText={setNow} wrong={wrong?.at === 'now' ? wrong.text : ''} /> : null}
+              <PasswordField label="New password" name="new-password" autoComplete="new-password" strength={strengthOf(next, about)} value={next} onText={setNext} wrong={wrong && wrong.at !== 'now' ? wrong.text : ''} />
               <p className="mute small">The museums know the same password. After the change you stay signed in only here.</p>
               <div className="line">
                 <button type="submit" className="btn main" disabled={busy || !next || (w.password && !now)}>

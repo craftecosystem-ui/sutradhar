@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { strengthOf } from '../../shared/password'
 import type { LinkSeen, Me } from '../../shared/types'
 import { TextField } from '../controls/Field'
+import { PasswordField } from '../controls/PasswordField'
 import { Wait } from '../controls/State'
 import { api, ApiError, words } from '../lib/api'
 import { to } from '../lib/base'
@@ -11,7 +12,6 @@ import { refuse } from '../lib/refused'
 import { forget } from '../lib/useGet'
 import { when } from '../lib/when'
 import { CodeStep } from '../shell/CodeStep'
-import { Password } from '../shell/Password'
 import { Door } from './SignIn'
 
 export function SetPassword() {
@@ -92,7 +92,7 @@ export function SetPassword() {
       {link ? (
         <form className="stack" onSubmit={(e) => void set(e)}>
           <TextField label="For the address" type="email" name="email" autoComplete="username" readOnly value={link.seen.address} />
-          <Password label="New password" fresh about={[link.seen.address, link.seen.name ?? '']} value={password} onText={setPassword} wrong={wrong} />
+          <PasswordField label="New password" name="new-password" autoComplete="new-password" strength={strengthOf(password, [link.seen.address, link.seen.name ?? ''])} value={password} onText={setPassword} wrong={wrong} />
           <p className="mute small">The same password then opens the museums, too. Whoever is signed in with this address is signed out everywhere. This link works until {when(link.seen.until)}.</p>
           <div>
             <button type="submit" className="btn main" disabled={busy || !password}>

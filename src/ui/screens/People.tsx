@@ -148,7 +148,7 @@ function Inside({ d }: { d: Answer }) {
               </thead>
               <tbody>
                 {list.slice(0, most).map((p) => (
-                  <tr key={p.pattern}>
+                  <tr key={p.pattern} data-open={p.pattern === one || undefined}>
                     <th scope="row">
                       <button type="button" className="open" onClick={() => setOne(p.pattern)}>
                         <span className="t">

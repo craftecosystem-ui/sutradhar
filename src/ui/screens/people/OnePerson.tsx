@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { RIGHTS, type LogEntry, type People, type PersonRow } from '../../../shared/types'
-import { Dialog, Sure } from '../../controls/Dialog'
+import { Sure } from '../../controls/Dialog'
 import { SelectField, TextField } from '../../controls/Field'
+import { SidePanel } from '../../controls/SidePanel'
 import { Loaded } from '../../controls/State'
 import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
@@ -10,6 +11,7 @@ import { useDoor } from '../../lib/door'
 import { useMe } from '../../lib/me'
 import { refresh, useGet } from '../../lib/useGet'
 import { dayOf, when } from '../../lib/when'
+import { useSide } from '../../shell/side'
 import { called, STATE } from '../People'
 
 const LETTER: Record<string, string> = { waiting: 'is on its way', sending: 'is on its way', sent: 'was sent', refused: 'was refused: this address takes no letters', failed: 'could not be sent', late: 'could not be sent in time' }
@@ -19,6 +21,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
   const me = useMe(), toast = useToast(), mail = useDoor().mail !== false
   const past = path(['people', 'history'], { pattern: p.pattern })
   const history = useGet<{ items: LogEntry[] }>(d.everywhere ? past : null)
+  const into = useSide()
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
   const [called_, setCalled] = useState(p.name ?? '')
@@ -55,7 +58,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
   const places = [...(d.everywhere ? [{ id: '*', name: 'Every museum' }] : []), ...d.museums]
   return (
     <>
-      <Dialog title={called(p)} fixed={busy} onClose={onClose}>
+      <SidePanel into={into} title={called(p)} onClose={onClose}>
         <div className="onperson">
           <section>
             <p>
@@ -188,7 +191,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
             </section>
           ) : null}
         </div>
-      </Dialog>
+      </SidePanel>
       {sure === 'suspend' ? (
         <Sure title={`Suspend ${called(p)}?`} yes="Suspend" danger onClose={() => setSure(null)} onYes={async () => done(await api<People>('/people/suspend', { method: 'POST', body: { pattern: p.pattern, on: true } }), `${called(p)} is suspended.`)}>
           <p>{domain ? 'Everybody who comes in only through this domain is' : 'They are'} signed out at once, with every program they allowed. Their roles are kept, and you can bring them back.</p>
