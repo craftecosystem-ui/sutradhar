@@ -56,9 +56,9 @@ export const LINKS = () => {
   const real = window.fetch, at = '2026-12-25T05:00:00.000Z', place = (title, id) => ({ type: 'artworks', id, exhibition: null, title, path: 'context', draft: false }); window.links = []
   const none = { ok: 0, moved: 0, dead: 0, refused: 0, trouble: 0, none: 0, skipped: 0 }, one = (url, found, code, said, to, places) => ({ url, found, code, said, to, at, places })
   let check = { id: 'played', state: 'done', by: 'owner@example.org', at, endedAt: at, total: 42, looked: 42, leftOut: 0, counts: { ...none, ok: 39, dead: 1, moved: 1, none: 1 }, items: [
-    one('https://example.org/an-old-page', 'dead', 404, 'The site says that this page is not there.', null, [place('Mihrab Arches', 'x'), place('Indigo Abstraction', 'y')]),
-    one('https://example.org/moved', 'moved', 301, 'The site says that it has moved for good.', 'https://example.org/new', [place('Fragment', 'z')]),
-    one('https://slow.example.org/', 'none', null, 'No answer within 5 seconds. That does not mean that it is gone.', null, [place('Panel', 'p')]) ] }
+    one('https://example.org/an-old-page', 'dead', 404, 'The site says that this page is not there.', null, [place('Mihrab Arches', 'hero-01'), place('Indigo Abstraction', 'feature-04')]),
+    one('https://example.org/moved', 'moved', 301, 'The site says that it has moved for good.', 'https://example.org/new', [place('Fragment', 'study-04')]),
+    one('https://slow.example.org/', 'none', null, 'No answer within 5 seconds. That does not mean that it is gone.', null, [place('Panel', 'study-03')]) ] }
   window.fetch = async (...a) => {
     if (!/\/museums\/[^/]+\/links$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
     const method = a[1]?.method ?? 'GET'
@@ -457,7 +457,7 @@ export const scenes = [
   // who is named sees it at once: the answer is played, for one's own remarks never stand here
   { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {
     const real = window.fetch, at = '2026-12-25T05:00:00.000Z', one = (id, kind, type, id_of, title, read) => ({ id, museum: 'hand-block', kind, type, id_of, exhibition: null, title, by: 'asha@example.org', at, read }); window.asked = []
-    let items = [one('r1', 'record', 'artworks', 'x', 'Mihrab Arches', false), one('r2', 'task', null, 't', 'Photograph the indigo cloths again', false), one('r3', 'point', null, 'p', 'The lamp over this cloth is too weak', true)]
+    let items = [one('r1', 'record', 'artworks', 'hero-01', 'Mihrab Arches', false), one('r2', 'task', null, 't', 'Photograph the indigo cloths again', false), one('r3', 'point', null, 'p', 'The lamp over this cloth is too weak', true)]
     window.fetch = async (...a) => {
       if (!/\/me\/named$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
       if (a[1]?.method === 'PATCH') { const { read } = JSON.parse(a[1].body); window.asked.push(read); items = items.map((x) => ({ ...x, read: x.read || read === 'all' || read.includes(x.id) })) }
