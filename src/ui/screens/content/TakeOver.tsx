@@ -40,9 +40,9 @@ export function HeldBy({ museum, type, id, exhibition, hold }: At & { hold: Hold
   if (!hold) return null
   const mine = hold.by === me.person.email
   return (
-    <div className="notice" role="status">
+    <div className="line panel takenover" role="status">
       <Icon name="lock" size={18} />
-      <span className="grow wrap">{mine ? 'You have taken this over' : `${hold.by} has taken this over`}, {when(hold.at)}. What an agent sends for it waits as a proposal; people go on as before.</span>
+      <span className="grow wrap">{mine ? 'You have taken this over' : `${hold.by} has taken this over`}, {when(hold.at)}. What an agent sends for it waits as a proposal.</span>
       {mine || may(me, museum, 'publish') ? <button type="button" className="btn small" disabled={busy} onClick={() => void put({ type, id, exhibition }, false)}>Let it go</button> : null}
     </div>
   )

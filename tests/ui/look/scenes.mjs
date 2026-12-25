@@ -399,7 +399,7 @@ export const scenes = [
       const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), at = '2026-12-25T05:00:00.000Z'; window.asked = []
       const job = { id: 'played', museum: 'hand-block', request: 'Make the labels of the first room shorter', where: null, by: 'owner@example.org', agent: null, own: true, kind: null, trial: true, state: 'proposed', steps: [], cost: 1.2, limit: null, at, updated: at }
       const talk = [{ by: 'person', who: 'owner@example.org', at, text: job.request }, { by: 'agent', who: null, at, text: 'I would shorten three labels. Shall I?' }], plan = [{ text: 'Read the labels', done: true }, { text: 'Write shorter ones', done: false }]
-      const answer = () => say({ ...job, talk, plan, writing: null, changes: { proposed: 3, draft: 0, published: 0 }, pausedBy: null })
+      const answer = () => say({ ...job, talk, plan, writing: job.state === 'running' ? 'I read the second label. It could' : null, changes: { proposed: 3, draft: 0, published: 0 }, pausedBy: null })
       window.fetch = async (...a) => {
         const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
         if (/\/jobs\/played/.test(u) && method !== 'GET') window.asked.push({ u: u.split('/played')[1], method, body })
@@ -414,6 +414,7 @@ export const scenes = [
     const last = () => k.page.evaluate(() => window.asked.at(-1))
       await k.has('Only a trial'); await k.has('Shall I?'); await k.has('Write shorter ones');
       await k.click('Do it for real'); await k.wait(400); must((await last()).body.trial === false, 'the trial did not become a real job')
+      await k.has('It could'); await k.has('The agent is writing'); await k.page.screenshot({ path: k.out + '/agents-talk-writing-1440.png' })
       await k.click('Pause'); await k.wait(400); must((await last()).body.state === 'paused', 'it was not paused'); await k.click('Go on'); await k.wait(400); must((await last()).body.state === 'waiting', 'it does not go on')
       await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
       await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')

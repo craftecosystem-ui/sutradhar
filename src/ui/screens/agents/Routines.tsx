@@ -109,7 +109,7 @@ function One({ museum, able, r, onClose, onSaved }: { museum: string; able: bool
   return (
     <Dialog title={r ? r.name : 'New planned job'} fixed={busy} onClose={onClose} foot={<button type="button" className="btn main" disabled={busy || !ready} onClick={() => void save()}>{busy ? 'Saving' : 'Save'}</button>}>
       {r ? null : able ? <SelectField label="What it is" value={does} options={[{ value: 'agent', label: 'Work for the museum’s own agent' }, { value: 'links', label: 'Look at the links in the texts' }]} onPick={(v) => setDoes(v || does)} /> : <p>It looks at the links in the texts. What it finds stands under Checks.</p>}
-      <TextField label="Name" must maxLength={80} value={name} onText={setName} placeholder="For example: labels without Hindi" />
+      <TextField label="Name" must maxLength={80} value={name} onText={setName} placeholder={links ? 'For example: links, every week' : 'For example: labels without Hindi'} />
       {links ? null : <LongField label="What should be done" must rows={4} maxLength={6000} value={request} onText={setRequest} />}
       <SelectField label="When" value={way} options={[{ value: 'week', label: 'Every week' }, { value: 'day', label: 'Every day' }, { value: 'once', label: 'Once, on a day' }, ...Object.entries(EVENTS).map(([value, label]) => ({ value: value as Way, label }))]} onPick={(v) => setWay(v || way)} />
       {event ? <p className="s">All that is new is done together, at most once an hour.</p> : (
