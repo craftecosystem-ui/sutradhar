@@ -230,6 +230,18 @@ create index if not exists sd_outbox_due on sd_outbox(state, next_at);
 create index if not exists sd_outbox_address on sd_outbox(address, at)`,
   },
   {
+    // the second step: the key of an app on a phone, recovery codes, and who has done the first step and not yet the second
+    name: '011_second_step',
+    sql: `create table if not exists sd_second (
+  person text primary key, sealed text not null, made_at timestamptz not null default now(), on_at timestamptz, last_step integer not null default 0);
+alter table sd_second enable row level security;
+create table if not exists sd_second_codes (person text not null, hash text not null, used_at timestamptz, primary key (person, hash));
+alter table sd_second_codes enable row level security;
+create table if not exists sd_second_steps (hash text primary key, person text not null, way text not null, ends timestamptz not null);
+alter table sd_second_steps enable row level security;
+create index if not exists sd_second_steps_person on sd_second_steps(person)`,
+  },
+  {
     // what a connection is kept to, and programs that work while nobody is there
     name: '012_helpers',
     sql: `alter table sd_tokens add column if not exists limits jsonb;

@@ -10,11 +10,12 @@ import { museums } from '../museum/registry'
 import { doors } from '../doors'
 import { mustBeOnList, rightsOf, roles, type Rights } from './access'
 import { give, patchRole, people, take } from './people'
-import { addMany, change, decide, history, linkFor, remove, suspend } from './roster'
+import { addMany, change, decide, history, linkFor, remove, suspend, withoutSecond } from './roster'
 import { checkGoogle, onlyOnce } from './google'
 import { askForAccess, byLink, changePassword, forgot, myWays, placeOf, seeLink, withPassword } from './door'
 import { limiter } from './limit'
 import { DEFAULTS, prefsOf } from './prefs'
+import { askSecond, confirmSecond, dropSecond, hasSecond, renewCodes, startSecond, withCode } from './second'
 import { accountOf, endSession, hashOf, isAddress, makeAccount, readCookie, startSession, toSignedIn, type UserRow, type Way } from './session'
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -34,7 +35,9 @@ async function meOf(db: Db, person: ReturnType<typeof toSignedIn>, agent: Me['ag
   const access = Object.fromEntries(all.map((m) => [m.id, rights.in(m.id)] as const).filter(([, a]) => a.rights.includes('read')))
   return { person: { id: person.id, email: person.email, name: person.name }, prefs, access, everywhere: rights.everywhere, agent, ...(agent || !rights.everywhere.includes('people') ? {} : { asking: (await db.one<{ n: number }>("SELECT count(*) AS n FROM sd_people WHERE state = 'waiting'"))?.n ?? 0 }) }
 }
-async function enter(c: Call, u: UserRow, way: Way): Promise<Me> {
+/** Every way in ends here. */
+const enter = async (c: Call, u: UserRow, way: Way): Promise<Me> => ((await hasSecond(c.db, u.id)) ? askSecond(c, u, way) : come(c, u, way))
+async function come(c: Call, u: UserRow, way: Way): Promise<Me> {
   // signed in once more: the session before it ends
   const old = hashOf(readCookie(c.req) ?? '')
   if (await c.db.run('UPDATE sd_sessions SET ended_at = $3 WHERE hash = $1 AND person = $2 AND ended_at IS NULL', [old, u.id, nowIso()])) await c.db.run('DELETE FROM sessions WHERE token_hash = $1 AND user_id = $2', [old, u.id])
@@ -76,12 +79,17 @@ export const authRoutes: Route[] = [
     return enter(c, u, 'dev')
   } },
   { method: 'POST', path: '/auth/password', for: 'open', agents: 'never', writes: 'session', run: withPassword(enter) },
+  { method: 'POST', path: '/auth/code', for: 'open', agents: 'never', writes: 'session', run: withCode(come) },
   { method: 'POST', path: '/auth/forgot', for: 'open', agents: 'never', writes: 'session', run: forgot },
   { method: 'POST', path: '/auth/link', for: 'open', agents: 'never', writes: null, run: seeLink },
   { method: 'POST', path: '/auth/link/password', for: 'open', agents: 'never', writes: 'session', run: byLink(enter) },
   { method: 'POST', path: '/auth/ask', for: 'open', agents: 'never', writes: 'access', run: askForAccess },
   { method: 'GET', path: '/me/ways', for: 'signed-in', agents: 'never', writes: null, run: myWays },
   { method: 'PUT', path: '/me/password', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: changePassword },
+  { method: 'POST', path: '/me/second', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: startSecond },
+  { method: 'POST', path: '/me/second/confirm', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: confirmSecond },
+  { method: 'POST', path: '/me/second/codes', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: renewCodes },
+  { method: 'POST', path: '/me/second/off', for: 'signed-in', agents: 'never', fresh: true, writes: 'session', run: dropSecond },
   { method: 'POST', path: '/auth/signout', for: 'open', agents: 'never', writes: 'session', run: async (c) => { await endSession(c.db, c.req, c.headers); return { ok: true } } },
   { method: 'GET', path: '/me', for: 'signed-in', agents: 'read', writes: null, run: (c) => meOf(c.db, c.who.person, c.who.agent && { name: c.who.agent.name, scopes: c.who.agent.scopes, limits: c.who.agent.limits }, c.who.rights) },
   { method: 'PATCH', path: '/me', for: 'signed-in', agents: 'never', writes: 'prefs', run: async (c) => {
@@ -119,6 +127,7 @@ export const authRoutes: Route[] = [
   { method: 'PATCH', path: '/people/person', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: change },
   { method: 'DELETE', path: '/people/person', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: remove },
   { method: 'POST', path: '/people/link', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: linkFor },
+  { method: 'POST', path: '/people/second/off', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: withoutSecond },
   { method: 'GET', path: '/people/history', for: { everywhere: 'people' }, agents: 'never', writes: null, run: history },
   { method: 'GET', path: '/roles', for: 'signed-in', agents: 'read', writes: null, run: async (c) => ({ items: await roles(c.db) }) },
   { method: 'PATCH', path: '/roles', for: { everywhere: 'people' }, agents: 'never', fresh: true, writes: 'access', run: patchRole },

@@ -9,7 +9,7 @@
 import 'server-only'
 import { boxOf, isAddress } from '@/shared/address'
 import { strengthOf } from '@/shared/password'
-import type { LinkSeen, Me } from '@/shared/types'
+import type { LinkSeen, Me, Ways } from '@/shared/types'
 import type { Call } from '../api/call'
 import { nowIso, type Db, type Q, type Tx } from '../db'
 import { bad, HttpError } from '../errors'
@@ -23,6 +23,7 @@ import { EVERY, mustBeOnList, rightsOf } from './access'
 import { endLinks, endOf, forgetLinks, lookAt, makeLink, passwordLink, useLink } from './links'
 import { fits, hashPassword } from './password'
 import { prefsOf } from './prefs'
+import { secondSeen } from './second'
 import { endSessions, hashOf, makeAccount, proved, readCookie, type UserRow, type Way } from './session'
 import { endTokens } from './tokens'
 import { ADDRESS, clear, count, forgetTries, giveBack, hourly, PAIR, PLACE, tooMany } from './tries'
@@ -107,9 +108,9 @@ export const byLink = (enter: Enter) => async (c: Call): Promise<Me> => {
 const tell = async (db: Db, email: string) => post(db, 'changed', changed(email, await adder(db, email), `${new Date().toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Kolkata' })} (Indian time)`))
 
 /** How somebody can come in, for their account page. */
-export async function myWays(c: Call): Promise<{ password: boolean; google: boolean }> {
+export async function myWays(c: Call): Promise<Ways> {
   const u = await c.db.one<{ password: boolean; google: boolean }>("SELECT password_hash LIKE 'scrypt$%' AS password, google_sub IS NOT NULL AS google FROM users WHERE id = $1", [c.who.person.id])
-  return { password: !!u?.password, google: !!u?.google }
+  return { password: !!u?.password, google: !!u?.google, second: await secondSeen(c.db, c.who.person.id) }
 }
 /** From the account page, after a sign-in of today: the first one, or another. Whoever has one must know it. */
 export async function changePassword(c: Call): Promise<{ ok: true }> {
@@ -166,5 +167,5 @@ async function tellOwners(db: Db, who: string, why: string): Promise<void> {
 }
 /** For the scheduler. */
 export async function tidyDoor(db: Db): Promise<number> {
-  return (await forgetTries(db)) + (await forgetLinks(db)) + (await forgetPost(db)) + (await db.run("DELETE FROM sd_sessions WHERE seen_at < now() - interval '400 days'"))
+  return (await forgetTries(db)) + (await forgetLinks(db)) + (await forgetPost(db)) + (await db.run('DELETE FROM sd_second_steps WHERE ends < now()')) + (await db.run("DELETE FROM sd_second WHERE on_at IS NULL AND made_at < now() - interval '1 day'")) + (await db.run("DELETE FROM sd_sessions WHERE seen_at < now() - interval '400 days'"))
 }

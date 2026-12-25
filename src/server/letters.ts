@@ -47,6 +47,17 @@ export const changed = (to: string, ask: string | null, when: string): Letter =>
   to, ask, subject: 'Your password was changed', lines: [`The password of ${to} was changed on ${when}. Everybody who was signed in with this address has been signed out, here and at the museums.`],
   press: { words: 'It was not me', to: `${home()}/forgot` }, after: ['If it was you, all is well.', 'If not, choose a new one at once, and tell an owner.'],
 })
+const SECOND = {
+  on: ['The second step is on', 'From now on, coming in to Sutradhar as {to} also needs a code from an authenticator app. Keep your recovery codes where you find them without your phone.'],
+  off: ['The second step is off', 'Coming in to Sutradhar as {to} no longer needs a code from an authenticator app.'],
+  recovery: ['A recovery code was used', 'Somebody, probably you, has just come in to Sutradhar as {to} with a recovery code. Each works once.'],
+  taken: ['Your second step was taken away', '{by} has taken away the second step of {to}. You come in without a code now, and can turn it on again under “Your account”.'],
+} as const
+/** `left`: how many recovery codes there are still. */
+export const secondStep = (to: string, what: keyof typeof SECOND, left = 0, by: string | null = null): Letter => letter({
+  to, ask: by, subject: SECOND[what][0], lines: [SECOND[what][1].replace('{to}', to).replace('{by}', by ?? 'An owner'), ...(what === 'recovery' ? [left ? `There ${left === 1 ? 'is one' : `are ${left}`} left. You can make new ones under “Your account”.` : 'That was the last one. Make new ones under “Your account”.'] : [])],
+  press: { words: 'Open your account', to: `${home()}/account` }, after: ['If it was not you, choose a new password at once under “Forgot password?”, and tell an owner.'],
+})
 export const wanted = (to: string, who: string, why: string): Letter => letter({
   to, subject: `${who} asks for access`, lines: [`${who} has signed in and is not on the list.`, ...(why ? [`They write: “${flat(why)}”`] : ['They did not say why.'])], press: { words: 'Look at the request', to: `${home()}/people` },
   after: ['Google has confirmed the address, or they opened a link sent to it. Who they are is for you to judge.', 'At most one such letter an hour. You choose under “Your account” whether you get them.'],

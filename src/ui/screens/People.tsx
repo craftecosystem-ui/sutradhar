@@ -1,11 +1,12 @@
 'use client'
 /** People and access: who asks, who may come in, and what for. One person is opened at the side; a list is added in one go. */
 import { useDeferredValue, useState } from 'react'
-import { RIGHTS, type People as Answer, type PersonRow, type Right, type Role } from '../../shared/types'
+import { RIGHTS, type People as Answer, type PersonRow, type Right, type Role, type Ways } from '../../shared/types'
 import { Segments, SelectField, TextField } from '../controls/Field'
 import { Empty, Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, words } from '../lib/api'
+import { to } from '../lib/base'
 import { mayAnywhere, useMe } from '../lib/me'
 import { know, refresh, useGet } from '../lib/useGet'
 import { rolesOf, shown, toCsv, VIEWS, type View } from '../lib/roster'
@@ -33,6 +34,16 @@ export function People() {
       <p>An owner of the museum sees who has access, and gives it.</p>
     </>
   )
+}
+/** Whoever may give everybody access is worth a second step. Offered, never asked for. */
+function OfferSecond({ d }: { d: Answer }) {
+  const mine = d.people.find((p) => p.you)
+  const ways = useGet<Ways>(d.everywhere && mine && !mine.second ? '/me/ways' : null).data
+  return ways && ways.second.ready && !ways.second.since ? (
+    <p>
+      You can give and take away access, so your own sign-in is worth a second step. <a href={to('/account')}>Add a code from your phone</a>
+    </p>
+  ) : null
 }
 function Inside({ d }: { d: Answer }) {
   const me = useMe()
@@ -75,6 +86,7 @@ function Inside({ d }: { d: Answer }) {
       >
         People and access
       </Title>
+      <OfferSecond d={d} />
       {waiting.length ? (
         <section className="stack" aria-labelledby="asks">
           <h2 id="asks">{count(waiting.length, 'person asks', 'people ask')} for access</h2>

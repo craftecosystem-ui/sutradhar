@@ -9,7 +9,7 @@ import type { Call } from '../api/call'
 import { config } from '../config'
 import { nowIso, type Q, type Tx } from '../db'
 import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors'
-import { admitted, invitation } from '../letters'
+import { admitted, invitation, secondStep } from '../letters'
 import { canMail } from '../mail'
 import { log } from '../museum/log'
 import { museums } from '../museum/registry'
@@ -17,6 +17,7 @@ import { post } from '../post'
 import { boxSql, EVERY, isFixedOwner, rightsOf, roles } from './access'
 import { endLinks, endOf, makeLink, passwordLink } from './links'
 import { actor, changing, grantTo, listed, may, mine, museumOf, patternOf, people, rightsIn } from './people'
+import { endSecond } from './second'
 import { endAccess } from './tokens'
 
 const AT_ONCE = 300, text = (v: unknown, most: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '')
@@ -216,6 +217,22 @@ export async function linkFor(c: Call): Promise<{ sent: boolean; link: string | 
     return makeLink(q, 'invite', pattern, c.who.person.email)
   })
   return { sent: false, link: passwordLink(token), until: endOf('invite') }
+}
+
+/** For somebody who has lost their phone and their recovery codes. Only an owner of every museum; the letter tells them who it was. */
+export async function withoutSecond(c: Call): Promise<People> {
+  const b = await c.json()
+  if ((await rightsOf(c.db, c.who.person)).in(EVERY).role !== 'owner') return notAllowed('Only an owner of every museum can take a second step away.')
+  const to = await changing(c, async (q) => {
+    still(c)
+    const pattern = await theirs(q, c, b.pattern), all = isDomain(pattern) ? [] : await q.query<{ id: string; email: string }>(`SELECT id, email FROM users WHERE ${boxSql('email')} = $1`, [boxOf(pattern)]), off: string[] = []
+    for (const a of all) if (await endSecond(q, a.id)) off.push(a.email)
+    if (!off.length) return clash('They have no second step.')
+    await log(q, null, actor(c), 'access', `Took away the second step of ${pattern}`, { kind: 'person', id: boxOf(pattern) })
+    return off
+  })
+  for (const email of to) await post(c.db, 'second', secondStep(email, 'taken', 0, c.who.person.email))
+  return people(c)
 }
 
 /** Everything that was done about one address, newest first. */

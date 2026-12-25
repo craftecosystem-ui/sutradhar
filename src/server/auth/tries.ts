@@ -35,7 +35,8 @@ export async function count(q: Q, l: Limit, what: string): Promise<number> {
 /** The last one was right, and does not count. */
 export const giveBack = (q: Q, l: Limit, what: string) => q.run('UPDATE sd_tries SET n = greatest(0, n - 1), until = now() WHERE kind = $1 AND key = $2', [l.kind, keyOf(what)])
 export const clear = (q: Q, l: Limit, what: string) => q.run('DELETE FROM sd_tries WHERE kind = $1 AND key = $2', [l.kind, keyOf(what)])
-export const tooMany = (seconds: number): never => { throw new HttpError(429, 'too_many', `Too many tries. Please wait ${seconds < 90 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`}, or sign in with Google.`, { wait: seconds }) }
+export const waitWords = (seconds: number) => (seconds < 90 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`)
+export const tooMany = (seconds: number): never => { throw new HttpError(429, 'too_many', `Too many tries. Please wait ${waitWords(seconds)}, or sign in with Google.`, { wait: seconds }) }
 /** At most `max` in an hour, for what sends letters or makes rows. */
 export async function hourly(q: Q, kind: string, what: string, max: number): Promise<boolean> {
   const n = await q.run(

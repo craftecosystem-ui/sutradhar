@@ -9,6 +9,7 @@ import type { Options } from '../lib/door'
 import { to } from '../lib/base'
 import { refuse, useRefused, type Refused } from '../lib/refused'
 import { useGet } from '../lib/useGet'
+import { CodeStep } from './CodeStep'
 import { Password } from './Password'
 
 interface GoogleId {
@@ -112,6 +113,7 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
   const [dev, setDev] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
+  const [second, setSecond] = useState(false)
   const refused = useRefused()
   const go = async (way: 'google' | 'password' | 'dev', body: Record<string, string>) => {
     setBusy(true)
@@ -120,11 +122,22 @@ export function SignForm({ onIn }: { onIn: (me: Me) => void }) {
       onIn(await api<Me>('/auth/' + way, { method: 'POST', body }))
     } catch (e) {
       setPassword('')
-      if (!(e instanceof ApiError && e.code === 'not_on_list')) setWrong(words(e))
+      if (e instanceof ApiError && e.code === 'second_step') setSecond(true)
+      else if (!(e instanceof ApiError && e.code === 'not_on_list')) setWrong(words(e))
       setBusy(false)
     }
   }
   if (refused) return <TurnedAway who={refused} />
+  if (second)
+    return (
+      <CodeStep
+        onIn={onIn}
+        onBack={(why) => {
+          setSecond(false)
+          setWrong(why)
+        }}
+      />
+    )
   return (
     <>
       <Loaded got={o}>

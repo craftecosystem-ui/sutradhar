@@ -58,6 +58,7 @@ async function list(c: Call): Promise<People> {
     const r = rows.get(box)
     if (r) Object.assign(r, { name: r.name ?? u.display_name, known: true, lastSeen: [r.lastSeen, u.last].filter(Boolean).sort().at(-1) ?? null })
   }
+  if (every) for (const u of await c.db.query<{ email: string }>('SELECT u.email FROM users u JOIN sd_second s ON s.person = u.id WHERE s.on_at IS NOT NULL')) { const r = rows.get(boxOf(u.email)); if (r) r.second = true }
   if (every) { const post = await lastPost(c.db); for (const [box, r] of rows) r.letter = post.get(box) ?? null }
   return { people: [...rows.values()], roles: await roles(c.db), museums: mine.map((m) => ({ id: m.id, name: m.name })), everywhere: every, most: WAITING_MOST }
 }

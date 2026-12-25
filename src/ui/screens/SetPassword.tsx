@@ -10,6 +10,7 @@ import { to } from '../lib/base'
 import { refuse } from '../lib/refused'
 import { forget } from '../lib/useGet'
 import { when } from '../lib/when'
+import { CodeStep } from '../shell/CodeStep'
 import { Password } from '../shell/Password'
 import { Door } from './SignIn'
 
@@ -19,6 +20,7 @@ export function SetPassword() {
   const [password, setPassword] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
+  const [second, setSecond] = useState(false)
   useEffect(() => {
     let gone = false
     const look = () => {
@@ -39,6 +41,12 @@ export function SetPassword() {
       window.removeEventListener('hashchange', look)
     }
   }, [])
+  const come = () => {
+    refuse(null)
+    forget()
+    // the link leaves this browser's list of pages too
+    window.location.replace(to('/'))
+  }
   const set = async (e: FormEvent) => {
     e.preventDefault()
     if (!link) return
@@ -48,11 +56,9 @@ export function SetPassword() {
     setWrong('')
     try {
       await api<Me>('/auth/link/password', { method: 'POST', body: { token: link.token, password } })
-      refuse(null)
-      forget()
-      // the link leaves this browser's list of pages too
-      window.location.replace(to('/'))
+      come()
     } catch (x) {
+      if (x instanceof ApiError && x.code === 'second_step') return setSecond(true)
       if (x instanceof ApiError && x.code === 'not_on_list') return window.location.replace(to('/signin'))
       if (x instanceof ApiError && x.status === 410) {
         setLink(null)
@@ -61,6 +67,12 @@ export function SetPassword() {
       setBusy(false)
     }
   }
+  if (second)
+    return (
+      <Door title="Your password was changed">
+        <CodeStep onIn={come} onBack={() => window.location.replace(to('/signin'))} />
+      </Door>
+    )
   if (over)
     return (
       <Door title="This link does not work any more">

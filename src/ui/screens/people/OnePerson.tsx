@@ -24,7 +24,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
   const [called_, setCalled] = useState(p.name ?? '')
   const [note, setNote] = useState(p.note)
   const [ends, setEnds] = useState(p.ends?.slice(0, 10) ?? '')
-  const [sure, setSure] = useState<'suspend' | 'remove' | 'link' | null>(null)
+  const [sure, setSure] = useState<'suspend' | 'remove' | 'link' | 'second' | null>(null)
   const [link, setLink] = useState<{ link: string; until: string | null } | null>(null)
   const domain = p.pattern.startsWith('@'), barred = p.state === 'suspended' || p.state === 'refused'
   const locked = p.fixed || p.you, may = d.everywhere && !locked
@@ -66,6 +66,7 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
               {p.addedAt ? `Added ${dayOf(p.addedAt)}${p.addedBy ? ` by ${p.addedBy}` : ''}. ` : ''}
               {p.decidedAt && barred ? `${STATE[p.state]} ${dayOf(p.decidedAt)}${p.decidedBy ? ` by ${p.decidedBy}` : ''}. ` : ''}
               {p.through ? `Comes in through ${p.through}. ` : ''}
+              {p.second ? 'Comes in with a second step. ' : ''}
               {p.shared ? `${d.roles.find((r) => r.id === p.shared)?.name ?? p.shared} by the museums’ own list, which is not changed here. ` : ''}
             </p>
             {p.why ? <p>They wrote: “{p.why}”</p> : null}
@@ -147,6 +148,11 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
                     Suspend
                   </button>
                 )}
+                {p.second && me.everywhere.length === RIGHTS.length ? (
+                  <button type="button" className="btn" disabled={busy} onClick={() => setSure('second')}>
+                    Take away their second step
+                  </button>
+                ) : null}
                 {Object.keys(p.grants).length || barred || p.ends ? (
                   <button type="button" className="btn danger" disabled={busy} onClick={() => setSure('remove')}>
                     Take off the list
@@ -201,6 +207,11 @@ export function OnePerson({ d, p, name, took, onClose }: { d: People; p: PersonR
         >
           <p>Every role given here is taken away, and they are signed out at once. What they did stays in the log. They can ask for access again; to keep somebody out, suspend them.</p>
           {p.shared || p.through ? <p>They can still come in through {p.through ?? 'the museums’ own list'}. To keep them out, suspend them.</p> : null}
+        </Sure>
+      ) : null}
+      {sure === 'second' ? (
+        <Sure title={`Take away the second step of ${called(p)}?`} yes="Take it away" danger onClose={() => setSure(null)} onYes={async () => done(await api<People>('/people/second/off', { method: 'POST', body: { pattern: p.pattern } }), 'Their second step was taken away.')}>
+          <p>Only for somebody who has lost both their phone and their recovery codes. Make sure that it is they who ask, by a call or face to face: after this, Google or a password is enough to come in as them. They get a letter, and it is written down.</p>
         </Sure>
       ) : null}
       {sure === 'link' ? (

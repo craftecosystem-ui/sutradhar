@@ -12,6 +12,7 @@ import { href } from '../lib/pages'
 import { forget, know, refresh, useGet } from '../lib/useGet'
 import { count, dayOf, when } from '../lib/when'
 import { AccountPassword } from './AccountPassword'
+import { AccountSecond } from './AccountSecond'
 import { lastMuseum } from '../shell/last'
 import { Title } from '../shell/Title'
 import { to } from '../lib/base'
@@ -97,6 +98,7 @@ export function Account() {
           <p className="mute small">At most one an hour, with everything since the last one.</p>
         </section>}
         <AccountPassword />
+        <AccountSecond />
         <section>
           <h2 style={{ paddingBottom: 8 }}>Where you are signed in</h2>
           <Loaded got={sessions}>

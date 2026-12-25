@@ -180,7 +180,7 @@ test('guessing the password of now from an open page is slowed; an old sign-in h
 test('somebody who came with Google chooses a first password under their account', async () => {
   await grant(db, 'g@example.org', 'clay', 'viewer')
   const c = cookieOf(await google('g@example.org'))
-  assert.deepEqual((await ask('GET', '/me/ways', c)).body, { password: false, google: true })
+  assert.deepEqual((await ask('GET', '/me/ways', c)).body, { password: false, google: true, second: { since: null, left: 0, ready: true } })
   assert.equal((await ask('PUT', '/me/password', c, { password: GOOD })).status, 200)
   assert.equal((await enter('g@example.org', GOOD)).status, 200)
 })

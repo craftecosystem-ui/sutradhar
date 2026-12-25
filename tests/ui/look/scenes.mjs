@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 /**
  * What is photographed. `act` brings the page into a state; `test` proves that a control does what it says, on the real API.
@@ -102,6 +102,15 @@ const SETS = { name: 'set-password', at: '/set-password', before: async (k) => {
   await k.api('POST', '/auth/signout', {}); await k.go('/signin'); await k.fill('E-mail address', 'new.one@example.org'); await k.fill('Password', 'marble lantern river seven'); await k.click('Sign in', 'form button'); await k.wait(1500); await k.quiet()
   must((await k.api('GET', '/me')).body.person?.email === 'new.one@example.org', 'the password does not open')
 }, after: async (k) => { await k.go('/signin'); await k.api('POST', '/auth/dev', { email: 'owner@example.org' }) } }
+/** The second step, by somebody of its own, so that the owner of the other scenes is never asked for a code. */
+const PHONE = { who: 'phone@example.org', codes: [] }
+const codeNow = (key) => {
+  const bits = [...key.replace(/ /g, '')].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join(''), n = Buffer.alloc(8)
+  n.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+  const h = createHmac('sha1', Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))).update(n).digest()
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+const toCode = async (k) => { await k.fill('Work on this computer', PHONE.who); await k.click('Sign in without a password', 'form button'); await k.wait(800); await k.quiet(); await k.has('One more step') }
 export const scenes = [
   { name: 'tell', at: '/tell', before: invited, act: toTell },
   { name: 'tell-check', at: '/tell', before: invited, act: speaks, test: async (k) => {
@@ -140,6 +149,22 @@ export const scenes = [
     await k.click('Larger text', 'label')
   } },
   { name: 'account-password', at: '/account', act: async (k) => { await k.click('Choose a password', 'button').catch(() => k.click('Change password', 'button')); await k.fill('New password', 'marble lantern river seven') } },
+  { name: 'account-second', at: '/account', before: async (k) => {
+    await k.go('/account'); await k.api('POST', '/people/add', { entries: [{ pattern: PHONE.who, museum: 'hand-block', role: 'viewer' }] })
+    must((await k.api('POST', '/auth/dev', { email: PHONE.who })).status === 200, 'they cannot sign in')
+  }, act: async (k) => { await k.click('Add a second step', 'button'); await k.wait(500); await k.has('Or write this key') }, test: async (k) => {
+    await k.click('Add a second step', 'button'); await k.wait(500)
+    const key = await k.page.evaluate(() => [...document.querySelectorAll('label')].find((l) => l.textContent.startsWith('Or write this key')).control.value)
+    await k.fill('Code from the app', codeNow(key)); await k.click('Turn it on', 'button'); await k.wait(800); await k.quiet(); await k.has('Keep these ten recovery codes now')
+    PHONE.codes = await k.page.evaluate(() => [...document.querySelectorAll('.codes li')].map((e) => e.textContent)); must(PHONE.codes.length === 10, 'not ten codes')
+    await k.page.screenshot({ path: k.out + '/account-second-codes-1440.png', fullPage: true })
+    await k.click('I have kept them', 'button'); await k.has('10 of 10 recovery codes are left')
+  } },
+  { name: 'signin-second', at: '/signin', act: toCode, test: async (k) => {
+    await toCode(k); await k.click('Use a recovery code', 'button'); await k.fill('Recovery code', PHONE.codes[0]); await k.click('Come in', 'button'); await k.wait(1500); await k.quiet()
+    must((await k.api('GET', '/me')).body.person?.email === PHONE.who, 'the recovery code does not open')
+    must((await k.api('POST', '/me/second/off', { code: PHONE.codes[1] })).status === 200, 'it cannot be turned off')
+  }, after: async (k) => { await k.go('/signin'); await k.api('POST', '/auth/dev', { email: 'owner@example.org' }) } },
   { name: 'people', route: '/people', at: M + '/people', before: roster, test: async (k) => {
     await k.click('Add people', '#page button'); await k.fill('Addresses', 'New Person <new.person@example.org>'); await k.click('Check the list'); await k.has('Will be added'); await k.click('Add 1', 'dialog button'); await k.has('1 person was added')
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')

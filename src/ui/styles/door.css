@@ -45,3 +45,6 @@ dialog.dialog:has(> .body > .onperson) { width: min(520px, 100vw); max-width: 10
 .verdicts tr { display: block; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .verdicts tr:last-child { border-bottom: 0; }
 .verdicts .table :is(td, tbody th) { display: block; padding: 0; border: 0; }
+.qr { width: min(220px, 100%); height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; font-family: ui-monospace, Consolas, monospace; font-size: 1.05em; }
+.codes li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; user-select: all; }

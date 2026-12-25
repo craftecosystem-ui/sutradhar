@@ -1,7 +1,8 @@
 /**
  * Accounts and sessions are the museums' own tables: one account for a person everywhere. The cookie has its own name, so
- * signing out here signs nobody out of a museum. `users.role` belongs to the museums and is never written here: they work
- * it out from their own settings at every sign-in, and another set of owners here would change people's role there.
+ * signing out here signs nobody out of a museum. `users.role` belongs to the museums and is never given here: they work
+ * it out from their own settings at every sign-in, and another set of owners here would change people's role there. It is only taken
+ * away, with the role given by hand, when a Google account comes with another address: both were given to the old one.
  */
 import 'server-only'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -11,7 +12,7 @@ import { config } from '../config'
 import { nowIso, type Db, type Q } from '../db'
 import { HttpError } from '../errors'
 
-export const COOKIE = 'sutradhar_session'
+export const COOKIE = 'sutradhar_session', STEP_COOKIE = 'sutradhar_step'
 export interface UserRow { id: string; email: string; display_name: string; role: string; email_verified: number; google_sub: string | null }
 /** `verified`: the address is known to be theirs. Without it no right is ever given. */
 export interface SignedIn extends Person { verified: boolean; museumRole: string; /** When this browser signed in; not there for an agent. */ since?: string }
@@ -27,7 +28,7 @@ export function readCookie(req: Request, name = COOKIE): string | undefined {
   return undefined
 }
 // for the address that was opened and nobody beside it (no Domain), and sent only with what is asked under /sutradhar
-const cookie = (value: string, seconds: number) => [`${COOKIE}=${value}`, `Path=${BASE}`, `Max-Age=${seconds}`, 'HttpOnly', 'SameSite=Lax', ...(config.production ? ['Secure'] : [])].join('; ')
+export const cookie = (value: string, seconds: number, name = COOKIE) => [`${name}=${value}`, `Path=${BASE}`, `Max-Age=${seconds}`, 'HttpOnly', 'SameSite=Lax', ...(config.production ? ['Secure'] : [])].join('; ')
 
 export type Way = 'google' | 'password' | 'link' | 'dev'
 /** "Chrome on Windows": enough to know one's own browsers again, and no more than that is kept. */
@@ -60,6 +61,8 @@ export async function endSessions(q: Q, person: string, o: { but?: string; museu
   if (o.museums) await q.run('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [person, but])
   else await q.run('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2 AND token_hash IN (SELECT hash FROM sd_sessions WHERE person = $1)', [person, but])
   await q.run('UPDATE sd_sessions SET ended_at = $3 WHERE person = $1 AND hash <> $2 AND ended_at IS NULL', [person, but, nowIso()])
+  // nor does a first step that was done before go on
+  await q.run('DELETE FROM sd_second_steps WHERE person = $1', [person])
 }
 const SEEN = 5 * 60_000
 export async function personOf(q: Q, req: Request): Promise<SignedIn | null> {
@@ -106,7 +109,7 @@ export function accountOf(db: Db, c: GoogleClaims): Promise<UserRow> {
     if (u) {
       // who has the old address now is not known: rights go by the address that was proved, never by the one an account still carries
       if (u.email !== email && same) throw new HttpError(409, 'conflict', 'Your Google account has another address than before, and that one has an account of its own here.')
-      if (u.email !== email) await q.run('UPDATE users SET email = $1, email_verified = 1 WHERE id = $2', [email, u.id])
+      if (u.email !== email) await q.run("UPDATE users SET email = $1, email_verified = 1, manual_role = NULL, role = 'visitor' WHERE id = $2", [email, u.id])
     } else if (same) {
       if (same.google_sub) throw new HttpError(409, 'conflict', 'This address belongs to another Google account.')
       await proved(q, same)

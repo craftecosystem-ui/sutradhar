@@ -179,10 +179,10 @@ test('without a way to send letters it is said, and nothing fails', async () => 
   assert.equal((await ask('GET', '/auth/options')).body.mail, false)
 })
 test('no program may do any of it, and every change needs a sign-in of today', () => {
-  const mine = ROUTES.filter((r) => /^\/(people|roles|auth|me\/(password|ways|sessions))/.test(r.path))
+  const mine = ROUTES.filter((r) => /^\/(people|roles|auth|me\/(password|ways|sessions|second))/.test(r.path))
   assert.ok(mine.length > 15)
   for (const r of mine) {
     if (r.path !== '/roles' || r.method !== 'GET') assert.equal(r.agents, 'never', `${r.method} ${r.path}`)
-    if (r.method !== 'GET' && /^\/(people|roles|me\/password)/.test(r.path)) assert.equal(r.fresh, true, `${r.method} ${r.path}`)
+    if (r.method !== 'GET' && /^\/(people|roles|me\/(password|second))/.test(r.path)) assert.equal(r.fresh, true, `${r.method} ${r.path}`)
   }
 })

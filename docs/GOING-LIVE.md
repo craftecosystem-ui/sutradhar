@@ -49,6 +49,13 @@ Only who is on the roster: an owner by the settings, an address or whole domain 
 4. Try: an address that is not on the list asks for access; the owner gets a letter and lets it in; "Forgot password?" for an address of your own; then sign in with that password.
 5. **Going back to an older version** opens the door again to whoever is suspended, refused or past their end but still has a role: the older one does not know these. Take their roles away first.
 
+### When the second step goes live (`011_second_step`)
+
+1. `with-live.mjs migrate` **before** the deployment: the new version asks these tables at every sign-in and does not stand without them. The running version goes on with them.
+2. Nothing changes for anybody until they turn it on under "Your account". `SUTRADHAR_SEAL` must be set, and stay as it is: with another one the app's codes are not readable, and only recovery codes open.
+3. **An owner named in `MASTER_ADMIN_EMAILS` who has lost both phone and recovery codes** cannot be helped by another owner in the pages. Whoever keeps the database removes their row, by hand: `DELETE FROM sd_second WHERE person = (SELECT id FROM users WHERE email = '…')`.
+4. **Going back to an older version** lets everybody in without the second step.
+
 ## What works on the first day
 
 - **Clay, hand block,** once opened: works, words, makers, exhibitions, translations, files, drafts, proposals, checks, publishing, putting back, the bin, comments and prints. What is published is in the **live museum at once**: both read these rows already, and our copies of their checks are made from the commits that are live (`source.commit` in `museums/<id>/manifest.json`).

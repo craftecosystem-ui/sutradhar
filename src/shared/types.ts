@@ -141,6 +141,13 @@ export interface SignInOptions {
 }
 /** GET /me/sessions. `browser`: "Chrome on Windows", or ''. */
 export interface Session { id: string; since: string; until: string; here: boolean; browser: string; way: 'google' | 'password' | 'link' | 'dev'; seen: string }
+/** GET /me/ways. `second`: a code from an app after signing in; `since` when it is on, `left` recovery codes, `ready` when this server can keep a key. */
+export interface Ways { password: boolean; google: boolean; second: { since: string | null; left: number; ready: boolean } }
+/**
+ * POST /me/second: the key for an authenticator app, as text and as the address a QR code holds. It counts after POST /me/second/confirm
+ * { code }, which gives ten recovery codes, once. Then every way in answers 401 `second_step`, and POST /auth/code { code } goes on.
+ */
+export interface SecondStart { key: string; link: string }
 /** POST /auth/link { token }: what a link to choose a password is for. 410 link_over when it was used or is too old. */
 export interface LinkSeen { address: string; kind: 'invite' | 'reset'; until: string; name: string | null }
 
@@ -175,6 +182,8 @@ export interface PersonRow {
   through: string | null
   /** The last letter to them: waiting, sending, sent, refused (their address does not take letters), failed, late. */
   letter: { state: string; at: string } | null
+  /** Comes in with a second step. Told only to who decides everywhere. */
+  second?: boolean
 }
 /** GET /people. `everywhere`: requests, notes and suspending are shown to them. `most`: so many requests may wait. */
 export interface People { people: PersonRow[]; roles: Role[]; museums: { id: string; name: string }[]; everywhere: boolean; most: number }
@@ -970,7 +979,13 @@ export interface Api {
   'POST /auth/link': LinkSeen
   'POST /auth/link/password': Me
   'POST /auth/ask': { ok: true }
-  'GET /me/ways': { password: boolean; google: boolean }
+  'POST /auth/code': Me
+  'GET /me/ways': Ways
+  'POST /me/second': SecondStart
+  'POST /me/second/confirm': { codes: string[] }
+  'POST /me/second/codes': { codes: string[] }
+  'POST /me/second/off': { ok: true }
+  'POST /people/second/off': People
   'PUT /me/password': { ok: true }
   'POST /people/add': { lines: AddVerdict[]; done: boolean; letters: number; people?: People }
   'POST /people/decide': People
