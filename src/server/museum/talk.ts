@@ -16,9 +16,11 @@ async function answer(q: Q, museum: string, id: string): Promise<JobAnswer> {
   const j = await q.one<JobRow>(`SELECT ${JOB} FROM sd_jobs WHERE museum = $1 AND id = $2`, [museum, id])
   if (!j) return notFound('There is no such job.')
   const run = await q.one<{ talk: Said[]; plan: PlanStep[] }>('SELECT talk, plan FROM sd_runs WHERE job = $1', [id]), n = await q.query<{ state: string; n: number }>("SELECT state, count(*) AS n FROM sd_changes WHERE museum = $1 AND job = $2 AND state IN ('proposed', 'draft', 'published') GROUP BY state", [museum, id]), of = (s: string) => Number(n.find((x) => x.state === s)?.n ?? 0)
+  // one that a server left behind is not shown
+  const says = j.state === 'running' ? await q.one<{ text: string }>("SELECT text FROM sd_says WHERE job = $1 AND at > now() - interval '15 seconds'", [id]) : null
   const held = ['waiting', 'running'].includes(j.state) ? await stopped(q, museum) : null
   return {
-    ...toJob(j), talk: run?.talk ?? [], writing: null, plan: run?.plan ?? [], changes: { proposed: of('proposed'), draft: of('draft'), published: of('published') },
+    ...toJob(j), talk: run?.talk ?? [], writing: says?.text ?? null, plan: run?.plan ?? [], changes: { proposed: of('proposed'), draft: of('draft'), published: of('published') },
     pausedBy: held ?? (['paused', 'stopped', 'failed'].includes(j.state) ? (j.steps.at(-1)?.text ?? null) : null),
   }
 }

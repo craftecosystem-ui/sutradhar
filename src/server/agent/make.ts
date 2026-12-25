@@ -15,7 +15,7 @@ import { toSignedIn, type UserRow } from '../auth/session'
 import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, HttpError, notAllowed, notReady } from '../errors'
-import { JOB_OVER, put, readEdit, type Asker } from '../museum/changes'
+import { JOB_OVER, put, readEdit, rightFor, type Asker } from '../museum/changes'
 import { baseOf, openChanges } from '../museum/drafts'
 import { keepSound, madeOf } from '../museum/files'
 import { actorOf, log } from '../museum/log'
@@ -106,9 +106,9 @@ function readWhat(m: MuseumInfo, b: Record<string, unknown>) {
 }
 
 interface Plan { tasks: Task[]; skipped: Estimate['skipped'] }
-async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>): Promise<Plan> {
+async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<Call, 'access'>): Promise<Plan> {
   if (b.kind === 'translate') return planTranslation(q, m, b)
-  if (b.kind === 'describe') return planPictures(q, m, b)
+  if (b.kind === 'describe') return planPictures(q, m, b, who)
   if (b.kind !== 'guide') return b.kind === 'listen' ? notReady('This is not built yet.') : bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
   const { refs, langs, base, there } = readWhat(m, b)
   const voices = new Map<string, Chosen | string>(await Promise.all(langs.map(async (l) => [l, await voiceFor(q, m.id, l)] as const))), nameOf = (l: string) => there.find((x) => x.id === l)?.name ?? l
@@ -193,7 +193,7 @@ async function planTranslation(q: Q, m: MuseumInfo, b: Record<string, unknown>):
   return { tasks, skipped }
 }
 
-async function planPictures(q: Q, m: MuseumInfo, b: Record<string, unknown>): Promise<Plan> {
+async function planPictures(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<Call, 'access'>): Promise<Plan> {
   const refs = Array.isArray(b.records) && b.records.length && b.records.length <= MOST_RECORDS ? (b.records as RecordRef[]) : bad(`Between 1 and ${MOST_RECORDS} records.`, 'records'), by = await choose(q, m.id, 'pictures'), lang = baseLang(m)
   if (typeof by === 'string') return { tasks: [], skipped: [{ title: m.name, lang: null, why: by }] }
   const tasks: Described[] = [], skipped: Plan['skipped'] = [], seen = new Set<string>()
@@ -218,6 +218,8 @@ async function planPictures(q: Q, m: MuseumInfo, b: Record<string, unknown>): Pr
         const machine = await byMachine(q, m.id, record, path, now)
         if (!machine || b.again !== true) { no(machine ? 'A machine has described it already.' : 'A person has written a text for it.'); continue }
       }
+      // before anything is paid: may the one who asks change this place at all?
+      if (!rightFor({ museum: m }, t, path, 'set', r.id).some((x) => who.access.rights.includes(x))) { no('Your role does not include changing this.'); continue }
       if (!sourceOf(m, picture)) { no('The picture does not lie in the museum’s library or at its own address.'); continue }
       const at = /\[\d+\]/.exec(path)?.[0], x: Described = { kind: 'describe', record, title: at ? `${title} (${Number(at.slice(1, -1)) + 1})` : title, lang, path, picture, letters: lettersFor(f), service: by.service as AgentService, model: by.model, pieces: 1, rupees: 0 }
       tasks.push({ ...x, rupees: pictureCost(seenAs(x, m)) })
@@ -269,7 +271,8 @@ async function room(q: Q, m: string, tasks: Task[]): Promise<string | null> {
 const day = async (q: Q, m: string, tasks: Task[]) => (tasks[0]?.kind === 'describe' ? (await dayIsPaid(q, m)) ?? (await dayHasRoom(q, m)) : null)
 /** A sound goes into the museum's library; words in another language need only the right to words, and end as proposals of ours. */
 function mayMake(c: Call, b: Record<string, unknown>, now = false) {
-  if (b.kind === 'translate' || b.kind === 'describe') { if (!c.access.rights.includes('words') && !c.access.rights.includes('works')) notAllowed(); return }
+  const one = b.kind === 'translate' ? (['words', 'works'] as const) : b.kind === 'describe' ? (['works', 'settings'] as const) : null
+  if (one) { if (!one.some((r) => c.access.rights.includes(r))) notAllowed(); return }
   c.need('works')
   const shut = now && lookOnly(c.museum)
   if (shut) throw new HttpError(409, 'look_only', shut)
@@ -277,7 +280,7 @@ function mayMake(c: Call, b: Record<string, unknown>, now = false) {
 async function estimate(c: Call): Promise<Estimate> {
   const b = await c.json()
   mayMake(c, b)
-  const { tasks, skipped } = await plan(c.db, c.museum, b), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? (await stopped(c.db, c.museum.id)) ?? (await room(c.db, c.museum.id, tasks)) ?? (await day(c.db, c.museum.id, tasks)) : null
+  const { tasks, skipped } = await plan(c.db, c.museum, b, c), by = [...new Set(tasks.map((t) => `${t.service} ${t.model}`))].map((k) => { const l = tasks.filter((t) => `${t.service} ${t.model}` === k); return { service: l[0].service, model: l[0].model, rupees: up(sum(l)) } }), why = tasks.length ? (await stopped(c.db, c.museum.id)) ?? (await room(c.db, c.museum.id, tasks)) ?? (await day(c.db, c.museum.id, tasks)) : null
   return { rupees: up(sum(tasks)), sounds: tasks.filter((t) => t.kind === 'guide').length, pictures: tasks.filter((t) => t.kind === 'describe').length, records: tasks.filter((t) => t.kind === 'translate').length, pieces: tasks.reduce((n, t) => n + t.pieces, 0), by, sends: by.length ? `${tasks[0].kind === 'describe' ? 'These pictures, each with the title of its record,' : 'These texts'} are sent to ${[...new Set(by.map((x) => SERVICES[x.service].name))].join(' and ')}.` : '', skipped, room: !why, why }
 }
 async function start(c: Call): Promise<Job> {
@@ -285,11 +288,11 @@ async function start(c: Call): Promise<Job> {
   mayMake(c, b, true)
   if (b.kind === 'guide' && !filesOf(c.museum.id)) return notReady('The place for this museum’s files is not set up here.')
   await notStopped(c.db, c.museum.id)
-  const { tasks, skipped } = await plan(c.db, c.museum, b), cost = up(sum(tasks)), a = actorOf(c.who, c.museum.id)
+  const { tasks, skipped } = await plan(c.db, c.museum, b, c), cost = up(sum(tasks)), a = actorOf(c.who, c.museum.id)
   if (!tasks.length) return clash(skipped[0]?.why ?? 'There is nothing to do.')
   if (cost > most) return clash(`It would cost ₹${cost} by now, more than the ₹${most} that were agreed. Look at the estimate again.`)
-  const why = (await room(c.db, c.museum.id, tasks)) ?? (await day(c.db, c.museum.id, tasks))
-  if (why) throw new HttpError(409, 'no_money', why)
+  const none = await room(c.db, c.museum.id, tasks), full = none ? null : await day(c.db, c.museum.id, tasks)
+  if (none || full) throw new HttpError(409, none ? 'no_money' : 'day_full', (none ?? full)!)
   const langs = [...new Set(tasks.map((t) => t.lang))], what = tasks[0].kind, spoken = what === 'guide', n = what !== 'translate' ? tasks.length : new Set(tasks.map((t) => json(t.record))).size, request = `${n} ${what === 'describe' ? (n === 1 ? 'picture' : 'pictures') : spoken ? (n === 1 ? 'text' : 'texts') : n === 1 ? 'record' : 'records'} ${what === 'describe' ? 'described' : spoken ? 'spoken' : 'translated'}: ${[...new Set(tasks.map((t) => t.title.replace(/ \(\d+\)$/, '')))].slice(0, 5).join(', ')} (${langs.join(', ')})`
   const r = await c.db.tx(async (q) => {
     const row = (await q.one<JobRow>('INSERT INTO sd_jobs (id, museum, request, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $6, true) RETURNING *', [randomUUID(), c.museum.id, request, most, a.email, nowIso()]))!

@@ -8,6 +8,7 @@ import 'server-only'
 import Anthropic from '@anthropic-ai/sdk'
 import type { AgentCompany } from '@/shared/types'
 import { config } from '../config'
+import { Broken, Cut, follow, readIn, talker, type Live } from './stream'
 
 export interface Tool { name: string; description: string; schema: Record<string, unknown> }
 export interface Asked { id: string; name: string; input: unknown }
@@ -24,7 +25,7 @@ export interface Answer {
   tokens: { in: number; again: number; out: number }
   rupees: number
 }
-export interface Ask { model: string; system: string; tools: Tool[]; history: unknown[]; /** The longest answer in tokens, thinking included. */ most?: number }
+export interface Ask { /** Given: it comes piece by piece. Then a `Broken` may be thrown, which was paid for. */ live?: Live; model: string; system: string; tools: Tool[]; history: unknown[]; /** The longest answer in tokens, thinking included. */ most?: number }
 /** key: it is not accepted. credit: nothing left to pay with. no: this will never be answered. later: worth another try. */
 export type Trouble = 'key' | 'model' | 'credit' | 'refused' | 'no' | 'later'
 export interface Company {
@@ -54,6 +55,16 @@ export const TURN_MS = 200_000
 /** Dollars for a million tokens: read, read again from the cache, written. */
 interface Price { in: number; again: number; out: number }
 const rupees = (dollars: number) => (dollars / 1e6) * config.rupeesPerDollar
+/** One that broke off is counted: all that was asked, at the dearest, and what had come. What it only thought may not be in it, so this is an estimate. */
+async function counted<T>(co: Company, a: Ask, turn: () => Promise<T>): Promise<T> {
+  try { return await turn() } catch (e) {
+    // nothing had come yet, but we hung up on a question that was asked
+    if (!(e instanceof Cut) && !a.live?.signal.aborted) throw e
+    const cut = e instanceof Cut ? e : new Cut(a.live!.signal.reason, 0), read = cut.read ?? readIn(a.system, a.tools, a.history), out = Math.ceil(cut.bytes / 3)
+    throw new Broken(cut.why, co.atMost(a.model, read, out), { in: read, again: 0, out })
+  }
+}
+const limitOf = (live?: Live) => (live ? AbortSignal.any([AbortSignal.timeout(TURN_MS), live.signal]) : AbortSignal.timeout(TURN_MS))
 const says = (p: Price) => `$${p.in} read, $${p.out} written, for a million tokens`
 /** Kept in the cache costs a quarter more than read, at both. */
 const KEEPING = 1.25
@@ -73,7 +84,20 @@ const CLAUDE_DEAREST: Price = { in: 5, again: 0.5, out: 25 }
 const realClaude = {
   probe: async (key: string, model: string): Promise<void> => { await new Anthropic({ apiKey: key, authToken: null, timeout: 15_000, maxRetries: 1 }).models.retrieve(model) },
   list: async (key: string): Promise<{ id: string; name: string }[]> => { const all: { id: string; name: string }[] = []; for await (const m of new Anthropic({ apiKey: key, authToken: null, timeout: 15_000, maxRetries: 1 }).models.list({ limit: 100 })) { all.push({ id: m.id, name: m.display_name }); if (all.length >= 300) break } return all },
-  turn: (key: string, p: ClaudeParams): Promise<ClaudeMessage> => new Anthropic({ apiKey: key, authToken: null, timeout: TURN_MS, maxRetries: 1 }).beta.messages.stream(p, { signal: AbortSignal.timeout(TURN_MS) }).finalMessage(),
+  turn: async (key: string, p: ClaudeParams, live?: Live): Promise<ClaudeMessage> => {
+    const s = new Anthropic({ apiKey: key, authToken: null, timeout: TURN_MS, maxRetries: 1 }).beta.messages.stream(p, { signal: limitOf(live) })
+    if (!live) return s.finalMessage()
+    const say = talker(live)
+    let read: number | null = null, bytes = 0
+    s.on('streamEvent', (e) => {
+      if (e.type === 'message_start') { const u = e.message.usage; read = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) }
+      if (e.type !== 'content_block_delta') return
+      const d = e.delta
+      bytes += Buffer.byteLength(d.type === 'text_delta' ? d.text : d.type === 'input_json_delta' ? d.partial_json : d.type === 'thinking_delta' ? d.thinking : '')
+      if (d.type === 'text_delta') say(d.text, e.index)
+    })
+    try { return await s.finalMessage() } catch (e) { throw read !== null || live.signal.aborted ? new Cut(live.signal.aborted ? live.signal.reason : e, bytes, read) : e }
+  },
 }
 let claude = realClaude
 /** Tests speak in its place. */
@@ -85,12 +109,12 @@ const anthropic: Company = {
   probe: (key, model) => claude.probe(key, model),
   atMost: (m, read, out) => { const p = m.includes('haiku') ? CLAUDE[m] : CLAUDE_DEAREST; return rupees(read * p.in * KEEPING + out * p.out) },
   async turn(key, a) {
-    const m = await claude.turn(key, {
+    const m = await counted(anthropic, a, () => claude.turn(key, {
       model: a.model, max_tokens: a.most ?? 16_000, system: a.system, messages: a.history as Param[], cache_control: { type: 'ephemeral' }, output_config: { effort: 'medium' },
       tools: a.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema as Anthropic.Beta.Messages.BetaTool['input_schema'] })),
       // a mistaken refusal is answered by another model; Haiku has none that steps in
       ...(a.model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }),
-    })
+    }, a.live))
     const p = CLAUDE[m.model] ?? CLAUDE_DEAREST, u = m.usage, kept = u.cache_creation_input_tokens ?? 0, again = u.cache_read_input_tokens ?? 0
     return {
       model: m.model, said: m.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('\n').trim(),
@@ -140,17 +164,27 @@ export interface GptResponse {
   usage?: { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } } | null
 }
 export class GptError extends Error { constructor(readonly status: number, readonly code: string, readonly id = '') { super(`OpenAI: ${status} ${code}`) } }
-async function gptFetch<T>(key: string, path: string, ms: number, body?: unknown): Promise<T> {
-  const r = await fetch(`https://api.openai.com/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
-  if (r.ok) return (await r.json()) as T
+async function gptAsk(key: string, path: string, signal: AbortSignal, body?: unknown): Promise<Response> {
+  const r = await fetch(`https://api.openai.com/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal, redirect: 'error' })
+  if (r.ok) return r
   // its words may repeat what was asked: only the code is kept
   const e = ((await r.json().catch(() => null)) as { error?: { code?: string; type?: string } } | null)?.error
   throw new GptError(r.status, String(e?.code ?? e?.type ?? '').slice(0, 80), r.headers.get('x-request-id') ?? '')
 }
+const gptFetch = async <T>(key: string, path: string, ms: number, body?: unknown): Promise<T> => (await (await gptAsk(key, path, AbortSignal.timeout(ms), body)).json()) as T
+/** developers.openai.com/api/docs/guides/streaming-responses: the last event carries the whole response, with what it cost. */
+async function gptStream(key: string, p: GptParams, live: Live): Promise<GptResponse> {
+  const say = talker(live), r = await gptAsk(key, 'responses', limitOf(live), { ...p, stream: true })
+  return follow(r, live, (e) => {
+    if (e.type === 'response.output_text.delta') say(String(e.delta), `${e.output_index} ${e.content_index}`)
+    if (e.type === 'error') throw new GptError(e.code === 'invalid_prompt' ? 400 : 500, String(e.code ?? '').slice(0, 80))
+    return ['response.completed', 'response.incomplete', 'response.failed'].includes(e.type as string) ? (e.response as GptResponse) : undefined
+  })
+}
 const realGpt = {
   probe: async (key: string, model: string): Promise<void> => { await gptFetch(key, `models/${encodeURIComponent(model)}`, 15_000) },
   list: async (key: string): Promise<{ id: string; name: string }[]> => (await gptFetch<{ data: { id: string }[] }>(key, 'models', 15_000)).data.map((m) => ({ id: m.id, name: m.id })),
-  turn: (key: string, p: GptParams): Promise<GptResponse> => gptFetch(key, 'responses', TURN_MS, p),
+  turn: (key: string, p: GptParams, live?: Live): Promise<GptResponse> => (live ? gptStream(key, p, live) : gptFetch(key, 'responses', TURN_MS, p)),
 }
 let gpt = realGpt
 /** Tests speak in its place. */
@@ -163,13 +197,13 @@ const openai: Company = {
   probe: (key, model) => gpt.probe(key, model),
   atMost: (m, read, out) => rupees(REGION * (read * GPT[m].in * KEEPING + out * GPT[m].out)),
   async turn(key, a) {
-    const r = await gpt.turn(key, {
+    const r = await counted(openai, a, () => gpt.turn(key, {
       model: a.model, instructions: a.system, input: a.history,
       // our schemas have fields that may be left out, which the strict kind does not know; what comes is checked by the API behind the tools
       tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema, strict: false })),
       // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
       store: false, reasoning: { effort: 'medium' }, max_output_tokens: a.most ?? 32_000, service_tier: 'default',
-    })
+    }, a.live))
     if (r.status === 'failed') throw new GptError(r.error?.code === 'invalid_prompt' ? 400 : 500, r.error?.code ?? 'failed')
     const u = r.usage, all = u?.input_tokens ?? 0, again = u?.input_tokens_details?.cached_tokens ?? 0, kept = u?.input_tokens_details?.cache_write_tokens ?? 0, out = u?.output_tokens ?? 0
     // a name with a date behind it is the same model
@@ -221,7 +255,7 @@ const GEMINI_DEAREST = GEMINI['gemini-4-carbon']
 /** From then on what is kept in the cache costs a quarter more. The answer does not say how much was kept: all of it is counted so. */
 const GEMINI_KEEPING_FROM = Date.parse('2027-01-12T00:00:00Z')
 export interface GeminiParams { model: string; store: false; system_instruction: string; input: unknown[]; tools: unknown[]; generation_config: { thinking_level: 'medium'; max_output_tokens: number }; service_tier: 'standard' }
-interface GeminiStep { type: string; id?: string; call_id?: string; name?: string; arguments?: unknown; content?: { type: string; text?: string }[] }
+interface GeminiStep { signature?: string; summary?: unknown[]; type: string; id?: string; call_id?: string; name?: string; arguments?: unknown; content?: { type: string; text?: string }[] }
 export interface GeminiResponse {
   model?: string
   status: string
@@ -230,17 +264,47 @@ export interface GeminiResponse {
   usage?: { total_input_tokens?: number; total_cached_tokens?: number; total_output_tokens?: number; total_thought_tokens?: number; total_tool_use_tokens?: number } | null
 }
 export class GeminiError extends Error { constructor(readonly status: number, readonly code: string) { super(`Google: ${status} ${code}`) } }
-export async function geminiFetch<T>(key: string, path: string, ms: number, body?: unknown): Promise<T> {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${path}`, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
-  if (r.ok) return (await r.json()) as T
+export const geminiFetch = async <T>(key: string, path: string, ms: number, body?: unknown): Promise<T> => (await (await geminiAsk(key, path, AbortSignal.timeout(ms), body)).json()) as T
+async function geminiAsk(key: string, path: string, signal: AbortSignal, body?: unknown): Promise<Response> {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${path}`, { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal, redirect: 'error' })
+  if (r.ok) return r
   // its words may repeat what was asked: only the code is kept. The older addresses (models) say it in two other places
   const e = ((await r.json().catch(() => null)) as { error?: { code?: string | number; status?: string; details?: { reason?: string }[] } } | null)?.error
   throw new GeminiError(r.status, String(e?.details?.find((d) => typeof d?.reason === 'string')?.reason ?? (typeof e?.code === 'string' ? e.code : e?.status) ?? '').toLowerCase().slice(0, 80))
 }
+/**
+ * aistudio.google.com/docs/streaming: the last event has the cost but not the steps. "Each element in steps is the fully assembled version of one
+ * step.start, step.delta(s), step.stop cycle": so they are put together here. A kind of piece that is not known makes the answer a broken one: nothing is guessed.
+ */
+async function geminiStream(key: string, p: GeminiParams, live: Live): Promise<GeminiResponse> {
+  const say = talker(live), steps = new Map<number, GeminiStep>(), args = new Map<number, string>(), done = new Set<number>()
+  const r = await geminiAsk(key, 'interactions', limitOf(live), { ...p, stream: true })
+  return follow(r, live, (e) => {
+    const i = Number(e.index), s = steps.get(i)
+    if (e.event_type === 'error') { const code = String((e.error as { code?: string } | null)?.code ?? 'failed').slice(0, 80); throw new GeminiError(GEMINI_BLOCKED.test(code) ? 400 : 500, code) }
+    if (e.event_type === 'step.start') steps.set(i, structuredClone(e.step) as GeminiStep)
+    else if (e.event_type === 'step.delta') {
+      const d = e.delta as { type: string; text?: string; signature?: string; content?: unknown; arguments?: string }
+      if (!s) throw new Error('a piece of nothing')
+      if (d.type === 'text') { const c = (s.content ??= []), last = c.at(-1); if (last?.type === 'text') last.text = (last.text ?? '') + (d.text ?? ''); else c.push({ type: 'text', text: d.text ?? '' }); if (s.type === 'model_output') say(d.text ?? '', i) }
+      else if (d.type === 'thought_signature') s.signature = d.signature
+      else if (d.type === 'thought_summary') (s.summary ??= []).push(d.content)
+      else if (d.type === 'arguments_delta') args.set(i, (args.get(i) ?? '') + (d.arguments ?? ''))
+      else throw new Error(`a kind of piece that is not known: ${d.type}`)
+    } else if (e.event_type === 'step.stop') { if (s && args.has(i)) s.arguments = JSON.parse(args.get(i)!); done.add(i) }
+    else if (e.event_type === 'interaction.completed') {
+      const all = e.interaction as GeminiResponse
+      // too long: its last step may have no end. That answer is not used, only paid
+      if (['completed', 'requires_action'].includes(all.status) && steps.size !== done.size) throw new Error('a step has no end')
+      return { ...all, steps: [...steps].sort(([a], [b]) => a - b).map(([, x]) => x) }
+    }
+    return undefined
+  })
+}
 const realGemini = {
   probe: async (key: string, model: string): Promise<void> => { await geminiFetch(key, `models/${encodeURIComponent(model)}`, 15_000) },
   list: async (key: string): Promise<{ id: string; name: string }[]> => (await geminiFetch<{ models?: { name: string; displayName?: string }[] }>(key, 'models?pageSize=1000', 15_000)).models?.map((m) => ({ id: m.name.replace(/^models\//, ''), name: m.displayName ?? m.name })) ?? [],
-  turn: (key: string, p: GeminiParams): Promise<GeminiResponse> => geminiFetch(key, 'interactions', TURN_MS, p),
+  turn: (key: string, p: GeminiParams, live?: Live): Promise<GeminiResponse> => (live ? geminiStream(key, p, live) : geminiFetch(key, 'interactions', TURN_MS, p)),
 }
 let gemini = realGemini
 /** Tests speak in its place. */
@@ -254,11 +318,11 @@ const google: Company = {
   probe: (key, model) => gemini.probe(key, model),
   atMost: (m, read, out) => rupees(read * GEMINI[m].in * KEEPING + out * GEMINI[m].out),
   async turn(key, a) {
-    const r = await gemini.turn(key, {
+    const r = await counted(google, a, () => gemini.turn(key, {
       model: a.model, system_instruction: a.system, input: a.history, tools: a.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: t.schema })),
       // nothing is kept there to be read again: the conversation is ours. Thinking counts into the length
       store: false, generation_config: { thinking_level: 'medium', max_output_tokens: a.most ?? 32_768 }, service_tier: 'standard',
-    })
+    }, a.live))
     if (['failed', 'cancelled', 'in_progress'].includes(r.status)) { const code = r.error?.code ?? r.status; throw new GeminiError(GEMINI_BLOCKED.test(code) ? 400 : 500, code) }
     const u = r.usage ?? {}, again = u.total_cached_tokens ?? 0, read = Math.max(0, (u.total_input_tokens ?? 0) + (u.total_tool_use_tokens ?? 0) - again), out = (u.total_output_tokens ?? 0) + (u.total_thought_tokens ?? 0)
     const steps = r.steps ?? [], model = r.model?.replace(/^models\//, '') ?? a.model, p = GEMINI[model] ?? (r.model ? GEMINI_DEAREST : GEMINI[a.model]), whole = ['completed', 'requires_action'].includes(r.status)

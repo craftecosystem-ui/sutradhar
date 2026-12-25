@@ -23,10 +23,11 @@ const MOST_BYTES = 7 * 1024 * 1024, TOKENS = 5000, WRITTEN = 4000, LETTERS = 400
 
 /** The fields that say what a picture shows. */
 export const altFields = (t: ContentType): Field[] => t.fields.filter((f) => /(^|\.)alt$/.test(f.path) && ['text', 'longtext'].includes(f.control) && !f.staffOnly && !f.readOnly)
-/** The picture an "alt" speaks of: beside it, the one the lists show first. `at`: where the words stand, "photos[2].alt". */
+/** The picture an "alt" speaks of: at the very same level, the one the lists show first. `at`: where the words stand, "photos[2].alt".
+ *  A picture that is only a part of a thing (the print on a cloth, a logo on a board: "props.image") is not what its "alt" speaks of. */
 export function pictureOf(t: ContentType, item: unknown, at: string): string | null {
   const group = at.includes('.') ? at.slice(0, at.lastIndexOf('.') + 1) : '', plain = group.replace(/\[\d+\]/g, '[]')
-  const all = t.fields.filter((f) => f.control === 'file' && f.accept === 'image' && (plain ? f.path.startsWith(plain) : !f.path.includes('[]'))).sort((a, b) => Number(b.path === t.picturePath) - Number(a.path === t.picturePath))
+  const all = t.fields.filter((f) => f.control === 'file' && f.accept === 'image' && f.path.startsWith(plain) && !/[.[]/.test(f.path.slice(plain.length))).sort((a, b) => Number(b.path === t.picturePath) - Number(a.path === t.picturePath))
   for (const f of all) { const v = getAt(item, group + f.path.slice(plain.length)); if (typeof v === 'string' && v.trim()) return v.trim() }
   return null
 }

@@ -36,8 +36,8 @@ const limits = async (b: object) => { const r = await ask('PUT', `${M}/agent/lim
 const today = async () => (await ask('GET', `${M}/agent/limits`, me)).body.today as { money: number; acts: number }
 
 test('which picture a text speaks of, where it may come from, and how each company is sent one', async () => {
-  const clay = await findMuseum(db, 'clay'), stone = await findMuseum(db, 'stone'), t = (m: typeof clay, id: string) => m.manifest!.types.find((x) => x.id === id)!
-  assert.equal(pictureOf(t(clay, 'artworks'), { image: '/a.jpg', highRes: '/b.jpg' }, 'alt'), '/a.jpg'); assert.equal(pictureOf(t(clay, 'artworks'), {}, 'alt'), null)
+  const clay = await findMuseum(db, 'clay'), stone = await findMuseum(db, 'stone'), block = await findMuseum(db, 'hand-block'), t = (m: typeof clay, id: string) => m.manifest!.types.find((x) => x.id === id)!
+  assert.equal(pictureOf(t(clay, 'artworks'), { image: '/a.jpg', highRes: '/b.jpg' }, 'alt'), '/a.jpg'); assert.equal(pictureOf(t(block, 'objects'), { props: { image: '/print.jpg', logo: '/l.png' } }, 'alt'), null, 'a part of a thing is not the thing'); assert.equal(pictureOf(t(clay, 'artworks'), {}, 'alt'), null)
   assert.equal(pictureOf(t(stone, 'listings'), { photos: [{ src: '/1.jpg' }, { src: '/2.jpg' }] }, 'photos[1].alt'), '/2.jpg')
   assert.deepEqual(sourceOf(clay, '/artworks/x.jpg'), { url: new URL('/artworks/x.jpg', clay.address!).href })
   for (const v of ['https://elsewhere.example/x.jpg', '//elsewhere.example/x.jpg', 'http://127.0.0.1/x', 'data:image/png;base64,AA', 'file:///etc/passwd']) assert.equal(sourceOf(clay, v), null, v)
@@ -56,6 +56,8 @@ test('without a key nothing is sent; then the estimate says what it costs, where
   assert.equal((await estimate([ids[0]], { again: true })).body.pictures, 0, 'a person’s words are never done again')
   const l = await ask<Estimate>('POST', '/museums/stone/make/estimate', me, { kind: 'describe', records: [{ type: 'makers', id: 'x' }] }); assert.equal(l.body.pictures, 0); assert.equal(turns.length, 0); assert.equal(fetched.length, 0)
   await grant(db, 'looks@example.org', 'hand-block', 'viewer'); assert.equal((await estimate(ids, {}, await signIn(db, 'looks@example.org'))).status, 403)
+  // whoever may only translate would pay for what cannot be proposed
+  await grant(db, 'words@example.org', 'hand-block', 'translator'); assert.equal((await estimate(ids, {}, await signIn(db, 'words@example.org'))).status, 403)
 })
 
 test('one is described: the picture and the title are sent, a marked proposal comes, paid and counted; nothing a visitor sees moves', async () => {
@@ -86,7 +88,7 @@ test('what cannot be sent costs nothing; what cannot be used is paid and not pro
 test('the day’s limits hold: money and acts pause the job before anything is paid, and it goes on where it was', async () => {
   said = () => 'A bowl.'; await empty(ids[3]); await empty(ids[4]); const t = await today(), n = turns.length
   await limits({ acts: t.acts + 1 }); const j = await make([ids[3], ids[4]]); assert.equal(j.state, 'paused', JSON.stringify(j.steps)); assert.match(JSON.stringify(j.steps.at(-1)), /acts .*in a day are done/); assert.equal(turns.length, n + 1); assert.equal((await proposals(j.id)).length, 1)
-  assert.equal((await ask('POST', `${M}/make`, me, { kind: 'describe', records: [rec(ids[4])], most: 100 })).body.error, 'no_money')
+  assert.equal((await ask('POST', `${M}/make`, me, { kind: 'describe', records: [rec(ids[4])], most: 100 })).body.error, 'day_full')
   await limits({}); assert.equal((await ask('PATCH', `${M}/jobs/${j.id}`, me, { state: 'waiting' })).status, 200); await doWhatIsDue(db); const k = await settled(j.id); assert.equal(k.state, 'proposed'); assert.equal((await proposals(j.id)).length, 2); assert.equal(turns.length, n + 2)
   await empty(ids[5]); await limits({ money: 0.01 }); const e = (await estimate([ids[5]])).body; assert.equal(e.room, false); assert.match(e.why!, /in a day are used up/); await limits({})
 })

@@ -4,6 +4,7 @@
  * people decide. Its conversation is kept after every turn, so that another server can go on when this one has to stop.
  */
 import 'server-only'
+import { Broken, type Live } from './stream'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { mayStillBe } from '../auth/access'
 import { hashOf } from '../auth/session'
@@ -100,7 +101,8 @@ async function session(db: Db, id: string, began: number): Promise<void> {
   const co: Company = COMPANIES[run.company]
   const job = () => db.one<JobRow>('SELECT * FROM sd_jobs WHERE id = $1', [id]), token = randomBytes(32).toString('base64url'), tokenId = randomUUID()
   const step = (text: string) => db.run("UPDATE sd_jobs SET steps = steps || $2::jsonb, updated_at = $3 WHERE id = $1 AND state = 'running'", [id, json([{ at: nowIso(), text: text.slice(0, 4000) }]), nowIso()])
-  const talk = (text: string, q: Q = db) => q.run('UPDATE sd_runs SET talk = talk || $2::jsonb WHERE job = $1 AND round = $3', [id, json([{ by: 'agent', who: NAME, at: nowIso(), text: text.slice(0, 20_000) } satisfies Said]), run.round])
+  const quiet = (q: Q = db) => q.run('DELETE FROM sd_says WHERE job = $1', [id])
+  const talk = async (text: string, q: Q = db) => { await quiet(q); return q.run('UPDATE sd_runs SET talk = talk || $2::jsonb WHERE job = $1 AND round = $3', [id, json([{ by: 'agent', who: NAME, at: nowIso(), text: text.slice(0, 20_000) } satisfies Said]), run.round]) }
   const end = (state: 'proposed' | 'done' | 'failed' | 'stopped' | 'paused', text?: string) => db.tx((q) => endJob(q, id, state, text))
   try {
     let j = await job()
@@ -153,12 +155,24 @@ async function session(db: Db, id: string, began: number): Promise<void> {
         if (Date.now() - began > SESSION_MS) return
         run.turns++; run.tries++
         await save()
-        const m = await co.turn(by.key(), { model: by.model, system: SYSTEM, tools: [...tools(k, by.allowed, trial), PLAN], history }), { said } = m
-        run.tries = 0; read = m.tokens.in + m.tokens.again
-        await db.tx(async (q) => {
-          await spend(q, { museum: run.museum, job: id, service: by.service, model: m.model, use: 'agent', shared: by.shared }, m.rupees, m.tokens)
-          await q.run('UPDATE sd_jobs SET cost = coalesce(cost, 0) + $2, updated_at = $3 WHERE id = $1', [id, m.rupees, nowIso()])
+        const paid = (model: string, a: Pick<Broken, 'rupees' | 'tokens'>) => db.tx(async (q) => {
+          await spend(q, { museum: run.museum, job: id, service: by.service, model, use: 'agent', shared: by.shared }, a.rupees, a.tokens)
+          await q.run('UPDATE sd_jobs SET cost = coalesce(cost, 0) + $2, updated_at = $3 WHERE id = $1', [id, a.rupees, nowIso()])
         })
+        await quiet()
+        const seen = watch(db, id, run), m = await co.turn(by.key(), { model: by.model, system: SYSTEM, tools: [...tools(k, by.allowed, trial), PLAN], history, live: seen.live }).catch(async (e: unknown) => {
+          // nothing of it goes into the conversation, and nothing it asked for is done: it is asked again from the same place
+          if (!(e instanceof Broken)) throw e
+          await paid(by.model, e)
+          // other words of the error may repeat what was being said: they are not for the log
+          if (e.why !== STOPPED) throw co.trouble(e.why) ? e.why : new Error('its answer broke off')
+          return null
+        }).finally(seen.end)
+        // a person stopped it in the middle: the next look at the job says how. That was no failure
+        if (!m) { run.tries = 0; await save(); continue }
+        const { said } = m
+        run.tries = 0; read = m.tokens.in + m.tokens.again
+        await paid(m.model, m)
         if (m.stop === 'refused') return await end('failed', 'The agent declined this request.')
         // whatever is cut off must not run
         if (m.stop === 'cut') return await end('failed', 'The answer became too long. Ask for a smaller part of it.')
@@ -204,8 +218,31 @@ async function session(db: Db, id: string, began: number): Promise<void> {
     await step('No answer just now. It goes on in a few minutes.')
   } finally {
     await db.run('UPDATE sd_tokens SET revoked_at = $2 WHERE id = $1', [tokenId, nowIso()])
+    await quiet()
     await db.run('UPDATE sd_runs SET lease = NULL WHERE job = $1', [id])
   }
+}
+const STOPPED = new Error('stopped by a person')
+let beat = 1000
+/** For tests. */
+export const setBeat = (ms = 1000) => { beat = ms }
+/** While an answer comes: every second it is shown how far it is, and asked whether a person has stopped it. One after the other, so that nothing is written late. */
+function watch(db: Db, id: string, run: Pick<Run, 'museum' | 'round'>): { live: Live; end(): Promise<void> } {
+  const off = new AbortController(), over = new AbortController()
+  let text = ''
+  const beats = (async () => {
+    for (;;) {
+      await new Promise<void>((ok) => { const t = setTimeout(ok, beat); over.signal.addEventListener('abort', () => { clearTimeout(t); ok() }, { once: true }) })
+      if (over.signal.aborted) return
+      try {
+        const j = await db.one<{ state: string; round: number }>('SELECT j.state, r.round FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1', [id])
+        // "waiting": paused and set going again within one answer. It goes on
+        if (!j || !['running', 'waiting'].includes(j.state) || Number(j.round) !== Number(run.round) || (await stopped(db, run.museum))) return off.abort(STOPPED)
+        if (text) await db.run('INSERT INTO sd_says (job, museum, text, at) VALUES ($1, $2, $3, now()) ON CONFLICT (job) DO UPDATE SET text = excluded.text, at = excluded.at', [id, run.museum, text.slice(-20_000)])
+      } catch { /* the next one shows it */ }
+    }
+  })()
+  return { live: { say: (t) => { text = t }, signal: off.signal }, end: async () => { over.abort(); await beats } }
 }
 /** It was begun again from the beginning while this session worked. */
 class Anew extends Error {}

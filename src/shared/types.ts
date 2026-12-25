@@ -784,7 +784,7 @@ export interface RecordRef { type: string; id: string; exhibition?: string | nul
  *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
  *              `paths`: only these fields ("title", "stops[].text"). What has a translation already is left out unless `again`; what waits as a draft or proposal always
  *              Only pictures without a text, or with one a machine wrote that nobody has changed since (`again`), in the museum's first language; the others follow by `translate`. Under the day's limits of the museum's own agent (AgentLimits): then the job is paused
- * Today `guide` (right `works`), `translate` and `describe` (right `words` or `works`); `listen` answers 501 not_ready.
+ * Today `guide` (right `works`), `translate` (right `words` or `works`), and `describe` (right `works`, for listed settings `settings`); `listen` answers 501 not_ready.
  */
 export type MakeBody =
   | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
@@ -801,7 +801,7 @@ export interface Guide { record: RecordRef; title: string; path: string; lang: s
 
 /* ------------------------------------------------------------------ an agent's job: the talk, the plan, stopping */
 
-/** GET /museums/:m/jobs/:id: ask every second or so while it runs. `writing`: what it is saying just now; always null today, an answer comes whole. */
+/** GET /museums/:m/jobs/:id: ask every second or so while it runs. `writing`: what it is saying just now, all of it so far (the last 20,000 letters), about a second old; null when it says nothing. Once it is said it stands in `talk`. When a person pauses or stops it in the middle, it ends within about a second and what it had said so far is dropped. */
 export interface JobAnswer extends Job {
   talk: Said[]
   writing: string | null
