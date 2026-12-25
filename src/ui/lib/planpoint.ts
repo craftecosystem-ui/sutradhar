@@ -7,6 +7,8 @@ export const pointOf = (v: unknown): Point | null => (Array.isArray(v) && v.leng
 export const roomAt = (rooms: readonly Room[], level: string, p: Point) => rooms.find((r) => r.level === level && inside(r.outline, p[0], p[2]))
 /** A place that may be kept: outside every room nothing can stand. */
 export const stands = (rooms: readonly Room[], level: string, p: Point): Point | null => (roomAt(rooms, level, p) ? p : null)
+/** Drawn by its mark: it goes as far as the hand went, wherever it was held; less than `least` metres is a touch and no move. */
+export const drawn = (was: Point, from: Point, to: Point, least: number): Point | null => (Math.hypot(to[0] - from[0], to[2] - from[2]) < least ? null : moved(was, was[0] + to[0] - from[0], was[2] + to[2] - from[2]))
 /** Its room and its place in it, for a small drawing. */
 export function whereOf(m: Pick<Manifest, 'rooms'>, room: string | null, v: unknown): { room: Room; at: [number, number] } | null {
   const p = pointOf(v), r = m.rooms.find((x) => x.id === room)

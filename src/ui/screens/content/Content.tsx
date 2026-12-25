@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../../shared/manifest'
-import type { Museum, RecordRow, Records, SavedView } from '../../../shared/types'
+import type { Me, Museum, RecordRow, Records, SavedView } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
 import { TextField, Tick } from '../../controls/Field'
 import { Loaded, Refused, Wait } from '../../controls/State'
@@ -21,7 +21,7 @@ import { needs, fieldAt, once } from '../../lib/fields'
 import { may, useMe, useOpenDrafts } from '../../lib/me'
 import { kinds, recordHref, roomName, useManifest, useMuseum, useMuseumId } from '../../lib/museum'
 import { inCell, sheetOf } from '../../lib/sheet'
-import { useFullest } from '../../lib/fullest'
+import { useBeginning } from '../../lib/fullest'
 import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
 import { at, inLanguage, say } from '../../lib/value'
@@ -104,13 +104,17 @@ const readView = (museum: string): View | null => {
 
 /** "Lantern, 3 of 10": many works of a museum have the same name. */
 const calls = (r: RecordRow) => (r.title || r.id) + (r.twin ? `, ${r.twin.at} of ${r.twin.of}` : '')
-/** Without a kind in the address it opens on the one with most in it. A link that names a work, looks for something or asks for a new one was written for the first kind. */
+/** Without a kind in the address it opens on the one last used here (lib/fullest.ts). A link that names a work, looks for something or asks for a new one was written for the first kind. */
 function Opens({ museum, m, about }: { museum: string; m: Manifest; about: Museum | undefined }) {
-  const url = useSearchParams(), router = useRouter(), types = kinds(m), said = !!url.get('type'), old = !said && ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k))
-  const full = useFullest(museum, m, types, !said && !old), first = old ? types[0] : full
+  const me = useMe(), url = useSearchParams(), router = useRouter(), types = kinds(m), asked = url.get('type'), last = me.prefs.kinds?.[museum], said = !!url.get('type'), old = !said && ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k))
+  const full = useBeginning(museum, m, types, last, !said && !old), first = old ? types[0] : full
   // the address says which kind is shown, or a reload and a copied link would show another one
   const write = !said && !old && first && first !== types[0] ? first.id : null
-  useEffect(() => { if (write) router.replace('?type=' + encodeURIComponent(write), { scroll: false }) }, [write, router])
+  // what the program chose itself is not yet used; opening something in it is
+  const own = useRef<string | null>(null), used = (asked && types.some((t) => t.id === asked) && (asked !== own.current || url.get('open')) ? asked : null) ?? (!said && url.get('open') ? types[0].id : null)
+  useEffect(() => { if (write) { own.current = write; router.replace('?type=' + encodeURIComponent(write), { scroll: false }) } }, [write, router])
+  // where it cannot be kept, the next visit begins as the first one did
+  useEffect(() => { if (used && used !== last) void api<Me>('/me', { method: 'PATCH', body: { prefs: { kinds: { [museum]: used } } } }).then((x) => know('/me', x), () => {}) }, [used, last, museum])
   return first ? <Inside museum={museum} m={m} about={about} first={first} /> : <Wait what="Reading the museum" />
 }
 function Inside({ museum, m, about, first }: { museum: string; m: Manifest; about: Museum | undefined; first: ContentType }) {

@@ -106,6 +106,8 @@ export interface Prefs {
   emails: { waiting: boolean; agent: boolean; visitor: boolean; trouble: boolean; published: boolean; /** Somebody has named me in a remark. */ named: boolean }
   /** Saved views of the table, by museum and type. */
   views: SavedView[]
+  /** The kind of content last used, by museum. PATCH changes only the museums it names. */
+  kinds: Record<string, string>
 }
 export interface SavedView { id: string; name: string; museum: string; type: string; query: Record<string, string> }
 
