@@ -145,7 +145,8 @@ test('publishing, deleting for good, money and access are refused to every agent
   assert.equal((await ask('POST', '/museums/stone/changes', t, { edits: [{ type: 'listing', id: 'pot', path: 'price', value: { minor: 1 }, base }] })).body.error, 'person_only')
   assert.equal((await ask('POST', '/museums/clay/changes', t, { edits: [{ type: 'artwork', id: 'a1', op: 'delete', base: b2 }] })).body.error, 'person_only')
   assert.deepEqual(await photograph(db), was)
-  for (const r of ROUTES) if (r.method !== 'GET' && r.writes && r.agents === 'read') assert.fail(`${r.method} ${r.path} writes with a token that may only read`)
+  // an export is a copy for the person who asks, and touches nothing of a museum
+  for (const r of ROUTES) if (r.writes !== 'exports') if (r.method !== 'GET' && r.writes && r.agents === 'read') assert.fail(`${r.method} ${r.path} writes with a token that may only read`)
 })
 
 test('an agent has no more than its person', async () => {

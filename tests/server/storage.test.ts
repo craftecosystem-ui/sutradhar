@@ -21,3 +21,34 @@ test('a file is copied inside the store to the place where it stays, within its 
     await assert.rejects(f.move('../stone/x.jpg', 'artworks/x-11112222.jpg'))
   } finally { for (const k of Object.keys(env)) delete process.env[k]; server.closeAllConnections(); server.close() }
 })
+
+const at = (endpoint: string) => ({ SUTRADHAR_USE_DATABASE: '1', S3_BUCKET_CLAY: 'shared', S3_PREFIX_CLAY: 'clay/', S3_PUBLIC_BASE_URL_CLAY: 'https://files.example.org', S3_ENDPOINT: endpoint, AWS_ACCESS_KEY_ID: 'nobodyhere', AWS_SECRET_ACCESS_KEY: 'nobodyhere-secret' })
+test('an address for a program we do not know: the size and “only once” are signed, and stand in no query', async () => {
+  const env = at('http://127.0.0.1:9')
+  Object.assign(process.env, env)
+  try {
+    const t = await filesOf('clay')!.ticket('artworks/pot-0a1b2c3d.jpg', 'image/jpeg', { size: 5 }), q = new URL(t.url).searchParams
+    assert.deepEqual(q.get('X-Amz-SignedHeaders')!.split(';').sort(), ['cache-control', 'content-length', 'content-type', 'host', 'if-none-match'])
+    assert.deepEqual([q.get('X-Amz-Expires'), t.headers['If-None-Match'], [...q.keys()].some((k) => /checksum|if-none/i.test(k))], ['1500', '*', false])
+  } finally { for (const k of Object.keys(env)) delete process.env[k] }
+})
+
+// a real store of this kind on the runner (checks.yml); not on anybody's own computer
+test('a real store holds to it: another size and a second time are refused, and the way out gives parts', { skip: !process.env.SUTRADHAR_TEST_STORE }, async () => {
+  const env = at(process.env.SUTRADHAR_TEST_STORE!)
+  Object.assign(process.env, env)
+  try {
+    const { CreateBucketCommand, S3Client } = await import('@aws-sdk/client-s3')
+    await new S3Client({ region: 'ap-south-1', endpoint: env.S3_ENDPOINT, forcePathStyle: true }).send(new CreateBucketCommand({ Bucket: 'shared' })).catch((e: Error) => { if (!/AlreadyOwned/.test(e.name)) throw e })
+    const f = filesOf('clay')!, key = `artworks/pot-${Date.now().toString(16).slice(-8)}.jpg`, bytes = new Uint8Array(400).map((_, i) => i % 251), t = await f.ticket(key, 'image/jpeg', { size: 400 })
+    const put = (b: Uint8Array<ArrayBuffer>, headers = t.headers) => fetch(t.url, { method: 'PUT', headers, body: b }).then((r) => r.status)
+    const { 'If-None-Match': _once, ...without } = t.headers
+    assert.equal(await put(bytes.slice(1)), 403, 'another size'); assert.equal(await put(bytes, without), 403, 'without the word that says once')
+    assert.equal(await put(bytes), 200); assert.equal(await put(bytes), 412, 'a second time')
+    assert.equal(await f.size(key), 400)
+    const url = await f.link!(key, 'My pot.jpg', 60), whole = await fetch(url), part = await fetch(url, { headers: { range: 'bytes=100-199' } })
+    assert.deepEqual([whole.status, whole.headers.get('content-disposition'), Buffer.from(await whole.arrayBuffer()).equals(Buffer.from(bytes))], [200, 'attachment; filename="My-pot.jpg"', true])
+    assert.deepEqual([part.status, part.headers.get('content-range'), whole.headers.get('etag') === part.headers.get('etag'), Buffer.from(await part.arrayBuffer()).equals(Buffer.from(bytes.slice(100, 200)))], [206, 'bytes 100-199/400', true, true])
+    assert.equal(await f.move(key, 'artworks/pot-ffffffff.jpg'), true); assert.equal(await f.size(key), null)
+  } finally { for (const k of Object.keys(env)) delete process.env[k] }
+})

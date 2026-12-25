@@ -176,6 +176,23 @@ create unique index if not exists sd_spend_ref on sd_spend(ref);
 create index if not exists sd_spend_shared on sd_spend(at) where shared`,
   },
   {
+    // the connector: words that are used once, files a person is asked for, files taken out for a day
+    name: '007_connector',
+    sql: `create table if not exists sd_once (
+  hash text primary key, person text not null, tool text not null, args text not null, holds jsonb not null, at timestamptz not null default now(), ends timestamptz not null, used_at timestamptz);
+alter table sd_once enable row level security;
+create index if not exists sd_once_ends on sd_once(ends);
+create table if not exists sd_drops (
+  id text primary key, museum text not null, person text not null, agent text not null default '', what text not null, name text, kind text, file text, at timestamptz not null default now(), ends timestamptz not null);
+alter table sd_drops enable row level security;
+create index if not exists sd_drops_person on sd_drops(person, at);
+create table if not exists sd_exports (
+  id text primary key, museum text not null, person text not null, name text not null, mime text not null, size bigint not null, digest text, key text, bytes bytea,
+  word text not null unique, word_ends timestamptz not null, at timestamptz not null default now(), ends timestamptz not null);
+alter table sd_exports enable row level security;
+create index if not exists sd_exports_person on sd_exports(person, at)`,
+  },
+  {
     // the roster, our own list of sessions, links that are used once, limits against guessing, letters that are tried again
     name: '010_roster',
     sql: `create table if not exists sd_people (

@@ -3,6 +3,7 @@ import 'server-only'
 import type { Call, Route } from '../api/call'
 import { HttpError, notFound, notReady } from '../errors'
 import { filesOf } from '../museum/storage'
+import { giveRoutes } from './give'
 
 const MOST = 3 * 1024 * 1024, SEEN = ['image/jpeg', 'image/png', 'image/webp']
 /** A picture of the library as it is, for a program that cannot open the museum's own address. */
@@ -14,4 +15,5 @@ async function picture(c: Call): Promise<Response> {
 }
 export const connectorRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/files/:id/picture', for: 'read', agents: 'read', writes: null, run: picture },
+  ...giveRoutes,
 ]

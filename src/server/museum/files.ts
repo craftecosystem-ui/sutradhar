@@ -1,6 +1,6 @@
 /** The museum's library of files: rows in the shared `media`, bytes in its own store. */
 import 'server-only'
-import { randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { BASE } from '@/shared/base'
 import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, UploadTicket } from '@/shared/types'
@@ -106,7 +106,14 @@ export async function start(c: Call): Promise<UploadTicket> {
   if (size > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.', { field: 'size' })
   const folder = b.folder === undefined || b.folder === '' ? t[1] : FOLDERS.includes(b.folder as string) ? (b.folder as string) : bad(`A folder is one of ${FOLDERS.join(', ')}.`, 'folder')
   const base = path.basename(name, path.extname(name)).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'file'
-  return store(c.museum.id).ticket(`${folder}/${base}-${randomBytes(4).toString('hex')}${ext}`, t[0])
+  return store(c.museum.id).ticket(`${folder}/${base}-${randomBytes(4).toString('hex')}${ext}`, t[0], b.strict === true ? { size } : undefined)
+}
+
+/** SHA-256 in base64url, read in pieces: a film does not fit into the memory. */
+async function digestOf(f: ReturnType<typeof store>, key: string, size: number): Promise<string> {
+  const h = createHash('sha256'), PIECE = 16 * 1024 * 1024
+  for (let i = 0; i < size; i += PIECE) h.update((await f.range(key, i, Math.min(size, i + PIECE) - 1)) ?? bad('The file did not arrive. Please try again.', 'key'))
+  return h.digest('base64url')
 }
 
 /** The bytes have arrived: now the museum has the file. */
@@ -118,6 +125,9 @@ export async function done(c: Call): Promise<FileRow> {
   const f = store(c.museum.id), last = m[2].replace(/[0-9a-f]{8}(\.\w+)$/, `${randomBytes(4).toString('hex')}$1`), at = `${m[1]}/${last}`
   if (!(await f.move(key, at))) return bad('The file did not arrive. Please try again.', 'key')
   const size = (await f.size(at)) ?? bad('The file did not arrive. Please try again.', 'key')
+  // what an agent's program said of it beforehand: another file is not taken in its place
+  if (b.size !== undefined && b.size !== size) { await f.remove(at); return bad(`${size} bytes arrived and not ${String(b.size)}. Please send it again.`, 'size') }
+  if (b.sha256 !== undefined && b.sha256 !== (await digestOf(f, at, size))) { await f.remove(at); return bad('Other bytes arrived than were announced. Please send it again.', 'sha256') }
   if (!(await isWhatItSays(f, at, m[3], size))) { await f.remove(at); throw new HttpError(415, 'bad_request', `This is not a ${m[3].slice(1).toUpperCase()} file, although its name says so. Save it again in that format.`, { field: 'name' }) }
   if (size > MAX) { await f.remove(at); throw new HttpError(413, 'bad_request', 'That file is over 500 MB.') }
   const row: Row = { id: randomUUID(), folder: m[1], stored_name: last, filename: name, mime: TYPES[m[3]][0], size, created_at: nowIso() }, a = actorOf(c.who, c.museum.id)

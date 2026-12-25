@@ -151,7 +151,7 @@ async function runTool(b: Asked, museum: string, job: string, allowed: boolean, 
     if (b.name === 'propose_changes') Object.assign(input, { job, proposal: true })
   }
   const r = await (await kit()).callTool(b.name, input, at)
-  if (!r) return no('There is no such tool.')
+  if (!r || !('content' in r)) return no('There is no such tool.')
   // the lines about visitors and makers name them
   if (b.name === 'what_was_done' && !r.isError) {
     const out = r.structuredContent as { items: { record: { kind: string } | null }[] }

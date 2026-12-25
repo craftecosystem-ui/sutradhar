@@ -15,8 +15,9 @@ interface One {
 let n = 0
 export const useFileOptions = (museum: string) => useGet<FileOptions>(path(['museums', museum, 'files', 'options']))
 /** A button that takes files from this computer, and a line for each on its way. */
-export function Uploads({ museum, folder, onDone, main }: { museum: string; folder?: string; onDone?: (f: FileRow) => void; main?: boolean }) {
-  const o = useFileOptions(museum)
+export function Uploads({ museum, folder, onDone, main, one, accept }: { museum: string; folder?: string; onDone?: (f: FileRow) => void; main?: boolean; /** One file only. */ one?: boolean; /** Only these endings. */ accept?: string[] }) {
+  const options = useFileOptions(museum)
+  const o = accept && options.data ? { ...options, data: { ...options.data, extensions: options.data.extensions.filter((x) => accept.includes(x)) } } : options
   const box = useRef<HTMLInputElement>(null)
   const live = useRef(new Set<AbortController>())
   const [all, setAll] = useState<One[]>([])
@@ -49,7 +50,7 @@ export function Uploads({ museum, folder, onDone, main }: { museum: string; fold
   }
   return (
     <div className="stack tight">
-      <input ref={box} type="file" multiple hidden accept={o.data?.extensions.map((x) => '.' + x.replace(/^\./, '')).join(',')} onChange={(e) => (void take([...(e.target.files ?? [])]), (e.target.value = ''))} />
+      <input ref={box} type="file" multiple={!one} hidden accept={o.data?.extensions.map((x) => '.' + x.replace(/^\./, '')).join(',')} onChange={(e) => (void take([...(e.target.files ?? [])]), (e.target.value = ''))} />
       <button type="button" className={'btn' + (main ? ' main' : '')} disabled={!o.data?.ready} onClick={() => box.current?.click()}>
         Upload
       </button>

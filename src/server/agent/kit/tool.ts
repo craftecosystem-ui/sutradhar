@@ -1,6 +1,7 @@
 /** What a tool is, and the small words its two descriptions (what it takes, what it gives) are written with. */
 import 'server-only'
 import type { AgentScope } from '@/shared/types'
+import type { Caller } from './caller'
 
 export type Args = Record<string, unknown>
 export type Schema = Record<string, unknown>
@@ -28,7 +29,9 @@ export interface Tool {
   others?: true
   /** Makes no sense for the museum's own agent, which works on one job inside. */
   outside?: true
-  run(ask: Ask, a: Args): Promise<object>
+  /** It may answer that something must come first, and is then asked again with a word (`requestState`). */
+  waits?: true
+  run(ask: Ask, a: Args, who: Caller): Promise<object>
 }
 /** An answer with a picture beside it. */
 export class WithPicture { constructor(readonly value: object, readonly picture: { data: string; mimeType: string } | null) {} }
@@ -67,6 +70,7 @@ export const CHANGE = obj({ id: N, type: S, item: S, title: S, path: S, label: S
 
 /** What is wrong with a value, in a sentence, or null. Only the words of JSON Schema used above. */
 export function wrong(s: Schema, v: unknown, name: string): string | null {
+  if ('const' in s && v !== s.const) return `“${name}” must be ${String(s.const)}.`
   const is = v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v, want = s.type as string | undefined
   if (want && is !== want && !(want === 'number' && is === 'integer')) return `“${name}” must be ${{ string: 'a text', integer: 'a whole number', number: 'a number', boolean: 'true or false', array: 'a list', object: 'an object' }[want] ?? want}.`
   if (Array.isArray(s.enum) && !s.enum.includes(v)) return `“${name}” is one of ${s.enum.join(', ')}.`

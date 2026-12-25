@@ -69,11 +69,13 @@ const NO_ACCESS: Access = { role: null, rights: [], from: [] }
 
 export async function handle(req: Request, path: string[]): Promise<Response> {
   const headers = new Headers()
+  let route: Route | undefined
   try {
     const found = match(req.method, path)
     if (!found) return notFound('There is nothing at this address.')
     if (found === 'method') throw new HttpError(405, 'bad_request', 'That cannot be done with this address.')
-    const { route, params } = found, bearer = req.headers.get('authorization')
+    route = found.route
+    const { params } = found, bearer = req.headers.get('authorization')
     if (!bearer) sameSite(req)
     if (route.bare) return answer(await route.bare(req), 200, headers)
     const db = await getDb()
@@ -118,7 +120,8 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
     if (e instanceof HttpError) return answer({ error: e.code, message: e.message, ...e.extra }, e.status, headers)
     // a database error may quote the row it refused: only its code and place go to the log
     const x = e as { code?: string; message?: string; stack?: string }
-    console.error(`[sutradhar] ${req.method} /${path.join('/')} failed:`, x.code ? `database ${x.code}` : x.stack ?? x.message)
+    // the pattern and not the address: in some addresses stands a word that opens something
+    console.error(`[sutradhar] ${req.method} ${route?.path ?? '(no address of ours)'} failed:`, x.code ? `database ${x.code}` : x.stack ?? x.message)
     return answer({ error: 'failed', message: 'Something went wrong. Please try again.' }, 500, headers)
   }
 }

@@ -20,11 +20,14 @@ export interface Files {
   removeAll(keys: string[]): Promise<void>
   size(key: string): Promise<number | null>
   urlOf(key: string): string
-  ticket(key: string, mime: string): Promise<UploadTicket>
+  /** `strict`: for bytes that come from a program we do not know: exactly this many, once, within 25 minutes. */
+  ticket(key: string, mime: string, strict?: { size: number }): Promise<UploadTicket>
+  /** An address of the store itself that gives this one file for so many seconds. Not where files lie on this computer. */
+  link?(key: string, name: string, seconds: number): Promise<string>
 }
 const CACHE = 'public, max-age=31536000, immutable'
 const encode = (key: string) => key.split('/').map(encodeURIComponent).join('/')
-const FIFTEEN = 15 * 60
+const FIFTEEN = 15 * 60, TWENTY_FIVE = 25 * 60
 
 function local(museum: string): Files {
   const root = path.resolve(/* turbopackIgnore: true */ config.dataDir, 'files', museum)
@@ -66,7 +69,12 @@ function s3(o: NonNullable<ReturnType<typeof config.files>>): Files {
     size: (k) => s.send(new HeadObjectCommand(at(k))).then((r) => Number(r.ContentLength ?? 0), gone),
     urlOf: (k) => `${o.publicBase}/${encode(o.prefix + k)}`,
     // the browser sends the bytes straight to the store: they never pass through here
-    ticket: async (key, mime) => ({
+    link: (k, name, seconds) => getSignedUrl(s, new GetObjectCommand({ ...at(k), ResponseContentDisposition: `attachment; filename="${name.replace(/[^\w.-]+/g, '-')}"`, ResponseCacheControl: 'private, no-transform' }), { expiresIn: seconds }),
+    ticket: async (key, mime, strict) => strict ? {
+      // the store itself refuses another size, and a second time
+      url: await getSignedUrl(s, new PutObjectCommand({ ...at(key), ContentType: mime, CacheControl: CACHE, ContentLength: strict.size, IfNoneMatch: '*' }), { expiresIn: TWENTY_FIVE, signableHeaders: new Set(['content-type', 'cache-control', 'content-length', 'if-none-match']), unhoistableHeaders: new Set(['if-none-match']) }),
+      method: 'PUT' as const, headers: { 'Content-Type': mime, 'Cache-Control': CACHE, 'If-None-Match': '*' } as Record<string, string>, key, expiresIn: TWENTY_FIVE,
+    } : ({
       url: await getSignedUrl(s, new PutObjectCommand({ ...at(key), ContentType: mime, CacheControl: CACHE }), { expiresIn: FIFTEEN, signableHeaders: new Set(['content-type', 'cache-control']) }),
       method: 'PUT', headers: { 'Content-Type': mime, 'Cache-Control': CACHE }, key, expiresIn: FIFTEEN,
     }),

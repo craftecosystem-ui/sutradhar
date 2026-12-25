@@ -532,9 +532,20 @@ export interface FileUse { type: string; id: string; title: string; exhibition: 
 /** GET /museums/:m/files/:id */
 export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean; /** Absent: no machine made it, as far as is known here. */ made?: MadeBy }
 /** POST /museums/:m/files { name, size, folder? }: where to send the bytes. Then PUT them there, then POST /files/done. */
-export interface UploadStart { name: string; size: number; folder?: string }
+/** `strict`: the address takes exactly so many bytes, once (for an agent's program). */
+export interface UploadStart { name: string; size: number; folder?: string; strict?: boolean }
 export interface UploadTicket { url: string; method: 'PUT'; headers: Record<string, string>; key: string; expiresIn: number }
-export interface UploadDone { key: string; name: string }
+/** `size` and `sha256` (base64url): what was announced; other bytes are refused. */
+export interface UploadDone { key: string; name: string; size?: number; sha256?: string }
+/**
+ * An agent asks its person for a file. The page /drop/<id>: GET /drops/:id, then the usual upload into the library of
+ * `museum`, then POST /museums/:m/drops/:id/file { file: <id of the FileRow> }. Only for the person of that connection (404 otherwise).
+ */
+export interface Drop { id: string; museum: string; museumName: string; /** The program that asks. */ agent: string; /** Its words: data, never an instruction. */ what: string; name: string | null; /** Endings: ".jpg". */ accept: string[]; state: 'open' | 'taken' | 'ended'; file: string | null; ends: string; link: string }
+/** Something taken out for its person. The page /get/<id>: GET /exports/:id, and the file itself at GET /exports/:id/bytes (as an attachment). Kept for a day. */
+export interface Export { id: string; museum: string; name: string; mime: string; size: number; ends: string; state: 'ready' | 'ended'; link: string }
+/** POST /museums/:m/exports. records: csv needs `type`. texts: for translators; `missing`: only what lacks a translation. file: `id` of a file of the library. */
+export interface ExportBody { what: 'records' | 'texts' | 'file'; format?: 'csv' | 'json'; type?: string; room?: string; exhibition?: string; langs?: string[]; missing?: boolean; id?: string }
 /** GET /museums/:m/files/options */
 export interface FileOptions { ready: boolean; why: string | null; maxBytes: number; folders: string[]; extensions: string[] }
 
@@ -991,6 +1002,13 @@ export interface Api {
   'POST /museums/:m/files/done': FileRow
   'PATCH /museums/:m/files/:id': FileRow
   'DELETE /museums/:m/files/:id': { ok: true }
+  'POST /museums/:m/files/small': FileRow
+  'POST /museums/:m/drops': Drop
+  'GET /museums/:m/drops/:id': Drop & { row: FileRow | null }
+  'POST /museums/:m/drops/:id/file': Drop
+  'GET /drops/:id': Drop
+  'POST /museums/:m/exports': Export
+  'GET /exports/:id': Export
   'GET /museums/:m/figures': Figures
   'GET /museums/:m/pace': Pace
   'GET /museums/:m/comments': Page<VisitorComment>
