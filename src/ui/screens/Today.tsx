@@ -14,6 +14,7 @@ import { useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
 import { Icon, type IconName } from '../controls/icons'
 import { LookOnly } from '../shell/LookOnly'
+import { StateChip } from './content/look'
 import { jobsOf, Latest, Who, Yes } from './Museums'
 
 const PICTURE: Record<string, IconName> = { review: 'review', agents: 'agents', publishing: 'publish', stories: 'person', tasks: 'check' }
@@ -26,14 +27,14 @@ export function Today() {
 function Works({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) {
   const ask = (q: Record<string, string>) => path(['museums', m.id, 'records'], { type: t.id, limit: 6, ...q })
   const changed = useGet<Records>(ask({ state: 'changed' })).data
-  const some = useGet<Records>(changed && !changed.items.length ? ask({}) : null).data
-  const rows = changed?.items.length ? changed.items : some?.items
-  if (!rows?.length) return null
-  const all = `${href(m.id, 'content')}?type=${encodeURIComponent(t.id)}${changed?.items.length ? '&state=changed' : ''}`
+  const some = useGet<Records>(changed && changed.items.length < 6 ? ask({}) : null).data
+  const rows = [...(changed?.items ?? []), ...(some?.items ?? []).filter((r) => !changed?.items.some((c) => c.id === r.id))].slice(0, 6)
+  if (!changed || !rows.length) return null
+  const all = `${href(m.id, 'content')}?type=${encodeURIComponent(t.id)}`
   return (
     <section aria-label={t.plural} className="today-works">
       <div className="line">
-        <h2 className="grow">{changed?.items.length ? `${t.plural} you may publish` : t.plural}</h2>
+        <h2 className="grow">{t.plural}</h2>
         <Link className="btn quiet" href={all}>All<Icon name="next" size={18} /></Link>
       </div>
       <ul className="pictures">
@@ -45,6 +46,7 @@ function Works({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) 
                 <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
                 <span className="t">{r.title || r.id}</span>
               </Link>
+              <StateChip state={r.state} proposals={r.proposals} />
             </li>
           )
         })}

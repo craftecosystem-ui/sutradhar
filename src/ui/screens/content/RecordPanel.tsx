@@ -19,7 +19,8 @@ import { applies, at, say } from '../../lib/value'
 import { when } from '../../lib/when'
 import { setAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
-import { Side } from '../../shell/side'
+import { SidePanel } from '../../controls/SidePanel'
+import { useSide } from '../../shell/side'
 import { History } from '../editor-parts'
 import { StateChip } from './look'
 
@@ -36,22 +37,17 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClo
   const title = r.rec ? r.title : ''
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
   const whole = recordHref(museum, t.id, id, exhibition)
+  const into = useSide()
   return (
-    <Side label={title || t.name} onClose={onClose} onStep={onStep}>
-      <header className="side-head">
-        {onStep && place ? (
-          <>
-            <button type="button" className="ib" aria-label="The one before" disabled={place.at <= 1} onClick={() => onStep(-1)}><Icon name="up" /></button>
-            <button type="button" className="ib" aria-label="The next" disabled={place.at >= place.of} onClick={() => onStep(1)}><Icon name="down" /></button>
-            <span className="s num">{place.at} of {place.of}</span>
-          </>
-        ) : <span className="s">{t.name}</span>}
-        <span className="push" />
-        <Link href={whole} className="btn quiet"><Icon name="expand" size={18} />Open whole</Link>
-        <button type="button" className="ib" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
-      </header>
+    <SidePanel
+      into={into}
+      title={<>{t.name}{place ? <span className="s num"> {place.at} of {place.of}</span> : null}</>}
+      onClose={onClose}
+      onStep={onStep && place ? onStep : undefined}
+      acts={<Link href={whole} className="btn quiet small"><Icon name="expand" size={16} />Open whole</Link>}
+    >
       {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
-    </Side>
+    </SidePanel>
   )
 }
 const Bones = () => (
@@ -90,7 +86,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
     <div className="side-body">
       {pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
       <div>
-        <h2>{r.title}</h2>
+        <h3 className="big">{r.title}</h3>
         <div className="line under">
           <StateChip state={rec.state} always />
           {room ? <span className="s">{roomName(m, room)}{stand ? `, ${stand.name ?? 'stand ' + stand.id}` : ''}</span> : null}

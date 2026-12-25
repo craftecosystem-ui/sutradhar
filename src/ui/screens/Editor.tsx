@@ -29,7 +29,7 @@ import { useGet, useLate } from '../lib/useGet'
 import { count } from '../lib/when'
 import { usePages } from '../lib/usePages'
 import { applies, at, say } from '../lib/value'
-import { SaveState } from '../shell/Title'
+import { Icon } from '../controls/icons'
 import { History } from './editor-parts'
 import { RoomPlan } from './RoomPlan'
 
@@ -101,19 +101,16 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const problems = rec.problems
   return (
     <>
-      <header className="bar">
+      <div className="bar">
         <Link href={href(museum, 'content') + '?type=' + encodeURIComponent(t.id)} className="btn quiet">
-          Back to Content
+          <Icon name="back" size={18} />
+          {t.plural}
         </Link>
         <h1 className="wrap">{title}</h1>
-        <SaveState museum={museum} />
         <button type="button" className="btn" disabled={!n} onClick={() => setOpen('undo')}>
           Undo all
         </button>
-        <Link href={href(museum, 'publishing')} className="btn main">
-          Review and publish
-        </Link>
-      </header>
+      </div>
       {waiting.length ? (
         <div className="line-off line" role="alert">
           <span className="grow">Somebody else changed this meanwhile. Your changes wait until you choose.</span>

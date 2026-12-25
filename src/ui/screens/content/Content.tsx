@@ -24,8 +24,9 @@ import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
 import { at, inLanguage, say } from '../../lib/value'
 import { Thumb } from '../../controls/Thumb'
+import { IconButton } from '../../controls/Button'
 import { Icon, type IconName } from '../../controls/icons'
-import { Pill } from '../../shell/Pill'
+import { Pill, Select } from '../../controls/Select'
 import { setClose, useClose } from '../../shell/theme'
 import { setAgent } from '../../shell/agent'
 import { sayAbout } from '../../lib/about'
@@ -204,7 +205,10 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const rows = l.data
   const openKey = url.get('open') ?? ''
   const [ex, openId] = [openKey.slice(0, Math.max(0, openKey.indexOf('/'))), openKey.slice(openKey.indexOf('/') + 1)]
-  const at1 = rows?.findIndex((r) => key(r) === openKey) ?? -1
+  // an address written by hand, or by a page that does not know the exhibition, names only the work
+  const exact = rows?.findIndex((r) => key(r) === openKey) ?? -1
+  const at1 = exact < 0 && !ex && openId ? (rows?.findIndex((r) => r.id === openId) ?? -1) : exact
+  const openRow = at1 >= 0 && rows ? key(rows[at1]) : openKey
   const field1 = useRef<HTMLDivElement>(null)
   const put = (k: string, how: 'push' | 'replace') => {
     const n = new URLSearchParams(window.location.search)
@@ -213,25 +217,29 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
     window.history[how === 'push' ? 'pushState' : 'replaceState'](null, '', '?' + n.toString())
   }
   const show = (r: RecordRow) => put(key(r), openKey ? 'replace' : 'push')
+  /** Its card, its line on the plan, or its row in the table. */
+  const lineOf = (k: string) => {
+    const all = [...(field1.current?.querySelectorAll<HTMLElement>('[data-key]') ?? [])]
+    return all.find((x) => x.dataset.key === k) ?? field1.current?.querySelector<HTMLElement>(`tr[data-row="${rows?.findIndex((r) => key(r) === k) ?? -1}"]`)
+  }
   const focusRow = (k: string) => requestAnimationFrame(() => {
-    const el = [...(field1.current?.querySelectorAll<HTMLElement>('[data-key]') ?? [])].find((x) => x.dataset.key === k)
-    ;(el?.matches('a, button') ? el : el?.querySelector<HTMLElement>('a, button'))?.focus({ preventScroll: true })
+    const el = lineOf(k)
+    ;(el?.matches('a, button') ? el : el?.querySelector<HTMLElement>('.go, a, button'))?.focus({ preventScroll: true })
     el?.scrollIntoView({ block: 'nearest' })
   })
   const shut = () => {
     put('', 'replace')
-    focusRow(openKey)
+    focusRow(openRow)
   }
   const step = (by: 1 | -1) => {
     const n = rows?.[at1 + by]
     if (!n) return
     put(key(n), 'replace')
     if (rows && at1 + by >= rows.length - 5) l.more()
-    const el = [...(field1.current?.querySelectorAll<HTMLElement>('[data-key]') ?? [])].find((x) => x.dataset.key === key(n))
-    el?.scrollIntoView({ block: 'nearest' })
+    lineOf(key(n))?.scrollIntoView({ block: 'nearest' })
   }
   /** A second press on what is open is the way into the whole editor. */
-  const press = (r: RecordRow) => (key(r) === openKey ? router.push(recordHref(museum, r.type, r.id, r.exhibition)) : show(r))
+  const press = (r: RecordRow) => (key(r) === openRow ? router.push(recordHref(museum, r.type, r.id, r.exhibition)) : show(r))
   const away = async (r: RecordRow) => {
     try {
       const o = await change(museum, [{ type: r.type, id: r.id, base: r.base, op: 'delete', path: '', ...(r.exhibition ? { exhibition: r.exhibition } : {}) }])
@@ -243,9 +251,9 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   }
   const acts = (r: RecordRow) => (
     <>
-      <button type="button" className="ib" aria-label={'Ask the agent about ' + (r.title || r.id)} onClick={() => { show(r); sayAbout({ museum, type: r.type, id: r.id, title: r.title || r.id, exhibition: r.exhibition }); setAgent(true) }}><Icon name="agents" size={18} /></button>
-      <button type="button" className="ib" aria-label={'The whole editor of ' + (r.title || r.id)} onClick={() => router.push(recordHref(museum, r.type, r.id, r.exhibition))}><Icon name="expand" size={18} /></button>
-      {edits && type.many && r.state !== 'leaving' ? <button type="button" className="ib" aria-label={'Take away ' + (r.title || r.id)} onClick={() => void away(r)}><Icon name="bin" size={18} /></button> : null}
+      <IconButton icon="agents" label={'Ask the agent about ' + (r.title || r.id)} onClick={() => { show(r); sayAbout({ museum, type: r.type, id: r.id, title: r.title || r.id, exhibition: r.exhibition }); setAgent(true) }} size={18} />
+      <IconButton icon="expand" label={'The whole editor of ' + (r.title || r.id)} onClick={() => router.push(recordHref(museum, r.type, r.id, r.exhibition))} size={18} />
+      {edits && type.many && r.state !== 'leaving' ? <IconButton icon="bin" label={'Take away ' + (r.title || r.id)} onClick={() => void away(r)} size={18} /> : null}
     </>
   )
   // what tells one “Fragment” from the next: the first thing the label says of it, then where it is
@@ -272,7 +280,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
         </h1>
         <Menu
           label="More to do"
-          className="ib framed"
+          icon="more"
           items={[
             ...(edits ? [{ label: 'Import a table (CSV)', onPick: () => setOpen('import') }] : []),
             { label: busy ? 'Exporting' : 'Export what is shown (CSV)', onPick: () => void exports(), not: busy ? 'One moment' : undefined },
@@ -280,10 +288,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
             { label: close ? 'Comfortable lines' : 'Closer lines', onPick: () => setClose(!close) },
             { label: 'Taken away', onPick: () => setOpen('trash') },
           ]}
-        >
-          <Icon name="more" />
-          <span className="hide">More to do</span>
-        </Menu>
+        />
         {edits && type.many ? (
           <button type="button" className={'btn new' + (waits ? '' : ' main')} aria-label={'New ' + type.name.toLowerCase()} onClick={() => setOpen('new')}>
             <Icon name="plus" size={18} />
@@ -296,15 +301,15 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           <Icon name="search" size={18} />
           <input className="in" type="search" aria-label={'Find: ' + type.plural.toLowerCase()} placeholder="Title or stand" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {types.length > 1 ? <Pill label="Kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => { setQ(''); set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '', q: '' }) }} /> : null}
-        {rooms ? <Pill label="Room" all="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
-        <Pill label="State" all="Any state" value={state} options={Object.entries(RECORD_STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => set({ state: v })} />
-        {about && about.exhibitions.length > 1 && type.of === 'exhibition' ? <Pill label="Exhibition" all="The one on show" value={exhibition} options={about.exhibitions.map((e) => ({ value: e.id, label: e.title }))} onPick={(v) => set({ exhibition: v })} /> : null}
+        {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => { setQ(''); set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '', q: '' }) }} /> : null}
+        {rooms ? <Pill label="Room" empty="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
+        <Pill label="State" empty="Any state" value={state} options={Object.entries(RECORD_STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => set({ state: v })} />
+        {about && about.exhibitions.length > 1 && type.of === 'exhibition' ? <Pill label="Exhibition" empty="The one on show" value={exhibition} options={about.exhibitions.map((e) => ({ value: e.id, label: e.title }))} onPick={(v) => set({ exhibition: v })} /> : null}
         <Pill
           label="View"
-          all="Everything"
+          empty="Everything"
           value={viewNow}
-          options={[{ value: 'changed', label: 'What was changed' }, ...missing, ...views.map((v) => ({ value: v.id, label: v.name })), { value: 'edit', label: 'Save or remove a view', last: true }]}
+          options={[{ value: 'changed', label: 'What was changed' }, ...missing, ...views.map((v) => ({ value: v.id, label: v.name })), { value: 'edit', label: 'Save or remove a view' }]}
           onPick={(v) => (v === 'edit' ? setOpen('view') : !v ? use({}) : v === 'changed' ? use({ state: 'changed' }) : v.startsWith('no:') ? use({ empty: v.slice(3) }) : use(views.find((x) => x.id === v)?.query ?? {}))}
         />
         {views3.length > 1 ? (
@@ -323,11 +328,11 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
         {rows ? (
           <>
             {!rows.length ? none : view === 'table' ? (
-              <Table label={type.plural} rows={rows} columns={columns} id={key} title={(r) => r.title || r.id} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openKey || undefined} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} />
+              <Table label={type.plural} rows={rows} columns={columns} id={key} title={(r) => r.title || r.id} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openRow || null} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} />
             ) : view === 'plan' ? (
               <OnPlan museum={museum} m={m} type={type} rows={rows} next={l.next} more={l.more} open={at1 >= 0 ? rows[at1] : undefined} onOpen={show} />
             ) : (
-              <Pictures museum={museum} m={m} rows={rows} name={key} open={openKey} onOpen={press} acts={acts} chosen={edits ? picked : null} onChosen={choose} onEnd={l.more} under={under} />
+              <Pictures museum={museum} m={m} rows={rows} name={key} open={openRow} onOpen={press} acts={acts} chosen={edits ? picked : null} onChosen={choose} onEnd={l.more} under={under} />
             )}
             {l.error ? <Refused error={l.error} again={l.again} /> : null}
             {l.next && view !== 'plan' ? (
@@ -338,7 +343,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           </>
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Bones as={view === 'table' ? 'table' : 'pictures'} what={'Reading ' + type.plural.toLowerCase()} />}
       </div>
-      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={ex || null} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
+      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
       {open === 'new' && edits && type.many ? <NewRecord museum={museum} manifest={m} type={type} exhibition={exhibition || undefined} onClose={() => setOpen(null)} /> : null}
       {open === 'import' && edits ? (
         <Import museum={museum} type={type} read={() => everyRow(true)} onClose={() => setOpen(null)} onDone={(o) => { toast({ text: told(o), bad: !o.kept.length }); setTurn((n) => n + 1) }} />
@@ -393,15 +398,15 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
       {rows.map((r) => {
         const k = name(r), src = safeUrl(r.picture ? smallPictureOf(m, r.picture) : null, 'image', m.address), called = r.title || r.id
         return (
-          <li key={k} data-key={k} className={'work' + (k === open ? ' open' : '') + (chosen?.has(k) ? ' chosen' : '')}>
-            <a className="cover" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r) }}>
+          <li key={k} data-key={k} data-open={k === open || undefined} className={'work' + (k === open ? ' open' : '') + (chosen?.has(k) ? ' chosen' : '')}>
+            <a className="cover go-work" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r) }}>
               <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
               <span className="t">{called}</span>
               <span className="s">{under(r)}</span>
             </a>
             <StateChip state={r.state} proposals={r.proposals} />
             {chosen ? <label className="pickone"><input type="checkbox" aria-label={'Choose ' + called} checked={chosen.has(k)} onChange={(e) => { const s = new Set(chosen.keys()); if (e.target.checked) s.add(k); else s.delete(k); onChosen(s) }} /></label> : null}
-            <span className="acts">{acts(r)}</span>
+            <span className="workacts">{acts(r)}</span>
           </li>
         )
       })}

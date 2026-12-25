@@ -26,7 +26,7 @@ export function FileField({ museum, kind, value, onPick, readOnly, below, addres
             <span className="grow">
               <span className="t">{value ? nameOf(value) : `No ${what} yet`}</span>
             </span>
-            <span className="acts">
+            <span className="fileacts">
               {link ? <a className="ib" href={link} target="_blank" rel="noreferrer" aria-label={`Open the ${what} of ${label}`}><Icon name="out" size={18} /></a> : null}
               {readOnly ? null : (
                 <button {...(byHand ? {} : { id: t.id, 'aria-describedby': t['aria-describedby'] })} type="button" className="btn small" aria-label={`${label}: choose ${value ? 'another' : 'a'} ${what}`} onClick={() => setOpen(true)}>

@@ -13,9 +13,11 @@ import { recordHref } from '../lib/museum'
 import { sayState } from '../lib/outbox'
 import { href } from '../lib/pages'
 import { editOf } from '../lib/record'
+import { sorted } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
 import { count, when } from '../lib/when'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
+import { IconButton } from '../controls/Button'
 import { Icon } from '../controls/icons'
 import { useLookOnly } from './LookOnly'
 
@@ -59,28 +61,31 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
       await box.flush()
       const a = await wholeCheck(museum, { ids: list.map((c) => c.id) }, (part) => setSeen({ ids, a: part }))
       setSeen({ ids, a })
-      if (a.problems.length || a.conflicts.length) setOpen(true)
+      if (sorted(a.problems, list).near.length || a.conflicts.length) setOpen(true)
     } catch (e) {
       toast({ text: words(e), bad: true })
     }
     setBusy(null)
   }
-  const blocks = checked?.problems.filter((p) => p.level === 'block').length ?? 0
-  const warns = (checked?.problems.length ?? 0) - blocks
+  // the check reads the whole museum: here stands what is about these changes, the rest is on Checks
+  const { near, far } = sorted(checked?.problems ?? [], list)
+  const blocks = near.filter((p) => p.level === 'block').length
+  const warns = near.length - blocks
   const said = !checked ? '' : checked.conflicts.length ? 'Somebody else changed something' : blocks ? `${count(blocks, 'thing')} to put right` : warns ? `May go out, ${count(warns, 'thing')} to look at` : 'Nothing stands in the way'
   const groups = [...Map.groupBy(list, (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()]
   return (
     <section className={'tray' + (open ? ' open' : '')} aria-label="Changes not yet published">
       {open ? (
         <div className="tray-list" id="tray-list">
-          {checked?.problems.length ? (
+          {near.length ? (
             <ul className="tray-checks">
-              {checked.problems.slice(0, 30).map((p, i) => <li key={i} className={p.level === 'block' ? 'bad' : ''}>{p.message}</li>)}
+              {near.slice(0, 30).map((p, i) => <li key={i} className={p.level === 'block' ? 'bad' : ''}>{p.message}</li>)}
             </ul>
           ) : null}
+          {far.length ? <div className="line"><span className="s grow">{count(far.length, 'thing')} more about the rest of the museum. They do not stand in the way.</span><Link className="btn small" href={href(museum, 'checks')}>See them</Link></div> : null}
           {groups.map((g) => (
             <div key={g[0].type + g[0].item} className="tray-one">
-              <Link href={recordHref(museum, g[0].type, g[0].item, g[0].exhibition)} className="t" prefetch={false}>{g[0].title || g[0].item}</Link>
+              <Link href={recordHref(museum, g[0].type, g[0].item, g[0].exhibition)} className="t rowlink" prefetch={false}>{g[0].title || g[0].item}</Link>
               {g.map((c) => {
                 const f = fieldOf(m, c.type, c.path), t = m && typeOf(m, c.type)
                 return (
@@ -89,9 +94,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
                     <span className="v"><del>{sayBefore(c, f, t)}</del> <Icon name="next" size={14} /> <ins>{sayAfter(c, f, t)}</ins></span>
                     <span className="s">{c.agent ?? (c.by === me.person.email ? 'You' : c.by)}, {when(c.at)}</span>
                     {mayTakeBack(me, c) ? (
-                      <button type="button" className="ib" disabled={!!busy} aria-label={`Take back ${c.label || 'the change'} of ${c.title || c.item}`} onClick={() => void back(c)}>
-                        <Icon name="undo" size={18} />
-                      </button>
+                      <IconButton icon="undo" disabled={!!busy} label={`Take back ${c.label || 'the change'} of ${c.title || c.item}`} onClick={() => void back(c)} size={18} />
                     ) : null}
                   </div>
                 )

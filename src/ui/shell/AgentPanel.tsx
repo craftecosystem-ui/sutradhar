@@ -16,6 +16,7 @@ import { usePages } from '../lib/usePages'
 import { count, when } from '../lib/when'
 import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { askedFor } from './agent'
+import { IconButton } from '../controls/Button'
 import { Icon } from '../controls/icons'
 
 const SAID: Record<JobState, string> = { paused: 'Rests', waiting: 'Waits for the agent', running: 'Works', proposed: 'Waits for you', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }
@@ -75,9 +76,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
         <button type="button" className="btn quiet" disabled={!on || busy} onClick={() => void stopAll()}>
           Stop all
         </button>
-        <button type="button" className="ib" aria-label="Close the agent" onClick={onClose}>
-          <Icon name="close" />
-        </button>
+        <IconButton icon="close" label="Close the agent" onClick={onClose} />
       </header>
       <div className="talk" aria-live="polite">
         {l.data ? (
