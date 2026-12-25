@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { idle } from './pictures.mjs'
+import { idle, pictures } from './pictures.mjs'
 import { DAYS } from './days-tasks.mjs'
 
 const [base, out, modules] = process.argv.slice(2), ROOT = base + '/sutradhar'
@@ -17,6 +17,7 @@ fs.mkdirSync(out, { recursive: true })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--force-color-profile=srgb'] })
 const page = await browser.newPage()
+await pictures(page)
 await page.setViewport({ width: W, height: H, hasTouch: W < 500, isMobile: W < 500 })
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
 const still = idle(page), quiet = async () => { await still(); await wait(200) }
