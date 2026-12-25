@@ -60,7 +60,7 @@ test('no address in the screens forgets where Sutradhar lies', () => {
   for (const f of [...files('src/ui'), ...files('app/sutradhar/(screens)'), 'app/layout.tsx', 'app/not-found.tsx'])
     fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
       // "/" alone is the museum itself, and is meant where it stands beside the words "Back to the museum"
-      const rest = l.replace(/<a href="\/">Back to the museum<\/a>/, '')
+      const rest = l.replace(/<a (className="[^"]*" )?href="\/">Back to the museum<\/a>/, '')
       if (/(href=|src=|fetch\(|router\.\w+\(|assign\(|redirect\(|url\()\{?\s*['"`]\/(?!sutradhar)/.test(rest) || /window\.location\.origin \+/.test(rest)) wrong.push(`${f}:${i + 1} ${l.trim()}`)
     })
   assert.deepEqual(wrong, [])
