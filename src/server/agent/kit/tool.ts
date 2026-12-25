@@ -11,6 +11,8 @@ export interface Ask {
   <T = Record<string, unknown>>(method: string, path: string, body?: unknown): Promise<T>
   /** A picture instead of JSON. null: it is too big to look at here. */
   picture(path: string): Promise<{ data: string; mimeType: string } | null>
+  /** Sutradhar's own address, for a link a person opens. */
+  home: string
 }
 export interface Tool {
   name: string; title: string
@@ -31,6 +33,8 @@ export interface Tool {
   outside?: true
   /** It may answer that something must come first, and is then asked again with a word (`requestState`). */
   waits?: true
+  /** Its answer can be shown as a card (card.ts). */
+  card?: true
   run(ask: Ask, a: Args, who: Caller): Promise<object>
 }
 /** An answer with a picture beside it. */
@@ -64,7 +68,7 @@ export const obj = (p: Record<string, Schema>, description?: string): Schema => 
   properties: Object.fromEntries(Object.entries(p).map(([k, v]) => [k.replace(/\?$/, ''), v])), required: Object.keys(p).filter((k) => !k.endsWith('?')),
 })
 export const FREE: Schema = { type: 'object' }
-export const page = (row: Schema) => obj({ items: list(row), next: { ...SN, description: 'Give back as `cursor` for the rest; null: that was all.' }, 'total?': N })
+export const page = (row: Schema, more: Record<string, Schema> = {}) => obj({ items: list(row), next: { ...SN, description: 'Give back as `cursor` for the rest; null: that was all.' }, 'total?': N, ...more })
 export const PROBLEM = obj({ level: S, message: S, 'on?': S, 'type?': S, 'field?': S })
 export const CHANGE = obj({ id: N, type: S, item: S, title: S, path: S, label: S, before: ANY, after: ANY, op: S, state: S, why: SN, stale: B, by: S, agent: SN, job: SN, at: S })
 

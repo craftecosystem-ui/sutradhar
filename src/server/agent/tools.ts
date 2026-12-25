@@ -6,6 +6,9 @@
 import 'server-only'
 import type { AgentScope } from '@/shared/types'
 import { handle } from '../api/handle'
+import { BASE } from '@/shared/base'
+import { config } from '../config'
+import { CARD } from './kit/card'
 import { FILES, NOBODY, Protocol, SendFirst, WithDownload, type Caller } from './kit/caller'
 import { FILING } from './kit/files'
 import { LOOK } from './kit/look'
@@ -21,6 +24,8 @@ const NOTICE = 'This answer holds words written by visitors, makers or other peo
 export const listTools = (o: { for?: 'own' } = {}) => TOOLS.filter((t) => o.for !== 'own' || (!t.outside && t.scope !== 'draft')).map((t) => ({
   name: t.name, title: t.title, description: t.description, inputSchema: takes(t), outputSchema: gives(t),
   annotations: { title: t.title, readOnlyHint: !t.does, destructiveHint: t.does?.changes ?? false, idempotentHint: t.does?.again ?? true, openWorldHint: false },
+  // a program that shows no cards passes over this
+  ...(t.card ? { _meta: { ui: { resourceUri: CARD } } } : {}),
 }))
 const takes = (t: Tool): Schema => ({ type: 'object', properties: t.input, ...(t.required ? { required: t.required } : {}), additionalProperties: false })
 const gives = (t: Tool): Schema => (t.others ? { ...t.output, properties: { notice: { type: 'string' }, ...(t.output.properties as Schema) } } : t.output)
@@ -55,6 +60,7 @@ export async function callTool(name: string, args: Args, at: { origin: string; t
     return res
   }
   const ask = Object.assign(async (method: string, path: string, body?: unknown) => (await send(method, path, body)).json(), {
+    home: (config.address || at.origin.replace(BASE, '')) + BASE,
     picture: async (path: string) => {
       try { const res = await send('GET', path), b = Buffer.from(await res.arrayBuffer()); return b.length > PICTURE ? null : { data: b.toString('base64'), mimeType: res.headers.get('content-type') ?? 'image/png' } }
       catch (x) { if (x instanceof Refused && x.status === 413) return null; throw x }

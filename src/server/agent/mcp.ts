@@ -7,9 +7,12 @@ import 'server-only'
 import { limiter } from '../auth/limit'
 import { agentOf } from '../auth/tokens'
 import { getDb } from '../db'
+import { config } from '../config'
 import { origin } from './oauth'
 import { covers } from '../api/handle'
 import { FILES, NOBODY, Protocol, type Caller } from './kit/caller'
+import { CARD, CARD_TYPE, originsOf, readCard, UI } from './kit/card'
+import { museums } from '../museum/registry'
 import { complete, getPrompt, listPrompts, listTemplates, listThings, readThing, type Read } from './kit/things'
 import { listen } from './listen'
 import { callTool, listTools, scopeOf } from './tools'
@@ -80,12 +83,14 @@ export async function agent(req: Request): Promise<Response> {
         const asked = p.protocolVersion as string
         return done({ protocolVersion: OLD.includes(asked) ? asked : OLD[0], capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: INFO, instructions: INSTRUCTIONS })
       }
-      case 'server/discover': return done({ supportedVersions: [NEW, ...OLD], capabilities: { tools: {}, resources: { subscribe: true, listChanged: true }, prompts: {}, completions: {}, extensions: { [FILES]: { upload: {} } } }, instructions: INSTRUCTIONS, ttlMs: 3600_000, cacheScope: 'public' })
+      case 'server/discover': return done({ supportedVersions: [NEW, ...OLD], capabilities: { tools: {}, resources: { subscribe: true, listChanged: true }, prompts: {}, completions: {}, extensions: { [FILES]: { upload: {} }, [UI]: { mimeTypes: [CARD_TYPE] } } }, instructions: INSTRUCTIONS, ttlMs: 3600_000, cacheScope: 'public' })
       case 'ping': return done({})
       case 'tools/list': return done({ tools: listTools(), ...fixed })
       case 'resources/list': return done({ resources: await listThings(read), ...kept })
       case 'resources/templates/list': return done({ resourceTemplates: listTemplates(), ...fixed })
-      case 'resources/read': return done({ contents: await readThing(read, String(p.uri ?? '')), ...kept })
+      case 'resources/read':
+        if (p.uri === CARD) { const db = await getDb(); return done({ contents: readCard(originsOf((await museums(db)).flatMap((x) => [x.address, x.manifest?.address, config.files(x.id)?.publicBase]))), ...fixed }) }
+        return done({ contents: await readThing(read, String(p.uri ?? '')), ...kept })
       case 'prompts/list': return done({ prompts: listPrompts(), ...fixed })
       case 'prompts/get': return done(getPrompt(p.name, p.arguments))
       case 'completion/complete': return done(await complete(read, p))
