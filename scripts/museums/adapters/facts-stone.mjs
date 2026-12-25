@@ -26,15 +26,10 @@ const span = (k) => ({ min: RANGE[k][0], max: RANGE[k][1] })
 export default function facts({ at }) {
   const engine = (t) => at('src/stone/engine/engine.ts', t), own = bundledPieces(), leftOver = []
   at('src/server/contentStore.ts', "Only an admin can lift a hold.") // the one rule of the gate that is not in src/stone
-  for (const k of ['grey', 'mount']) {
-    const with_ = own.filter((p) => p[k] !== undefined).map((p) => p.id)
-    if (with_.length) leftOver.push({ what: `sculptures: ${k}`, why: `The build sets it for ${with_.join(', ')}, but the museum's own check drops it when one of them is saved${k === 'mount' ? ', so the bronze cup that holds it goes' : ''}.` })
-  }
-  const stripped = own.map((p) => without(p, 'grey', 'mount'))
   const types = [
     { id: 'sculptures', name: 'Sculpture', plural: 'Sculptures', store: { table: 'content_items', collection: 'objects', kind: 'stone-piece' }, many: true, of: 'exhibition', shows: 'release', titlePath: 'title', standPath: 'slot', bundled: own.length,
       blank: { kind: 'stone-piece', title: '', place: '', date: '', material: '', text: '', slot: '', height: 1.4, model: '', credit: '', confirmed: false, visible: true },
-      kept: [{ path: 'kind', why: 'Says that the row is a sculpture of this museum.' }],
+      kept: [{ path: 'kind', why: 'Says that the row is a sculpture of this museum.' }, { path: 'grey', why: 'Says that its scan came without colour. The build sets it with the model.' }, { path: 'mount', why: 'The width of the bronze cup that holds it. The build sets it with the model.' }],
       fields: [
         words('title', 'Title', 'Label', { required: true }), words('text', 'Story', 'Words', { help: 'Two or three sentences read best on the wall.' }), words('place', 'Place', 'Label'), words('date', 'Date', 'Label'), words('material', 'Material', 'Label', { help: 'Only stone is shown here.' }),
         text('confirmed', 'These facts are confirmed', 'switch', 'Label', { help: 'By the lending museum, the scanner, or the workshop.' }),
@@ -44,7 +39,7 @@ export default function facts({ at }) {
         text('height', 'Height as shown', 'number', 'Place', { required: true, unit: 'm', step: 0.05, ...span('height') }), text('real', 'Real height', 'number', 'Place', { unit: 'm', step: 0.01, ...span('real'), help: 'Only if the source states it.' }),
         text('turn', 'Turn', 'slider', 'Place', { unit: '°', step: 1, ...span('turn'), inherited: { from: 'stand', value: 0, says: 'the way the stand faces', readBy: [engine('pc.turn ?? 0')] } }),
         text('light', 'Light', 'slider', 'Light', { step: 0.05, ...span('light'), inherited: { from: 'room', value: 1, says: 'the light of its room', readBy: [engine('q.piece.light ?? 1')] } }),
-        text('warmth', 'Warmth of its light', 'slider', 'Light', { unit: 'K', step: 100, ...span('warmth'), inherited: { from: 'room', says: 'the colour of the lamps in its room', readBy: [engine('q.piece.warmth ? kelvin')] } }),
+        text('warmth', 'Warmth of its light', 'slider', 'Light', { unit: 'K', step: 100, ...span('warmth'), inherited: { from: 'room', says: 'the colour of the lamps in its room', readBy: [engine('q.piece.warmth ?? WARM[z]')] } }),
         text('polish', 'Polish', 'slider', 'Model', { step: 0.01, ...span('polish'), inherited: { from: 'museum', value: 0.08, readBy: [engine('pc.polish ?? 0.08')] } }),
         text('tint', 'Stone colour', 'colour', 'Model', { help: 'For scans that came without colour.', inherited: { from: 'model', says: 'the model’s own colours', readBy: [engine("pc.tint ?? '#ffffff'")] } }),
         text('visible', 'On show', 'switch', 'Rules', { help: 'Off keeps it in the studio only. Visitors see the change at the next release.' }), text('held', 'On hold', 'switch', 'Rules', { staffOnly: true, help: 'For a piece whose material or rights are in doubt. Anybody may put it on hold; only an admin can lift it.' }),
@@ -56,7 +51,7 @@ export default function facts({ at }) {
       text('stops[].t', 'At', 'number', 'Rules', { required: true, unit: 's', min: 0, max: 1800, step: 0.5 }), text('stops[].p', 'Camera', 'point', 'Place', { required: true, unit: 'm', min: -400, max: 400 }), text('stops[].l', 'Looks at', 'point', 'Place', { required: true, unit: 'm', min: -400, max: 400 }),
       text('stops[].say', 'Spoken line', 'text', 'Words', { maxLength: 240 }),
       // since the lines have lasting names
-      ...(FILM_STOPS.some((s) => s.id) ? [text('stops[].id', 'Lasting name of the line', 'text', 'Words', { maxLength: 40, help: 'Its translations are kept under this name, wherever the line stands.' })] : []),
+      ...(FILM_STOPS.some((s) => s.id) ? [text('stops[].id', 'Lasting name of the line', 'text', 'Words', { readOnly: true, readBy: [at('src/stone/i18n/core.ts', 'w.sayAs(k.id, k.say)')], maxLength: 40, help: 'Its translations are kept under this name, wherever the line stands.' })] : []),
       text('stops[].hour', 'Hour turns to', 'choice', 'Light', { options: HOURS, readBy: [at('src/stone/engine/film.ts', 'KEYS[k].hour')] }),
     ] },
     { id: 'opening', name: 'Opening hour', plural: 'Opening hour', store: { table: 'content_items', collection: 'stone-settings', id: 'opening' }, kept: [{ path: 'title', why: 'What the studio calls the record.' }], many: false, of: 'exhibition', shows: 'release', settingsOnly: true, titlePath: 'title', bundled: 1, fields: [text('hour', 'The hour a visit begins in', 'choice', 'Light', { required: true, options: [option('local', 'The visitor’s own'), ...HOURS], readBy: [at('src/stone/ui/StoneApp.tsx', 'content.opening ===')] })] },
@@ -104,11 +99,11 @@ export default function facts({ at }) {
   const link = [at('src/stone/ui/session.ts', "h.get('object')")]
   if (missingModels().length) leftOver.push({ what: `sculptures without a model: ${missingModels().join(', ')}`, why: 'They are in the collection’s list, but their models are not in this build, so the museum leaves them out.' })
   leftOver.push(
-    { what: 'Translations of sculptures, rooms and film', why: 'They are files in the museum’s code (src/stone/i18n), not in its records. A change to an English text leaves its translations as they were.' },
-    { what: 'The guided walk', why: 'Its stops are written in the museum’s code (src/stone/tour/stops.ts); they are listed here to be looked at.' },
+    { what: 'Translations of sculptures, rooms and film', why: 'They are files in the museum’s code (src/stone/i18n), not in its records. Another text for one language is a setting of its own (docs/CONTROL.md).' },
+    { what: 'The guided walk', why: 'Its stops are written in the museum’s code (src/stone/tour/stops.ts); they are listed here to be looked at. More walks are settings.' },
     { what: 'A second stand for the same work', why: 'Which works stand twice is written in the museum’s code (src/stone/world/twins.ts).' },
-    { what: 'A place off the middle of its stand, a period on show, a visitor’s lamp, looking closely', why: 'The museum reads no such field of a sculpture: a work stands in the middle, is shown or not, and every work can be looked at closely with a lamp.' },
-    { what: 'Accent colour', why: 'The museum does not read the exhibition’s colours.' },
+    { what: 'A place off the middle of its stand', why: 'The museum reads no such field of a sculpture: a work stands in the middle.' },
+    { what: 'The accent colour of the exhibition', why: 'The museum does not read it there: “Colour of buttons and links” is a setting.' },
     { what: 'How long visits are counted', why: 'It is kept in the shared table “meta”, with the museum’s own studio, and does not change what visitors see.' },
   )
   return {
@@ -124,6 +119,6 @@ export default function facts({ at }) {
     ],
     links: [{ opens: 'gallery', pattern: '/gallery{exhibition}' }, { opens: 'room', pattern: '/gallery{exhibition}#zone={id}', readBy: [at('src/stone/ui/session.ts', "h.get('zone')")] }, { opens: 'sculptures', pattern: '/gallery{exhibition}#object={id}', readBy: link }, { opens: 'listings', pattern: '/bazaar/{id}', readBy: [at('app/bazaar/[id]/page.tsx', 'listingIn(')] }, { opens: 'makers', pattern: '/makers/{id}' }],
     leftOver,
-    content: { sculptures: stripped, film: [{ id: 'film', title: 'Film', stops: FILM_STOPS }], opening: [{ id: 'opening', title: 'Opening hour', hour: 'local' }], listings: [], /* its server leaves the bundled ones out: they are the other museums’ people */ makers: [], exhibitions: [exhibitionRow(SITE)] },
+    content: { sculptures: own, film: [{ id: 'film', title: 'Film', stops: FILM_STOPS }], opening: [{ id: 'opening', title: 'Opening hour', hour: 'local' }], listings: [], /* its server leaves the bundled ones out: they are the other museums’ people */ makers: [], exhibitions: [exhibitionRow(SITE)] },
   }
 }

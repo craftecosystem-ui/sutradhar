@@ -23,7 +23,7 @@ const routes = readFileSync(at('src/server/museum/routes.ts'), 'utf8')
 for (const id of museums()) test(`${id}: every line has a control or a reason, or is counted as open`, () => {
   const c = Control.parse(json(`museums/${id}/control.json`)), m = Manifest.parse(json(`museums/${id}/manifest.json`))
   assert.equal(c.museum, id)
-  for (const t of m.types) for (const f of t.fields) assert.ok(FIXED[`${t.id}.${f.path}`] || c.items.some((l) => 'record' in l.by && l.by.record.type === t.id && l.by.record.path === f.path), `${t.id}.${f.path} has no line`)
+  for (const t of m.types) for (const f of t.fields) assert.ok(FIXED[`${t.id}.${f.path.replaceAll('[]', '')}`] || c.items.some((l) => 'record' in l.by && l.by.record.type === t.id && l.by.record.path === f.path), `${t.id}.${f.path} has no line`)
   for (const l of c.items.filter(settable)) if ('record' in l.by) {
     const { type, path } = l.by.record
     assert.ok(m.types.find((t) => t.id === type)?.fields.some((f) => f.path === path), `${l.id}: the museum has no such field`)

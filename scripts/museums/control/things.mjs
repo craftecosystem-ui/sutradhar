@@ -15,6 +15,7 @@ const M = 'museum', X = 'exhibition', R = 'room', W = 'work', L = 'lang', H = 'h
 /** Fields of records that the museum reads and nobody may type. */
 export const FIXED = {
   'objects.props.layoutEpoch': 'The museum writes it itself, to know a record that was placed in an older building.',
+  'film.stops.id': 'The museum gives it, once for all: the translations of the line are kept under it.',
   'sculptures.dims': 'It is measured from the file of the model. Its size in the room is set with its scale.',
 }
 /** Wishes that are settled: which lines of a museum, which reach they do not need, and what does it instead. The curators read it at the line. */

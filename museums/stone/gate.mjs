@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 62d6236345a909a741e263509560f5fd90ad6cc8. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -120,7 +120,7 @@ var W = (id, title, slot2, height, text, o = {}) => ({ id, title, place: "", dat
 var O4 = (id, uid, title, place, date, material, slot2, height, credit, license, text, o = {}) => ({ id, title, place, date, material, text, slot: slot2, height, model: `/pieces/${id}`, credit, license, source: sf + uid, confirmed: true, ...o });
 var PIECES = [
   // ------------------------------------------------------------ the workshop's own collection
-  W("durga", "Durga Slaying Mahisha", "sanctum-1", 1.75, "The goddess stands over the buffalo demon, a weapon in every raised hand. The whole struggle has been cut from a single upright slab, and the slab is still there behind it.", { light: 1.25 }),
+  W("durga", "Durga Slaying Mahisha", "sanctum-1", 1.75, "The goddess stands over the buffalo demon, a weapon in every raised hand. The whole struggle has been cut from a single upright slab, and the slab is still there behind it.", { light: 1.25, warmth: 2500 }),
   W("radha-krishna", "Radha and Krishna in a Shrine", "bazaar-c1", 1.9, "Two figures under a cusped arch, against a lattice cut right through. The bands of colour are the stone’s own: the carver had to plan the figures around them.", { polish: 0.35 }),
   W("krishna", "Krishna with the Flute", "bazaar-c2", 2, "The weight rests on one leg and the other crosses it: the pose that says music before you see the flute. The cows at the feet are what hold the thin ankles safe.", {}),
   W("ganesha-reclining", "Reclining Ganesha", "bazaar-n5", 1.35, "Leaning on a bolster, a mouse at one side. Look at the strings of beads: every one was turned out of the same block as the hand beside it.", { polish: 0.25 }),
@@ -822,7 +822,7 @@ var CROSSINGS = (() => {
       if ((C2[0] - m2[0]) * n[0] + (C2[1] - m2[1]) * n[1] < 0) n = [-n[0], -n[1]];
       const at2 = (s, d) => [A[0] + u[0] * s + n[0] * d, A[1] + u[1] * s + n[1] * d], south = pt === 8, first = south ? 5.3 : pt === 0 ? 1.45 : 1.1, last = L - 0.05, reach = t === WELL.tiers - 1 ? 2.5 : 2.2, y0 = -t * WELL.tierH, y1 = y0 - WELL.tierH;
       const go = (s, k, mid, far2 = reach) => {
-        const a = at2(s + k * 0.35, 0.5), b = at2(mid - k * 0.42, far2), l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = 0.3 / l, p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], before = (q) => ((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) / l, tip = k === 1 && !south && !(pt === 0 && t === WELL.tiers - 1), all = tip ? [at2(0, -0.05), at2(s + 1.5, -0.05), at2(s + 1.5, 1.25), at2(1.25, 1.25)] : [at2(s, -0.05), at2(s + k * 1.5, -0.05), at2(s + k * 1.5, 1.25), at2(s, 1.25)];
+        const a = at2(s + k * 0.35, 0.5), b = at2(mid - k * 0.42, far2), l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = 0.3 / l, p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], before = (q) => ((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) / l, tip = k === 1 && !south && !(pt === 0 && t === WELL.tiers - 1), all = tip ? [at2(-0.05, -0.05), at2(s + 1.5, -0.05), at2(s + 1.5, 1.25), at2(1.25, 1.25)] : [at2(s, -0.05), at2(s + k * 1.5, -0.05), at2(s + k * 1.5, 1.25), at2(s, 1.25)];
         const top = all.flatMap((q, i) => {
           const r = all[(i + 1) % 4], m3 = before(q), o = before(r), cut = [q[0] + (r[0] - q[0]) * m3 / (m3 - o), q[1] + (r[1] - q[1]) * m3 / (m3 - o)];
           return [...m3 <= 0 ? [q] : [], ...m3 <= 0 !== o <= 0 ? [cut] : []];
@@ -1542,7 +1542,7 @@ var DIYAS = [...TIER_DIYAS, ...ALTAR_BOWLS, ...WALK_BOWLS.map(([x, y, z]) => [x,
 }
 for (const d of DIYAS) FLAMES.push([d[0], d[1] + 0.13, d[2], 0.42]);
 var SLOTS = [];
-var slot = (id, zone, x, z, yaw, stand = "plinth", r = 0.42, y = stand === "plinth" ? 1 : stand === "low" ? 0.45 : stand === "altar" ? 1.1 : stand === "wall" ? 1.15 : 0.12) => SLOTS.push({ id, zone, x, z, yaw, stand, y, r });
+var slot = (id, zone, x, z, yaw, stand = "plinth", r = 0.42, y = stand === "plinth" ? 1 : stand === "low" ? 0.45 : stand === "altar" ? 1.1 : stand === "wall" ? 1.15 : 0.12, sunk = 0) => SLOTS.push({ id, zone, x, z, yaw, stand, y, r, ...sunk && { sunk } });
 slot("sanctum-1", "sanctum", 0, M.z - 1.9, 180, "altar", 0.8);
 slot("court-axis", "court", 0, 24, 0, "low", 1.5);
 slot("court-sw", "court", -20, 20, 135, "low", 1);
@@ -1603,7 +1603,7 @@ slot("cloister-w9", "ring", ...on13(47.2, 292.5), 112.5, "plinth", 0.5);
 slot("court-n", "court", ...on13(29.4, 287), 140, "low", 1.05, 0.14);
 for (const [i, out] of [56.9, 66, 76].entries()) inside(`workshop-n${i + 1}`, "workshop", out, SHELF, 180);
 for (const [i, out] of [61.5, 70.5, 81.5].entries()) inside(`workshop-s${i + 1}`, "workshop", out, -SHELF, 0);
-for (const [i, x] of [12.5, 21, 29.5].entries()) slot(`rim-${i + 1}`, "rim", x, RIM.z1 - 2, i < 2 ? 90 : 0, "plinth", 0.5, RIM.y + 1);
+for (const [i, x] of [12.5, 21, 29.5].entries()) slot(`rim-${i + 1}`, "rim", x, RIM.z1 - 2, i < 2 ? 90 : 0, "plinth", 0.5, RIM.y + 1, i === 1 ? 0.3 : 0);
 inside("bazaar-c3", "bazaar", 71.5, 0, 90, 0.6);
 for (const q of NORTH_SLOTS) slot(q.id, q.zone, q.x, q.z, q.yaw, q.stand, q.r, q.y);
 for (const [i, az] of [11.25, 56.25, 101.25, 174, 191.25, 258.75, 281.25, 303.75, 348.75].entries()) slot(`upper-${i + 1}`, "upper", ...on13(48.4, az), (az + 180) % 360, "plinth", i === 4 ? 0.75 : 0.6, RING.up + (i === 4 ? 0.4 : 1));
@@ -1745,16 +1745,21 @@ var course = (s) => {
   const tall = s.y1 - s.y0 + 2.35;
   return tall / Math.ceil(tall / 1.2) / 4;
 };
-var NICHES = STAIRS.slice(0, 6).flatMap((s) => {
-  const t = turning(s), q = course(s), l = [], top = s.b === "rim" ? s.y1 - 3.5 : Infinity;
-  for (let u = 90; u < t.sweep - 60 && t.y(u) < top; u += 172.5) {
-    const k = Math.round((t.y(u) - s.y0 + 1.17) / q);
+var NICHES = [...STAIRS.filter((s) => s.id !== "tower"), ...STAIRS.filter((s) => s.id === "tower")].flatMap((s) => {
+  const [from, on] = s.id === "tower" ? [75, 150] : [90, 172.5], t = turning(s), q = course(s), l = [], top = s.b === "rim" ? s.y1 - 3.5 : Infinity;
+  for (let u = from; u < t.sweep - 60 && t.y(u) < top; u += on) {
+    const up = (t.y(u) - s.y0 + 1.17) / q, k = s.id === "ledge" || s.id === "tower" ? Math.ceil(up + 0.1) : Math.round(up);
     l.push({ stair: s.id, az: (Math.round((s.foot + t.dir * u) / COURSE) * COURSE % 360 + 360) % 360, y0: s.y0 + k * q, y1: s.y0 + (k + 2) * q });
   }
   return l;
 });
 for (const n of NICHES) {
-  const s = STAIRS.find((q) => q.id === n.stair), l = { p: high3(polar(s.c, s.r - 0.02, n.az), n.y0 + 0.135), power: 2, wall: polar(s.c, s.r + 0.08, n.az), ledge: n.y0 + 4e-3, reach: 6 };
+  const s = STAIRS.find((q) => q.id === n.stair), l = { p: high3(polar(s.c, s.r - 0.02, n.az), n.y0 + 0.135), power: 2, wall: polar(s.c, s.r + 0.08, n.az), ledge: n.y0 + 4e-3, reach: 6, ...s.id === "tower" ? { room: s.a } : {} };
+  LAMPS.push(l);
+  flame(l);
+}
+{
+  const l = { p: high3(on13(RING.r1 - 0.8, 137.5), 3.2), power: 16 };
   LAMPS.push(l);
   flame(l);
 }
@@ -1914,6 +1919,126 @@ var AIRS = [
   ...BENCHED.map((b) => ({ zone: b.zone, shape: { k: "poly", p: b.p }, top: skin(1) }))
 ].map((a) => ({ ...a, out: outline(a.shape) }));
 var terrace = outline(LAYOUT.lands[0].shape);
+
+// src/stone/content/film.ts
+var FILM_STOPS = [
+  { t: 0, p: [150, 118, 190], l: [0, 6, -20], hour: "day", id: "1", say: "This palace is imagined. The stone carving inside it is real." },
+  { t: 7, p: [84, 92, 128], l: [0, 6, -24], id: "2", say: "Picture one mountain, and rooms made only by taking stone away." },
+  { t: 14, p: [22, 66, 112], l: [0, 2, 6], id: "3", say: "That is how rock-cut temples are made: from the top down, with nothing added." },
+  { t: 20, p: [3.6, 24, 144], l: [0.6, 12, 96] },
+  { t: 25, p: [2.5, 8, 127.4], l: [0, 9.6, 105] },
+  { t: 29, p: [-0.5, 7.4, 114], l: [-6, 6.9, 99] },
+  { t: 31, p: [-3, 7, 109], l: [-7, 6.6, 95], id: "4", say: "The way in is a narrow cleft. The walls keep the sun off, and the sound changes." },
+  { t: 33, p: [-5.1, 6.6, 104], l: [-6.6, 6.2, 90] },
+  { t: 37, p: [-7.2, 5.7, 95], l: [-3.4, 5.6, 81] },
+  { t: 41, p: [-4.8, 4.8, 86], l: [2, 5, 72] },
+  { t: 45, p: [0.4, 3.9, 77], l: [5, 4.6, 62] },
+  { t: 48, p: [4.3, 3, 68], l: [3.5, 6, 50] },
+  { t: 51, p: [4.4, 2.3, 59], l: [0.5, 10, 24], id: "5", say: "Then the mountain opens." },
+  { t: 54.5, p: [1.5, 1.9, 49], l: [0, 15, 4] },
+  { t: 58, p: [0, 1.9, 34], l: [0, 17, -4] },
+  { t: 67, p: [18, 2.6, 26], l: [0, 13, -4], id: "6", say: "The tower was never raised. It is what was left when the court was cut away around it." },
+  { t: 74, p: [4.2, 1.8, 22.5], l: [0, 3.4, 4] },
+  { t: 80, p: [0, 1.75, 13], l: [0, 2.6, -6], id: "7", say: "Inside it there is one room, one flame and one figure." },
+  { t: 87, p: [0, 1.75, -1.2], l: [0, 2.05, -6] },
+  { t: 94, p: [0.4, 1.8, -2.3], l: [0, 2.1, -6], id: "8", say: "Durga, standing over the buffalo demon." },
+  { t: 97.5, p: [0.1, 1.75, 4.6], l: [0, 2.6, 18] },
+  { t: 101, p: [0, 1.8, 12], l: [12, 3, 20], hour: "gold" },
+  { t: 107, p: [17, 1.9, 15], l: [39.7, 3, 12.5] },
+  { t: 112, p: [32.3, 1.9, 9.4], l: [44.6, 2.4, 18.7] },
+  { t: 115.5, p: [41.1, 1.9, 13.9], l: [45.9, 2.2, 28.1] },
+  { t: 118, p: [39.6, 1.9, 21.3], l: [50.8, 2, 31.6] },
+  { t: 120, p: [44.6, 1.9, 27.3], l: [60.7, 1.7, 33], id: "9", say: "The Workshop. Here you can watch a block become a figure, one stage at a time." },
+  { t: 128, p: [56.1, 1.9, 35.4], l: [61, 1.5, 32.7] },
+  { t: 135, p: [51.4, 2.1, 32.4], l: [57.6, 1.7, 34] },
+  { t: 139.5, p: [45.9, 1.9, 28.1], l: [39.9, 2.4, 14.6] },
+  { t: 141, p: [41.4, 1.9, 25], l: [37.1, 2.6, 11] },
+  { t: 142.5, p: [40.2, 1.9, 18.3], l: [36.1, 2.8, 7.7] },
+  { t: 144.2, p: [41.9, 1.95, 14.5], l: [21.3, 2.8, 10.9] },
+  { t: 145.5, p: [39.3, 1.95, 12.3], l: [10, 3, 13.3] },
+  { t: 147.3, p: [30.4, 2, 8.9], l: [-6, 3, 18] },
+  { t: 151.8, p: [2, 2, 20.5], l: [-30, 3, 14] },
+  { t: 156.5, p: [-32.3, 1.95, 9.4], l: [-44.6, 2.4, 18.7] },
+  { t: 157.8, p: [-37.7, 1.95, 11.7], l: [-43.7, 2.4, 20.2] },
+  { t: 159, p: [-41.3, 1.9, 14.4], l: [-47.5, 2.2, 29.3], id: "10", say: "The Bazaar. Every piece in this room is the workshop’s own." },
+  { t: 160.2, p: [-40.3, 1.9, 20.7], l: [-54.1, 2, 33.9] },
+  { t: 161, p: [-41.4, 1.9, 25], l: [-54.1, 2, 33.9] },
+  { t: 164, p: [-49.3, 1.95, 32], l: [-55.1, 1.9, 34.2] },
+  { t: 167, p: [-45.9, 1.95, 28.1], l: [-39.9, 2.6, 14.6] },
+  { t: 168.7, p: [-41.4, 1.9, 25], l: [-37.6, 3, 9.7] },
+  { t: 170, p: [-40.6, 1.9, 18], l: [-36.1, 3.5, 7.7] },
+  { t: 172.5, p: [-39.7, 2.1, 12.5], l: [-19.8, 6, -1.2] },
+  { t: 176, p: [-30.1, 6, 6.9], l: [0, 8, -26] },
+  { t: 181, p: [-17, 12.5, -25], l: [2, 8, -31] },
+  { t: 187, p: [15, 10.5, -29], l: [44.6, 4, -26.7] },
+  { t: 192, p: [31.9, 2.4, -17.2], l: [60, 3.6, -20.1], id: "11", say: "The nave is stone shaped like timber. Its ribs hold nothing up." },
+  { t: 195, p: [42.8, 1.9, -20.9], l: [74, 4, -20.1] },
+  { t: 200, p: [59, 1.9, -20.1], l: [102, 3.6, -20.1] },
+  { t: 208.5, p: [92, 1.9, -20.1], l: [104, 3, -20.1], id: "12", say: "In the evening the sun comes in at the west window and reaches the far end of the room." },
+  { t: 215.5, p: [78, 2.6, -20.1], l: [48, 9, -20.1] },
+  { t: 223, p: [52, 2, -20.1], l: [30, 4, -18] },
+  { t: 225, p: [42.9, 2, -20.5], l: [20, 5, -18] },
+  { t: 228, p: [30.3, 2, -17.2], l: [0, 5, -34] },
+  { t: 232, p: [14.7, 2.1, -29.5], l: [0, 4.5, -52], id: "13", say: "North, into the dark." },
+  { t: 235.5, p: [0.6, 2, -37], l: [0, 4, -62] },
+  { t: 245, p: [0.2, 1.85, -61.4], l: [0, 3, -84], hour: "day", id: "14", say: "Sixty-four pillars, left standing. The carving between them is from India." },
+  { t: 249, p: [0.9, 1.9, -70.2], l: [0, 3.4, -84] },
+  { t: 255, p: [0.4, 2, -74.8], l: [-1, 7, -84] },
+  { t: 259, p: [2.6, 2.1, -79.4], l: [-2, 11, -85], id: "15", say: "Look at the beads and the openwork. Each hollow was cut out by hand or tool." },
+  { t: 263, p: [3.2, 2, -84.4], l: [-3, 5, -96] },
+  { t: 266.5, p: [0.4, 1.95, -91.2], l: [-1, 2.2, -108] },
+  { t: 268.5, p: [0.9, 1.9, -95.2], l: [0, 2, -112] },
+  { t: 273, p: [0, 1.9, -106], l: [0, 1.6, -136], hour: "night" },
+  { t: 278, p: [0, 1.9, -119], l: [0, -4, -154], id: "16", say: "Beyond the hall, the ground steps down to water." },
+  { t: 289, p: [13.6, 3.4, -152], l: [24, 1, -178] },
+  { t: 298, p: [27.6, 1.9, -182.6], l: [40, 3, -188] },
+  { t: 301, p: [33.6, 1.9, -187.8], l: [47, 3.6, -184], id: "17", say: "The Gallery of Reliefs. Sixteen works from this museum, carved again across two walls." },
+  { t: 314, p: [47, 1.9, -169], l: [55, 3.7, -152] },
+  { t: 331.5, p: [47.6, 1.9, -127], l: [49, 2.6, -112] },
+  { t: 338, p: [51.2, 1.9, -113.2], l: [70, 5, -113], hour: "gold" },
+  { t: 342, p: [58.6, 1.95, -113], l: [92, 8, -113], id: "18", say: "And at its end, a Buddha from Gandhara, grown to fifteen metres." },
+  { t: 347, p: [68, 4.6, -111.6], l: [93, 10, -113] },
+  { t: 355, p: [62, 44, -118], l: [30, 6, -150] },
+  { t: 366, p: [3, 7, -129], l: [0, -9, -158], hour: "day" },
+  { t: 379, p: [0, -9.5, -148], l: [0, -13.4, -162], id: "19", say: "Twenty-one places, and carving from many countries and centuries. Walk where you like." },
+  { t: 389, p: [0, -11.3, -149.5], l: [0, 6, -182] }
+];
+var LINE_ID = /^[\w-]{1,40}$/;
+var nameFor = (s) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+  return `x${h.toString(36)}`;
+};
+function named(stops) {
+  const taken = /* @__PURE__ */ new Set(), out = stops.map((s) => {
+    const { id, ...rest } = s;
+    if (!id || !LINE_ID.test(id) || taken.has(id)) return rest;
+    taken.add(id);
+    return { ...rest, id };
+  });
+  const give = (s, id) => {
+    let free = id;
+    for (let n = 2; taken.has(free); n++) free = `${id}-${n}`;
+    taken.add(free);
+    s.id = free;
+  };
+  const bare = out.filter((s) => s.say && !s.id);
+  if (!bare.length) return out;
+  const made = FILM_STOPS.filter((s) => s.say), at2 = bare.map((s) => made.findIndex((m2) => m2.say === s.say && !taken.has(m2.id)));
+  at2.forEach((m2, i) => {
+    if (m2 >= 0 && !taken.has(made[m2].id)) give(bare[i], made[m2].id);
+  });
+  for (let i = 0; i < bare.length; i++) if (!bare[i].id) {
+    let to = i;
+    while (to < bare.length && !bare[to].id) to++;
+    const from = i ? made.findIndex((m2) => m2.id === bare[i - 1].id) : -1, end = to < bare.length ? made.findIndex((m2) => m2.id === bare[to].id) : made.length, fits = (!i || from >= 0) && end - from - 1 === to - i;
+    for (let k = i; k < to; k++) {
+      const id = fits ? made[from + 1 + k - i].id : "";
+      give(bare[k], id && !taken.has(id) ? id : nameFor(bare[k].say));
+    }
+  }
+  return out;
+}
 
 // src/stone/world/beds.ts
 var OF = new Map(SHARED.flatMap((b) => b.ids.map((id) => [id, b])));
@@ -2237,7 +2362,7 @@ var HOURS = ["day", "gold", "night"];
 var OPENINGS2 = [...HOURS, "local"];
 var isOpening = (v) => OPENINGS2.includes(v);
 var TEXT_MAX = { title: 120, place: 120, date: 120, material: 120, text: 1200, credit: 240, source: 500, releaseNote: 600 };
-var RANGE = { height: [0.1, 8], real: [5e-3, 40], turn: [-180, 180], warmth: [1800, 9e3], light: [0, 3], polish: [0, 1] };
+var RANGE = { height: [0.1, 8], real: [5e-3, 40], turn: [-180, 180], warmth: [1800, 9e3], light: [0, 3], polish: [0, 1], mount: [0.02, 1] };
 var MODEL_RE = /^(\/pieces\/[a-z0-9][a-z0-9-]*|(\/media\/|https:\/\/)[^\s?#]+\.glb)$/i;
 var isBundledModel = (m2) => m2.startsWith("/pieces/");
 var heldModels = new Set(PIECES.filter((p) => p.held).map((p) => p.model));
@@ -2286,13 +2411,14 @@ function normalizePiece(v) {
     confirmed: flag("confirmed", false),
     visible: flag("visible", true)
   };
-  for (const k of ["real", "turn", "warmth", "light", "polish"]) {
+  for (const k of ["real", "turn", "warmth", "light", "polish", "mount"]) {
     const x = n(k);
     if (x !== void 0) p[k] = x;
   }
   if (v.license) p.license = v.license;
   if (source) p.source = source;
   if (v.tint) p.tint = String(v.tint).toLowerCase();
+  if (flag("grey", false)) p.grey = true;
   if (flag("held", false)) p.held = true;
   const note = s("releaseNote"), dims = isBundledModel(model) ? void 0 : readDims(v.dims);
   if (note) p.releaseNote = note;
@@ -2358,7 +2484,7 @@ function normalizeFilm(v) {
   if (!Array.isArray(v)) return no("film", "A film is a list of stops.");
   if (v.length < 2 || v.length > FILM_MAX) return no("film", `A film has between 2 and ${FILM_MAX} stops.`);
   let last = -1;
-  return v.map((s, i) => {
+  return named(v.map((s, i) => {
     const at2 = `film[${i}]`, name = `Stop ${i + 1}`;
     if (!isObj(s)) return no(at2, `${name} cannot be read.`);
     const vec = (k) => {
@@ -2378,93 +2504,10 @@ function normalizeFilm(v) {
     if (s.say !== void 0 && s.say !== "") out.say = typeof s.say === "string" && s.say.trim().length <= 240 ? s.say.trim() : no(`${at2}.say`, `${name}: the line may have at most 240 characters.`);
     if (s.hour !== void 0 && s.hour !== "") out.hour = HOURS.includes(s.hour) ? s.hour : no(`${at2}.hour`, `${name}: the hour is day, gold or night.`);
     if (!out.say) delete out.say;
+    if (out.say && typeof s.id === "string") out.id = s.id;
     return out;
-  });
+  }));
 }
-
-// src/stone/content/film.ts
-var FILM_STOPS = [
-  { t: 0, p: [150, 118, 190], l: [0, 6, -20], hour: "day", say: "This palace is imagined. The stone carving inside it is real." },
-  { t: 7, p: [84, 92, 128], l: [0, 6, -24], say: "Picture one mountain, and rooms made only by taking stone away." },
-  { t: 14, p: [22, 66, 112], l: [0, 2, 6], say: "That is how rock-cut temples are made: from the top down, with nothing added." },
-  { t: 20, p: [3.6, 24, 144], l: [0.6, 12, 96] },
-  { t: 25, p: [2.5, 8, 127.4], l: [0, 9.6, 105] },
-  { t: 29, p: [-0.5, 7.4, 114], l: [-6, 6.9, 99] },
-  { t: 31, p: [-3, 7, 109], l: [-7, 6.6, 95], say: "The way in is a narrow cleft. The walls keep the sun off, and the sound changes." },
-  { t: 33, p: [-5.1, 6.6, 104], l: [-6.6, 6.2, 90] },
-  { t: 37, p: [-7.2, 5.7, 95], l: [-3.4, 5.6, 81] },
-  { t: 41, p: [-4.8, 4.8, 86], l: [2, 5, 72] },
-  { t: 45, p: [0.4, 3.9, 77], l: [5, 4.6, 62] },
-  { t: 48, p: [4.3, 3, 68], l: [3.5, 6, 50] },
-  { t: 51, p: [4.4, 2.3, 59], l: [0.5, 10, 24], say: "Then the mountain opens." },
-  { t: 54.5, p: [1.5, 1.9, 49], l: [0, 15, 4] },
-  { t: 58, p: [0, 1.9, 34], l: [0, 17, -4] },
-  { t: 67, p: [18, 2.6, 26], l: [0, 13, -4], say: "The tower was never raised. It is what was left when the court was cut away around it." },
-  { t: 74, p: [4.2, 1.8, 22.5], l: [0, 3.4, 4] },
-  { t: 80, p: [0, 1.75, 13], l: [0, 2.6, -6], say: "Inside it there is one room, one flame and one figure." },
-  { t: 87, p: [0, 1.75, -1.2], l: [0, 2.05, -6] },
-  { t: 94, p: [0.4, 1.8, -2.3], l: [0, 2.1, -6], say: "Durga, standing over the buffalo demon." },
-  { t: 97.5, p: [0.1, 1.75, 4.6], l: [0, 2.6, 18] },
-  { t: 101, p: [0, 1.8, 12], l: [12, 3, 20], hour: "gold" },
-  { t: 107, p: [17, 1.9, 15], l: [39.7, 3, 12.5] },
-  { t: 112, p: [32.3, 1.9, 9.4], l: [44.6, 2.4, 18.7] },
-  { t: 115.5, p: [41.1, 1.9, 13.9], l: [45.9, 2.2, 28.1] },
-  { t: 118, p: [39.6, 1.9, 21.3], l: [50.8, 2, 31.6] },
-  { t: 120, p: [44.6, 1.9, 27.3], l: [60.7, 1.7, 33], say: "The Workshop. Here you can watch a block become a figure, one stage at a time." },
-  { t: 128, p: [56.1, 1.9, 35.4], l: [61, 1.5, 32.7] },
-  { t: 135, p: [51.4, 2.1, 32.4], l: [57.6, 1.7, 34] },
-  { t: 139.5, p: [45.9, 1.9, 28.1], l: [39.9, 2.4, 14.6] },
-  { t: 141, p: [41.4, 1.9, 25], l: [37.1, 2.6, 11] },
-  { t: 142.5, p: [40.2, 1.9, 18.3], l: [36.1, 2.8, 7.7] },
-  { t: 144.2, p: [41.9, 1.95, 14.5], l: [21.3, 2.8, 10.9] },
-  { t: 145.5, p: [39.3, 1.95, 12.3], l: [10, 3, 13.3] },
-  { t: 147.3, p: [30.4, 2, 8.9], l: [-6, 3, 18] },
-  { t: 151.8, p: [2, 2, 20.5], l: [-30, 3, 14] },
-  { t: 156.5, p: [-32.3, 1.95, 9.4], l: [-44.6, 2.4, 18.7] },
-  { t: 157.8, p: [-37.7, 1.95, 11.7], l: [-43.7, 2.4, 20.2] },
-  { t: 159, p: [-41.3, 1.9, 14.4], l: [-47.5, 2.2, 29.3], say: "The Bazaar. Every piece in this room is the workshop’s own." },
-  { t: 160.2, p: [-40.3, 1.9, 20.7], l: [-54.1, 2, 33.9] },
-  { t: 161, p: [-41.4, 1.9, 25], l: [-54.1, 2, 33.9] },
-  { t: 164, p: [-49.3, 1.95, 32], l: [-55.1, 1.9, 34.2] },
-  { t: 167, p: [-45.9, 1.95, 28.1], l: [-39.9, 2.6, 14.6] },
-  { t: 168.7, p: [-41.4, 1.9, 25], l: [-37.6, 3, 9.7] },
-  { t: 170, p: [-40.6, 1.9, 18], l: [-36.1, 3.5, 7.7] },
-  { t: 172.5, p: [-39.7, 2.1, 12.5], l: [-19.8, 6, -1.2] },
-  { t: 176, p: [-30.1, 6, 6.9], l: [0, 8, -26] },
-  { t: 181, p: [-17, 12.5, -25], l: [2, 8, -31] },
-  { t: 187, p: [15, 10.5, -29], l: [44.6, 4, -26.7] },
-  { t: 192, p: [31.9, 2.4, -17.2], l: [60, 3.6, -20.1], say: "The nave is stone shaped like timber. Its ribs hold nothing up." },
-  { t: 195, p: [42.8, 1.9, -20.9], l: [74, 4, -20.1] },
-  { t: 200, p: [59, 1.9, -20.1], l: [102, 3.6, -20.1] },
-  { t: 208.5, p: [92, 1.9, -20.1], l: [104, 3, -20.1], say: "In the evening the sun comes in at the west window and reaches the far end of the room." },
-  { t: 215.5, p: [78, 2.6, -20.1], l: [48, 9, -20.1] },
-  { t: 223, p: [52, 2, -20.1], l: [30, 4, -18] },
-  { t: 225, p: [42.9, 2, -20.5], l: [20, 5, -18] },
-  { t: 228, p: [30.3, 2, -17.2], l: [0, 5, -34] },
-  { t: 232, p: [14.7, 2.1, -29.5], l: [0, 4.5, -52], say: "North, into the dark." },
-  { t: 235.5, p: [0.6, 2, -37], l: [0, 4, -62] },
-  { t: 245, p: [0.2, 1.85, -61.4], l: [0, 3, -84], hour: "day", say: "Sixty-four pillars, left standing. The carving between them is from India." },
-  { t: 249, p: [0.7, 1.9, -70.2], l: [0, 3.4, -84] },
-  { t: 255, p: [0.4, 2, -74.8], l: [-1, 7, -84] },
-  { t: 259, p: [2.6, 2.1, -79.4], l: [-2, 11, -85], say: "Look at the beads and the openwork. Each hollow was cut out by hand or tool." },
-  { t: 263, p: [3.2, 2, -84.4], l: [-3, 5, -96] },
-  { t: 266.5, p: [0.4, 1.95, -91.2], l: [-1, 2.2, -108] },
-  { t: 268.5, p: [0.5, 1.9, -95.2], l: [0, 2, -112] },
-  { t: 273, p: [0, 1.9, -106], l: [0, 1.6, -136], hour: "night" },
-  { t: 278, p: [0, 1.9, -119], l: [0, -4, -154], say: "Beyond the hall, the ground steps down to water." },
-  { t: 289, p: [13.6, 3.4, -152], l: [24, 1, -178] },
-  { t: 298, p: [27.6, 1.9, -182.6], l: [40, 3, -188] },
-  { t: 301, p: [33.6, 1.9, -187.8], l: [47, 3.6, -184], say: "The Gallery of Reliefs. Sixteen works from this museum, carved again across two walls." },
-  { t: 314, p: [47, 1.9, -169], l: [55, 3.7, -152] },
-  { t: 331.5, p: [47.6, 1.9, -127], l: [49, 2.6, -112] },
-  { t: 338, p: [51.2, 1.9, -113.2], l: [70, 5, -113], hour: "gold" },
-  { t: 342, p: [58.6, 1.95, -113], l: [92, 8, -113], say: "And at its end, a Buddha from Gandhara, grown to fifteen metres." },
-  { t: 347, p: [68, 4.6, -111.6], l: [93, 10, -113] },
-  { t: 355, p: [62, 44, -118], l: [30, 6, -150] },
-  { t: 366, p: [3, 7, -129], l: [0, -9, -158], hour: "day" },
-  { t: 379, p: [0, -9.5, -148], l: [0, -13.4, -162], say: "Twenty-one places, and carving from many countries and centuries. Walk where you like." },
-  { t: 389, p: [0, -11.3, -149.5], l: [0, 6, -182] }
-];
 
 // src/stone/content/seed.ts
 var bundledPieces = () => PIECES.map((p) => ({ ...p, kind: "stone-piece", visible: true })).filter((p) => dimsOf(p));
@@ -2700,17 +2743,17 @@ var market = {
 };
 
 // src/stone/market/types.ts
-var named = (group, ids) => ids.map((id) => {
+var named2 = (group, ids) => ids.map((id) => {
   const key = `market.${group}.${id}`;
   return { id, key, label: market[key] };
 });
-var CATEGORIES = named("category", ["sculpture", "vessel", "architecture", "inlay", "gift", "commission"]);
-var AVAILABILITY = named("state", ["ask", "available", "order", "sold", "none"]);
+var CATEGORIES = named2("category", ["sculpture", "vessel", "architecture", "inlay", "gift", "commission"]);
+var AVAILABILITY = named2("state", ["ask", "available", "order", "sold", "none"]);
 var CURRENCIES = ["INR", "USD", "EUR", "GBP"];
-var PURPOSES = named("purpose", ["buy", "commission", "ask"]);
-var KINDS = named("kind", ["figure", "animal", "vessel", "screen", "panel", "tablet", "other"]);
-var STONES = named("stone", ["sandstone", "marble", "granite", "soapstone", "advise"]);
-var FINISHES = named("finish", ["tooled", "smooth", "polished", "advise"]);
+var PURPOSES = named2("purpose", ["buy", "commission", "ask"]);
+var KINDS = named2("kind", ["figure", "animal", "vessel", "screen", "panel", "tablet", "other"]);
+var STONES = named2("stone", ["sandstone", "marble", "granite", "soapstone", "advise"]);
+var FINISHES = named2("finish", ["tooled", "smooth", "polished", "advise"]);
 var LIMITS = { title: 120, description: 2e3, material: 120, size: 120, leadTime: 120, photos: 8, alt: 200, name: 80, email: 200, phone: 30, message: 2e3, inscription: 120, items: 20, qty: 99, note: 2e3 };
 
 // src/stone/market/form.ts
@@ -3472,7 +3515,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "62d6236345a909a741e263509560f5fd90ad6cc8" }),
+    about: Object.freeze({ museum: "stone", commit: "5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
