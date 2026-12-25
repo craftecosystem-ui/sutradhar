@@ -448,3 +448,4 @@ span.thumb { background-size: cover; background-position: center; }
 .shade input[type='range']::-webkit-slider-runnable-track { background: none; height: 10px; }
 .shade input[type='range']::-webkit-slider-thumb { margin-top: -4px; }
 .shade input[type='range']::-moz-range-track, .shade input[type='range']::-moz-range-progress { background: none; }
+.cover.t { min-height: var(--h); text-align: start; }
