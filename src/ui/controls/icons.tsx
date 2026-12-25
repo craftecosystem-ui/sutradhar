@@ -62,7 +62,7 @@ const TURNS = new Set<IconName>(['next', 'back', 'undo', 'out', 'walk'])
 export const ICONS = Object.keys(D) as IconName[]
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
-    <svg className="icon" data-turns={TURNS.has(name) || undefined} width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' || name === 'grip' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="icon" data-turns={TURNS.has(name) || undefined} width={`${size / 16}rem`} height={`${size / 16}rem`} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' || name === 'grip' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={D[name]} />
     </svg>
   )

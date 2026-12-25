@@ -14,7 +14,7 @@ const ground = (s: string) => [...s].reduce((n, c) => (n * 31 + (c.codePointAt(0
 export function Face({ name, picture, size = 32, all }: { name: string; picture?: string | null; size?: number; all?: boolean }) {
   const pic = picture ? cssUrl(picture) : undefined
   return (
-    <span className="faceof" aria-hidden="true" data-ground={ground(name)} style={{ width: size, height: size, fontSize: size * 0.375, backgroundImage: pic }}>
+    <span className="faceof" aria-hidden="true" data-ground={ground(name)} style={{ width: `${size / 16}rem`, height: `${size / 16}rem`, fontSize: `${(size / 16) * 0.375}rem`, backgroundImage: pic }}>
       {pic ? null : all ? <Icon name="visitors" size={size * 0.6} /> : initials(name)}
     </span>
   )

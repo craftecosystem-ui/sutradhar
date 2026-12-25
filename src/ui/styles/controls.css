@@ -296,7 +296,7 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .code6 { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 44px)); gap: 8px; direction: ltr; width: fit-content; max-width: 100%; }
 .code6 input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; outline: 0 !important; background: none; color: transparent; caret-color: transparent; font-size: 16px; letter-spacing: 1.6em; }
 .code6 input::selection { background: transparent; }
-.codebox { display: grid; place-items: center; min-width: 32px; height: 52px; border: 1px solid var(--edge); border-radius: var(--r2); background: var(--paper); font-size: var(--t4); font-weight: 600; font-variant-numeric: tabular-nums; }
+.codebox { display: grid; place-items: center; min-width: min(2rem, 32px); height: 3.25rem; line-height: 1; border: 1px solid var(--edge); border-radius: var(--r2); background: var(--paper); font-size: var(--t4); font-weight: 600; font-variant-numeric: tabular-nums; }
 .codebox[data-now] { outline: 2px solid var(--focus); outline-offset: -1px; border-color: var(--focus); }
 .codebox[data-now]:empty::after { content: ''; width: 1.5px; height: 24px; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
 .code6[data-wrong] .codebox { border-color: var(--red); }
@@ -334,20 +334,24 @@ dialog.dialog.sheet[open] { display: flex; flex-direction: column; animation-nam
 .calmonths button:disabled { color: var(--mute); opacity: 0.45; cursor: not-allowed; }
 .calfoot { display: flex; align-items: center; gap: 4px; min-height: var(--hs); padding-block-start: 8px; border-top: 1px solid var(--line); }
 .ready { display: flex; flex-direction: column; margin-block-start: -4px; padding-block-end: 6px; border-bottom: 1px solid var(--line); }
-.daytime { display: grid; grid-template-columns: minmax(0, 1fr) 7.6rem; gap: 6px; }
+.daytime { display: flex; flex-wrap: wrap; gap: 6px; }
+.daytime > .inbox { flex: 1 1 8.2rem; min-width: 0; }
+.daytime > .time { flex: 0 1 7.6rem; }
 .daytime .inbox > .in { padding-inline-start: 10px; }
 .inbox.time > .in { padding-inline-end: 2.2rem; }
 .calfoot > .small:not(.btn) { padding-inline: 9px; }
 .inbox:focus { outline: none; }
 
 /* a word that stays; somebody */
-.message { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: var(--r2); background: var(--tint); }
+.message > .grow { flex: 1 1 calc(100% - 9rem); min-width: min(7rem, calc(100% - 3rem)); }
+.message { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 10px; padding: 11px 14px; border-radius: var(--r2); background: var(--tint); }
 .message > .icon { color: var(--accent); margin-block-start: 1px; }
 .message[data-kind='good'] { background: var(--green-soft); } .message[data-kind='good'] > .icon { color: var(--green); }
 .message[data-kind='warn'] { background: var(--amber-soft); } .message[data-kind='warn'] > .icon { color: var(--amber); }
 .message[data-kind='bad'] { background: var(--red-soft); } .message[data-kind='bad'] > .icon { color: var(--red); }
 @media (forced-colors: active) { .message, .pill, .badge { border: 1px solid; } }
-.person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.person > .grow { flex: 1 1 7rem; min-width: 0; }
 .person .personname { display: block; font-weight: 560; line-height: 1.3; }
 .person .personname .mute { font-weight: 400; }
 .person .s { display: block; color: var(--mute); font-size: var(--t1); line-height: 1.35; }

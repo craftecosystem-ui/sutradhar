@@ -184,6 +184,10 @@ await part('words twice as large', async () => {
   await open('', { width: 1280, height: 900 }); await page.evaluate(() => { document.documentElement.style.fontSize = '32px' }); await wait(200)
   must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways'); await shot('large', true)
   const cut = await page.evaluate(() => [...document.querySelectorAll('.btn, .tab, .menurow, .name')].filter((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent.slice(0, 30))); must(!cut.length, 'cut off: ' + cut.join('; '))
+  // a word of ordinary length stands on one line, a field leaves room for what is in it, a figure fits its box
+  const broken = await page.evaluate(() => [...document.querySelectorAll('.message, .personname, .badge, label, .btn')].flatMap((e) => { const all = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) for (const m of n.data.matchAll(/[A-Za-z]{2,14}/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.y))).size > 1) all.push(m[0]) } return all })); must(!broken.length, 'broken in the middle: ' + broken.join('; '))
+  const tight = await page.evaluate(() => [...document.querySelectorAll('.inbox > .in')].filter((e) => e.value && e.type === 'text' && e.scrollWidth > e.clientWidth + 1).map((e) => e.value)); must(!tight.length, 'no room for: ' + tight.join('; '))
+  must(await page.evaluate(() => [...document.querySelectorAll('.codebox')].every((e) => e.scrollHeight <= e.clientHeight + 1)), 'the figures of the code fit their boxes')
 })
 await part('no motion', async () => {
   const c = await page.createCDPSession(); await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
