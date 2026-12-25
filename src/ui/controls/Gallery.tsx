@@ -1,15 +1,40 @@
 'use client'
 /** Every control in every state, on one page: for the eye, and for the tests that press all of it. Never on a live site. */
-import { useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { Button, IconButton } from './Button'
+import { CodeField } from './CodeField'
 import { Combobox } from './Combobox'
+import { Dialog, Sure } from './Dialog'
 import { LongField, Segments, SelectField, TextField, Tick } from './Field'
+import { Popover } from './float'
 import { Icon, ICONS } from './icons'
 import { Menu } from './Menu'
+import { Message } from './Message'
 import { NumberField } from './NumberField'
+import { PasswordField } from './PasswordField'
+import { Person } from './Person'
+import { Pill, type Choice } from './Select'
+import { SidePanel } from './SidePanel'
 import { Empty, Wait } from './State'
+import { Table, type Order } from './Table'
 import { Tabs } from './Tabs'
+import { useToast } from './Toast'
 
-const TECHNIQUES = ['Ajrakh', 'Bagru', 'Balotra', 'Dabu', 'Kalamkari', 'Sanganeri'].map((x) => ({ value: x.toLowerCase(), label: x }))
+const nothing = () => undefined
+const TECHNIQUES: Choice[] = ['Ajrakh', 'Bagru', 'Balotra', 'Dabu', 'Kalamkari', 'Sanganeri'].map((x) => ({ value: x.toLowerCase(), label: x }))
+const ROOMS: Choice[] = [
+  ...['Grand Atrium', 'Reception', 'Craft Court'].map((x) => ({ value: x, label: x, group: 'Ground floor' })),
+  ...['Gallery A', 'Gallery B', 'Gallery C', 'Gallery D, regional'].map((x) => ({ value: x, label: x, more: 'textiles', group: 'First floor' })),
+  { value: 'store', label: 'Store', group: 'Below', off: true }, { value: 'court', label: 'Night Court', group: 'Below' }, { value: 'kiln', label: 'Kiln', group: 'Below' },
+]
+/** As long as real ones: they must break, never spill. */
+const LONG: Choice[] = [
+  { value: 'ta', label: 'அருங்காட்சியகத்தின்பாரம்பரியகைவினைப்பொருட்கள்' }, { value: 'ml', label: 'പരമ്പരാഗതകരകൗശലവസ്തുക്കളുടെപ്രദർശനശാല' }, { value: 'ur', label: 'روایتی دستکاریوں کا عجائب گھر' }, { value: 'hi', label: 'पारंपरिक हस्तशिल्प संग्रहालय' },
+]
+interface Work { id: string; title: string; room: string; maker: string; year: number }
+const MAKERS = ['Khatri Workshop', 'Chhipa Family', 'Not known', 'Dabu Cooperative']
+const works = (n: number): Work[] => Array.from({ length: n }, (_, i) => ({ id: 'w' + i, title: `${['Mihrab Arches', 'Indigo Abstraction', 'Star Trellis', 'Medallion Pallu', 'Vine Stripes'][i % 5]} ${i + 1}`, room: ROOMS[i % 7].label, maker: MAKERS[i % 4], year: 1800 + (i % 190) }))
+const ACTS = [{ label: 'Edit', icon: 'pencil' as const, keys: 'Enter', onPick: nothing }, { label: 'Make a copy', icon: 'copy' as const, keys: 'Ctrl D', onPick: nothing }, { label: 'Publish', icon: 'publish' as const, not: 'Nothing has changed', onPick: nothing }, { label: 'Take away', icon: 'bin' as const, danger: true, apart: true, onPick: nothing }]
 const Part = ({ name, children }: { name: string; children: ReactNode }) => (
   <section className="gallery-part" aria-label={name}>
     <h2>{name}</h2>
@@ -24,42 +49,67 @@ export function Gallery() {
   const [tab, setTab] = useState('label')
   const [n, setN] = useState<number | undefined>(62)
   const [w, setW] = useState('Mihrab Arches')
+  const say = useToast()
+  const [sound, setSound] = useState(true)
+  const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
+  const [room, setRoom] = useState('Gallery A')
+  const [fr, setFr] = useState(''), [fm, setFm] = useState('Khatri Workshop')
+  const [long, setLong] = useState('ta')
+  const [pw, setPw] = useState('indigo'), [code, setCode] = useState('482')
+  const [dialog, setDialog] = useState<'plain' | 'sure' | null>(null)
+  const [many, setMany] = useState(6)
+  const [order, setOrder] = useState<Order>({ key: 'title', down: false })
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set(['w1']))
+  const [open, setOpen] = useState<string | null>(null)
+  const rows = useMemo(() => works(many), [many])
+  const at = rows.findIndex((r) => r.id === open)
+  const acts = useCallback((r: Work) => <><IconButton icon="pencil" label={`Edit ${r.title}`} small /><Menu label={`More for ${r.title}`} icon="more" small items={ACTS} /></>, [])
   return (
     <div className="gallery">
       <Part name="Buttons">
         <div className="line">
-          <button type="button" className="btn main">Publish</button>
-          <button type="button" className="btn">Check</button>
-          <button type="button" className="btn"><Icon name="plus" size={18} /><span>New artwork</span></button>
-          <button type="button" className="btn quiet">Later</button>
-          <button type="button" className="btn danger">Take away</button>
-          <button type="button" className="btn main danger">Delete for good</button>
-          <button type="button" className="btn small">Small</button>
-          <button type="button" className="btn main" data-busy aria-disabled="true"><span>Publish</span><i className="turn" /></button>
-          <button type="button" className="btn" disabled>Undo all</button>
-          <button type="button" className="btn main" disabled>Publish</button>
+          <Button main onClick={() => say('Published')}>Publish</Button>
+          <Button>Check</Button>
+          <Button icon="plus">New artwork</Button>
+          <Button quiet>Later</Button>
+          <Button danger>Take away</Button>
+          <Button main danger>Delete for good</Button>
+          <Button small>Small</Button>
+          <Button main busy>Publishing</Button>
+          <Button disabled>Undo all</Button>
+          <Button main disabled>Not yet</Button>
         </div>
-        <div className="line">
-          {(['search', 'filter', 'undo', 'bin', 'more'] as const).map((i) => (
-            <button key={i} type="button" className={'ib' + (i === 'bin' ? ' danger' : '')} aria-label={i}><Icon name={i} /></button>
-          ))}
-          <button type="button" className="ib" aria-label="table" aria-pressed="true"><Icon name="table" /></button>
-          <button type="button" className="ib" aria-label="locked" disabled><Icon name="lock" /></button>
-          <Menu label="More" items={[{ label: 'Copy', onPick: () => undefined }, { label: 'Move to a room', onPick: () => undefined }, { label: 'Publish', not: 'Nothing has changed', onPick: () => undefined }, { label: 'Take away', danger: true, onPick: () => undefined }]} />
+        <div className="line" style={{ gap: 4 }}>
+          <IconButton icon="search" label="Search" keys="Ctrl K" />
+          <IconButton icon="undo" label="Undo" keys="Ctrl Z" />
+          <IconButton icon="pencil" label="Edit" />
+          <IconButton icon="bin" label="Take away" danger />
+          <IconButton icon="table" label="As a table" aria-pressed />
+          <IconButton icon="lock" label="Locked" disabled />
+          <Menu label="More to do" icon="more" items={ACTS} />
+          <span style={{ width: 12 }} />
+          <Menu label="With this work" items={ACTS}><span>With this work</span><Icon name="down" size={18} /></Menu>
+          <Popover label="Columns" button={(b) => <Button {...b} icon="columns">Columns</Button>}>
+            {(['Room', 'Maker', 'Year'] as const).map((x) => <Tick key={x} label={x} checked={cols.has(x)} onFlip={(v) => setCols((c) => { const n = new Set(c); if (v) n.add(x); else n.delete(x); return n })} />)}
+          </Popover>
         </div>
       </Part>
       <Part name="Fields">
         <div className="gallery-grid">
           <TextField label="Title" must value={w} onText={setW} />
           <TextField label="Maker" placeholder="Name of the maker" note="Shown on the label beside the work." />
-          <TextField label="Year" value="18 hundred" wrong="Write the year in figures, for example 1890." onText={() => undefined} />
+          <TextField label="Year" value="18 hundred" wrong="Write the year in figures, for example 1890." onText={nothing} />
           <TextField label="Address" value="hand-block/ajrakh" readOnly />
           <TextField label="Region" value="Kutch, Gujarat" disabled />
           <SelectField label="Tradition" options={TECHNIQUES} value={kind} onPick={setKind} />
           <Combobox label="Find a tradition" options={TECHNIQUES} value={maker} onPick={setMaker} none="None" />
-          <SelectField label="Room" options={TECHNIQUES} value="" empty="Not chosen" disabled onPick={() => undefined} />
+          <SelectField label="Room" options={TECHNIQUES} value="" empty="Not chosen" disabled onPick={nothing} />
+          <SelectField label="Stands in" options={ROOMS} value={room} onPick={setRoom} name="room" />
+          <SelectField label="Long names" options={LONG} value={long} onPick={setLong} />
           <NumberField label="Light" unit="%" min={0} max={100} value={n} onValue={setN} />
-          <LongField label="Description" value="Resist-printed cotton, dyed with indigo and madder." onText={() => undefined} />
+          <PasswordField label="New password" autoComplete="new-password" value={pw} onText={setPw} strength={pw.length < 12 ? { level: 1, words: 'Too short: 12 at least' } : { level: 3, words: 'Good' }} />
+          <CodeField label="Six figures from your telephone" value={code} onText={setCode} />
+          <LongField label="Description" value="Resist-printed cotton, dyed with indigo and madder." onText={nothing} />
         </div>
       </Part>
       <Part name="Choices">
@@ -67,17 +117,18 @@ export function Gallery() {
           <div>
             <Tick label="Shown to visitors" checked={on} onFlip={setOn} note="Takes effect when it is published." />
             <Tick label="In the guided tour" checked={!on} onFlip={(v) => setOn(!v)} />
-            <Tick label="Cannot be changed" checked disabled onFlip={() => undefined} />
-            <Tick label="Not here" checked={false} disabled onFlip={() => undefined} />
+            <Tick label="Some of the works" checked={false} some onFlip={nothing} />
+            <Tick label="Cannot be changed" checked disabled onFlip={nothing} />
+            <Tick label="Not here" checked={false} disabled onFlip={nothing} />
           </div>
           <div role="radiogroup" aria-label="Which to keep">
             {['Yours', 'Theirs'].map((x) => <label key={x} className="tick"><input type="radio" name="g-keep" defaultChecked={x === 'Yours'} />{x}</label>)}
             <label className="tick"><input type="radio" name="g-keep" disabled />Neither</label>
           </div>
           <div>
-            <label className="tick"><input type="checkbox" role="switch" defaultChecked />Sound in the rooms</label>
-            <label className="tick"><input type="checkbox" role="switch" />Night look</label>
-            <label className="tick"><input type="checkbox" role="switch" disabled />Not in this museum</label>
+            <Tick swing label="Sound in the rooms" checked={sound} onFlip={setSound} note="Holds at once." />
+            <Tick swing label="Night look" checked={!sound} onFlip={(v) => setSound(!v)} />
+            <Tick swing label="Not in this museum" checked={false} disabled onFlip={nothing} />
           </div>
         </div>
         <div className="line">
@@ -85,6 +136,62 @@ export function Gallery() {
         </div>
         <Tabs label="Parts" panelId="g-panel" value={tab} onPick={setTab} tabs={[{ value: 'label', label: 'Label' }, { value: 'place', label: 'Place' }, { value: 'light', label: 'Light', count: 3 }, { value: 'words', label: 'Words' }]} />
         <div id="g-panel" role="tabpanel" aria-labelledby={'g-panel-' + tab} className="mute">The part called {tab}.</div>
+      </Part>
+      <Part name="Table">
+        <div className="line">
+          <Pill label="Room" options={ROOMS} value={fr} onPick={setFr} empty="Every room" />
+          <Pill label="Maker" options={MAKERS.map((x) => ({ value: x, label: x }))} value={fm} onPick={setFm} />
+          <Button small className="right" onClick={() => setMany(many === 6 ? 10_000 : 6)}>{many === 6 ? 'Ten thousand lines' : 'Six lines'}</Button>
+        </div>
+        <Table label="Works" rows={rows} id={(r) => r.id} title={(r) => r.title} chosen={chosen} onChosen={setChosen} order={order} onOrder={setOrder} minWidth={720} onOpen={(r) => setOpen(r.id)} open={open} acts={acts}
+          columns={[
+            { key: 'title', head: 'Title', sorts: true, cell: (r) => <span className="bold">{r.title}</span> },
+            ...(cols.has('Room') ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: Work) => r.room }] : []),
+            ...(cols.has('Maker') ? [{ key: 'maker', head: 'Maker', cell: (r: Work) => r.maker }] : []),
+            ...(cols.has('Year') ? [{ key: 'year', head: 'Year', number: true, sorts: true, cell: (r: Work) => r.year }] : []),
+          ]} />
+        {open && rows[at] ? (
+          <SidePanel title={rows[at].title} onClose={() => setOpen(null)} onStep={(by) => rows[at + by] && setOpen(rows[at + by].id)} acts={<IconButton icon="expand" label="Open the whole editor" small side="bottom" />} foot={<Button main>Save</Button>}>
+            <TextField label="Title" defaultValue={rows[at].title} key={open} />
+            <SelectField label="Room" options={ROOMS} value={rows[at].room} onPick={nothing} />
+          </SidePanel>
+        ) : null}
+      </Part>
+      <Part name="In a narrow place">
+        <div className="gallery-box" role="region" aria-label="A box that scrolls" tabIndex={0}>
+          <SelectField label="Room, in a box that scrolls" options={ROOMS} value={room} onPick={setRoom} />
+          <div style={{ height: 260 }} />
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}><Menu label="At the end of the box" icon="more" items={ACTS} /></div>
+        </div>
+      </Part>
+      <Part name="People and words that stay">
+        <div className="gallery-grid">
+          <Person name="Meera Joshi" address="meera@example.org" role="Owner" you />
+          <Person name="ரவி குமார்" address="ravi@example.org" role="Translator" />
+          <Person address="@example.org" role="Viewer" />
+          <Person address="guest@example.net" role="Guest">Until 31 March 2027</Person>
+        </div>
+        <div className="gallery-grid">
+          <Message title="Three changes wait">Nothing reaches visitors until you publish.</Message>
+          <Message kind="good">Everything is published.</Message>
+          <Message kind="warn" title="This work has no maker" acts={<Button small>Add one</Button>}>The label stays empty.</Message>
+          <Message kind="bad">The picture could not be read. Try a smaller one.</Message>
+        </div>
+      </Part>
+      <Part name="Dialogs and passing words">
+        <div className="line">
+          <Button onClick={() => setDialog('plain')}>Open a dialog</Button>
+          <Button danger onClick={() => setDialog('sure')}>Delete a museum</Button>
+          <Button onClick={() => say({ text: 'Mihrab Arches was moved to Gallery B.', undo: () => say('Moved back') })}>Say it, with undo</Button>
+          <Button onClick={() => say({ text: 'There is no connection.', bad: true })}>Say what went wrong</Button>
+        </div>
+        {dialog === 'plain' ? (
+          <Dialog title="Move to another room" onClose={() => setDialog(null)} foot={<><Button onClick={() => setDialog(null)}>Leave it</Button><Button main onClick={() => setDialog(null)}>Move</Button></>}>
+            <p>The work keeps its label. Its place on the plan is chosen afterwards.</p>
+            <SelectField label="To" options={ROOMS} value={room} onPick={setRoom} />
+          </Dialog>
+        ) : null}
+        {dialog === 'sure' ? <Sure title="Delete this museum?" yes="Delete for good" danger onYes={() => new Promise((r) => setTimeout(r, 900))} onClose={() => setDialog(null)}><p>Its records, files and drafts are lost. This cannot be undone.</p></Sure> : null}
       </Part>
       <Part name="Icons">
         <ul className="gallery-icons">{ICONS.map((i) => <li key={i}><Icon name={i} /><span>{i}</span></li>)}</ul>

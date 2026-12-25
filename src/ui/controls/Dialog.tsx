@@ -1,6 +1,7 @@
 'use client'
 /** The browser's own modal dialog: what lies behind cannot be reached, Tab stays inside, focus goes back afterwards. Drawn = open. */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Button, IconButton } from './Button'
 
 export function Dialog({ title, children, foot, onClose, wide, fixed }: { title: string; children?: ReactNode; foot?: ReactNode; onClose: () => void; wide?: boolean; /** Busy: it cannot be closed now. */ fixed?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -32,9 +33,7 @@ export function Dialog({ title, children, foot, onClose, wide, fixed }: { title:
         <h2 id={id} className="grow">
           {title}
         </h2>
-        <button type="button" className="btn small" disabled={fixed} onClick={onClose}>
-          Close
-        </button>
+        <IconButton icon="close" label="Close" keys="Esc" side="bottom" disabled={fixed} onClick={onClose} />
       </div>
       <div className="body">{children}</div>
       {foot ? <div className="foot">{foot}</div> : null}
@@ -66,9 +65,9 @@ export function Sure({ title, children, yes, danger, onYes, onClose }: { title: 
           <button type="button" className="btn" data-first disabled={busy} onClick={onClose}>
             Keep as it is
           </button>
-          <button type="button" className={'btn main' + (danger ? ' danger' : '')} disabled={busy} onClick={() => void go()}>
-            {busy ? 'One moment' : yes}
-          </button>
+          <Button main danger={danger} busy={busy} onClick={() => void go()}>
+            {yes}
+          </Button>
         </>
       }
     >

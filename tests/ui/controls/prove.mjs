@@ -1,0 +1,191 @@
+/**
+ * node prove.mjs <out> <modules>: every control in a real browser, by keyboard alone, by touch, from right to left, with large
+ * words, in forced colours; and a picture of each. Exit 1 when something does not hold. Needs no server.
+ */
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+
+const [out, modules] = process.argv.slice(2)
+const need = createRequire(path.resolve(modules) + '/')
+const puppeteer = need('puppeteer-core').default ?? need('puppeteer-core')
+const axe = fs.readFileSync(need.resolve('axe-core/axe.min.js'), 'utf8')
+const chrome = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => fs.existsSync(p))
+fs.mkdirSync(out, { recursive: true })
+const address = execFileSync(process.execPath, [path.join(import.meta.dirname, 'page.mjs'), path.join(out, 'page')], { encoding: 'utf8' }).trim().split('\n').at(-1)
+const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox', '--allow-file-access-from-files', '--force-color-profile=srgb'] })
+const page = await browser.newPage()
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+let where = '', count = 0
+const bad = []
+page.on('pageerror', (e) => bad.push(`${where}: the page broke: ${e.message}`))
+page.on('console', (m) => m.type() === 'error' && bad.push(`${where}: ${m.text().slice(0, 300)}`))
+const must = (ok, what) => { count++; if (!ok) { bad.push(`${where}: ${what}`); console.log('BAD ', where, what) } }
+const open = async (q = '', view = { width: 1440, height: 900 }) => { await page.setViewport(view); await page.goto(address + '?' + q, { waitUntil: 'load' }); await page.evaluate(() => document.fonts.ready.then(() => 0)); await wait(100) }
+const shot = (name, full) => page.screenshot({ path: `${out}/${name}.png`, fullPage: !!full })
+const key = async (...k) => { for (const x of k) { await page.keyboard.press(x); await wait(40) } }
+/** The control with this name, whatever draws it. */
+const named = async (name, sel = 'button, input, a, [role]') => {
+  const h = await page.evaluateHandle((n, s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length && !e.closest('.hide')).find((e) => (e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent || e.textContent)).trim().startsWith(n)) ?? null, name, sel)
+  if (!h.asElement()) throw new Error(`nothing is called "${name}"`)
+  return h.asElement()
+}
+const focus = async (name, sel) => { const e = await named(name, sel); await e.evaluate((x) => { x.scrollIntoView({ block: 'center', behavior: 'instant' }); x.focus() }); await wait(60); return e }
+const here = () => page.evaluate(() => { const e = document.activeElement; return (e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent || e.textContent)).trim() })
+const said = (e) => e.evaluate((x) => (x.value ?? x.textContent).trim())
+const marked = () => page.evaluate(() => { const a = document.activeElement.getAttribute('aria-activedescendant'); return a ? document.getElementById(a)?.textContent.trim() : null })
+const floats = () => page.evaluate(() => document.querySelectorAll('.float').length)
+const inside = () => page.evaluate(() => [...document.querySelectorAll('.float')].every((f) => { const r = f.getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width > 40 && r.height > 40 }))
+const rules = async (name) => {
+  await page.evaluate(axe)
+  const v = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations'] }).then((r) => r.violations.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? n.failureSummary}`).join(' | ')}`.slice(0, 500))))
+  count++
+  for (const x of v) { bad.push(`${where}: ${name}: ${x}`); console.log('BAD ', where, name, x) }
+}
+const part = async (name, f) => { where = name; const n = bad.length; try { await f() } catch (e) { bad.push(`${name}: ${e.message}`); console.log('BAD ', name, e.message); await shot('failed-' + name.replace(/\W+/g, '-')).catch(() => {}) } console.log(bad.length === n ? 'ok  ' : 'BAD ', name) }
+
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1440, 900], [390, 844]]) await part(`${theme} ${w}`, async () => {
+  await open('theme=' + theme, { width: w, height: h, hasTouch: w === 390, isMobile: w === 390 })
+  await shot(`all-${theme}-${w}`, true)
+  await rules('the page')
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways')
+  const small = await page.evaluate((least, line) => [...document.querySelectorAll('button, input, [role=combobox], a[href]')].filter((e) => { const r = (e.matches('[type=checkbox], [type=radio]') ? e.closest('label') : e).getBoundingClientRect(); return r.width && !e.closest('.hide') && !e.matches('.go') && r.height < (e.matches('.small, .seg .btn, .pill button') ? line : least) }).map((e) => `${e.className} ${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 20)} ${e.getBoundingClientRect().height}`), w === 390 ? 41.5 : 35.5, w === 390 ? 41.5 : 27.5)
+  must(!small.length, 'too small: ' + small.slice(0, 6).join('; '))
+})
+await part('select by keyboard', async () => {
+  await open()
+  const s = await focus('Tradition', '[role=combobox]')
+  await key('ArrowDown'); must(await floats() === 1, 'the arrow opens it'); must((await marked()) === 'Ajrakh', 'it stands on what is chosen: ' + await marked())
+  await shot('select-open'); await rules('open')
+  await key('End'); must((await marked()) === 'Sanganeri', 'End'); await key('ArrowDown'); must((await marked()) === 'Sanganeri', 'it stops at the end')
+  await key('Home', 'b'); must((await marked()) === 'Bagru', 'a letter: ' + await marked()); await wait(750); await key('b'); must((await marked()) === 'Balotra', 'the same letter goes on: ' + await marked())
+  await key('Escape'); must(await floats() === 0, 'Escape closes'); must((await said(s)) === 'Ajrakh', 'Escape changes nothing'); must((await here()).startsWith('Tradition'), 'the focus is on it')
+  await key('d'); must((await marked()) === 'Dabu', 'a letter opens it there'); await key('Enter'); must((await said(s)) === 'Dabu', 'Enter takes: ' + await said(s)); must((await here()).startsWith('Tradition'), 'the focus came back')
+  await key('Space'); must(await floats() === 1, 'Space opens'); await key('ArrowUp', 'Space'); await wait(80); must(await floats() === 0 && (await said(s)) === 'Balotra', 'Space takes and it stays shut')
+  await key('ArrowDown', 'ArrowDown', 'Tab'); must((await said(s)) === 'Dabu', 'Tab takes'); must(await floats() === 0, 'Tab closes'); must(!(await here()).startsWith('Tradition'), 'Tab goes on')
+})
+await part('a list with groups, a search and one that cannot be chosen', async () => {
+  await open()
+  const s = await focus('Stands in', '[role=combobox]')
+  await key('Enter'); await wait(80); must((await here()) === 'Find in Stands in', 'the search has the focus: ' + await here()); await shot('select-search')
+  await rules('open'); await page.keyboard.type('nig'); await wait(80); must((await marked()) === 'Night Court', 'found: ' + await marked())
+  await key('Enter'); must((await said(s)) === 'Night Court', 'taken'); must((await here()).startsWith('Stands in'), 'the focus came back: ' + await here())
+  await key('Enter'); await wait(60); await key('ArrowUp'); must((await marked()) === 'Gallery D, regional textiles', 'the closed store is passed over: ' + await marked()); await key('Escape')
+  must((await here()).startsWith('Stands in'), 'Escape brings the focus back')
+  must(await page.evaluate(() => document.querySelector('select[name=room]').value) === 'court', 'the form has the value')
+})
+await part('menu', async () => {
+  await open()
+  await focus('More to do', 'button'); await key('ArrowDown'); await wait(60); must((await here()).startsWith('Edit'), 'on the first: ' + await here()); await shot('menu-open'); await rules('open')
+  await key('End'); must((await here()) === 'Take away', 'End'); await key('ArrowDown'); must((await here()).startsWith('Edit'), 'round'); await key('p'); must((await here()).startsWith('Publish'), 'a letter')
+  await key('Enter'); must(await floats() === 1, 'what cannot be done stays'); await key('Escape'); must(await floats() === 0 && (await here()) === 'More to do', 'Escape')
+  await key('ArrowUp'); await wait(60); must((await here()) === 'Take away', 'from below'); await key('Enter'); must((await here()) === 'More to do', 'the focus came back')
+})
+await part('a small page beside its button', async () => {
+  await open()
+  await focus('Columns', 'button'); await key('Enter'); await wait(80); must((await here()) === 'Room', 'inside: ' + await here()); await shot('popover'); await rules('open')
+  await key('Tab', 'Tab', 'Tab'); must((await here()) === 'Room', 'Tab goes round: ' + await here()); await key('Space', 'Escape'); must((await here()) === 'Columns', 'Escape')
+  must(!(await page.evaluate(() => [...document.querySelectorAll('th')].some((t) => t.textContent.startsWith('Room')))), 'the column is gone')
+})
+await part('tip', async () => {
+  await open()
+  const b = await named('Search', 'button'); await b.hover(); await wait(700); must(await page.evaluate(() => document.querySelector('.tip')?.textContent) === 'SearchCtrlK', 'under the pointer'); await shot('tip')
+  await key('Escape'); must(!(await page.$('.tip')), 'Escape takes it away'); must((await b.evaluate((e) => e.getAttribute('title'))) === null, 'no tip of the browser')
+  await page.mouse.move(5, 5); await focus('Undo all', 'button').catch(() => {}); await focus('Search', 'button'); await key('Tab'); await wait(80); must(!!(await page.$('.tip')), 'with the keyboard')
+})
+await part('dialog, and a list in it', async () => {
+  await open()
+  await focus('Open a dialog', 'button'); await key('Enter'); await wait(250); must(!!(await page.$('dialog[open]')), 'open'); await shot('dialog'); await rules('open')
+  await focus('To', 'dialog [role=combobox]'); await key('Enter'); await wait(80); must(await page.evaluate(() => !!document.querySelector('dialog .float')), 'the list lies in the dialog'); must(await inside(), 'the list is whole'); await shot('dialog-list')
+  await key('Escape'); must(await floats() === 0 && !!(await page.$('dialog[open]')), 'the first Escape closes only the list'); await key('Escape'); await wait(60); must(!(await page.$('dialog[open]')), 'the second closes the dialog'); must((await here()) === 'Open a dialog', 'the focus came back: ' + await here())
+  await focus('Delete a museum', 'button'); await key('Enter'); await wait(250); must((await here()) === 'Keep as it is', 'the harmless one has the focus: ' + await here()); await shot('dialog-sure')
+})
+await part('table: the whole line, the arrows, the panel', async () => {
+  await open()
+  await focus('Star Trellis 3', '.go'); await key('Enter'); await wait(250); must(await page.evaluate(() => document.querySelector('.sidepanel h2')?.textContent) === 'Star Trellis 3', 'Enter opens'); await shot('panel'); await rules('open')
+  await key('ArrowDown'); await wait(80); must(await page.evaluate(() => document.querySelector('.sidepanel h2')?.textContent) === 'Medallion Pallu 4', 'the panel follows the arrow'); must((await here()) === 'Medallion Pallu 4', 'so does the focus: ' + await here())
+  await focus('The next one', '.sidepanel button'); await key('Enter'); await wait(60); await key('Escape'); await wait(120); must(!(await page.$('.sidepanel')), 'Escape closes'); must((await here()) === 'Vine Stripes 5', 'the focus is on the line that was open last: ' + await here())
+  const cell = await page.evaluateHandle(() => document.querySelector('tr[data-row="1"] td:nth-child(4)')); await cell.asElement().click(); await wait(80); must(!!(await page.$('.sidepanel')), 'a press beside the name opens too')
+  await key('Escape'); await wait(80); const box = await page.evaluateHandle(() => document.querySelector('tr[data-row="4"] label')); await box.asElement().click(); must(!(await page.$('.sidepanel')) && await page.evaluate(() => document.querySelector('tr[data-row="4"] input').checked), 'a press on the box only chooses')
+})
+await part('ten thousand lines', async () => {
+  await open()
+  await (await named('Ten thousand lines', 'button')).click(); await wait(300)
+  const r = await page.evaluate(async () => {
+    const gaps = []; let was = performance.now(), most = 0, empty = 0
+    const top = document.querySelector('.table').getBoundingClientRect().top + scrollY, far = document.querySelector('.table').offsetHeight
+    for (let i = 0; i < 180; i++) {
+      window.scrollTo({ top: top + (i / 180) * (far - innerHeight), behavior: 'instant' })
+      await new Promise((g) => requestAnimationFrame(g)); const now = performance.now(); gaps.push(now - was); was = now
+      most = Math.max(most, document.querySelectorAll('tr[data-row]').length)
+    }
+    for (let i = 0; i < 60; i++) { window.scrollBy(0, 120); await new Promise((g) => requestAnimationFrame(() => requestAnimationFrame(g))); if (!document.elementFromPoint(300, innerHeight / 2)?.closest('tr[data-row]')) empty++ }
+    gaps.sort((a, b) => a - b)
+    return { most, empty, middle: gaps[90], slow: gaps[171], far, head: Math.round(document.querySelector('.table thead').getBoundingClientRect().top) }
+  })
+  console.log('     ', JSON.stringify(r))
+  must(r.most < 90, 'only what is seen is drawn: ' + r.most); must(r.slow < 50, `19 of 20 pictures within 50 ms: ${r.slow}`); must(r.head === 0, 'the head stays: ' + r.head); must(r.empty <= 2, 'empty while scrolling: ' + r.empty)
+  await shot('table-long')
+})
+for (const dir of ['ltr', 'rtl']) await part(`nothing is cut off, ${dir}`, async () => {
+  for (const [w, h] of [[1440, 900], [700, 420]]) {
+    await open('dir=' + dir, { width: w, height: h })
+    for (const [name, sel] of [['Stands in', '[role=combobox]'], ['Long names', '[role=combobox]'], ['More to do', 'button'], ['Columns', 'button'], ['Room, in a box', '[role=combobox]'], ['At the end of the box', 'button'], ['Room: Every', '[role=combobox]']]) for (const block of ['start', 'end']) {
+      const e = await named(name, sel); await e.evaluate((x, b) => { x.scrollIntoView({ block: b, behavior: 'instant' }); x.focus({ preventScroll: true }) }, block); await wait(60)
+      await key('Enter'); await wait(150); must(await floats() === 1, `${name} opens at ${w}, ${block}`); must(await inside(), `${name} is whole at ${w}, ${block}`)
+      if (dir === 'rtl' && w === 1440 && block === 'start') await shot('rtl-' + name.replace(/\W+/g, '-').toLowerCase())
+      await key('Escape'); await wait(40)
+    }
+  }
+  await open(`dir=${dir}`); await shot('all-' + dir, true)
+  await focus('Room, in a box', '[role=combobox]'); await key('Enter'); await wait(100); await page.evaluate(() => document.querySelector('.gallery-box').scrollTo(0, 999)); await wait(200); must(await floats() === 0, 'it goes when its button has scrolled away')
+})
+await part('a finger at 390', async () => {
+  await open('', { width: 390, height: 844, hasTouch: true, isMobile: true })
+  const s = await named('Stands in', '[role=combobox]'); await s.evaluate((e) => e.scrollIntoView({ block: 'center' })); await s.tap(); await wait(300)
+  must(!!(await page.$('.float.sheet')), 'a sheet from below'); must(await inside(), 'it is whole'); await shot('sheet-select')
+  await page.touchscreen.tap(195, 60); await wait(250); must(await floats() === 0, 'a tap beside it closes'); must(!(await page.$('dialog[open], .sidepanel')), 'and presses nothing beneath')
+  const row = await named('Indigo Abstraction 2', '.go'); await row.evaluate((e) => e.scrollIntoView({ block: 'center' })); await row.tap(); await wait(350); must(!!(await page.$('dialog.sheet[open]')), 'the panel is a sheet'); await shot('sheet-panel'); await rules('panel')
+  await (await named('Close', 'dialog button')).tap(); await wait(200); must((await here()) === 'Indigo Abstraction 2', 'the focus came back: ' + await here())
+})
+await part('fields', async () => {
+  await open()
+  const p = await focus('New password', 'input'); await page.keyboard.type(' is a deep blue'); must(await page.evaluate(() => document.querySelector('.strength').textContent) === 'Good', 'strength'); await (await named('Show the password', 'button')).click(); must((await p.evaluate((e) => e.type)) === 'text', 'shown')
+  const c = await focus('Six figures', 'input'); await c.evaluate((e) => { const d = new DataTransfer(); d.setData('text', '12 34-56'); e.select(); document.execCommand('insertText', false, '123456') }); await wait(60); must((await said(c)) === '123456', 'a code pasted: ' + await said(c)); await key('Backspace'); must((await said(c)) === '12345', 'back'); await shot('code')
+  const t = await named('Cannot be changed', 'input'); must(await t.evaluate((e) => e.disabled), 'disabled')
+  const some = await named('Some of the works', 'input'); must(await some.evaluate((e) => e.indeterminate), 'the third state')
+  await focus('Sound in the rooms', 'input'); await key('Space'); must(!(await (await named('Sound in the rooms', 'input')).evaluate((e) => e.checked)), 'a switch by Space'); must(await (await named('Sound in the rooms', 'input')).evaluate((e) => e.getAttribute('role')) === 'switch', 'its role')
+})
+await part('undo for a minute', async () => {
+  await open()
+  await focus('Say it, with undo', 'button'); await key('Enter'); await wait(300); await shot('toast'); await page.mouse.move(5, 5); await wait(8300); must(await page.evaluate(() => !!document.querySelector('.toast.small')), 'small after eight seconds'); await shot('toast-small')
+  await (await named('Undo', '.toast button')).click(); await wait(100); must((await page.evaluate(() => document.querySelector('.toasts').textContent)).includes('Moved back'), 'undone')
+})
+await part('words twice as large', async () => {
+  await open('', { width: 1280, height: 900 }); await page.evaluate(() => { document.documentElement.style.fontSize = '32px' }); await wait(200)
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page goes sideways'); await shot('large', true)
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.btn, .tab, .menurow, .name')].filter((e) => e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2).map((e) => e.textContent.slice(0, 30))); must(!cut.length, 'cut off: ' + cut.join('; '))
+})
+await part('forced colours and no motion', async () => {
+  const c = await page.createCDPSession(); await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await open(); await shot('forced', true)
+  await focus('Tradition', '[role=combobox]'); await key('Enter'); must(await page.evaluate(() => getComputedStyle(document.querySelector('.float')).animationName === 'none'), 'nothing moves'); await shot('forced-list')
+  must(await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 }), 'the ring is there')
+  await c.send('Emulation.setEmulatedMedia', { features: [] })
+})
+await part('every stop of the Tab key is seen', async () => {
+  await open(); const seen = new Set()
+  for (let i = 0; i < 160; i++) {
+    await page.keyboard.press('Tab')
+    const f = await page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return null; e.dataset.n ??= String(Math.random()); const r = e.getBoundingClientRect(), box = e.closest('.code6')?.querySelector('[data-now]') ?? e, c = getComputedStyle(box); return { id: e.dataset.n, name: (e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent || e.textContent)).trim(), ring: c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) >= 2, seen: r.bottom > 0 && r.top < innerHeight } })
+    if (!f || seen.has(f.id)) break
+    seen.add(f.id); must(f.name, 'a stop without a name'); must(f.ring, 'no ring: ' + f.name); must(f.seen, 'out of sight: ' + f.name)
+  }
+  must(seen.size > 50, 'stops: ' + seen.size)
+})
+await browser.close()
+fs.rmSync(path.join(out, 'page'), { recursive: true, force: true })
+fs.writeFileSync(out + '/report.json', JSON.stringify({ count, bad }, null, 1))
+console.log(bad.length ? `${bad.length} of ${count} do not hold` : `all ${count} hold`)
+process.exit(bad.length ? 1 : 0)

@@ -1,6 +1,7 @@
 'use client'
 /** A short word at the foot of the page, with "Undo" where there is one. It waits while the pointer or the keyboard is on it. */
 import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Icon } from './icons'
 import { costOf, spotFor, thingsOn } from '../lib/spot'
 
 export interface Say {
@@ -13,14 +14,20 @@ export const useToast = () => use(Ctx)
 
 function One({ say, onGone }: { say: Say; onGone: () => void }) {
   const [held, setHeld] = useState(false)
+  const [small, setSmall] = useState(false)
   useEffect(() => {
     if (held || say.bad) return
-    const t = setTimeout(onGone, say.undo ? 12_000 : 6000)
-    return () => clearTimeout(t)
+    // what can be undone can be undone for a minute; after eight seconds only the button is left of it
+    const t = setTimeout(onGone, say.undo ? 60_000 : 6000)
+    const s = say.undo ? setTimeout(() => setSmall(true), 8000) : undefined
+    return () => {
+      clearTimeout(t)
+      clearTimeout(s)
+    }
   }, [held, say, onGone])
   return (
-    <div className={'toast' + (say.bad ? ' bad' : '')} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
-      <span>{say.text}</span>
+    <div className={'toast' + (say.bad ? ' bad' : '') + (small && !held ? ' small' : '')} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+      <span className={small && !held ? 'hide' : undefined}>{say.text}</span>
       {say.undo ? (
         <button
           type="button"
@@ -32,8 +39,8 @@ function One({ say, onGone }: { say: Say; onGone: () => void }) {
           Undo
         </button>
       ) : null}
-      <button type="button" onClick={onGone}>
-        Close
+      <button type="button" className="shut" aria-label="Close" onClick={onGone}>
+        <Icon name="close" size={18} />
       </button>
     </div>
   )

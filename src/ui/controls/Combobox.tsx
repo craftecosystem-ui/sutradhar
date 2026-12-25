@@ -3,18 +3,20 @@
  * Type to find, pick one: works, stands, makers, languages. ARIA 1.2 combobox. `options` are searched here; `load` asks the
  * server as you type, and a late answer to an earlier word is thrown away.
  */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { best, step } from '../lib/find'
 import { useLate } from '../lib/useGet'
 import { Field, type FieldText } from './Field'
-import { useFloat } from './float'
+import { Floating, useFloat } from './float'
+import { Icon } from './icons'
 
 export interface Entry {
   value: string
   label: string
   /** A second line: the room, the kind. */
   more?: string
+  /** Before the name: a picture. */
+  mark?: ReactNode
 }
 const MOST = 80
 
@@ -34,7 +36,7 @@ export function Combobox({ label, note, wrong, must, value, said, options, load,
   const [typed, setTyped] = useState<string | null>(null)
   const [active, setActive] = useState(-1)
   const [far, setFar] = useState<{ q: string; list: Entry[]; wrong?: string } | null>(null)
-  const f = useFloat(box)
+  const f = useFloat(box, { width: 220 })
   const q = useLate(typed ?? '', 200)
   useEffect(() => {
     if (!load || !f.open) return
@@ -102,31 +104,23 @@ export function Combobox({ label, note, wrong, must, value, said, options, load,
             }}
             onBlur={(e) => !f.panel.current?.contains(e.relatedTarget) && close()}
           />
-          {f.place
-            ? createPortal(
-                <div ref={f.panel} className="float" style={f.place.style}>
-                  <div role="listbox" id={t.id + 'l'} aria-label={typeof label === 'string' ? label : 'Choices'}>
-                    {rows.map((o, i) => (
-                      <div key={o.value} role="option" id={`${t.id}-${i}`} data-i={i} className="menurow" aria-selected={o.value === value} data-active={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
-                        <span className="grow wrap">
-                          {o.label}
-                          {o.more ? (
-                            <>
-                              <br />
-                              <span className="s">{o.more}</span>
-                            </>
-                          ) : null}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="floatnote" role="status">
-                    {far?.wrong ?? (waits ? 'Searching' : !found.length ? 'Nothing found' : found.length >= MOST ? 'Type more to find others' : `${found.length} found`)}
-                  </div>
-                </div>,
-                f.place.into,
-              )
-            : null}
+          <Floating f={f}>
+            <div role="listbox" id={t.id + 'l'} aria-label={typeof label === 'string' ? label : 'Choices'} className="scrolls">
+              {rows.map((o, i) => (
+                <div key={o.value} role="option" id={`${t.id}-${i}`} data-i={i} className="menurow" aria-selected={o.value === value} data-active={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)}>
+                  {o.mark}
+                  <span className="grow wrap">
+                    {o.label}
+                    {o.more ? <span className="s below">{o.more}</span> : null}
+                  </span>
+                  <span className="tickplace">{o.value === value ? <Icon name="tick" size={18} /> : null}</span>
+                </div>
+              ))}
+            </div>
+            <div className="floatnote" role="status">
+              {far?.wrong ?? (waits ? 'Searching' : !found.length ? 'Nothing found' : found.length >= MOST ? 'Type more to find others' : `${found.length} found`)}
+            </div>
+          </Floating>
         </>
       )}
     </Field>

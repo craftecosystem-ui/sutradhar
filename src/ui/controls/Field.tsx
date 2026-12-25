@@ -1,6 +1,8 @@
 'use client'
 /** A label tied to its control, the note under it, and what is wrong. The control gets its id and descriptions as arguments. */
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { Icon } from './icons'
+import { Select, type Choice, type SelectProps } from './Select'
 
 export interface Tied {
   id: string
@@ -29,7 +31,8 @@ export function Field({ label, note, wrong, must, children, className }: FieldTe
         </div>
       ) : null}
       <div role="alert" className={wrong ? 'wrong' : 'hide'} id={id + 'w'}>
-        {wrong}
+        {wrong ? <Icon name="warn" size={16} /> : null}
+        <span>{wrong}</span>
       </div>
     </div>
   )
@@ -50,40 +53,26 @@ export function LongField({ label, note, wrong, must, className, onText, code, .
     </Field>
   )
 }
-export interface Choice<T extends string = string> {
-  value: T
-  label: string
-  off?: boolean
-}
-/** Few choices: the browser's own list, which every phone, reader and keyboard knows. Many: Combobox. */
-export function SelectField<T extends string>({ label, note, wrong, must, className, options, value, onPick, empty, ...rest }: Own & { options: readonly Choice<T>[]; value: T | ''; onPick: (v: T) => void; empty?: string } & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'className' | 'value'>) {
-  const known = value === '' || options.some((o) => o.value === value)
+export type { Choice } from './Select'
+/** One of a list, with a label. From nine choices on the list has a field to search in. */
+export function SelectField<T extends string>({ label, note, wrong, must, className, ...rest }: Own & Omit<SelectProps<T>, 'id' | 'className' | 'required' | 'said'>) {
   return (
     <Field {...{ label, note, wrong, must, className }}>
-      {(t) => (
-        <select {...rest} {...t} className="in" value={value} onChange={(e) => onPick(e.target.value as T)}>
-          {empty !== undefined || value === '' ? <option value="">{empty ?? 'Choose'}</option> : null}
-          {known ? null : <option value={value}>{value} (not in the list)</option>}
-          {options.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.off}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      )}
+      {(t) => <Select {...rest} {...t} said={typeof label === 'string' ? label : undefined} />}
     </Field>
   )
 }
-export function Tick({ label, checked, onFlip, disabled, note }: { label: ReactNode; checked: boolean; onFlip: (v: boolean) => void; disabled?: boolean; note?: ReactNode }) {
+/** A box; `some`: a part of what it stands for. `swing`: a switch, for what holds at once. */
+export function Tick({ label, checked, some, swing, onFlip, disabled, note }: { label: ReactNode; checked: boolean; some?: boolean; swing?: boolean; onFlip: (v: boolean) => void; disabled?: boolean; note?: ReactNode }) {
   const id = useId()
   return (
     <div>
       <label className="tick">
-        <input type="checkbox" checked={checked} disabled={disabled} aria-describedby={note ? id : undefined} onChange={(e) => onFlip(e.target.checked)} />
+        <input type="checkbox" role={swing ? 'switch' : undefined} ref={(b) => { if (b) b.indeterminate = !!some && !checked }} checked={checked} disabled={disabled} aria-describedby={note ? id : undefined} onChange={(e) => onFlip(e.target.checked)} />
         <span>{label}</span>
       </label>
       {note ? (
-        <div id={id} className="mute small" style={{ paddingInlineStart: 28, marginTop: -4 }}>
+        <div id={id} className="mute small" style={{ paddingInlineStart: swing ? 44 : 28, marginTop: -4 }}>
           {note}
         </div>
       ) : null}

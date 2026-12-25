@@ -51,8 +51,11 @@ const fill = async (label, value) => {
 }
 const choose = async (label, option) => {
   const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)
-  const v = await page.evaluate((i, o) => [...document.getElementById(i).options].find((x) => x.textContent.startsWith(o))?.value, id, option)
-  await page.select('#' + (await page.evaluate((i) => CSS.escape(i), id)), v); await quiet()
+  await (await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id)))).click()
+  await page.waitForSelector('.float [role=option]')
+  const h = await page.evaluateHandle((o) => [...document.querySelectorAll('.float [role=option]')].find((x) => x.textContent.trim().startsWith(o)) ?? null, option)
+  if (!h.asElement()) { await page.keyboard.press('Escape'); throw new Error(`"${label}" has no choice called "${option}"`) }
+  await h.asElement().click(); await quiet()
 }
 const text = () => page.evaluate(() => document.body.innerText)
 const has = async (t) => { if (!(await text()).includes(t)) throw new Error(`the page does not say "${t}"`) }

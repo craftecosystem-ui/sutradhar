@@ -6,3 +6,4 @@
 .gallery-icons { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .gallery-icons li { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px; color: var(--mute); font-size: var(--t1); }
 .gallery-icons svg { color: var(--ink); }
+.gallery-box { width: 260px; height: 150px; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r2); }

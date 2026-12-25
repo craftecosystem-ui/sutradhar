@@ -40,12 +40,27 @@ const D = {
   look: 'M10 17a7 7 0 1 1 7-7c0 2.300-1.700 2.700-3.300 2.700-1.800 0-2.200 1-1.700 2.100.5 1.200-.4 2.200-2 2.200ZM6.700 9.500h.01M9 6.500h.01M12.700 7h.01',
   save: 'M4 10.500 7.500 14 16 5.500',
   lock: 'M5 9h10v7.500H5zM7 9V6.500a3 3 0 0 1 6 0V9',
+  warn: 'M10 3.400 17.300 16H2.700ZM10 8v3.600M10 13.800h.01',
+  info: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 9.200v4.200M10 6.700h.01',
+  eye: 'M2.500 10S5.200 5 10 5s7.500 5 7.500 5-2.700 5-7.500 5-7.500-5-7.500-5ZM10 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z',
+  hidden: 'M4.500 7.200C3.200 8.500 2.500 10 2.500 10S5.200 15 10 15c1.200 0 2.300-.3 3.200-.8M8 5.200c.6-.1 1.300-.2 2-.2 4.800 0 7.500 5 7.500 5s-.6 1.200-1.800 2.400M8.400 8.400a2.300 2.300 0 0 0 3.200 3.200M3.500 3.500l13 13',
+  calendar: 'M3.500 5h13v11.500h-13zM3.500 8.700h13M7 3v3.500M13 3v3.500',
+  copy: 'M7.500 7.500h9v9h-9zM12.500 7.500v-4h-9v9h4',
+  pencil: 'M4 16l.8-3.400L13 4.400l2.600 2.600-8.200 8.200zM11.300 6.100l2.600 2.600',
+  picture: 'M3.500 4h13v12h-13zM3.500 13.500l3.700-3.700 3.300 3.300 2.200-2.200 3.800 3.600M12.800 7.500h.01',
+  play: 'M6.500 4.500v11l9-5.500z',
+  pause: 'M7 5v10M13 5v10',
+  stop: 'M5.500 5.500h9v9h-9z',
+  sound: 'M3.500 8v4h2.700l3.800 3.200V4.800L6.200 8zM12.700 7.700a3.300 3.300 0 0 1 0 4.600M14.900 5.500a6.300 6.300 0 0 1 0 9',
+  grip: 'M7.500 5h.01M12.500 5h.01M7.500 10h.01M12.500 10h.01M7.500 15h.01M12.500 15h.01',
+  minus: 'M4 10h12',
+  dropper: 'M11 6l3 3M12.500 7.500l-7 7L4 16l1.500-1.500M9.500 5.500 14.500 10.500M12.800 5.200l1-1a1.600 1.600 0 0 1 2.200 2.200l-1 1',
 } as const
 export type IconName = keyof typeof D
 export const ICONS = Object.keys(D) as IconName[]
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
-    <svg className="icon" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="icon" width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={name === 'more' || name === 'grip' ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={D[name]} />
     </svg>
   )

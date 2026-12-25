@@ -2,6 +2,7 @@
 /** A number typed, or drawn with a slider beside it. A number the museum would refuse is not passed on; the reason stands under it. */
 import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { num, readNumber } from '../lib/value'
+import { Icon } from './icons'
 import { From, type Source } from './From'
 
 export interface NumberProps {
@@ -67,7 +68,8 @@ export function NumberField(p: NumberProps) {
   const below = (
     <>
       <div id={id + 'w'} role="alert" className={wrong ? 'wrong' : 'hide'}>
-        {wrong}
+        {wrong ? <Icon name="warn" size={16} /> : null}
+        <span>{wrong}</span>
       </div>
       <div id={id + 'n'}>
         {p.note ? <div className="note">{p.note}</div> : null}
