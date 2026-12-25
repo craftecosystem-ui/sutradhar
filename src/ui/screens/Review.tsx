@@ -73,6 +73,10 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const room = m.rooms.find((r) => r.id === (url.get('room') ?? old.data?.room)) ?? m.rooms[0]
   const sent = usePages<Point>(path(['museums', museum, 'points'], { room: room.id }), turn)
   const given = (sent.data ?? []).filter((p) => p.room === room.id)
+  // a point may name no room, or one that is gone: it stands in every room, for it has no other place
+  const homeless = (p: Point) => !m.rooms.some((r) => r.id === p.room)
+  const open = usePages<Point>(path(['museums', museum, 'points'], { state: 'open', limit: 200 }), turn)
+  const loose = [...(open.data ?? []).filter(homeless), ...(old.data && homeless(old.data) && !open.data?.some((p) => p.id === asked) ? [old.data] : [])]
   const mine = pins.filter((p) => p.room === room.id)
   const pin = mine.find((p) => p.key === sel) ?? mine.at(-1)
   const last = (id: string) => walks.data?.items.filter((w) => w.room === id).sort((a, b) => b.at.localeCompare(a.at))[0]
@@ -252,6 +256,12 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
             Show more
           </button>
         ) : null}
+        {loose.length ? (
+          <>
+            <h2>Without a room</h2>
+            {loose.map((p) => <Given key={p.id} museum={museum} p={p} open={p.id === asked} onChanged={() => { setTurn((n) => n + 1); if (p.id === asked) old.again() }} />)}
+          </>
+        ) : null}
       </section>
     </>
   )
@@ -391,6 +401,9 @@ function One({ pin, busy, put, onHand, onDrop }: { pin: Pin; busy: boolean; put:
 function Given({ museum, p, open, onChanged }: { museum: string; p: Point; open: boolean; onChanged: () => void }) {
   const toast = useToast()
   const [shown, setShown] = useState(open)
+  const box = useRef<HTMLDetailsElement>(null)
+  // somebody was sent to this one
+  useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'center' }) }, [open])
   const full = useGet<Point>(shown && p.hasPicture ? path(['museums', museum, 'points', p.id]) : null)
   const pic = full.data?.picture && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(full.data.picture) ? full.data.picture : null
   const set = (state: PointState) =>
@@ -402,7 +415,7 @@ function Given({ museum, p, open, onChanged }: { museum: string; p: Point; open:
       (e: unknown) => toast({ text: words(e), bad: true }),
     )
   return (
-    <details className="entry" open={shown} onToggle={(e) => setShown(e.currentTarget.open)}>
+    <details ref={box} className="entry" open={shown} onToggle={(e) => setShown(e.currentTarget.open)}>
       <summary>
         <span style={{ color: COLOUR[p.verdict] }}>{p.verdict ? p.verdict[0].toUpperCase() + p.verdict.slice(1) : 'Point'}</span>
         <span className="grow wrap">{p.words || p.kind}</span>
