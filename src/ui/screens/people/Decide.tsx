@@ -1,11 +1,12 @@
 'use client'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { People, PersonRow } from '../../../shared/types'
+import { DateField, unread } from '../../controls/DateField'
+import { today } from '../../controls/days'
 import { Dialog } from '../../controls/Dialog'
 import { SelectField, TextField, Tick } from '../../controls/Field'
 import { useToast } from '../../controls/Toast'
 import { api, words } from '../../lib/api'
-import { unread, Until } from './Until'
 
 /** The answer to somebody who asked: yes, with a role and where, or no. */
 export function Decide({ d, p, take, took, onClose }: { d: People; p: PersonRow; take: boolean; took: (a: People) => void; onClose: () => void }) {
@@ -14,12 +15,11 @@ export function Decide({ d, p, take, took, onClose }: { d: People; p: PersonRow;
   const [all, setAll] = useState(false)
   const [where, setWhere] = useState<string[]>(d.museums.length === 1 ? [d.museums[0].id] : [])
   const [ends, setEnds] = useState('')
-  const until = useRef<HTMLDivElement>(null)
   const [note, setNote] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
   const send = async () => {
-    if (unread(until)) return
+    if (unread()) return
     const grants = (all ? ['*'] : where).map((museum) => ({ museum, role }))
     if (take && !grants.length) return setWrong('Choose a museum.')
     setBusy(true)
@@ -63,7 +63,7 @@ export function Decide({ d, p, take, took, onClose }: { d: People; p: PersonRow;
               <Tick key={m.id} label={m.name} disabled={all} checked={all || where.includes(m.id)} onFlip={(on) => setWhere(on ? [...where, m.id] : where.filter((x) => x !== m.id))} />
             ))}
           </fieldset>
-          <Until box={until} label="Until, for a guest" value={ends} onText={setEnds} note="Empty: without an end." />
+          <DateField min={today()} label="Until, for a guest" value={ends} onText={setEnds} note="Empty: without an end." />
         </>
       ) : (
         <p>They cannot come in or ask again, not even through their domain, until somebody lets them in from their row in the list.</p>
