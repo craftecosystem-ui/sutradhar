@@ -46,7 +46,7 @@ test('a text is cut at the end of a sentence, never inside a letter, and nothing
 })
 test('pieces of sound become one, without their tags, and its length is counted', () => {
   const s = join([mp3(10), mp3(5)]); assert.equal(s.bytes.length, 15 * 417); assert.ok(Math.abs(s.seconds - (15 * 1152) / 44100) < 1e-9)
-  assert.throws(() => join([Buffer.from('{"error":"no"}')]), /no MP3/)
+  assert.throws(() => join([Buffer.from('{"error":"no"}')]), /no MP3/); assert.throws(() => join([]), /no sound/)
 })
 
 test('a key is tried at its company, and can be entered now; what is refused is said, and never repeated', async () => {
@@ -89,6 +89,7 @@ test('one stop is spoken: a marked sound in the library and a proposal; visitors
   const done = await settled(j.body.id); assert.equal(done.state, 'proposed', JSON.stringify(done.steps))
   const s = spoken(); assert.equal(s.length, 1); assert.match(s[0].url, /api\.elevenlabs\.io\/v1\/text-to-dialogue\?output_format=mp3/); assert.deepEqual([s[0].body!.model_id, s[0].body!.language_code, (s[0].body!.inputs as { voice_id: string }[])[0].voice_id], ['eleven_v4', 'en', 'v1'])
   assert.ok(Math.abs((await spent()) - before - done.cost!) < 1e-6 && done.cost! > 0 && done.cost! <= e.rupees)
+  assert.equal(JSON.stringify((await ask('GET', `${M}/records/tour/tour`, me)).body.published).includes('/audio/'), false, 'visitors hear nothing yet')
   const now = await photograph(db); for (const m of ['stone', 'hand-block', 'metal']) assert.deepEqual(now[m], was[m], m)
   const c = (await ask<{ items: Change[] }>('GET', `${M}/changes?state=proposed&job=${done.id}`, me)).body.items; assert.deepEqual([c.length, c[0].path, c[0].state], [1, 'stops[1].narrationAudio.en', 'proposed'])
   assert.equal(await files_(), n + 1); const f = (await ask<{ items: FileAnswer[] }>('GET', `${M}/files?kind=audio`, me)).body.items[0]
@@ -122,12 +123,27 @@ test('stopped by a person, or shut to looking, it asks for nothing more', async 
   fail = null; sent = []; await doWhatIsDue(db); assert.equal(spoken().length, 0)
   process.env.SUTRADHAR_LOOK_ONLY = 'clay'
   try {
-    assert.equal((await ask('POST', `${M}/make`, me, body)).status, 409)
+    assert.equal((await ask('POST', `${M}/make`, me, body)).body.error, 'look_only')
     assert.equal((await ask('PATCH', `${M}/jobs/${j.id}`, me, { state: 'waiting' })).status, 200); assert.match((await settled(j.id)).steps.at(-1)!.text, /looked at/); assert.equal(spoken().length, 0)
   } finally { delete process.env.SUTRADHAR_LOOK_ONLY }
 })
 
-test('Sarvam: its own codes, several pieces, and a voice to hear first', async () => {
+test('a long text comes in pieces; cut off in the middle, it goes on with the next, and is one sound', async () => {
+  const words = 'The potter turns the wheel with one foot. '.repeat(100).trim(), field = 'stops[4].text', rec = (await ask('GET', `${M}/records/tour/tour`, me)).body
+  await db.run("UPDATE exhibitions SET tour = jsonb_set(tour, '{4,text}', $1::jsonb) WHERE id = $2", [JSON.stringify(words), HOME.clay]); assert.ok(rec)
+  assert.equal((await voices({ en: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' } })).status, 200)
+  const body = { kind: 'guide', records: [TOUR], langs: ['en'], path: field }, e = (await ask<Estimate>('POST', `${M}/make/estimate`, me, body)).body, before = await spent()
+  assert.deepEqual([e.sounds, e.pieces, e.by[0].service], [1, 2, 'sarvam']); assert.ok(Math.abs(e.rupees - Math.ceil(words.length * 0.3) / 100) < 0.011, `${e.rupees}`)
+  let n = 0; fail = () => (++n === 2 ? Response.json({ error: { code: 'rate_limit_exceeded_error' } }, { status: 429 }) : Response.json({ audios: [mp3(5).toString('base64')] })); sent = []
+  const j = (await ask('POST', `${M}/make`, me, { ...body, most: e.rupees })).body; await paused(j.id); assert.equal((await db.one<{ n: number }>('SELECT count(*) AS n FROM sd_make_parts WHERE job = $1', [j.id]))!.n, 1)
+  await doWhatIsDue(db); fail = null; const done = await settled(j.id); assert.equal(done.state, 'proposed', JSON.stringify(done.steps))
+  const said = spoken().map((x) => x.body!.text as string); assert.equal(said.length, 3); assert.equal(said[1], said[2]); assert.equal(`${said[0]} ${said[2]}`, words); assert.ok(said.every((x) => x.length <= 2500))
+  assert.ok((await spent()) - before <= e.rupees + 1e-6); const f = (await ask<{ items: FileAnswer[] }>('GET', `${M}/files?kind=audio`, me)).body.items[0]; assert.deepEqual([f.size, f.made!.service], [10 * 417, 'sarvam'])
+  // an answer without a sound is no sound
+  fail = () => Response.json({ audios: [] }); assert.notEqual((await ask('POST', `${M}/voices/hear`, me, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'en', text: 'Hello' })).status, 200); fail = null
+})
+
+test('Sarvam: its own codes, and a voice to hear first', async () => {
   sent = []; const h = await ask('POST', `${M}/voices/hear`, me, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'or', text: 'ନମସ୍କାର' }); assert.equal(h.status, 200, JSON.stringify(h.body)); assert.match(h.body.sound, /^data:audio\/mpeg;base64,/)
   assert.deepEqual([spoken()[0].url, spoken()[0].headers['api-subscription-key'], spoken()[0].body!.language_code, spoken()[0].body!.speaker], ['https://api.sarvam.ai/text-to-speech', SARVAM, 'od-IN', 'ishita'])
   assert.equal((await ask('POST', `${M}/voices/hear`, me, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'ks', text: 'x' })).body.field, 'lang')

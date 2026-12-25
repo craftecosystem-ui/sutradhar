@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
+import { doWhatIsDue } from '../../src/server/museum/clock'
 import { setMuseums } from '../../src/server/museum/registry'
 import { nearest } from '../../src/shared/reach'
 import { rank } from '../../src/server/agent/kit/controls'
@@ -217,5 +218,18 @@ test('for all museums: a draft in each, by its own ledger; nothing is published,
   assert.deepEqual(await rows(), was)
   const d = await ask('GET', `${M}/controls/compare?with=stone&area=walking`, me); assert.equal(d.status, 200)
   assert.deepEqual(d.body.items.map((x: { id: string; here: { value: number }; there: { value: number } }) => [x.id, x.here.value, x.there.value]), [['walk.speed', 6, 2], ['walk.run', 7, 4]])
+  const seen = await photograph(db), mine = (p: Awaited<ReturnType<typeof photograph>>, m: string) => p[m]
+  await ask('POST', '/controls/fill', me, { values: { 'walk.run': 5 }, museums: ['stone'] }); const then = await photograph(db)
+  assert.notDeepEqual(mine(then, 'stone'), mine(seen, 'stone')); for (const m of ['clay', 'hand-block']) assert.deepEqual(mine(then, m), mine(seen, m), m)
+  const only = await signIn(db, 'stone-only@example.org'); assert.equal((await ask('POST', '/controls/fill', only, { values: { 'walk.run': 6 }, museums: ['stone', 'clay'] })).status, 404)
+  assert.deepEqual((await ask('POST', '/controls/fill', only, { values: { 'walk.run': 6 } })).body.items.map((x: { museum: string }) => x.museum), ['stone']); assert.deepEqual(mine(await photograph(db), 'clay'), mine(then, 'clay'))
   const bot = `Bearer ${await token(db, OWNER, ['read', 'propose'])}`, a = await ask('POST', '/controls/fill', bot, { values: { 'walk.run': 9 }, museums: ['stone'] }); assert.equal(a.body.items[0].changes[0].state, 'proposed')
+})
+
+test('a value planned for later holds when its time has come, and not before', async () => {
+  const c = await fill({ values: { 'light.strength': 0.4 }, to: ['room:court'] }), was = (await look('light.strength', 'room:court')).value
+  const p = await publish(me, 'clay', c.body.changes.map((x: { id: number }) => x.id), { at: new Date(Date.now() + 60_000).toISOString() }); assert.equal(p.body.state, 'planned', JSON.stringify(p.body))
+  await doWhatIsDue(db); assert.equal((await look('light.strength', 'room:court')).value, was)
+  await db.run("UPDATE sd_batches SET planned_for = '2026-01-01T00:00:00Z' WHERE museum = 'clay' AND number = $1", [p.body.number]); await doWhatIsDue(db); await doWhatIsDue(db)
+  assert.equal((await look('light.strength', 'room:court')).value, 0.4); assert.equal((await rows()).filter((r) => r.scope === 'room:court' && r.key === 'light.strength').length, 1)
 })

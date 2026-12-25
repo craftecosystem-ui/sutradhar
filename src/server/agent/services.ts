@@ -37,7 +37,7 @@ const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>
 const forSpeech = (id: SpeechService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = SPEAKERS[id]
   // what their keys look like is written nowhere, so little is asked of it here: the company itself says whether it holds
-  return { ...more, name: c.name, key: /^[\w-]{20,200}$/, uses: { guide: c.models }, price: c.price, probe: c.probe, list: c.list, trouble: speechTrouble }
+  return { ...more, name: c.name, key: /^[!-~]{20,300}$/, uses: { guide: c.models }, price: c.price, probe: c.probe, list: c.list, trouble: speechTrouble }
 }
 const AGENT_SENDS = (name: string) => `What you ask, and the records and pictures the agent reads for it, are sent to ${name}.`
 export const SERVICES: Record<Service, Def> = {

@@ -181,7 +181,7 @@ create index if not exists sd_spend_shared on sd_spend(at) where shared`,
     sql: `create table if not exists sd_makes (
   job text primary key, museum text not null, person text not null, tasks jsonb not null, tries integer not null default 0, lease timestamptz, at timestamptz not null default now());
 alter table sd_makes enable row level security;
-create table if not exists sd_make_parts (job text not null, task integer not null, part integer not null, sound bytea not null, at timestamptz not null default now(), primary key (job, task, part));
+create table if not exists sd_make_parts (job text not null, museum text not null, task integer not null, part integer not null, sound bytea not null, at timestamptz not null default now(), primary key (job, task, part));
 alter table sd_make_parts enable row level security;
 create table if not exists sd_made (
   museum text not null, file text not null, how text not null, service text not null, model text not null, voice text, voice_name text, lang text, type text, item text, exhibition text, path text,

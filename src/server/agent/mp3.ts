@@ -15,6 +15,7 @@ function frameAt(b: Buffer, i: number): { size: number; hertz: number; samples: 
 export function join(pieces: Buffer[]): { bytes: Buffer; seconds: number } {
   const out: Buffer[] = []
   let seconds = 0, hertz = 0
+  if (!pieces.length) throw new Error('no sound came')
   for (const b of pieces) {
     let i = b.subarray(0, 3).toString('latin1') === 'ID3' ? 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) : 0, n = 0, first = true
     while (i < b.length) {

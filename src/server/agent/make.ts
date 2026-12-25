@@ -4,15 +4,17 @@
  * is made, which a person takes or refuses. Each piece is paid once: what has come is kept until the sound is whole.
  */
 import 'server-only'
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { ContentType, Field, Item } from '@/shared/manifest'
 import type { Estimate, Guide, Job, Json, RecordRef, Voice, VoiceSample } from '@/shared/types'
 import type { Call, Route } from '../api/call'
-import { mayStillBe } from '../auth/access'
-import { hashOf } from '../auth/session'
+import { mayStillBe, rightsOf } from '../auth/access'
+import { toSignedIn, type UserRow } from '../auth/session'
 import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, HttpError, notReady } from '../errors'
+import { put, readEdit, type Asker } from '../museum/changes'
+import { baseOf, openChanges } from '../museum/drafts'
 import { keepSound, madeOf } from '../museum/files'
 import { actorOf, log } from '../museum/log'
 import { getAt, placeOf, titleOf } from '../museum/paths'
@@ -195,7 +197,7 @@ async function work(db: Db, id: string): Promise<void> {
         await save()
         try {
           const sound = await co.say(k.key(), { model: t.model, voice: t.voice, lang: t.lang, text: parts[p] })
-          await db.tx(async (q) => { await settle(q, ref, rupees); await costs(q); await q.run('INSERT INTO sd_make_parts (job, task, part, sound) VALUES ($1, $2, $3, decode($4, \'base64\'))', [id, n, p, join(sound).bytes.toString('base64')]) })
+          await db.tx(async (q) => { await settle(q, ref, rupees); await costs(q); await q.run('INSERT INTO sd_make_parts (job, museum, task, part, sound) VALUES ($1, $5, $2, $3, decode($4, \'base64\'))', [id, n, p, join(sound).bytes.toString('base64'), museum]) })
           run.tries = 0
         } catch (e) {
           const x = speechTrouble(e)
@@ -222,7 +224,7 @@ async function work(db: Db, id: string): Promise<void> {
         await step(`${t.title}, ${t.lang}: ${Math.round(all.seconds)} seconds`)
       }
       if (t.file && t.field && !t.asked) {
-        const no = await propose(db, run.person, j!.by_email, id, m, t)
+        const no = await propose(db, run.person, id, m, t)
         t.asked = true
         await save()
         if (no) await step(`${t.title}, ${t.lang}: the sound is in the library. The museum did not take it as a proposal: ${no}`)
@@ -237,19 +239,17 @@ async function work(db: Db, id: string): Promise<void> {
     else { await db.run('UPDATE sd_makes SET tries = $2 WHERE job = $1', [id, run.tries]); await step('Something went wrong. It goes on in a few minutes.') }
   } finally { await db.run('UPDATE sd_makes SET lease = NULL WHERE job = $1', [id]) }
 }
-/** Through the same door as every agent's proposal, with the rights of the person who asked. Answers why not, or null. */
-async function propose(db: Db, person: string, email: string, job: string, m: MuseumInfo, t: Task): Promise<string | null> {
-  const token = randomBytes(32).toString('base64url'), id = randomUUID(), { handle } = await import('../api/handle')
-  const ask = async (method: string, path: string, body?: unknown) => {
-    const url = `http://localhost/api/museums/${m.id}${path}`, r = await handle(new Request(url, { method, headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }), new URL(url).pathname.split('/').slice(2).map(decodeURIComponent)), x = (await r.json()) as { message?: string; base?: string }
-    return r.ok ? { base: x.base } : { no: x.message ?? String(r.status) }
-  }
-  await db.run("INSERT INTO sd_tokens (id, person, email, client, app, hash, scopes, expires_at) VALUES ($1, $2, $3, $4, 'own', $5, $6, $7)", [id, person, email, NAME, hashOf(token), json(['read', 'propose']), new Date(Date.now() + 60_000).toISOString()])
+/** By the same checks as every agent's proposal, with the rights the person who asked has now. Answers why not, or null. */
+async function propose(db: Db, person: string, job: string, m: MuseumInfo, t: Task): Promise<string | null> {
+  const u = await db.one<UserRow>('SELECT * FROM users WHERE id = $1', [person]), f = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE site = $1 AND id = $2', [m.id, t.file!])
+  if (!u || !f) return 'The sound, or the person who asked for it, is gone.'
+  const who = toSignedIn(u), rights = await rightsOf(db, who), ex = t.record.exhibition, type = typeIn(m, t.record.type), c: Asker = { db, museum: m, access: rights.in(m.id), who: { person: who, rights, agent: { id: job, name: NAME, scopes: ['read', 'propose'] } } }
   try {
-    const ex = t.record.exhibition, at = `/records/${encodeURIComponent(t.record.type)}/${encodeURIComponent(t.record.id)}`, was = await ask('GET', `${at}${ex ? `?exhibition=${encodeURIComponent(ex)}` : ''}`), url = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE site = $1 AND id = $2', [m.id, t.file!])
-    if (was.no || !url) return was.no ?? 'The sound is gone.'
-    return (await ask('POST', '/changes', { edits: [{ type: t.record.type, id: t.record.id, ...(ex ? { exhibition: ex } : {}), path: t.field, value: filesOf(m.id)!.urlOf(`${url.folder}/${url.stored_name}`), base: was.base }], proposal: true, job, why: `Spoken by a machine: ${SPEAKERS[t.service].name}, ${t.voiceName}. Listen to it before you take it.` })).no ?? null
-  } finally { await db.run('UPDATE sd_tokens SET revoked_at = $2 WHERE id = $1', [id, nowIso()]) }
+    const base = baseOf(await readOne(db, m, type, ex, t.record.id), await openChanges(db, m.id, { type: type.id, exhibition: ex, id: t.record.id }))
+    const e = await readEdit(c, { type: type.id, id: t.record.id, ...(ex ? { exhibition: ex } : {}), path: t.field, value: filesOf(m.id)!.urlOf(`${f.folder}/${f.stored_name}`), base }, 0)
+    await put(c, [e], { proposal: true, job, why: `Spoken by a machine: ${SPEAKERS[t.service].name}, ${t.voiceName}. Listen to it before you take it.` })
+    return null
+  } catch (e) { if (e instanceof HttpError && e.status < 500) return e.message; throw e }
 }
 
 /* ------------------------------------------------------------------ voices, and what has been spoken */
