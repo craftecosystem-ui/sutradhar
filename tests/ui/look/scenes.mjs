@@ -509,7 +509,10 @@ export const scenes = [
   { name: 'everything-some', museum: 'hand-block', at: M + '/everything?area=sky&id=sky.hours', before: clear, test: async (k) => {
     const order = () => k.page.evaluate(() => [...document.querySelectorAll('.some ol li')].map((x) => x.dataset.some).join()), at = () => k.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
     must((await order()) === 'morning,midday,golden,dusk,night', 'the order at first: ' + (await order()))
+    // also in between, while it is saved and read again: the old order never comes back
+    await k.page.evaluate(() => { const now = () => [...document.querySelectorAll('.some ol li')].map((x) => x.dataset.some).join(); window.__orders = [now()]; new MutationObserver(() => { if (now() !== window.__orders.at(-1)) window.__orders.push(now()) }).observe(document.body, { childList: true, subtree: true, attributes: true }) })
     await k.click('Move Dusk down', '.some button'); await k.page.waitForFunction(() => [...document.querySelectorAll('.some ol li')].at(-1)?.dataset.some === 'dusk', { timeout: 5000 }).catch(() => {}); await k.wait(100); must((await order()) === 'morning,midday,golden,night,dusk', 'it did not move: ' + (await order())); must((await at()) === 'Move Dusk up', 'the focus is at ' + (await at()))
+    await k.wait(1500); await k.quiet(); const orders = await k.page.evaluate(() => window.__orders); must(orders.length === 2, 'it jumped back while it was saved: ' + orders.join(' | '))
     await k.click('Midday', '.some label'); await k.wait(1500); await k.quiet(); must((await order()) === 'morning,golden,night,dusk', 'it was not left out: ' + (await order()))
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && JSON.stringify(l[0].after) === '["morning","golden","night","dusk"]', 'the draft: ' + JSON.stringify(l)); await k.page.screenshot({ path: k.out + '/everything-some-moved-1440.png' }); await clear(k)
   } },
