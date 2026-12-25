@@ -18,12 +18,14 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
     await wait(1200); const file = `${name}-${String(++n).padStart(2, '0')}-${what.replace(/\W+/g, '-')}`
     await page.screenshot({ path: `${out}/${file}.png` }); log.push({ file, url: page.url() }); fs.writeFileSync(`${out}/path.json`, JSON.stringify(log, null, 1)); step(file)
   }
-  const does = async (what, f) => { try { await f() } catch (e) { bad.push(`${name}: ${what}: ${e.message}`); console.log('STOPPED', name, what, e.message) } await seen(what) }
+  // after a step without which nothing can follow, the rest would say nothing
+  let stuck = false
+  const does = async (what, f, needed = true) => { if (stuck) return; try { await f() } catch (e) { stuck = needed; bad.push(`${name}: ${what}: ${e.message}`); console.log('STOPPED', name, what, e.message) } await seen(what) }
   /** The field called Story, where it can be seen; what was typed is what it holds. */
   const story = () => page.evaluateHandle(() => [...document.querySelectorAll('textarea, input')].find((e) => /^Story/.test(e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? document.getElementById(e.getAttribute('aria-labelledby') ?? '')?.textContent ?? '') && e.getClientRects().length) ?? null).then((h) => h.asElement())
   /** The line of the work in the list, once it is drawn. */
-  const line = () => untilTrue('its line in the list', 40_000, () => page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].some((a) => a.textContent.trim().startsWith(t)), one.title))
-  const beside = async () => { await line(); await page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title) }
+  const line = () => untilTrue('its line in the list', 40_000, () => page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].some((a) => (a.getAttribute('aria-label') ?? a.textContent).trim().startsWith(t)), one.title))
+  const beside = async () => { await line(); await page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].find((a) => (a.getAttribute('aria-label') ?? a.textContent).trim().startsWith(t)).click(), one.title) }
   await signIn(page, OFFICE); await seen('first page')
   const list = (await good(page, 'GET', `${A}/records?type=${M.type}`)).items, one = list[0], other = list[5]
   const old = (await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(one.id)}`)).draft.text, few = old.split(' ').slice(0, 5).join(' '), fresh = 'New words of the ' + name, theirs = 'Not this one, ' + name
@@ -32,10 +34,10 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   assert.ok((await visitors()).includes(few), 'the visitors do not read the old words before')
   await does('stone opened', async () => { await go(page, `${OFFICE}/sutradhar/`); await click(page, 'The Carved Mountain').catch(() => undefined); await click(page, 'Open') })
   await does('its words searched', async () => { await click(page, 'Search'); await wait(500); await page.keyboard.type(few); await wait(2500) })
-  await does('found', async () => { await page.keyboard.press('Enter'); await wait(4000); if (!(await story())) throw new Error('what was searched is not on the screen') })
+  await does('found', async () => { await page.keyboard.press('Enter'); await wait(4000); if (!(await story())) throw new Error('what was searched is not on the screen') }, false)
   // the other way: through the list
   await does('content', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await line() })
-  await does('opened beside', async () => { await beside(); await wait(3000); if (!(await story())) throw new Error('the text is not on the screen') })
+  await does('opened beside', async () => { await beside(); await wait(3000); if (!(await story())) throw new Error('the text is not on the screen') }, false)
   await does('changed', async () => {
     if (!(await story())) { await click(page, 'Words'); await wait(800) }
     const f = await story(); assert.ok(f, 'no text to change'); await f.evaluate((e) => e.scrollIntoView({ block: 'center' })); await f.click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(fresh); await wait(4000)
@@ -46,7 +48,7 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
     await says(frame, 'Drafts. Visitors do not see this yet.', 120_000); await frame.evaluate(() => { window.__paint = true }); await says(frame, fresh, 150_000); await wait(15_000)
     const lies = await frame.evaluate((w) => { const e = [...document.querySelectorAll('p, span, div')].filter((x) => x.textContent.includes(w)).at(-1), b = e.getBoundingClientRect(), at = document.elementFromPoint(b.x + b.width / 2, b.y + 8); return { box: [b.x, b.y, b.width, b.height].map(Math.round), window: [innerWidth, innerHeight], free: !!at && (e.contains(at) || at.contains(e)) } }, fresh)
     console.log('the words in the museum', JSON.stringify(lies)); assert.ok(lies.free, 'the new words are there and cannot be seen')
-  })
+  }, false)
   await inner(page)?.evaluate(() => { window.__paint = false }).catch(() => undefined)
   await does('back beside its list', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await line(); await beside(); await wait(3000) })
   await does('publish pressed', async () => { await click(page, 'Publish only this', 4000).catch(async () => { bad.push(`${name}: nothing beside the text publishes only it`); await click(page, 'Publish', 4000).catch(async () => { await click(page, 'Close'); await wait(800); await click(page, 'Publish') }) }); await untilTrue('the page Publishing', 20_000, () => page.url().includes('/publishing')); await wait(2500) })
