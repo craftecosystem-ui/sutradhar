@@ -105,7 +105,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const sort = url.get('sort') ?? ''
   const down = url.get('down') ?? ''
   const close = useClose()
-  const [asked, setAsked] = useState<View | null>(() => readView(museum))
+  const [asked, setAsked] = useState<View | null>(() => (url.get('col') ? 'table' : readView(museum)))
   const views3 = VIEWS.filter((v) => (v.value !== 'pictures' || type.picturePath) && (v.value !== 'plan' || (type.standPath && m.rooms.length)))
   const view = views3.find((v) => v.value === asked)?.value ?? views3[0].value
   const seeAs = (v: View) => {
@@ -125,7 +125,10 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const [turn, setTurn] = useState(0)
   const [cols, setCols] = useState<{ type: string; list: string[] | null }>(() => ({ type: '', list: null }))
   const drafts = useDrafts(museum)
-  const shown = (cols.type === type.id ? cols.list : typeof window === 'undefined' ? null : readCols(colKey(museum, type.id))) ?? usual(type)
+  // one column more, asked for by who led here
+  const col = url.get('col') ?? ''
+  const kept = (cols.type === type.id ? cols.list : typeof window === 'undefined' ? null : readCols(colKey(museum, type.id))) ?? usual(type)
+  const shown = col && !kept.includes(col) ? [...kept, col] : kept
   const l = usePages<Records['items'][number]>(path(['museums', museum, 'records'], { type: type.id, q: late, room, state, exhibition, empty, sort, down }), turn + '/' + (drafts.data?.total ?? drafts.data?.items.length ?? 0))
   const again = useCallback(() => setTurn((n) => n + 1), [])
   const edits = may(me, museum, needs(m, type))
@@ -321,7 +324,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           </div>
         ) : null}
       </div>
-      {edits && pickedRows.length ? <Bulk key={type.id} museum={museum} manifest={m} type={type} rows={pickedRows} onClear={() => setChosen({ type: type.id, rows: new Map() })} onChanged={again} /> : null}
+      {edits && pickedRows.length ? <Bulk key={type.id} begin={col} museum={museum} manifest={m} type={type} rows={pickedRows} onClear={() => setChosen({ type: type.id, rows: new Map() })} onChanged={again} /> : null}
       <div ref={field1} className="list-field">
         {rows ? (
           <>

@@ -1,0 +1,79 @@
+'use client'
+/** The lines under headings, folded while there are many. A number, a switch or a choice is changed in its line; a press anywhere else opens the panel with the rest. */
+import Link from 'next/link'
+import { useState } from 'react'
+import { AREAS, type Area } from '../../../shared/control'
+import type { Manifest } from '../../../shared/manifest'
+import type { Change, ControlLine } from '../../../shared/types'
+import { Tick } from '../../controls/Field'
+import { Icon } from '../../controls/icons'
+import { NumberField } from '../../controls/NumberField'
+import { Select } from '../../controls/Select'
+import { AREA, eachOwn, holds, named, reaches, sayPlace, sayValue, soon, targetOf, word } from '../../lib/lines'
+import { useKeep } from '../../lib/me'
+import type { Kept } from '../../lib/outbox'
+import { href } from '../../lib/pages'
+import { editOf } from '../../lib/record'
+import type { Json } from '../../../shared/types'
+
+/** Up to so many lines nothing is folded. */
+const FEW = 30
+type Way = { museum: string; m: Manifest; scope: string; edits: readonly Kept[]; drafts: readonly Change[] | undefined; beside: { name: string; lines: Map<string, ControlLine> | null } | null; open: string | null; onOpen: (id: string) => void }
+export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine[]; area: Area | '' }) {
+  const [turned, setTurned] = useState<ReadonlySet<string>>(new Set())
+  const groups = new Map<string, ControlLine[]>()
+  for (const l of lines) { const k = area ? named(l)[1] : l.area; groups.set(k, [...(groups.get(k) ?? []), l]) }
+  const keys = [...groups.keys()].sort((a, b) => (area ? 0 : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
+  const all = lines.length <= FEW || keys.length === 1
+  return (
+    <div className="vlist">
+      {keys.map((k) => {
+        const list = groups.get(k)!, name = area ? (k ? word(k) : 'In general') : AREA[k as Area]
+        const shown = (all || list.some((l) => l.id === p.open)) !== turned.has(k)
+        return (
+          <section key={k} aria-label={name}>
+            <h2>
+              <button type="button" className="foundrow vhead" aria-expanded={shown} onClick={() => setTurned((s) => new Set(s.has(k) ? [...s].filter((x) => x !== k) : [...s, k]))}>
+                <Icon name="next" size={18} />
+                <span className="grow">{name}</span>
+                <span className="num s">{list.length}</span>
+              </button>
+            </h2>
+            {shown ? <ul className="plain">{list.map((l) => <Line key={l.id} l={l} whose={!area} {...p} />)}</ul> : null}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+function Line({ l, whose, museum, m, scope, edits, drafts, beside, open, onOpen }: Way & { l: ControlLine; whose: boolean }) {
+  const [n, of] = named(l), h = holds(l, edits, drafts), each = eachOwn(m, l), there = beside?.lines?.get(l.id)
+  return (
+    <li className="vrow" data-open={l.id === open || undefined}>
+      <button type="button" className="cover vname" aria-label={`${n}${of ? ', ' + of : ''}: ${each ? 'each its own' : sayValue(l, h.value)}`} aria-current={l.id === open || undefined} onClick={() => onOpen(l.id)}>
+        <span className="t">{n}</span>
+        {whose && of ? <span className="s">{word(of)}</span> : null}
+      </button>
+      <div className="vval">
+        {each ? <Link className="btn small" prefetch={false} aria-label={`In the table: ${n} of all ${each.type.plural.toLowerCase()}`} href={`${href(museum, 'content')}?type=${encodeURIComponent(each.type.id)}&col=${encodeURIComponent(each.path)}`}><Icon name="table" size={18} />In the table</Link> : <Value l={l} name={n} museum={museum} m={m} scope={scope} h={h} />}
+      </div>
+      {beside ? <span className="s vthere"><span className="vtag">{beside.name}: </span>{!beside.lines ? 'One moment' : there ? (each ? '' : sayValue(there, there.value)) : 'Does not have it'}</span> : null}
+      <span className="s vfrom">
+        {l.waiting ? <span className={'state ' + (l.draft ? 'changed' : 'proposed')}>{l.draft ? 'Changed' : 'Proposed'}</span> : each ? `Each ${each.type.name.toLowerCase()} its own` : !l.offered ? (soon(l) ? 'With the next version' : 'Fixed') : h.own ? 'Set here' : `From ${sayPlace(m, l.from)}`}
+      </span>
+      <Icon name="next" size={18} />
+    </li>
+  )
+}
+function Value({ l, name, museum, m, scope, h }: { l: ControlLine; name: string; museum: string; m: Manifest; scope: string; h: ReturnType<typeof holds> }) {
+  const keep = useKeep(museum)
+  const to = targetOf(m, l, scope), f = l.form
+  const put = (v: Json | undefined) => { if (to && l.base !== null) keep({ ...to, base: l.base, ...editOf(v) }) }
+  const wrong = h.typed?.state === 'refused' ? h.typed.message : undefined
+  if (to && f && l.can && l.offered && l.base !== null && reaches(l, scope)) {
+    if (f.control === 'number' || f.control === 'slider') { const v = typeof h.value === 'number' ? h.value : undefined; return <div className="vedit"><NumberField label={name} value={h.own ? v : undefined} usual={v} min={f.min} max={f.max} step={f.step} unit={f.unit} wrong={wrong} onValue={put} /></div> }
+    if (f.control === 'switch') return <div className="vedit"><Tick swing label={<span className="hide">{name}</span>} checked={h.value === true} onFlip={put} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
+    if (f.control === 'choice' && f.options) return <div className="vedit"><Select aria-label={name} value={h.value === null ? '' : JSON.stringify(h.value)} options={f.options.map((o) => ({ value: JSON.stringify(o.value), label: o.label }))} onPick={(v) => put(v ? (JSON.parse(v) as Json) : undefined)} />{wrong ? <div className="bad small" role="alert">{wrong}</div> : null}</div>
+  }
+  return <span className={'clip' + (h.own ? ' bold' : '')}>{f?.control === 'colour' && typeof h.value === 'string' ? <i className="dab" style={{ background: h.value }} /> : null}{sayValue(l, h.value)}</span>
+}

@@ -404,3 +404,35 @@ span.thumb { background-size: cover; background-position: center; }
 /* each room of the bar has its name beside the pointer: the wrapper of that name is no bar itself */
 .page .walked > span { flex: 1 1 24px; display: flex; width: auto; min-width: 24px; max-width: 64px; height: auto; border-radius: 0; background: none; }
 .page .walked > span > button { width: 100%; }
+
+/* ---- every value in its line, under headings that fold */
+.vlist { container-type: inline-size; display: grid; gap: 4px; }
+.vlist h2 { font-size: var(--t3); }
+.vhead { width: calc(100% + 20px); border: 0; background: none; font: inherit; font-weight: 620; text-align: start; }
+.vhead .icon { transition: rotate var(--quick); }
+.vhead[aria-expanded='true'] .icon { rotate: 90deg; }
+.vlist ul { margin-block-end: 18px; }
+.vrow { position: relative; display: grid; grid-template-columns: minmax(260px, 1.5fr) minmax(220px, 1.2fr) minmax(0, auto) minmax(130px, 0.7fr) 18px; align-items: center; gap: 6px 20px; min-height: calc(var(--h) + 16px); padding: 6px 0; border-block-start: 1px solid var(--line); }
+.vrow:hover { background: var(--soft); }
+.vrow[data-open] { background: var(--tint); }
+.vrow > .icon { color: var(--mute); }
+.vrow > .icon:last-child { grid-column: -2; }
+.vfrom { grid-column: -3; }
+.vname { display: grid; align-content: center; min-height: var(--h); padding: 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; overflow-wrap: break-word; }
+.vname::after { content: ''; position: absolute; inset: 0; }
+.vname .t { font-weight: 560; }
+.vval { min-width: 0; }
+.vval > .btn, .vedit { position: relative; z-index: 1; }
+.vedit .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vedit .field { gap: 0; }
+.vtag { display: none; }
+.dab { display: inline-block; width: 18px; height: 18px; margin-inline-end: 8px; border: 1px solid var(--edge); border-radius: 50%; vertical-align: -4px; }
+@container (max-width: 860px) {
+  .vrow { grid-template-columns: minmax(260px, 1.3fr) minmax(200px, 1fr) 18px; }
+  .vfrom, .vthere { display: none; }
+}
+@container (max-width: 520px) {
+  .vrow { grid-template-columns: minmax(0, 1fr) 18px; padding-block: 10px; }
+  .vval { grid-column: 1; grid-row: 2; }
+  .vrow > .icon:last-child { grid-column: 2; grid-row: 1; }
+}

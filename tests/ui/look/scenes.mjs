@@ -243,6 +243,13 @@ export const scenes = [
   } },
   // the proposal of the sample agent, as its person opens it from the conversation
   { name: 'decide', museum: 'hand-block', route: A + '/changes', at: '/', act: async (k) => { const l = (await k.api('GET', A + '/changes?state=proposed')).body.items; must(l.length, 'no proposal among the samples'); await k.go('/decide/hand-block?ids=' + l[0].id); await k.quiet(); await k.has('Take 1 proposal') } },
+  // a number is changed in its line; a field of every work leads to the table of the works with this column in it
+  { name: 'everything-line', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', before: clear, test: async (k) => {
+    await k.fill('Order in lists', '3'); await k.wait(2500); await k.quiet()
+    const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && l[0].type === 'exhibitions' && l[0].after === 3, 'the number is not in the draft: ' + JSON.stringify(l)); must(!(await k.page.$('.sidepanel')), 'the panel opened by itself'); await clear(k)
+    await k.go(M + '/everything?q=frame'); await k.wait(600); await k.quiet(); await k.page.screenshot({ path: k.out + '/everything-each-1440.png' }); await k.click('In the table: '); await k.wait(800); await k.quiet(); await k.has('Frame')
+    must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
+  } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
@@ -449,6 +456,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

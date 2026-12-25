@@ -9,9 +9,8 @@ import type { IconName } from '../../controls/icons'
 import { Icon } from '../../controls/icons'
 import { Pill } from '../../controls/Select'
 import { Loaded, Refused, Wait } from '../../controls/State'
-import { Table, type Column } from '../../controls/Table'
 import { path } from '../../lib/api'
-import { AREA, holds, named, REACH, sayPlace, sayValue } from '../../lib/lines'
+import { AREA, sayPlace } from '../../lib/lines'
 import { useDrafts, useOutbox } from '../../lib/me'
 import { useManifest, useMuseumId, useMuseums } from '../../lib/museum'
 import { useGet, useLate } from '../../lib/useGet'
@@ -19,6 +18,7 @@ import { count } from '../../lib/when'
 import { Seek } from '../../shell/Seek'
 import { Title } from '../../shell/Title'
 import { Beginning } from '../content/look'
+import { Lines } from './Lines'
 import { LinePanel } from './LinePanel'
 import { PlacePills } from './PlacePills'
 
@@ -56,14 +56,6 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const open = id ? (all.data?.items.find((l) => l.id === id) ?? null) : null
   const at = open ? lines.findIndex((l) => l.id === open.id) : -1
   const listed = !!late || !!area || !!show
-  const columns: Column<ControlLine>[] = [
-    { key: 'n', head: 'What', width: open ? '46%' : '30%', cell: (l) => { const [n, whose] = named(l); return <span className="line whatis"><span><span className="t">{n}</span>{whose ? <span className="s">{whose}</span> : null}</span>{l.waiting ? <span className={'state ' + (l.draft ? 'changed' : 'proposed')}>{l.draft ? 'Changed' : 'Proposed'}</span> : null}</span> } },
-    { key: 'v', head: scope === 'museum' ? 'Value' : 'Value here', cell: (l) => { const h = holds(l, state.edits, drafts); return <span className={'clip' + (h.own ? ' bold' : '')}>{sayValue(l, h.value)}</span> } },
-    ...(beside ? [{ key: 'b', head: others.find((x) => x.id === beside)?.name ?? beside, width: '18%', cell: (l: ControlLine) => { const x = theirs.get(l.id); return <span className="s clip">{!their ? 'One moment' : x ? sayValue(x, x.value) : 'Does not have it'}</span> } }] : []),
-    ...(open ? [] : [{ key: 'f', head: 'Comes from', width: '16%', cell: (l: ControlLine) => <span className="s">{!l.offered ? 'Cannot be changed yet' : l.edit ? sayPlace(m, l.from) : 'Each work'}</span> },
-    { key: 'r', head: 'Can differ by', width: '16%', cell: (l: ControlLine) => <span className="s">{l.reach.filter((r) => r !== 'museum').map((r) => REACH[r].replace(/^an? /, '')).join(', ') || (l.offered ? 'One for the museum' : '')}</span> }]),
-    ...(area || open ? [] : [{ key: 'a', head: 'Part', width: '14%', cell: (l: ControlLine) => <span className="s">{AREA[l.area]}</span> }]),
-  ]
   const nothing = show === '' && !late ? (
     <Beginning title="Nothing here can be changed yet" act={<button type="button" className="btn" onClick={() => set({ show: 'all' })}>See what there is</button>}>The museum’s own program holds these values. Each of them says why.</Beginning>
   ) : (
@@ -81,7 +73,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       </div>
       {scope !== 'museum' ? <p role="status" className="s">You see and change what holds in {sayPlace(m, scope)}. What is not set there comes from the next wider place.</p> : null}
       {src.error && !src.data ? <Refused error={src.error} again={src.again} /> : !src.data ? <Wait what="Reading everything that can be changed" /> : listed ? (
-        lines.length ? <Table label="Everything" rows={lines} columns={columns} id={(l) => l.id} title={(l) => l.name} minWidth={open ? 420 : 720} onOpen={(l) => set({ id: l.id })} open={open?.id ?? null} /> : nothing
+        lines.length ? <Lines key={area + show} lines={lines} area={area} museum={museum} m={m} scope={scope} edits={state.edits} drafts={drafts} beside={beside ? { name: others.find((x) => x.id === beside)?.name ?? beside, lines: their ? theirs : null } : null} open={open?.id ?? null} onOpen={(x) => set({ id: x })} /> : nothing
       ) : (
         <Parts items={src.data.items} onPick={(a) => set({ area: a, show: src.data?.items.some((l) => l.area === a && l.offered) ? '' : 'not' })} />
       )}
@@ -99,7 +91,7 @@ function Parts({ items, onPick }: { items: readonly ControlLine[]; onPick: (a: A
           <button type="button" onClick={() => onPick(a)}>
             <Icon name={DRAWN[a]} size={24} />
             <span className="t">{AREA[a]}</span>
-            <span className="s">{can ? `${count(can, 'thing')} to change${mine ? `, ${mine} set` : ''}` : `${count(n, 'value')} to look at`}</span>
+            <span className="s">{can ? `${count(can, 'thing')} to change${mine ? `, ${mine} set` : ''}` : count(n, 'value')}</span>
           </button>
         </li>
       ))}
@@ -109,7 +101,7 @@ function Parts({ items, onPick }: { items: readonly ControlLine[]; onPick: (a: A
   return (
     <>
       {open.length ? list(open, 'Parts with something to change') : null}
-      {shut.length ? <section className="stack" aria-labelledby="held"><h2 id="held">Held by the museum’s own program</h2>{list(shut, 'Parts that cannot be changed yet')}</section> : null}
+      {shut.length ? <section className="stack" aria-labelledby="held"><h2 id="held">To look at</h2>{list(shut, 'Parts that cannot be changed yet')}</section> : null}
     </>
   )
 }

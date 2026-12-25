@@ -20,12 +20,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const MOST = 260, MINUTES = 8, DEEP = 3
 const ONE = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks[0]
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
-const EVERY = ['/', '/new', '/account', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
+const EVERY = ['/', '/new', '/account', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'everything', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
 /** ROLE: one role only. CORE=1: only the screens judged first. */
 const CORE = ['/', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
-/** HALF=1: hand block's screens and the common ones; HALF=2: the other museums'. */
+/** HALF=1: hand block's screens and the common ones; HALF=2: the other museums'. For who may press the most, 1 is divided: 1a and 1b. */
 const HALF = process.env.HALF, other = (r) => r.startsWith('/m/') && !r.startsWith('/m/hand-block/')
-const PAGES = process.env.CORE ? CORE : HALF ? EVERY.filter((r) => other(r) === (HALF === '2')) : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
+const mine = EVERY.filter((r) => other(r) === (HALF === '2')), PAGES = process.env.CORE ? CORE : HALF === '1a' ? mine.slice(0, 9) : HALF === '1b' ? mine.slice(9) : HALF ? mine : EVERY, ROLES = process.env.ROLE ? [process.env.ROLE] : ['Translator', 'Owner']
 let stands = 'the sign-in'
 const end = deadline(Number(process.env.MINUTES ?? 19), () => stands)
 

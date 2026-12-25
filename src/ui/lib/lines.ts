@@ -1,5 +1,5 @@
 /** The lines of a museum's ledger, as a person reads them: areas, places, and what a value means. */
-import type { Manifest } from '../../shared/manifest'
+import type { ContentType, Manifest } from '../../shared/manifest'
 import type { Area, Reach } from '../../shared/control'
 import { readScope, type At } from '../../shared/reach'
 import type { Change, ControlLine, Edit, Json } from '../../shared/types'
@@ -31,6 +31,14 @@ export function reaches(l: Pick<ControlLine, 'reach'>, scope: string): boolean {
   if (!at) return false
   const place: Reach = at.work ? 'work' : at.room ? 'room' : at.exhibition ? 'exhibition' : 'museum'
   return (l.reach.includes(place) || (place === 'museum' && l.reach.length > 0)) && (!at.lang || l.reach.includes('lang')) && (!at.hour || l.reach.includes('hour')) && (!at.quality || l.reach.includes('quality'))
+}
+/** The museum's program has it already, and only the version visitors see does not read it yet. */
+export const soon = (l: Pick<ControlLine, 'by' | 'offered'>) => !l.offered && (l.by === 'value' || l.by === 'record')
+/** One field of every work ("artworks.frame"): there is no single value; it is seen and changed in the table of these works. */
+export function eachOwn(m: Pick<Manifest, 'types'>, l: ControlLine): { type: ContentType; path: string } | null {
+  if (l.by !== 'record' || l.edit || !l.offered) return null
+  const type = m.types.find((t) => t.many && l.id.startsWith(t.id + '.')), path = type && l.id.slice(type.id.length + 1)
+  return type && type.fields.some((f) => f.path === path) ? { type, path: path! } : null
 }
 /** Where a change of this line goes. The record of an exhibition is that of the one looked at, not of the museum's first. */
 export function targetOf(m: Pick<Manifest, 'types'>, l: ControlLine, scope: string): Pick<Edit, 'type' | 'id' | 'exhibition'> & { path: string } | null {

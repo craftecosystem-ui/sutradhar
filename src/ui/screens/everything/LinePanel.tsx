@@ -11,7 +11,7 @@ import { SidePanel } from '../../controls/SidePanel'
 import { useToast } from '../../controls/Toast'
 import { FieldControl, ItemField } from '../../fields/FieldControl'
 import { api, path, words } from '../../lib/api'
-import { AREA, holds, named, REACH, reaches, sayLimits, sayPlace, sayValue, targetOf, word } from '../../lib/lines'
+import { AREA, holds, named, REACH, reaches, sayLimits, sayPlace, sayValue, soon, targetOf, word } from '../../lib/lines'
 import { may, useDrafts, useKeep, useMe, useOutbox } from '../../lib/me'
 import { recordHref } from '../../lib/museum'
 import { href } from '../../lib/pages'
@@ -153,8 +153,8 @@ function Fixed({ museum, l }: { museum: string; l: ControlLine }) {
         <span className="s">Now</span>
         <p className="big">{sayValue(l, l.value)}</p>
       </div>
-      <p>{l.why ?? 'It is fixed in the museum’s own program and has no control yet.'}</p>
-      {works ? <div><button type="button" className="btn" disabled={busy} onClick={() => void ask()}><Icon name="plus" size={18} />Make a task of it</button></div> : null}
+      <p>{soon(l) ? 'It can be changed here with the museum’s next version.' : (l.why ?? 'It is fixed in the museum’s own program.')}</p>
+      {works && !soon(l) ? <div><button type="button" className="btn" disabled={busy} onClick={() => void ask()}><Icon name="plus" size={18} />Make a task of it</button></div> : null}
     </>
   )
 }

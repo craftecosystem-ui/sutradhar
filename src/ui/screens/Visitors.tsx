@@ -69,7 +69,7 @@ function Numbers({ museum }: { museum: string }) {
     <>
       <div className="filters">
         <Pill label="Time" value={days} options={[{ value: '7', label: 'Last 7 days' }, { value: '30', label: 'Last 30 days' }, { value: '90', label: 'Last 90 days' }, { value: '365', label: 'Last year' }]} onPick={(v) => setDays(v || '30')} />
-        <Pill label="Beside" value={other} empty="No other museum" options={(museums.data?.items ?? []).filter((x) => x.id !== museum && may(me, x.id, 'figures')).map((x) => ({ value: x.id, label: x.name }))} onPick={setOther} />
+        <Pill label="Beside" value={other} empty="No other museum" options={(museums.data?.items ?? []).filter((x) => x.id !== museum && x.ready && may(me, x.id, 'figures')).map((x) => ({ value: x.id, label: x.name }))} onPick={setOther} />
         <button type="button" className="btn" disabled={!got.data} onClick={() => got.data && save(got.data)}>
           Export the figures
         </button>

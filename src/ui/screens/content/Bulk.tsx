@@ -22,12 +22,12 @@ export function told(o: Outcome): string {
   if (o.refused.length) parts.push(`Not taken for ${o.refused.slice(0, 3).map((r) => r.edit).join(', ')}${o.refused.length > 3 ? ' and others' : ''}: ${o.refused[0].message}`)
   return parts.join(' ')
 }
-export function Bulk({ museum, manifest, type, rows, onClear, onChanged }: { museum: string; manifest: Manifest; type: ContentType; rows: RecordRow[]; onClear: () => void; onChanged: () => void }) {
+export function Bulk({ begin, museum, manifest, type, rows, onClear, onChanged }: { /** The field that is chosen first. */ begin?: string; museum: string; manifest: Manifest; type: ContentType; rows: RecordRow[]; onClear: () => void; onChanged: () => void }) {
   const say = useToast()
   const me = useMe()
   const fields = type.fields.map((f, i) => ({ ...f, key: String(i) })).filter((f) => inCell(f) && f.path !== type.titlePath && f.path !== type.standPath && f.path !== 'id' && may(me, museum, needs(manifest, type, f.path)) && rows.some((r) => applies(f, r.item)))
   const twice = (f: Field) => fields.filter((x) => x.label === f.label).length > 1 && f.when ? `, ${f.when.in.join(' or ')}` : ''
-  const [at, setAt] = useState(() => (fields.find((f) => f.control === 'slider' || f.control === 'number') ?? fields[0])?.key ?? '')
+  const [at, setAt] = useState(() => (fields.find((f) => f.path === begin) ?? fields.find((f) => f.control === 'slider' || f.control === 'number') ?? fields[0])?.key ?? '')
   const [value, setValue] = useState<Json | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [last, setLast] = useState<Change[]>([])

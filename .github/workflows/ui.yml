@@ -86,7 +86,8 @@ jobs:
         include:
           - { part: press-translator, run: press, port: 3400, role: Translator, half: 1 }
           - { part: press-translator-2, run: press, port: 3400, role: Translator, half: 2 }
-          - { part: press-owner, run: press, port: 3400, role: Owner, half: 1 }
+          - { part: press-owner-1a, run: press, port: 3400, role: Owner, half: 1a }
+          - { part: press-owner-1b, run: press, port: 3400, role: Owner, half: 1b }
           - { part: press-owner-2, run: press, port: 3400, role: Owner, half: 2 }
           - { part: press-door, run: press, port: 3401, role: Owner, core: 1 }
     name: ${{ matrix.part }}
