@@ -66,6 +66,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('POST', '/museums/:m/bin/:id/gone', { id: b.id }, { title: b.title })
   assert.equal(files.all.has(`${m}/${key}`), false)
   // walk and review
+  const some = (await ask('GET', `/museums/${m}/records?limit=1`, me)).body.items[0], mine = { type: some.type, id: some.id }
+  await go('PUT', '/museums/:m/holds/:type/:id', mine, {}); await go('DELETE', '/museums/:m/holds/:type/:id', mine)
   const room = (await ask('GET', `/museums/${m}/manifest`, me)).body.rooms[0].id
   const p = await go('POST', '/museums/:m/points', {}, { room, kind: 'light', words: 'Too dark here', picture: 'data:image/png;base64,AAAA', place: { x: 1 } })
   await go('PATCH', '/museums/:m/points/:id', { id: p.body.id }, { state: 'done' })

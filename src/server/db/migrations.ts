@@ -305,4 +305,12 @@ create table if not exists sd_named (remark text not null references sd_remarks(
 alter table sd_named enable row level security;
 create index if not exists sd_named_box on sd_named(box, museum)`,
   },
+  {
+    // records a person has taken over from the agents
+    name: '018_holds',
+    sql: `create table if not exists sd_holds (
+  museum text not null, type text not null, item text not null, exhibition text not null default '', title text not null default '', by_id text not null, by_email text not null,
+  at timestamptz not null default now(), primary key (museum, type, item, exhibition));
+alter table sd_holds enable row level security`,
+  },
 ]

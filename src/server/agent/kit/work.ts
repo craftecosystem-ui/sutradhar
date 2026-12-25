@@ -2,14 +2,14 @@
 import 'server-only'
 import type { ChangesAnswer, Point, UploadTicket } from '@/shared/types'
 import { briefChange, decideAt, DECIDE_AT, FILE, JOB, POINT, TASK, whatPoint } from './look'
-import { at, B, CHANGE, e, FREE, list, MUSEUM, N, number, obj, oneOf, only, S, text, whole, yes, type Tool } from './tool'
+import { at, B, CHANGE, e, FREE, TAKEN, list, MUSEUM, N, number, obj, oneOf, only, S, text, whole, yes, type Tool } from './tool'
 
-const CHANGED = obj({ changes: list(CHANGE), bases: { ...FREE, description: 'The new `base` of every record, by "type/id".' }, 'dryRun?': B, 'decideAt?': DECIDE_AT })
+const CHANGED = obj({ changes: list(CHANGE), bases: { ...FREE, description: 'The new `base` of every record, by "type/id".' }, 'dryRun?': B, 'held?': TAKEN, 'decideAt?': DECIDE_AT })
 const brief = (r: ChangesAnswer) => ({ ...r, changes: r.changes.map((c) => briefChange(c)) })
 const IDS = { type: 'array', minItems: 1, maxItems: 500, items: { type: 'integer' }, description: 'Numbers of proposals, from list_changes.' }
 
 export const WORK: Tool[] = [
-  { name: 'propose_changes', card: true, title: 'Propose changes', description: 'Proposes new values for records, up to 500 at once: all are kept, or none. Nothing reaches visitors: a person takes or refuses each proposal, and a person publishes. When somebody changed the record meanwhile the answer is a conflict with the value and the `base` that hold now. What the museum’s own rules refuse is refused here with the field and the reason. `dryRun` makes every check and keeps nothing. If the person has allowed drafts, the changes go into their draft instead, unless `proposal` is true.',
+  { name: 'propose_changes', card: true, title: 'Propose changes', description: 'Proposes new values for records, up to 500 at once: all are kept, or none. Nothing reaches visitors: a person takes or refuses each proposal, and a person publishes. When somebody changed the record meanwhile the answer is a conflict with the value and the `base` that hold now. What the museum’s own rules refuse is refused here with the field and the reason. `dryRun` makes every check and keeps nothing. If the person has allowed drafts, the changes go into their draft instead, unless `proposal` is true, or a person has taken over the record (`held` in the answer).',
     input: {
       museum: MUSEUM, why: text('Why, in a sentence, for the person who decides.', { maxLength: 2000 }), proposal: yes('True: always as a proposal.'), dryRun: yes('True: only try. Every check is made and nothing is kept.'), job: text('The job this belongs to.'),
       edits: { type: 'array', minItems: 1, maxItems: 500, description: 'The changes.', items: { type: 'object', properties: { type: text('The kind of record.'), id: text('Its id.'), exhibition: text('Its exhibition.'), path: text('The field, for example "title" or "i18n.hi.title".'), value: { description: 'The new value.' }, op: { type: 'string', enum: ['set', 'unset', 'create', 'restore'], description: '"set" when left out. "unset" takes the value away; "create" makes a record from `value`; "restore" takes the version whose `rev` is the `value`.' }, base: text('`base` of the record as it was read; "new~0" for a new one.') }, required: ['type', 'id', 'base'] } },

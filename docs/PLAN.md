@@ -116,6 +116,8 @@ The spoken guide: `GET …/voices`, `POST …/voices/hear`, `POST …/make/estim
 
 `GET|POST …/remarks?kind=&id=&type=&exhibition=`, `DELETE …/remarks/:id`: what people write to one another on a record, a task or a point. Everybody but a viewer writes; nothing is edited; one deletes one’s own, an owner anybody’s. It may name only people who can see this museum. `GET|PATCH /me/named`: what names me, in the museums I may see now, and what I have read of it. An e-mail about it only for who has turned on `named`, and without the words. Agents neither read nor write any of it, and the log says only that there was a remark. In a museum that is only looked at remarks are possible: no visitor sees them. A task removed for good takes its remarks along. Proved in `tests/server/remarks.test.ts`.
 
+`GET …/holds`, `PUT|DELETE …/holds/:type/:id?exhibition=` (`sd_holds`): “I take over”. Everybody but a viewer may take over a record; the person, or one who may publish, lets it go. While it is held, whatever an agent sends for it is a proposal, also from one that may write drafts, and no agent takes or refuses a proposal there. It is told so in the answer (`held`) and when it reads the record (`hold`). People go on as before. Proved in `tests/server/holds.test.ts`.
+
 `GET|PUT …/stop`, and `/stop` for all museums: one button that holds every agent. An agent may still look; a write answers 409 `stopped`, nothing paid begins, and work under way waits where it is. Whoever works in a museum may stop; an owner lets them go on.
 `GET …/bin`, `POST …/bin/:id/restore`, `POST …/bin/:id/gone` (see “The bin”).
 Publishing answers 202 with `checking` when the museum's checks take long; the publication is then followed in `GET …/batches`.

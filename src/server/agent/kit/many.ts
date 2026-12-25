@@ -4,7 +4,7 @@ import { AREAS } from '@/shared/control'
 import type { FillAllAnswer, FillAnswer, Json, Preset } from '@/shared/types'
 import { DRY, IDS, PLACE, WHY, JOB } from './controls'
 import { briefChange, decideAt, DECIDE_AT } from './look'
-import { at, B, CHANGE, e, FREE, list, MUSEUM, N, obj, oneOf, only, refuse, S, SN, text, yes, type Tool } from './tool'
+import { at, B, CHANGE, e, FREE, TAKEN, list, MUSEUM, N, obj, oneOf, only, refuse, S, SN, text, yes, type Tool } from './tool'
 
 const LEFT = { ...list(obj({ id: S, at: S, why: S })), description: 'What was left out, and why.' }
 const TO = { type: 'array', minItems: 1, maxItems: 100, items: PLACE, description: 'The places that are to change; left out, the whole museum.' }
@@ -23,7 +23,7 @@ export const MANY: Tool[] = [
     output: obj({ items: list(obj({ id: S, name: S, values: FREE, at: S, by: SN, agent: { ...SN, description: 'The agent that made it; null: a person.' } })) }), run: (ask, a) => ask('GET', at(a, '/presets')) },
   { name: 'use_preset', card: true, title: 'Propose kept settings', description: 'Proposes the values of a preset for one or more places of a museum; also a preset of another museum. Only what differs there is proposed. `dryRun` shows before and after and keeps nothing.',
     input: { museum: MUSEUM, preset: text('Its id, from list_presets.'), fromMuseum: text('The museum that keeps the preset; left out, the same one.'), to: TO, ids: IDS, area: oneOf('Only this part of it.', [...AREAS]), why: WHY, dryRun: DRY, job: JOB }, required: ['museum', 'preset', 'why'], scope: 'propose', routes: ['POST /museums/:m/controls/fill'], does: { changes: true, again: false },
-    output: obj({ changes: list(CHANGE), bases: FREE, left: LEFT, 'dryRun?': B, 'decideAt?': DECIDE_AT }),
+    output: obj({ changes: list(CHANGE), bases: FREE, left: LEFT, 'dryRun?': B, 'held?': TAKEN, 'decideAt?': DECIDE_AT }),
     run: async (ask, a) => {
       const { skipped, ...r } = await ask<FillAnswer & object>('POST', at(a, '/controls/fill'), { preset: { id: a.preset, ...(a.fromMuseum ? { museum: a.fromMuseum } : {}) }, to: a.to ?? ['museum'], proposal: true, ...only(a, ['ids', 'area', 'why', 'dryRun', 'job']) })
       return { ...r, changes: r.changes.map((c) => briefChange(c)), left: skipped, ...decideAt(ask, a.museum, r.changes) }

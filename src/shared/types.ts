@@ -305,6 +305,8 @@ export interface RecordAnswer {
   /** What visitors see, when the museum shows releases or has its own live copy; otherwise the same as `published`. */
   seen: Item | null
   base: string
+  /** Somebody has taken it over from the agents. */
+  hold: Hold | null
   updatedAt: string | null
   updatedBy: string | null
   /** One for every field of the type that is a single value (no "[]" and no "*" in its path). */
@@ -368,7 +370,7 @@ export interface Change {
   made?: MadeBy
 }
 /** The answer to POST /changes: the changes, and the new stamps by "type/id". */
-export interface ChangesAnswer { changes: Change[]; bases: Record<string, string>; /** It was only tried: the changes have the number 0 and `bases` is empty. */ dryRun?: true }
+export interface ChangesAnswer { changes: Change[]; bases: Record<string, string>; /** To an agent: these a person has taken over, so what it sent for them are proposals. */ held?: Hold[]; /** It was only tried: the changes have the number 0 and `bases` is empty. */ dryRun?: true }
 /** POST /museums/:m/changes/decide */
 export interface DecideBody { ids: number[]; take: boolean }
 
@@ -830,7 +832,7 @@ export interface Term { word: string; about: string; never: boolean; in: Record<
 /** What an agent or a connection may touch in a museum; null: everything its person may. Beside each connection, and for the museum's own agent. */
 export interface AgentLimits { types: string[] | null; rooms: string[] | null; langs: string[] | null; month: number | null; how: 'propose' | 'draft' }
 
-/** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over". Agents are told; what they send for it stays beside as proposals. */
+/** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
 export interface Hold { record: RecordRef; title: string; by: string; at: string }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
@@ -1159,6 +1161,9 @@ export interface Api {
   'GET /museums/:m/routines': { items: Routine[] }
   'POST /museums/:m/routines': Routine
   'PATCH /museums/:m/routines/:id': Routine
+  'GET /museums/:m/holds': { items: Hold[] }
+  'PUT /museums/:m/holds/:type/:id': Hold
+  'DELETE /museums/:m/holds/:type/:id': { ok: true }
   'GET /museums/:m/stop': Stop
   'PUT /museums/:m/stop': Stop
   'GET /stop': Stop
