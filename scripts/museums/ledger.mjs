@@ -168,7 +168,7 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
       }))
     }
     // 2. what the museum declares
-    const declared = await settingsOf(root, m.own, tmp)
+    const declared = await settingsOf(root, m.at + m.own, tmp)
     const file = join(OUT, id, 'control.json'), before = new Map(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).items.filter((l) => l.by.value && l.since).map((l) => [l.id, l]) : [])
     let live = null, since = null
     if (released) {
@@ -176,7 +176,7 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
       mkdirSync(join(tmp, 'live'))
       git(repo, 'archive', '--format=tar', '-o', join(tmp, 'live.tar'), since, ...m.take)
       execFileSync('tar', ['-xf', '../live.tar'], { cwd: join(tmp, 'live') })
-      live = await settingsOf(join(tmp, 'live'), m.own, tmp, 'live-settings')
+      live = await settingsOf(join(tmp, 'live'), m.at + m.own, tmp, 'live-settings')
     }
     const reachOf = (d, g, k) => [...(d.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(d.REACH?.[`${g}.${k}`] ?? [])]
     for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {

@@ -15,5 +15,6 @@ export const APART = [
   [/\/(i18n|content)\//, /./, 'Words and rules for them; the words themselves are under Languages and at each work.'],
   [/\/(ui|closer|tour|trail|spectacle|market|a11y)\//, /./, 'Measures and drawings of the panels.'],
   [/(^|\/)app\/|src\/App|next\.config|office\.ts|visits\.ts|site\.ts/, /./, 'Names of pages and parts of their addresses.'],
+  [/(^|\/)scripts\//, /./, 'Checks of the workshop on what it builds; the museum never runs them.'],
   [/\/config\//, /./, 'Lists the museum brings itself: each entry is a record on Content.'],
 ]
