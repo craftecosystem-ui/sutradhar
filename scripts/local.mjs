@@ -1,5 +1,5 @@
 /**
- * `npm run local`: the built Sutradhar on this computer, with the museums' real content, its clock and a test owner. README.md
+ * `npm run local`: the built Sutradhar on this computer, with the museums' real content, its clock and a test owner. docs/LOCAL.md
  * says how it is used. It has a database of its own in .data/local and never opens another one, whatever .env.local says.
  */
 import { spawn } from 'node:child_process'

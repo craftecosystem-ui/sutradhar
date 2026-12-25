@@ -220,12 +220,11 @@ A push deploys nothing. A release is made by hand, its database migrations first
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-kit/assets/timeline-dark.svg">
-  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block and clay open and stone released with it; metal and the first real agent next">
+  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open; metal and the first real agent next">
 </picture>
 
 Live at [sutradhar-museums.vercel.app](https://sutradhar-museums.vercel.app) since 25 December 2026, for the people on its
-list. Stone, clay and hand block have been released with Sutradhar: what is published reaches the live museum at once.
-Metal can be looked at and drafted in until its own release. An owner can close any museum in the same way.
+list. Stone, clay and hand block are open: what is published there is in the live museum at once. Only metal can be looked at and drafted in until its own release. An owner can close any museum in the same way.
 
 Not proved yet: no real Claude or ChatGPT has been connected, and no real key of a company has been used for the
 museum's own agent, translations or voices. All of these were tested against stand-ins. The whole list of what is

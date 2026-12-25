@@ -9,7 +9,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 | | Counted in the code | Where |
 |---|---|---|
-| Museums | 4: stone, clay and hand block released with Sutradhar; metal being built, only looked at and drafted in | `museums/<id>/manifest.json` |
+| Museums | 4: stone, clay and hand block released with Sutradhar and open; only metal, which is being built, can be looked at and drafted in and no more | `museums/<id>/manifest.json` |
 | Languages of the museums | 23 in stone, clay and hand block (English and the 22 scheduled languages of India); 3 in metal (English, Hindi, Bengali) | the same |
 | Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125; metal 844 of 880 after its release | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
@@ -273,7 +273,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 | What | How it stands | What it needs |
 |---|---|---|
-| Metal | Its kinds of works, 118 works, stands, walks and own checks are here, made from the code it is being built with. It has no address yet, so it can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`). Its ledger was read at a later commit than its manifest, and 3 lines are open: two of the sky, one of the home page | The museum's release with its patch (docs/MUSEUM-SIDE.md), then `scripts/museums` and the ledger once more at the released commit |
+| Metal | Its kinds of works, 118 works, stands, walks and own checks are here, made from the code it is being built with. It has no address yet, so it can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`). It is being built anew. Its ledger was read at a later commit than its manifest, and 3 lines are open, two of the sky and one of the home page: both wait until its new engine is in the public repository | The museum's release with its patch (docs/MUSEUM-SIDE.md), then `scripts/museums` and the ledger once more at the released commit |
 | "No room became slower" | Built on both sides: stone, clay and hand block measure one visit in ten and send it. The rule can be chosen in a museum as soon as measurements have come from it; until then it cannot be chosen | Visits, and a look at the first numbers |
 | Agents with a museum's own key | Proved with stand-ins for Anthropic, OpenAI and Google. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
 | The connector in a real program | Proved with the protocol's official client, old and new, never with a real Claude or ChatGPT. The same for helpers: no real program has ever worked as one | The owner’s own sign-in: Settings, Connections, "Connect Claude" |

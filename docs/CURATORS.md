@@ -103,7 +103,7 @@ Tasks are for people: who, what, by when. Stories come from makers, each with th
 
 ![One change ready to be published, and the texts still missing in each language](pictures/publishing.webp)
 
-What is published is with the visitors at once. Where a museum can only be looked at and drafted in, its pages say so, and nothing goes out: metal is like that until its release.
+In stone, clay and hand block, what is published is with the visitors at once. Metal can only be looked at and drafted in until its release: its pages say so, and nothing goes out.
 
 An owner can ask for more under Review, Tasks, for example that a second person looks before something is published.
 

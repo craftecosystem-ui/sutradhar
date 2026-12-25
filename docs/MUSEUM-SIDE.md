@@ -67,6 +67,6 @@ Metal has its own patch (`hooks.patch`, kept outside this repository, with a REA
 
 ## Proof
 
-`.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. It still runs the branches in `tests/together/bundles`, on the public commits named in `tests/together/museums.mjs`. Stone, clay and hand block have been released since: still to be done is to name their released commits there and take the bundles out. It needs no secret and reaches no live museum.
+`.github/workflows/together.yml`, by hand: a museum's real code and Sutradhar over one empty Postgres, in Chrome. The museum is built from `main` of its public repository, which is what is released, with the Node it names; the run says the commit. A second part (`tests/together/path.mjs`) takes one text of stone from the first page to the visitors and back, at the size of a desk and of a telephone. It needs no secret and reaches no live museum.
 
 The runner has no graphics chip: the museum paints there only while a picture is wanted, and at the lowest quality. Such a run proves that everything arrives, not how a room looks or how fast it is.
