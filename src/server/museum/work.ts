@@ -3,6 +3,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import type { Job, JobState, Page, Point, PointState, Task, Walk } from '@/shared/types'
 import type { Call } from '../api/call'
+import { readyMake, startMake } from '../agent/make'
 import { readyRun, startRun } from '../agent/own'
 import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, notAllowed, notFound, personOnly } from '../errors'
@@ -149,7 +150,7 @@ export async function deleteTask(c: Call) {
 /* ------------------------------------------------------------------ jobs */
 export interface JobRow { own: boolean; id: string; museum: string; request: string; place: never; agent: string | null; state: JobState; steps: Job['steps']; cost_limit: number | string | null; cost: number | string | null; by_email: string; at: string; updated_at: string }
 const num = (v: number | string | null) => (v === null ? null : Number(v))
-const toJob = (r: JobRow): Job => ({ own: r.own, id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
+export const toJob = (r: JobRow): Job => ({ own: r.own, id: r.id, museum: r.museum, request: r.request, where: r.place, agent: r.agent, state: r.state, steps: r.steps, limit: num(r.cost_limit), cost: num(r.cost), by: r.by_email, at: r.at, updatedAt: r.updated_at })
 /** What may follow what. An agent takes a job, tells its steps, and ends in "proposed": a person says it is done. */
 const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'stopped'], running: ['proposed', 'failed', 'stopped'], proposed: ['done', 'waiting', 'stopped'], failed: ['waiting'], stopped: ['waiting'], paused: ['waiting', 'stopped'], done: [] }
 const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
@@ -195,7 +196,7 @@ export async function patchJob(c: Call): Promise<Job> {
     if (was.own && moves && state === 'running') return clash('It begins by itself.')
     // begun again, it costs money again
     if (was.own && moves && state === 'waiting') c.fresh()
-    if (was.own && moves && state === 'waiting') await readyRun(q, c.museum.id, was.id, c.who.person.id)
+    if (was.own && moves && state === 'waiting' && !(await readyMake(q, was.id, c.who.person.id))) await readyRun(q, c.museum.id, was.id, c.who.person.id)
     const step = text(b.step, 'step', 1000), steps = [...was.steps, ...(step ? [{ at: nowIso(), text: step }] : []), ...(moves ? [{ at: nowIso(), text: { waiting: 'Waits again', running: 'Begun', proposed: 'Has made proposals', done: 'Done', failed: 'Did not work', stopped: 'Stopped', paused: 'Paused' }[state] }] : [])].slice(-200)
     const cost = b.cost === undefined ? num(was.cost) : a.agent && typeof b.cost === 'number' && b.cost >= (num(was.cost) ?? 0) ? b.cost : bad('What it has cost is told by the agent, and only rises.', 'cost'), limit = num(was.cost_limit)
     const over = limit !== null && cost !== null && cost > limit && state === 'running'
@@ -204,7 +205,8 @@ export async function patchJob(c: Call): Promise<Job> {
     if (now !== was.state) await moved(q, was, now, a)
     return toJob(r)
   })
-  if (out.own && out.state === 'waiting') await startRun(c.db, out.id)
+  // each finds only what is its own
+  if (out.own && out.state === 'waiting') { await startRun(c.db, out.id); await startMake(c.db, out.id) }
   return out
 }
 async function moved(q: Q, j: JobRow, now: JobState, a: Pick<Actor, 'id' | 'email' | 'agent'>) {

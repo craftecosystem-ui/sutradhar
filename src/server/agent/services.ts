@@ -13,6 +13,7 @@ import { bad, HttpError, notFound } from '../errors'
 import { actorOf, log } from '../museum/log'
 import { COMPANIES, isCompany, type AgentService, type Trouble } from './companies'
 import { ALL, moneyOf, readLimit, setLimit, spending } from './money'
+import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 interface Def {
   name: string
@@ -29,18 +30,22 @@ interface Def {
   trouble(e: unknown): { kind: Trouble; log: string } | null
 }
 const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
-const none = { uses: {}, price: () => '', probe: () => Promise.reject(new Error(NOT_YET)), list: () => Promise.reject(new Error(NOT_YET)), trouble: () => null, key: /^$/ }
 const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = COMPANIES[id]
   return { ...more, name: c.name, key: c.key, uses: { agent: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
+}
+const forSpeech = (id: SpeechService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
+  const c = SPEAKERS[id]
+  // what their keys look like is written nowhere, so little is asked of it here: the company itself says whether it holds
+  return { ...more, name: c.name, key: /^[\w-]{20,200}$/, uses: { guide: c.models }, price: c.price, probe: c.probe, list: c.list, trouble: speechTrouble }
 }
 const AGENT_SENDS = (name: string) => `What you ask, and the records and pictures the agent reads for it, are sent to ${name}.`
 export const SERVICES: Record<Service, Def> = {
   anthropic: forAgents('anthropic', { sends: AGENT_SENDS('Anthropic'), looks: 'sk-ant-…', from: 'https://platform.claude.com/settings/keys' }),
   openai: forAgents('openai', { sends: AGENT_SENDS('OpenAI'), looks: 'sk-…', from: 'https://platform.openai.com/api-keys' }),
   google: forAgents('google', { sends: `${AGENT_SENDS('Google')} Use a key of a project with billing: with Google’s free tier, Google uses what is sent to improve its products, and people there may read it.`, looks: 'one long word', from: 'https://aistudio.google.com/api-keys' }),
-  elevenlabs: { ...none, name: 'ElevenLabs', sends: '', looks: '', from: 'https://elevenlabs.io/app/developers/api-keys' },
-  sarvam: { ...none, name: 'Sarvam', sends: '', looks: '', from: 'https://indus.sarvam.ai' },
+  elevenlabs: forSpeech('elevenlabs', { sends: 'The texts you have spoken are sent to ElevenLabs. Its sounds may be used by a museum only with a paid plan there.', looks: 'one long word', from: 'https://elevenlabs.io/app/developers/api-keys' }),
+  sarvam: forSpeech('sarvam', { sends: 'The texts you have spoken are sent to Sarvam, in India.', looks: 'one long word', from: 'https://indus.sarvam.ai' }),
 }
 const IDS = Object.keys(SERVICES) as Service[]
 /** `asks`: what makers or visitors said may be in it, so an owner allows it first. */
@@ -94,6 +99,38 @@ const chosenFor = async (q: Q, museum: string) => new Map((await q.query<UseRow>
 export async function choose(q: Q, museum: string, use: Use): Promise<Choice | string> {
   const k = await keysFor(q, museum)
   return decide(use, (await chosenFor(q, museum)).get(use), k)
+}
+
+/** The key of a company that holds here. A text: there is none. */
+export async function keyFor(q: Q, museum: string, s: Service): Promise<{ shared: boolean; key(): string } | string> {
+  const k = await keysFor(q, museum), row = k.own.get(s) ?? k.all.get(s)
+  return row ? { shared: row.museum === ALL, key: () => unseal(lockFor(row.museum, s), row.sealed) } : `There is no key from ${SERVICES[s].name} any more.`
+}
+export interface Chosen { service: SpeechService; model: string; voice: string; name: string }
+/** The voice an owner chose for a language. A text: why nobody speaks it. */
+export async function voiceFor(q: Q, museum: string, lang: string): Promise<Chosen | string> {
+  const v = (await chosenFor(q, museum)).get('guide')?.voices[lang]
+  if (!v || !speaks(v.service) || !SPEAKERS[v.service].models.includes(v.model)) return 'No voice has been chosen for this language yet. An owner chooses it under Connections.'
+  const k = await keyFor(q, museum, v.service)
+  return typeof k === 'string' ? k : { ...v, service: v.service }
+}
+/** The voices as they shall be: each is looked for at its company, so that none is kept that does not exist. */
+async function readVoices(c: Call, was: UseState['voices'], v: unknown): Promise<UseState['voices']> {
+  const out = { ...was }, m = c.museum
+  if (typeof v !== 'object' || v === null || Array.isArray(v) || Object.keys(v).length > 40) return bad('Send { language: { service, model, voice } }.', 'voices')
+  for (const [lang, x] of Object.entries(v as Record<string, { service?: unknown; model?: unknown; voice?: unknown } | null>)) {
+    if (!(m.manifest?.languages ?? []).some((l) => l.id === lang) && lang !== 'en') return bad(`${m.name} has no language “${lang.slice(0, 20)}”.`, 'voices')
+    if (x === null) { delete out[lang]; continue }
+    const s = x.service, co = speaks(s) ? SPEAKERS[s] : bad('This company does not speak here.', 'voices'), mod = co.models.includes(x.model as string) ? (x.model as string) : bad(`The model is one of ${co.models.join(', ')}.`, 'voices')
+    if (!Object.hasOwn(co.langs(mod), lang)) return bad(`${co.name} does not speak this language with ${mod}.`, 'voices')
+    const k = await keyFor(c.db, m.id, s as SpeechService), id = typeof x.voice === 'string' && /^[\w-]{1,100}$/.test(x.voice) ? x.voice : bad('Which voice?', 'voices')
+    if (typeof k === 'string') return bad(k, 'voices')
+    let found: { id: string; name: string; models: string[]; langs: string[] } | undefined
+    await tryKey(s as SpeechService, '', async () => { found = (await co.voices(k.key(), { id })).find((y) => y.id === id) })
+    if (!found?.models.includes(mod) || (s === 'sarvam' && !found.langs.includes(lang))) return bad(`${co.name} has no such voice for this language and model.`, 'voices')
+    out[lang] = { service: s as SpeechService, model: mod, voice: id, name: found.name.slice(0, 100) }
+  }
+  return out
 }
 
 /* ------------------------------------------------------------------ the screen */
@@ -165,8 +202,8 @@ async function putMoney(c: Call): Promise<Services> {
 async function putUse(c: Call): Promise<Services> {
   const use = c.params.use as Use, b = await c.json(), m = c.museum.id
   if (!Object.hasOwn(USES, use)) return notFound('There is no such use.')
-  if (b.voices !== undefined) return bad('Voices cannot be chosen yet.', 'voices')
-  const k = await keysFor(c.db, m), was = (await chosenFor(c.db, m)).get(use)
+  if (b.voices !== undefined && use !== 'guide') return bad('Only the spoken guide has voices.', 'voices')
+  const k = await keysFor(c.db, m), was = (await chosenFor(c.db, m)).get(use), voices = b.voices === undefined ? was?.voices ?? {} : await readVoices(c, was?.voices ?? {}, b.voices)
   const s = b.service === undefined ? was?.service ?? null : b.service === null ? null : serviceIn(b.service), models = s ? SERVICES[s].uses[use] ?? [] : []
   if (b.service && !models.length) return bad(`${SERVICES[s!].name} does not do this here.`, 'service')
   if (b.service && !k.own.has(s!) && !k.all.has(s!)) return bad(`There is no key from ${SERVICES[s!].name} yet.`, 'service')
@@ -175,14 +212,14 @@ async function putUse(c: Call): Promise<Services> {
   const mod = s ? ((b.model as string | undefined) ?? (was?.service === s ? was.model : null) ?? models[0]) : null, allowed = (b.allowed as boolean | undefined) ?? was?.allowed ?? null
   if (b.model !== undefined && b.model !== was?.model) { const row = k.own.get(s!) ?? k.all.get(s!); if (row && isCompany(s)) await tryKey(s, '', () => COMPANIES[s].probe(unseal(lockFor(row.museum, s), row.sealed), mod!)) }
   await c.db.tx(async (q) => {
-    await saveUse(q, m, use, s, mod, allowed, c.who.person.email)
-    const said = [s !== was?.service || mod !== was?.model ? (s ? `${SERVICES[s].name}, ${mod}` : 'by itself, from the keys there are') : '', b.allowed === undefined ? '' : b.allowed ? 'what makers and visitors said may be sent' : 'what makers and visitors said is not sent'].filter(Boolean).join('; ')
+    await saveUse(q, m, use, s, mod, allowed, c.who.person.email, voices)
+    const said = [s !== was?.service || mod !== was?.model ? (s ? `${SERVICES[s].name}, ${mod}` : 'by itself, from the keys there are') : '', b.voices === undefined ? '' : `voices: ${Object.entries(voices).map(([l, v]) => `${l} ${v.name}`).join(', ') || 'none'}`, b.allowed === undefined ? '' : b.allowed ? 'what makers and visitors said may be sent' : 'what makers and visitors said is not sent'].filter(Boolean).join('; ')
     if (said) await logFor(q, c, 'key', `${USES[use].name}: ${said}`)
   })
   return show(c.db, m)
 }
-const saveUse = (q: Q, museum: string, use: Use, s: Service | null, mod: string | null, allowed: boolean | null, by: string) => q.run(
-  'INSERT INTO sd_service_uses (museum, what, service, model, allowed, voices, by_email, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (museum, what) DO UPDATE SET service = excluded.service, model = excluded.model, allowed = excluded.allowed, by_email = excluded.by_email, at = excluded.at', [museum, use, s, mod, allowed, json({}), by, nowIso()])
+const saveUse = (q: Q, museum: string, use: Use, s: Service | null, mod: string | null, allowed: boolean | null, by: string, voices: UseState['voices'] = {}) => q.run(
+  'INSERT INTO sd_service_uses (museum, what, service, model, allowed, voices, by_email, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (museum, what) DO UPDATE SET service = excluded.service, model = excluded.model, allowed = excluded.allowed, voices = excluded.voices, by_email = excluded.by_email, at = excluded.at', [museum, use, s, mod, allowed, json(voices), by, nowIso()])
 /** All a company lists for the key that holds here. What we know no price of cannot be chosen, and says so. */
 async function models(c: Call): Promise<{ items: ServiceModel[] }> {
   const s = serviceIn(c.params.service), k = await keysFor(c.db, c.museum.id), row = k.own.get(s) ?? k.all.get(s) ?? notFound(`There is no key from ${SERVICES[s].name}.`), key = unseal(lockFor(row.museum, s), row.sealed)

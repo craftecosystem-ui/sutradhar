@@ -3,12 +3,12 @@ import 'server-only'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { BASE } from '@/shared/base'
-import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, UploadTicket } from '@/shared/types'
+import type { FileAnswer, FileNote, FileOptions, FileRow, Files as FilePage, FileUse, MadeBy, UploadTicket } from '@/shared/types'
 import type { Call } from '../api/call'
-import { json, nowIso, type Param, type Q } from '../db'
+import { json, nowIso, type Db, type Param, type Q } from '../db'
 import { bad, clash, HttpError, notFound, notReady } from '../errors'
 import { toBin } from './bin'
-import { actorOf, log, studioLog } from './log'
+import { actorOf, log, studioLog, type Actor } from './log'
 import type { MuseumInfo } from './registry'
 import { titleOf } from './paths'
 import { onShow, hasReleases } from './release'
@@ -31,12 +31,36 @@ const KIND: Record<string, string> = {
 interface Row { id: string; folder: string; stored_name: string; filename: string; mime: string; size: number; created_at: string }
 
 const store = (m: string) => filesOf(m) ?? notReady('The place for this museum’s files is not set up here.')
+const slug = (name: string) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'file'
 const NOTES = 'files'
 async function notes(q: Q, m: string, ids: string[]): Promise<Map<string, FileNote>> {
   if (!ids.length) return new Map()
   return new Map((await q.query<{ key: string; json: FileNote }>(`SELECT key, json FROM sd_values WHERE museum = $1 AND scope = $2 AND key IN (${ids.map((_, i) => `$${i + 3}`).join(', ')})`, [m, NOTES, ...ids])).map((r) => [r.key, r.json]))
 }
 const toRow = (m: string, r: Row, note?: FileNote): FileRow => ({ id: r.id, url: filesOf(m)?.urlOf(`${r.folder}/${r.stored_name}`) ?? '', name: r.filename, folder: r.folder, mime: r.mime, size: Number(r.size), at: r.created_at, note: note ?? null })
+
+/** Of files a machine made: which, and who took it since. */
+export async function madeOf(q: Q, m: string, ids: string[]): Promise<Map<string, MadeBy>> {
+  if (!ids.length) return new Map()
+  const rows = await q.query<{ file: string; how: MadeBy['how']; service: MadeBy['service']; model: string; voice_name: string | null; at: string; taken: string | null }>(
+    `SELECT d.*, (SELECT x.decided_by FROM sd_changes x WHERE x.museum = d.museum AND x.job = d.job AND x.state IN ('draft', 'published') AND x.after::text LIKE '%' || f.stored_name || '%' ORDER BY x.id DESC LIMIT 1) AS taken
+     FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.file IN (${ids.map((_, i) => `$${i + 2}`).join(', ')})`, [m, ...ids])
+  return new Map(rows.map((r) => [r.file, { how: r.how, service: r.service, model: r.model, voice: r.voice_name, at: r.at, taken: r.taken }]))
+}
+/** A sound that was made here, into the library. `also` is kept with it, or nothing is. Answers its id. */
+export async function keepSound(db: Db, m: MuseumInfo, a: Actor, name: string, sound: Buffer, also: (q: Q, id: string) => Promise<unknown>): Promise<string> {
+  const stored = `${slug(name.replace(/\.mp3$/, ''))}-${randomBytes(4).toString('hex')}.mp3`, f = store(m.id), id = randomUUID()
+  await f.write(`audio/${stored}`, sound, 'audio/mpeg')
+  try {
+    await db.tx(async (q) => {
+      await q.run('INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, 'audio', stored, name.slice(0, 255), 'audio/mpeg', sound.length, nowIso(), m.id])
+      await studioLog(q, m.id, a, { action: 'media.upload', kind: 'media', id, line: `Uploaded “${name}” to audio` })
+      await log(q, m.id, a, 'file', `Added the file “${name}”`, { kind: 'file', id })
+      await also(q, id)
+    })
+  } catch (e) { await f.remove(`audio/${stored}`); throw e }
+  return id
+}
 
 export async function options(c: Call): Promise<FileOptions> {
   const ready = !!filesOf(c.museum.id)
@@ -57,8 +81,8 @@ export async function list(c: Call): Promise<FilePage> {
     if (!id || Number.isNaN(Date.parse(at))) return bad('That page cannot be found.', 'cursor')
     and('(created_at, id) < (?::timestamptz, ?)', at, id)
   }
-  const rows = await c.db.query<Row>(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), n = await notes(c.db, c.museum.id, page.map((r) => r.id)), last = page.at(-1)
-  return { items: page.map((r) => toRow(c.museum.id, r, n.get(r.id))), next: rows.length > limit && last ? Buffer.from(`${last.created_at} ${last.id}`).toString('base64url') : null, total }
+  const rows = await c.db.query<Row>(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), ids = page.map((r) => r.id), n = await notes(c.db, c.museum.id, ids), made = await madeOf(c.db, c.museum.id, ids), last = page.at(-1)
+  return { items: page.map((r) => ({ ...toRow(c.museum.id, r, n.get(r.id)), ...(made.has(r.id) ? { made: made.get(r.id) } : {}) })), next: rows.length > limit && last ? Buffer.from(`${last.created_at} ${last.id}`).toString('base64url') : null, total }
 }
 
 /** Every text in `v` that names the file, with its place. */
@@ -94,8 +118,8 @@ async function unusedOf(q: Q, m: MuseumInfo): Promise<string[]> {
 const one = async (c: Call) => (await c.db.one<Row>('SELECT * FROM media WHERE site = $1 AND id = $2', [c.museum.id, c.params.id])) ?? notFound('There is no such file.')
 
 export async function get(c: Call): Promise<FileAnswer> {
-  const r = await one(c), { uses, shown } = await usesOf(c.db, c.museum, r)
-  return { ...toRow(c.museum.id, r, (await notes(c.db, c.museum.id, [r.id])).get(r.id)), uses, shown }
+  const r = await one(c), { uses, shown } = await usesOf(c.db, c.museum, r), made = (await madeOf(c.db, c.museum.id, [r.id])).get(r.id)
+  return { ...toRow(c.museum.id, r, (await notes(c.db, c.museum.id, [r.id])).get(r.id)), ...(made ? { made } : {}), uses, shown }
 }
 
 /** Where to send the bytes. */
@@ -105,8 +129,7 @@ export async function start(c: Call): Promise<UploadTicket> {
   if (!Number.isFinite(size) || size <= 0) return bad('How big is it?', 'size')
   if (size > MAX) throw new HttpError(413, 'bad_request', 'That file is over 500 MB.', { field: 'size' })
   const folder = b.folder === undefined || b.folder === '' ? t[1] : FOLDERS.includes(b.folder as string) ? (b.folder as string) : bad(`A folder is one of ${FOLDERS.join(', ')}.`, 'folder')
-  const base = path.basename(name, path.extname(name)).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'file'
-  return store(c.museum.id).ticket(`${folder}/${base}-${randomBytes(4).toString('hex')}${ext}`, t[0], b.strict === true ? { size } : undefined)
+  return store(c.museum.id).ticket(`${folder}/${slug(path.basename(name, path.extname(name)))}-${randomBytes(4).toString('hex')}${ext}`, t[0], b.strict === true ? { size } : undefined)
 }
 
 /** SHA-256 in base64url, read in pieces: a film does not fit into the memory. */

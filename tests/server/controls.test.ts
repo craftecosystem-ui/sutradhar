@@ -187,6 +187,7 @@ test('which of a few, and in what order: only those there are, each once', async
 
 const fill = (body: object, as = me, m = 'clay') => ask('POST', `/museums/${m}/controls/fill`, as, body), drop = async (r: { body: { changes: { id: number }[] } }) => { for (const x of r.body.changes) await ask('DELETE', `${M}/changes/${x.id}`, me) }
 test('many at once: from one place to others, as drafts; what cannot be set there is named, and the same is not written', async () => {
+  const waits = (await ask('GET', `${M}/changes`, me)).body.items
   const r = await fill({ from: { at: 'room:hall;hour:night' }, to: ['room:court', 'room:hall;hour:night'], area: 'sky' }); assert.equal(r.status, 200, JSON.stringify(r.body))
   assert.deepEqual(r.body.changes.map((x: { item: string; path: string; after: number }) => [x.item, x.path, x.after]), [['light.strength', 'room:court', 0.2]])
   assert.deepEqual(r.body.skipped, [], 'the sway is the same there'); assert.equal((await look('light.strength', 'room:court')).value, 1.5, 'only a draft')
@@ -194,7 +195,7 @@ test('many at once: from one place to others, as drafts; what cannot be set ther
   const w = await fill({ values: { 'walk.speed': 1, 'light.strength': 9, 'no.such': 1, 'sky.baked': 1 }, to: ['room:hall'], dryRun: true })
   assert.deepEqual([w.body.changes, w.body.skipped.map((x: { id: string }) => x.id)], [[], ['walk.speed', 'light.strength', 'no.such', 'sky.baked']]); assert.match(w.body.skipped[1].why, /at most 2/)
   const t = await fill({ values: { 'light.strength': 1.1 }, to: ['museum', 'room:hall', 'room:court'], dryRun: true }); assert.deepEqual([t.body.dryRun, t.body.changes.length, t.body.changes[0].id], [true, 3, 0])
-  assert.deepEqual((await ask('GET', `${M}/changes`, me)).body.items, [], 'only tried')
+  assert.deepEqual((await ask('GET', `${M}/changes`, me)).body.items, waits, 'only tried')
   assert.equal((await fill({ values: { 'light.strength': 1 }, to: ['*'] })).status, 400); assert.equal((await fill({ values: { 'light.strength': 1 }, from: { at: 'museum' }, to: ['museum'] })).status, 400)
 })
 

@@ -574,6 +574,8 @@ export interface FileRow {
   at: string
   /** Kept here for the people who work on it. No museum reads it: a credit visitors see is a field of the record. */
   note: FileNote | null
+  /** Absent: no machine made it, as far as is known here. */
+  made?: MadeBy
 }
 /** PATCH /museums/:m/files/:id. `focus`: the most important place of a picture, 0 to 1 from the left and the top. */
 export interface FileNote { licence: string; credit: string; description: string; focus: [number, number] | null }
@@ -581,7 +583,7 @@ export interface FileNote { licence: string; credit: string; description: string
 export type Files = Page<FileRow>
 export interface FileUse { type: string; id: string; title: string; exhibition: string | null; field: string }
 /** GET /museums/:m/files/:id */
-export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean; /** Absent: no machine made it, as far as is known here. */ made?: MadeBy }
+export interface FileAnswer extends FileRow { uses: FileUse[]; /** Visitors are looking at it: it cannot be deleted. */ shown: boolean }
 /** POST /museums/:m/files { name, size, folder? }: where to send the bytes. Then PUT them there, then POST /files/done. */
 /** `strict`: the address takes exactly so many bytes, once (for an agent's program). */
 export interface UploadStart { name: string; size: number; folder?: string; strict?: boolean }
@@ -760,8 +762,13 @@ export interface UseBody { service?: Service | null; model?: string; allowed?: b
 /** GET /museums/:m/spending?month=2026-12: where the money went. */
 export interface Spending { month: string; total: number; by: { service: Service; model: string; use: Use; rupees: number; calls: number }[]; jobs: { job: string; title: string; rupees: number }[] }
 
-/** GET /museums/:m/voices?service&lang&q. `sample`: an address to hear it; null: POST /museums/:m/voices/hear { service, model, voice, lang, text } makes one (it costs a little and is counted). */
-export interface Voice { id: string; name: string; service: Service; langs: string[]; about: string; sample: string | null }
+/**
+ * GET /museums/:m/voices?service&lang&model&q: those for the language first. `langs`: in which it was tried, `models`: which can speak with it.
+ * `sample`: an address to hear it; null: POST /museums/:m/voices/hear { service, model, voice, lang, text } makes one of at most 300 letters
+ * (it costs a little and is counted). The voice for a language is chosen by an owner: PUT …/uses/guide { voices: { hi: { service, model, voice } } }.
+ */
+export interface Voice { id: string; name: string; service: Service; models: string[]; langs: string[]; about: string; sample: string | null }
+/** `sound`: a data: address, for <audio src>. */
 export interface VoiceSample { sound: string; rupees: number }
 
 /* ------------------------------------------------------------------ work done by a service, many records at once */
@@ -769,23 +776,24 @@ export interface VoiceSample { sound: string; rupees: number }
 export interface RecordRef { type: string; id: string; exhibition?: string | null }
 /**
  * POST /museums/:m/make/estimate, then POST /museums/:m/make with the same body and `most` → Job. By people only.
- *   guide      the text at `path` spoken in `langs`: a sound in the library, and a proposal where the museum has a field for it
+ *   guide      the text at `path` (left out: the main one; "stops[].text": of every stop) spoken in `langs`: a sound in the library, and a proposal where the museum has a field for it
  *   translate  the words of `records` into `langs`, with the glossary: proposals, marked as not read
  *   describe   what the pictures of `records` show, as the text for who cannot see them: proposals
  *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
+ * Today only `guide`; the others answer 501 not_ready.
  */
 export type MakeBody =
   | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
   | { kind: 'translate'; records: RecordRef[]; langs: string[]; paths?: string[]; again?: boolean }
   | { kind: 'describe'; records: RecordRef[]; again?: boolean }
   | { kind: 'listen'; stories: string[] }
-/** `rupees`: what it will cost at most, by today's prices. `skipped`: what is left out, and why (`again` takes what has a value already). `room` false: the month's limit does not allow it. */
-export interface Estimate { rupees: number; pieces: number; service: Service; model: string; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean }
+/** `rupees`: what it will cost at most, by today's prices, without tax: send it back as `most`. `by`: at which company. `skipped`: what is left out, and why (`again` takes what has been spoken already). `room` false: the month's limit does not allow it, `why` says so. */
+export interface Estimate { rupees: number; sounds: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
 export type MakeStart = MakeBody & { /** What the person saw and agreed to, in rupees. It stops there. */ most: number }
 /** Everything a machine made says so. In FileAnswer and in Change; `taken`: the person who took it. */
 export interface MadeBy { how: 'voice' | 'sound' | 'picture' | 'translation' | 'description' | 'transcript'; service: Service; model: string; voice: string | null; at: string; taken: string | null }
 /** GET /museums/:m/guide?type&id&exhibition: the spoken guides there are. `read` false: no field of the museum plays it yet. `old`: the text was changed since. */
-export interface Guide { record: RecordRef; title: string; lang: string; file: string; url: string; seconds: number | null; made: MadeBy; old: boolean; read: boolean }
+export interface Guide { record: RecordRef; title: string; path: string; lang: string; file: string; url: string; seconds: number | null; made: MadeBy; old: boolean; read: boolean }
 
 /* ------------------------------------------------------------------ an agent's job: the talk, the plan, stopping */
 
@@ -1124,6 +1132,11 @@ export interface Api {
   'PUT /museums/:m/uses/:use': Services
   'PUT /museums/:m/money': Services
   'GET /museums/:m/spending': Spending
+  'POST /museums/:m/make/estimate': Estimate
+  'POST /museums/:m/make': Job
+  'GET /museums/:m/voices': { items: Voice[] }
+  'POST /museums/:m/voices/hear': VoiceSample
+  'GET /museums/:m/guide': { items: Guide[] }
   'GET /services': Services
   'PUT /services/:service': Services
   'DELETE /services/:service': Services

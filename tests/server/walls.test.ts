@@ -4,14 +4,16 @@ import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { ROUTES } from '../../src/server/api/routes'
 import { setClaude } from '../../src/server/agent/own'
+import { setSpeech } from '../../src/server/agent/speech'
+import { doWhatIsDue } from '../../src/server/museum/clock'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
 import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
 
 let db: Db, me: string
 const files = memoryFiles(), used = new Map<string, Set<string>>()
-before(async () => { db = await realWorld(); me = await signIn(db, OWNER); setFiles(files.of); process.env.CRON_SECRET = 'the-word'; process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'; setClaude({ probe: async () => {}, turn: async () => { throw new Error('not asked') } }) })
-after(async () => { setFiles(undefined); setClaude(); await db.close() })
+before(async () => { db = await realWorld(); me = await signIn(db, OWNER); setFiles(files.of); setSpeech(async () => new Response(new Uint8Array([0xff, 0xfb, 0x90, 0, ...new Uint8Array(413)]))); process.env.CRON_SECRET = 'the-word'; process.env.SUTRADHAR_SEAL = 'a word that is long enough to lock with'; setClaude({ probe: async () => {}, turn: async () => { throw new Error('not asked') } }) })
+after(async () => { setFiles(undefined); setClaude(); setSpeech(); await db.close() })
 
 /** Asks as the owner, with the museum in the address's place, and compares every row of everybody else. */
 function wall(m: string) {
@@ -114,6 +116,20 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })
   await go('PUT', '/museums/:m/money', {}, { limit: 100 })
+  await go('PUT', '/museums/:m/services/:service', { service: 'sarvam' }, { key: 's'.repeat(40) })
+  const say = { service: 'elevenlabs', model: 'eleven_v4', voice: 'v1' }
+  await go('PUT', '/museums/:m/services/:service', { service: 'elevenlabs' }, { key: 'e'.repeat(40) })
+  await go('POST', '/museums/:m/voices/hear', {}, { ...say, lang: 'en', text: 'Hello' })
+  // the two museums whose stops play a sound
+  if (m === 'clay' || m === 'hand-block') {
+    setSpeech(async () => Response.json({ voices: [{ voice_id: 'v1' }] })); await go('PUT', '/museums/:m/uses/:use', { use: 'guide' }, { voices: { en: say } })
+    setSpeech(async () => new Response(new Uint8Array([0xff, 0xfb, 0x90, 0, ...new Uint8Array(413)])))
+    const j = await go('POST', '/museums/:m/make', {}, { kind: 'guide', records: [{ type: 'tour', id: 'tour' }], langs: ['en'], path: 'stops[0].text', most: 50 })
+    // what is done after the answer moves nobody else either
+    const was = await photograph(db); await doWhatIsDue(db); for (let i = 0; i < 200 && !(await db.one("SELECT 1 FROM sd_jobs WHERE id = $1 AND state = 'proposed'", [j.body.id])); i++) await new Promise((r) => setTimeout(r, 25))
+    const now = await photograph(db); for (const x of REAL) if (x !== m) assert.deepEqual(now[x], was[x], x)
+    assert.ok(await db.one("SELECT 1 FROM sd_jobs WHERE id = $1 AND state = 'proposed'", [j.body.id]))
+  }
   await go('DELETE', '/museums/:m/services/:service', { service: 'anthropic' })
   const ready = await go('POST', '/museums/:m/prepared', {}, { kind: 'rules', on: ['second'], why: 'Two pairs of eyes' })
   await go('PUT', '/museums/:m/rules', {}, { on: ['second'] })
@@ -269,7 +285,7 @@ test('the key for all museums, and its limit: no row of any museum moves', async
 test('nothing that writes has been left out', () => {
   const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|controls|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
-    const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : r.path.includes('readings') ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
+    const k = `${r.method} ${r.path}`, want = r.path.startsWith('/services') ? ['*'] : /readings|make$/.test(r.path) ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     assert.deepEqual([...(used.get(k) ?? [])].sort(), [...want].sort(), k)
   }
 })
