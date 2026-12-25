@@ -104,6 +104,16 @@ export const compass = (nx, nz) => { const d = (Math.atan2(nx, -nz) * 180) / Mat
 
 export function galleryFacts({ at, find }, { levelOf = () => ({ level: 'ground', floor: 0 }), outdoors = (z) => z.outdoor === true } = {}) {
   const leftOver = [], own = bundledContent()
+  /** Hour and music at a stop, where the museum plays them and its server keeps them when a walk is saved. */
+  const cues = () => {
+    const has = (file, ...any) => { for (const x of any) { try { return at(file, x) } catch { /* this museum says it otherwise, or not at all */ } } return null }
+    if (!has('src/server/handlers/content.ts', 'cleanCue(s.cue)', 's.cue.time')) return []
+    const engine = 'src/museum/tour/engine.ts', hour = has(engine, 'stop.cue?.time', 'TIME_OF[c.time]'), music = has(engine, 'stop.cue?.music')
+    return [
+      ...(hour ? [text('stops[].cue.time', 'Hour from this stop on', 'choice', 'Rules', { options: [['morning', 'Morning'], ['midday', 'Midday'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([v, l]) => option(v, l)), help: 'Without one it stays as it is.', readBy: [hour] })] : []),
+      ...(music ? [text('stops[].cue.music', 'Music on the way to this stop', 'choice', 'Rules', { options: [['drone', 'Drone'], ['water', 'Water'], ['pulse', 'Pulse'], ['air', 'Air'], ['fire', 'Fire'], ['coda', 'Close']].map(([v, l]) => option(v, l)), help: 'Without one it goes on as it is.', readBy: [music] })] : []),
+    ]
+  }
   const types = Object.keys(FIELDS).map((c) => {
     const meta = COLLECTIONS.find((x) => x.id === c), fields = []
     for (const f of FIELDS[c]) {
@@ -155,6 +165,7 @@ export function galleryFacts({ at, find }, { levelOf = () => ({ level: 'ground',
       text('stops[].view.yawDeg', 'Looks towards', 'number', 'Place', { required: true, unit: '°', step: 1, help: '0 is north, 90 east.' }), text('stops[].view.pitchDeg', 'Looks up or down', 'slider', 'Place', { unit: '°', min: -90, max: 90, step: 1 }),
       text('stops[].dwellSec', 'Stays', 'slider', 'Rules', { unit: 's', min: 1, max: 600, step: 1, inherited: { from: 'museum', value: TOUR.dwellSec }, readBy: [at('src/museum/tour/engine.ts', 'stop.dwellSec ?? TOUR.dwellSec')] }),
       text('stops[].item.kind', 'What it is about: kind', 'choice', 'Label', { options: COLLECTIONS.map((c) => option(c.kind, human(c.singular))) }), text('stops[].item.id', 'What it is about', 'text', 'Label', { help: 'The id of a record of that kind.' }),
+      ...cues(),
       text('stops[].narrationAudio.en', 'Recorded voice', 'file', 'Media', { accept: 'audio', help: 'Without one the text is read by the browser.', translations: { path: 'stops[].narrationAudio.{lang}', languages: OTHERS }, readBy: [at('src/museum/tour/engine.ts', 'stop.narrationAudio?.[lang]')] }),
     ] },
     makersType(), exhibitionsType(true, [at('src/museum/content/content.ts', 'theme?.accent')]),

@@ -27,3 +27,9 @@ export const toArtisan = () => undefined
 
 const nothing = () => undefined
 export { nothing as audit, nothing as bumpVersion, nothing as deleteItem, nothing as getContent, nothing as getVersion, nothing as itemHistory, nothing as listArtisansPublic, nothing as listItems, nothing as listStamps, nothing as listTrash, nothing as readSeed, nothing as restoreItem, nothing as seedContent, nothing as setMeta }
+
+// What is set in Sutradhar: nothing. A check asks only whether the museum could keep a record.
+export const seenThrough = (_db, _url, doc) => doc
+export const valuesFor = () => []
+export const known = () => []
+export const settled = () => []

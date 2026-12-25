@@ -48,7 +48,9 @@ export default function facts(look) {
     if (!p || !item) throw new Error(`The pavilion no longer has ${kind}.${key}: mend SETTINGS in facts-clay.mjs.`)
     return { ...propField(kind, p), id: `${kind}-${key}`, heading, type: 'objects', item: item.id, readBy: [look.at(file, words)] }
   })
-  const lost = ['chapter', 'cue', 'perch'].filter((k) => f.content.tour[0].stops.some((s) => s[k] !== undefined)), WHAT = { chapter: 'the part of the story a stop belongs to', cue: 'music, light and moments at a stop', perch: 'stops on the balcony and in the well' }
+  let keeps = false
+  try { keeps = !!look.at('src/server/handlers/content.ts', 'cleanCue(s.cue)') } catch { /* an older version drops them */ }
+  const lost = keeps ? [] : ['chapter', 'cue', 'perch'].filter((k) => f.content.tour[0].stops.some((s) => s[k] !== undefined)), WHAT = { chapter: 'the part of the story a stop belongs to', cue: 'music, light and moments at a stop', perch: 'stops on the balcony and in the well' }
   const known = new Set(['id', 'place', 'title', 'text', 'view', 'item', 'dwellSec', 'i18n', 'narrationAudio', ...Object.keys(WHAT)])
   for (const k of new Set(f.content.tour[0].stops.flatMap(Object.keys))) if (!known.has(k)) throw new Error(`Stops of the pavilion's tour have something new: ${k}.`)
   return {
