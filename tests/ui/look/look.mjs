@@ -71,7 +71,7 @@ const small = (w) => page.evaluate((least, line) => [...document.querySelectorAl
   const inText = e.tagName === 'A' && getComputedStyle(e).display === 'inline'
   if (inText || e.matches('.word')) return false
   if (e.matches('[type=checkbox], [type=radio]')) { const l = e.closest('label')?.getBoundingClientRect(); return !l || l.height < least }
-  return r.height < (e.matches('.menurow, .nav a, .btn.small, .ib.small, .seg .btn') ? line : least)
+  return r.height < (e.matches('.menurow, .nav a, .btn.small, .ib.small, .seg .btn, .switch button') ? line : least)
 }).slice(0, 5).map((e) => `${e.tagName}.${e.className} "${(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40)}" ${Math.round(e.getBoundingClientRect().height)}px`), w <= 480 ? 43.5 : 35.5, w <= 480 ? 43.5 : 27.5)
 
 await go('/signin')

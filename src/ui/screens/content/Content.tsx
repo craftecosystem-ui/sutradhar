@@ -248,6 +248,9 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       {edits && type.many && r.state !== 'leaving' ? <button type="button" className="ib" aria-label={'Take away ' + (r.title || r.id)} onClick={() => void away(r)}><Icon name="bin" size={18} /></button> : null}
     </>
   )
+  // what tells one “Fragment” from the next: the first thing the label says of it, then where it is
+  const tells = usual(type)[0], tell = type.fields.find((f) => f.path === tells)
+  const under = (r: RecordRow) => { const v = type.picturePath && tells ? at(r.item, tells) : null; return [v ? say(v, tell) : '', r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? '') : roomName(m, r.room)].filter(Boolean).join(', ') || 'In no room' }
   // the first filled button belongs to the tray as soon as there is something to publish
   const waits = drafts.data?.total ?? drafts.data?.items.length ?? 0
   const none = finds ? (
@@ -267,16 +270,6 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           {type.plural}
           {spoken !== undefined ? <span className="n num" role="status">{spoken.toLocaleString('en-IN')}<span className="hide"> shown here</span></span> : null}
         </h1>
-        {views3.length > 1 ? (
-          <div role="group" aria-label="See as" className="switch">
-            {views3.map((v) => (
-              <button key={v.value} type="button" aria-pressed={view === v.value} aria-label={v.label} onClick={() => seeAs(v.value)}>
-                <Icon name={v.icon} size={18} />
-                <span className="wide">{v.label}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
         <Menu
           label="More to do"
           className="ib framed"
@@ -301,7 +294,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       <div className="filters">
         <div className="find">
           <Icon name="search" size={18} />
-          <input type="search" aria-label={'Find: ' + type.plural.toLowerCase()} placeholder="Title or stand" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="in" type="search" aria-label={'Find: ' + type.plural.toLowerCase()} placeholder="Title or stand" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {types.length > 1 ? <Pill label="Kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => { setQ(''); set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '', q: '' }) }} /> : null}
         {rooms ? <Pill label="Room" all="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
@@ -314,6 +307,16 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           options={[{ value: 'changed', label: 'What was changed' }, ...missing, ...views.map((v) => ({ value: v.id, label: v.name })), { value: 'edit', label: 'Save or remove a view', last: true }]}
           onPick={(v) => (v === 'edit' ? setOpen('view') : !v ? use({}) : v === 'changed' ? use({ state: 'changed' }) : v.startsWith('no:') ? use({ empty: v.slice(3) }) : use(views.find((x) => x.id === v)?.query ?? {}))}
         />
+        {views3.length > 1 ? (
+          <div role="group" aria-label="See as" className="switch">
+            {views3.map((v) => (
+              <button key={v.value} type="button" aria-pressed={view === v.value} aria-label={v.label} onClick={() => seeAs(v.value)}>
+                <Icon name={v.icon} size={18} />
+                <span className="wide">{v.label}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
       {edits && pickedRows.length ? <Bulk key={type.id} museum={museum} manifest={m} type={type} rows={pickedRows} onClear={() => setChosen({ type: type.id, rows: new Map() })} onChanged={again} /> : null}
       <div ref={field1} className="list-field">
@@ -324,7 +327,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
             ) : view === 'plan' ? (
               <OnPlan museum={museum} m={m} type={type} rows={rows} next={l.next} more={l.more} open={at1 >= 0 ? rows[at1] : undefined} onOpen={show} />
             ) : (
-              <Pictures museum={museum} m={m} rows={rows} name={key} open={openKey} onOpen={press} acts={acts} chosen={edits ? picked : null} onChosen={choose} onEnd={l.more} />
+              <Pictures museum={museum} m={m} rows={rows} name={key} open={openKey} onOpen={press} acts={acts} chosen={edits ? picked : null} onChosen={choose} onEnd={l.more} under={under} />
             )}
             {l.error ? <Refused error={l.error} again={l.again} /> : null}
             {l.next && view !== 'plan' ? (
@@ -368,7 +371,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   )
 }
 /** Works as pictures. The arrows go through them as they lie on the page. */
-function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen, onEnd }: { museum: string; m: Manifest; rows: RecordRow[]; name: (r: RecordRow) => string; open: string; onOpen: (r: RecordRow) => void; acts: (r: RecordRow) => ReactNode; chosen: ReadonlyMap<string, RecordRow> | null; onChosen: (s: Set<string>) => void; onEnd: () => void }) {
+function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen, onEnd, under }: { /** The line below the title. */ under: (r: RecordRow) => string;  museum: string; m: Manifest; rows: RecordRow[]; name: (r: RecordRow) => string; open: string; onOpen: (r: RecordRow) => void; acts: (r: RecordRow) => ReactNode; chosen: ReadonlyMap<string, RecordRow> | null; onChosen: (s: Set<string>) => void; onEnd: () => void }) {
   const end = useRef<HTMLLIElement>(null)
   useEffect(() => {
     const el = end.current
@@ -394,7 +397,7 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
             <a className="cover" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r) }}>
               <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
               <span className="t">{called}</span>
-              <span className="s">{[roomName(m, r.room), r.stand ? m.stands.find((s) => s.id === r.stand)?.name : ''].filter(Boolean)[0] ?? 'In no room'}</span>
+              <span className="s">{under(r)}</span>
             </a>
             <StateChip state={r.state} proposals={r.proposals} />
             {chosen ? <label className="pickone"><input type="checkbox" aria-label={'Choose ' + called} checked={chosen.has(k)} onChange={(e) => { const s = new Set(chosen.keys()); if (e.target.checked) s.add(k); else s.delete(k); onChosen(s) }} /></label> : null}

@@ -1,24 +1,56 @@
 'use client'
 /** Where a day in the museum begins: what waits, what one was at, what others did. */
 import Link from 'next/link'
-import type { MuseumCard } from '../../shared/types'
-import { typeOf } from '../../shared/manifest'
+import type { MuseumCard, Records } from '../../shared/types'
+import { smallPictureOf, typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import { Loaded } from '../controls/State'
 import { may, useDrafts, useMe } from '../lib/me'
 import { needs } from '../lib/fields'
 import { kinds, STATE, useManifest, useMuseumId, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
+import { path } from '../lib/api'
+import { useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
 import { Icon, type IconName } from '../controls/icons'
 import { LookOnly } from '../shell/LookOnly'
-import { jobsOf, Latest, Ways, Who, Yes } from './Museums'
+import { jobsOf, Latest, Who, Yes } from './Museums'
 
 const PICTURE: Record<string, IconName> = { review: 'review', agents: 'agents', publishing: 'publish', stories: 'person', tasks: 'check' }
 export function Today() {
   const museum = useMuseumId()
   const all = useMuseums()
   return <Loaded got={all} what="Reading the museum">{({ items }) => { const m = items.find((x) => x.id === museum); return m ? <Inside m={m} /> : null }}</Loaded>
+}
+/** The works that were changed, or a few of the museum to begin with. */
+function Works({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) {
+  const ask = (q: Record<string, string>) => path(['museums', m.id, 'records'], { type: t.id, limit: 6, ...q })
+  const changed = useGet<Records>(ask({ state: 'changed' })).data
+  const some = useGet<Records>(changed && !changed.items.length ? ask({}) : null).data
+  const rows = changed?.items.length ? changed.items : some?.items
+  if (!rows?.length) return null
+  const all = `${href(m.id, 'content')}?type=${encodeURIComponent(t.id)}${changed?.items.length ? '&state=changed' : ''}`
+  return (
+    <section aria-label={t.plural} className="today-works">
+      <div className="line">
+        <h2 className="grow">{changed?.items.length ? `${t.plural} you may publish` : t.plural}</h2>
+        <Link className="btn quiet" href={all}>All<Icon name="next" size={18} /></Link>
+      </div>
+      <ul className="pictures">
+        {rows.map((r) => {
+          const src = safeUrl(r.picture ? smallPictureOf(man, r.picture) : null, 'image', man.address)
+          return (
+            <li key={`${r.exhibition ?? ''}/${r.id}`} className="work">
+              <Link className="cover" prefetch={false} href={`${href(m.id, 'content')}?type=${encodeURIComponent(t.id)}&open=${encodeURIComponent(`${r.exhibition ?? ''}/${r.id}`)}`}>
+                <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
+                <span className="t">{r.title || r.id}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
 }
 function Inside({ m }: { m: MuseumCard }) {
   const me = useMe()
@@ -58,6 +90,7 @@ function Inside({ m }: { m: MuseumCard }) {
           ))}
         </ul>
       ) : <p className="s">Nothing waits for you.</p>}
+      {man && first?.picturePath ? <Works m={m} man={man} t={first} /> : null}
       <div className="today-cols">
         {mine.length ? (
           <section aria-label="Go on where you were" className="few">
@@ -74,10 +107,9 @@ function Inside({ m }: { m: MuseumCard }) {
             </ul>
           </section>
         ) : null}
-        <Yes museum={m.id} />
+        <Yes museum={m.id} quiet />
         <Latest museum={m.id} />
-        <Who museum={m.id} />
-        {m.ready ? <Ways m={m} /> : null}
+        <Who museum={m.id} quiet />
       </div>
     </>
   )

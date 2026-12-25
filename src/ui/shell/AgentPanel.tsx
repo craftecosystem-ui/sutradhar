@@ -18,7 +18,7 @@ import { fieldOf, sayAfter, sayBefore } from '../screens/Publishing'
 import { askedFor } from './agent'
 import { Icon } from '../controls/icons'
 
-const SAID: Record<JobState, string> = { waiting: 'Waits for the agent', running: 'Works', proposed: 'Waits for you', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }
+const SAID: Record<JobState, string> = { paused: 'Rests', waiting: 'Waits for the agent', running: 'Works', proposed: 'Waits for you', done: 'Done', failed: 'Did not work', stopped: 'Stopped' }
 const live = (j: Job) => j.state === 'waiting' || j.state === 'running'
 export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest | undefined; onClose: () => void }) {
   const toast = useToast()
@@ -70,7 +70,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   return (
     <aside className="agent" aria-label="Agent" onKeyDown={(e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open], .float')) { e.stopPropagation(); onClose() } }}>
       <header>
-        <Icon name="agents" size={22} />
+        <span className="seal"><Icon name="agents" size={20} /></span>
         <h2>Agent</h2>
         <button type="button" className="btn quiet" disabled={!on || busy} onClick={() => void stopAll()}>
           Stop all

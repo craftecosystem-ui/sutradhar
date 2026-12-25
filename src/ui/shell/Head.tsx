@@ -175,17 +175,15 @@ export function Head({ me, museum, slug, onFind, onAgent, agent, onKeys }: { me:
       </Link>
       <Switcher museum={museum} slug={slug} />
       {door.museum ? (
-        <button type="button" className="hb site" onClick={() => window.location.assign('/')}>
-          Back to the museum
-        </button>
+        <a className="hb site" href="/">Back to the museum</a>
       ) : null}
-      <button type="button" className="seek" onClick={onFind} aria-label="Search or do something, Ctrl K">
+      <button type="button" className="seek" onClick={onFind} aria-keyshortcuts="Control+K">
         <Icon name="search" />
         <span>Search, or say what to do</span>
-        <kbd>Ctrl K</kbd>
+        <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
       {museum ? (
-        <button type="button" className="hb ask" aria-pressed={agent} aria-label="Ask an agent, Ctrl J" onClick={onAgent ?? (() => router.push(href(museum, 'agents')))}>
+        <button type="button" className="hb ask" aria-pressed={agent} aria-keyshortcuts="Control+J" onClick={onAgent ?? (() => router.push(href(museum, 'agents')))}>
           <Icon name="agents" />
           <span>Agent</span>
         </button>

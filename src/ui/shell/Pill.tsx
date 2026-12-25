@@ -48,7 +48,7 @@ export function Pill({ label, value, options, onPick, all, icon }: { label: stri
   }
   const box = { role: 'listbox', id, 'aria-label': label, 'aria-activedescendant': list[on] ? `${id}-${on}` : undefined } as const
   return (
-    <span className={'pill' + (now ? ' on' : '')}>
+    <span className={'pill' + (now && all !== undefined ? ' on' : '')}>
       <button ref={from} type="button" className="main" aria-haspopup="listbox" aria-expanded={f.open} onClick={() => (f.open ? f.hide() : show())} onKeyDown={(e) => { if (e.key === 'ArrowDown' && !f.open) { e.preventDefault(); show() } }}>
         {icon ? <Icon name={icon} size={18} /> : null}
         <span className="k">{label}</span>

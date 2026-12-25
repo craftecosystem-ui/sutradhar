@@ -47,12 +47,12 @@ export function FieldControl(p: FieldProps) {
       {from}
     </>
   )
-  const text = { label: f.label, note: f.staffOnly || f.readOnly || f.help || p.source?.from ? note : undefined, wrong: p.wrong, must: f.required }
+  const text = { label: f.label, note: f.staffOnly || f.readOnly || f.help || p.source?.from ? note : undefined, wrong: p.wrong, must: f.required && !asText(value) }
 
   switch (f.control) {
     case 'number':
     case 'slider':
-      return <NumberField label={f.label} must={f.required} wrong={p.wrong} note={f.help} source={p.source} min={f.min} max={f.max} step={f.step} unit={f.unit} readOnly={readOnly} value={typeof value === 'number' && (p.source?.own ?? true) ? value : undefined} usual={typeof value === 'number' ? value : undefined} onValue={onValue} />
+      return <NumberField label={f.label} must={f.required && value === undefined} wrong={p.wrong} note={f.help} source={p.source} min={f.min} max={f.max} step={f.step} unit={f.unit} readOnly={readOnly} value={typeof value === 'number' && (p.source?.own ?? true) ? value : undefined} usual={typeof value === 'number' ? value : undefined} onValue={onValue} />
     case 'longtext':
       return <LongField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
     case 'switch':

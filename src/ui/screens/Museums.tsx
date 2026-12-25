@@ -139,7 +139,8 @@ function Chosen({ m }: { m: MuseumCard }) {
   )
 }
 /** A heading and a few lines, each leading to where it is worked on. */
-function Few({ title, got, none, all }: { title: string; got: { data: unknown; error: ApiError | null }; none: string; all: { key: string; to?: string; what: string; small: string }[] }) {
+function Few({ title, got, none, all, quiet }: { /** Nothing to say: not even the heading. */ quiet?: boolean; title: string; got: { data: unknown; error: ApiError | null }; none: string; all: { key: string; to?: string; what: string; small: string }[] }) {
+  if (quiet && !all.length) return null
   return (
     <section aria-label={title} className="few">
       <h3>{title}</h3>
@@ -193,12 +194,12 @@ function Share({ museum, type, path: p, name }: { museum: string; type: string; 
   const none = useGet<Records>(path(['museums', museum, 'records'], { type, empty: p, limit: 1 })).data?.total
   return <>{name}{all !== undefined && none !== undefined ? ` ${pc(all - none, all)} %` : ''}</>
 }
-export function Who({ museum }: { museum: string }) {
+export function Who({ museum, quiet }: { museum: string; quiet?: boolean }) {
   const got = useGet<Page<Task>>(path(['museums', museum, 'tasks']))
   const open = (got.data?.items ?? []).filter((t) => t.who && columnOf(t) < COLUMNS.length - 1)
-  return <Few title="Who works on what" got={got} none="No open task has a person." all={open.map((t) => ({ key: t.id, to: href(museum, 'tasks'), what: t.title, small: `${t.who}, ${COLUMNS[columnOf(t)].name.toLowerCase()}` }))} />
+  return <Few quiet={quiet} title="Who works on what" got={got} none="No open task has a person." all={open.map((t) => ({ key: t.id, to: href(museum, 'tasks'), what: t.title, small: `${t.who}, ${COLUMNS[columnOf(t)].name.toLowerCase()}` }))} />
 }
-export function Yes({ museum }: { museum: string }) {
+export function Yes({ museum, quiet }: { museum: string; quiet?: boolean }) {
   const works = may(useMe(), museum, 'works')
   const got = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'proposed', limit: 4 }))
   const told = useGet<Page<Story>>(works ? path(['museums', museum, 'stories'], { state: 'shown' }) : null).data?.items ?? []
@@ -206,5 +207,5 @@ export function Yes({ museum }: { museum: string }) {
     ...(got.data?.items ?? []).map((c) => ({ key: 'c' + c.id, to: recordHref(museum, c.type, c.item, c.exhibition), what: `${c.title}: ${c.label}`, small: `${c.agent ?? c.by} proposes, ${when(c.at)}` })),
     ...told.map((s) => ({ key: 's' + s.id, to: href(museum, 'stories'), what: s.title, small: 'Waits for the maker’s yes' })),
   ]
-  return <Few title="Waits for a yes" got={got} none="Nothing waits for a yes." all={all} />
+  return <Few quiet={quiet} title="Waits for a yes" got={got} none="Nothing waits for a yes." all={all} />
 }

@@ -16,6 +16,7 @@ const draft = async ({ api }, value = ONE.title + ', renamed') => {
   const w = await api('POST', `${A}/changes`, { edits: [{ type: 'artworks', id: ONE.id, path: 'title', value, base: r.body.base }] })
   must(w.status === 200, 'the change was refused: ' + JSON.stringify(w.body))
 }
+const see = async ({ page }, as) => page.evaluate((v) => localStorage.setItem('sutradhar.view:hand-block', v), as)
 /** The dark look, as somebody chose it. */
 const dark = async ({ page }) => page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
 const clear = async ({ api }) => { const l = await api('GET', `${A}/changes?state=draft&limit=200`); for (const c of [...(l.body?.items ?? [])].reverse()) await api('DELETE', `${A}/changes/${c.id}`) }
@@ -144,18 +145,18 @@ export const scenes = [
     must((await k.api('GET', '/people')).body.people.some((p) => p.pattern === 'new.person@example.org' && p.name === 'New Person'), 'the person was not kept')
     await k.click('Let them in: asks@example.org'); await k.click('Hand Block Printing', 'dialog label'); await k.click('Let them in', 'dialog button'); await k.has('asks@example.org can come in now')
   } },
-  { name: 'today', museum: 'hand-block', at: M + '/today', fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => { await k.has('Go on where you were'); await k.click(ONE.title + ', renamed'); await k.wait(800); must(k.page.url().includes('open=') && (await k.page.$('.side-panel h2')), 'the work did not open beside the list') } },
+  { name: 'today', museum: 'hand-block', at: M + '/today', fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => { await k.has('Go on where you were'); await k.click(ONE.title, '.today-cols a'); await k.wait(800); must(k.page.url().includes('open=') && (await k.page.$('.side-panel h2')), 'the work did not open beside the list') } },
   { name: 'today-dark', museum: 'hand-block', at: M + '/today', fold: true, act: dark },
-  { name: 'content', museum: 'hand-block', at: M + '/content', fold: true, before: clear, test: async (k) => {
+  { name: 'content', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k) }, test: async (k) => {
     await k.has(ONE.title); await k.page.type('.find input', TWO.title); await k.wait(400); await k.quiet(); await k.has(TWO.title); must(!(await k.text()).includes(ONE.title), 'the search does not narrow the list')
     must(await k.page.evaluate(() => [...document.querySelectorAll('.shot img')].some((i) => i.complete && i.naturalWidth > 0)), 'no picture in the list')
   } },
-  { name: 'content-chosen', museum: 'hand-block', at: M + '/content', before: clear, act: async (k) => { await k.click('Table'); await k.page.click('thead input[type=checkbox]'); await k.quiet() } },
-  { name: 'content-dark', museum: 'hand-block', at: M + '/content', fold: true, act: dark },
+  { name: 'content-chosen', museum: 'hand-block', at: M + '/content', fold: true, before: clear, act: async (k) => { await k.click('Table'); await k.page.click('thead input[type=checkbox]'); await k.quiet() } },
+  { name: 'content-dark', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => see(k, 'pictures'), act: dark },
   { name: 'content-table', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => k.click('Table') },
   { name: 'content-plan', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => k.click('Plan') },
   // a press opens the work beside the list; it is changed there, the tray says so, and takes it back
-  { name: 'content-open', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => {
+  { name: 'content-open', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, test: async (k) => {
     await clear(k); await k.go(M + '/content'); await k.page.click('.work .cover'); await k.wait(600); must(await k.page.$('.side-panel h2'), 'nothing opened beside the list')
     await k.fill('Title', 'Typed beside the list'); await k.wait(2500); await k.quiet(); await k.has('Saved'); await k.has('1 change')
     await k.click('See them', '.tray-face'); await k.page.screenshot({ path: k.out + '/content-open-see-1440.png' })
@@ -164,8 +165,8 @@ export const scenes = [
     await k.page.keyboard.press('Escape'); await k.wait(300); must(!(await k.page.$('.side-panel')), 'Escape does not close it')
   } },
   { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: dark },
-  { name: 'content-tray', museum: 'hand-block', at: M + '/content', fold: true, act: async (k) => { await k.page.click('.tray-face'); await k.click('Check', '.tray button') } },
-  { name: 'content-agent', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: async (k) => k.click('Ask an agent', '.head-bar button') },
+  { name: 'content-tray', museum: 'hand-block', at: M + '/content', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, act: async (k) => { await k.page.click('.tray-face'); await k.click('Check', '.tray button') } },
+  { name: 'content-agent', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: async (k) => k.click('Agent', '.head-bar button') },
   { name: 'content-new', museum: 'hand-block', at: M + '/content', act: async ({ click }) => click('New ', 'button.new') },
   { name: 'editor', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: clear, test: async (k) => {
     await k.fill('Title', 'Typed in the editor'); await k.wait(2500)

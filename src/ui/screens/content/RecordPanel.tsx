@@ -28,7 +28,7 @@ const plain = (f: Field) => !f.path.includes('[]') && !f.path.includes('*') && f
 /** What people change most: the title, what must be there, then the first of the label. */
 export function firstFields(t: ContentType, item: unknown): Field[] {
   const all = t.fields.filter((f) => plain(f) && applies(f, item))
-  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required), ...all.filter((f) => f.group === 'Label' && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
+  const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Label' && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
   return [...new Set(early)].slice(0, FIRST)
 }
 export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {

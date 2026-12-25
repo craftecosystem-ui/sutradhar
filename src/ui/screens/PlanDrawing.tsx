@@ -8,7 +8,7 @@ import { closer, held, markSize, metres, spread, viewOf, type View } from '../li
 import type { Trouble } from '../lib/troubles'
 import { boxOf, outlineOf } from './RoomPlan'
 
-const BROWN = '#8a6a3c', RED = '#b42318', BLUE = '#2340b8', INK = '#15171c', GREY = '#565c68'
+const BROWN = 'var(--plan-work)', RED = 'var(--red)', BLUE = 'var(--accent)', INK = 'var(--ink)', GREY = 'var(--mute)', FLOOR = 'var(--paper)'
 interface Props { m: Manifest; rooms: Room[]; show: 'all' | 'stands'; stand: Stand | undefined; room: Room | undefined; bad: Trouble[]; on: Map<string, RecordRow[]>; onStand: (s: Stand) => void; onRoom: (r: Room) => void }
 export function PlanDrawing(p: Props) {
   return p.rooms.length ? <Drawn {...p} /> : <p>No room is on this level.</p>
@@ -103,7 +103,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
     return [new Map(spread(all, px * (r * 2 + 2)).map((s) => [s.id, s])), r] as const
   }, [stands, px])
   const red = new Set(bad.map((b) => b.stand))
-  const colour = (t: Stand) => (red.has(t.id) ? RED : on.get(t.id)?.length ? BROWN : '#fff')
+  const colour = (t: Stand) => (red.has(t.id) ? RED : on.get(t.id)?.length ? BROWN : FLOOR)
   const said = (t: Stand) => `${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title || r.id).join(', ') || 'empty'}`
   const key = show === 'all' ? [...new Map(names.filter((l) => l.number).map((l) => [l.number, l.name])).entries()] : []
   const walls = stands.some((s) => s.wall), free = stands.some((s) => !s.wall)
@@ -116,7 +116,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
         <div ref={frame} className="planframe" style={{ aspectRatio: `${all.w} / ${all.h}` }} tabIndex={0} role="group" aria-label="The plan. Arrow keys move it, plus and minus come closer and go back, 0 shows all of it." onKeyDown={keys} onClickCapture={(e) => { if (dragged.current) { e.stopPropagation(); dragged.current = false } }}>
           <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label="The plan of this level. Rooms and stands can be chosen in the lists beside it.">
             {rooms.map((r) => (
-              <path key={r.id} d={outlineOf(r)} fill={r === room ? '#e9edfb' : '#fff'} stroke={r === room ? BLUE : GREY} strokeWidth={px * 1.8} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
+              <path key={r.id} d={outlineOf(r)} fill={r === room ? 'var(--tint)' : FLOOR} stroke={r === room ? BLUE : GREY} strokeWidth={px * 1.8} style={{ cursor: 'pointer' }} onClick={() => onRoom(r)}>
                 <title>{r.name}</title>
               </path>
             ))}
@@ -129,7 +129,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
                     <title>{said(t)}</title>
                     <line {...line} stroke="transparent" strokeWidth={px * 22} />
                     {t === stand ? <line {...line} stroke={BLUE} strokeWidth={px * 12} /> : null}
-                    <line {...line} stroke={c === '#fff' ? '#858b98' : c} strokeWidth={px * 6} />
+                    <line {...line} stroke={c === FLOOR ? 'var(--edge)' : c} strokeWidth={px * 6} />
                   </g>
                 )
               }
@@ -139,14 +139,14 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
                   <title>{said(t)}</title>
                   {off ? <line x1={t.at[0]} y1={t.at[2]} x2={at.x} y2={at.y} stroke={INK} strokeWidth={px} /> : null}
                   <circle cx={at.x} cy={at.y} r={px * (half + 2)} fill="transparent" />
-                  {t === stand ? <circle cx={at.x} cy={at.y} r={px * (half + 4.5)} fill="#fff" stroke={BLUE} strokeWidth={px * 3} /> : null}
+                  {t === stand ? <circle cx={at.x} cy={at.y} r={px * (half + 4.5)} fill={FLOOR} stroke={BLUE} strokeWidth={px * 3} /> : null}
                   <circle cx={at.x} cy={at.y} r={px * half} fill={colour(t)} stroke={INK} strokeWidth={px * 1.3} />
                 </g>
               )
             })}
             {show === 'all'
               ? names.map((l) => (
-                  <text key={l.id} transform={l.upright ? `rotate(-90 ${l.x} ${l.y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill={INK} stroke="#fff" strokeWidth={px * 4} paintOrder="stroke" pointerEvents="none">
+                  <text key={l.id} transform={l.upright ? `rotate(-90 ${l.x} ${l.y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill={INK} stroke={FLOOR} strokeWidth={px * 4} paintOrder="stroke" pointerEvents="none">
                     {l.lines.map((w, i) => (
                       <tspan key={i} x={l.x} y={l.y + (i - (l.lines.length - 1) / 2) * l.size * 1.2}>
                         {w}
@@ -166,7 +166,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
       </div>
       <ul className="planwords">
         {free ? <><li><i style={{ background: BROWN }} />A stand with a work on it</li><li><i />An empty stand</li></> : null}
-        {walls ? <><li><i className="bar" style={{ background: BROWN }} />A wall with works on it</li><li><i className="bar" style={{ background: '#858b98' }} />An empty wall</li></> : null}
+        {walls ? <><li><i className="bar" style={{ background: BROWN }} />A wall with works on it</li><li><i className="bar" style={{ background: 'var(--edge)' }} />An empty wall</li></> : null}
         {doors.length ? <li><i className="way" />A door</li> : null}
         {red.size ? <li><i style={{ background: RED }} />To look at, see the list below</li> : null}
         {stand ? <li><i className="chosen" />The chosen one</li> : null}
