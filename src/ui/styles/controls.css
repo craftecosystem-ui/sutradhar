@@ -554,6 +554,7 @@ li[aria-expanded='true']:dir(rtl) > .twist .icon { rotate: -90deg; }
 [data-view='week'] .planitem, .float .planitem { white-space: normal; }
 /* too narrow for seven columns: the days that carry something, one under the other */
 @container (max-width: 40rem) {
+  .plannertop > .grow { flex-basis: 100%; }
   .plannerhead { display: none; } .plannerdays { grid-template-columns: minmax(0, 1fr); margin-block-start: 10px; }
   .plannerdays > li, [data-view='week'] .plannerdays > li { min-height: 0; } .plannerdays > li[data-empty]:not([aria-current]), .plannerdays > li[data-other] { display: none; }
   .plannerday i { display: inline; } .planitem { white-space: normal; min-height: var(--h); }
