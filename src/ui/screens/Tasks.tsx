@@ -49,7 +49,7 @@ export function Tasks() {
   }
   return (
     <>
-      <Title right={<><Bin museum={museum} kinds={['task']} onBack={() => { refresh(key); refresh('/museums') }} /><button type="button" className="btn main" onClick={() => setOpen('new')}><Icon name="plus" size={18} />New task</button></>}>Tasks</Title>
+      <Title right={<><Bin museum={museum} kinds={['task']} onBack={() => { refresh(key); refresh('/museums') }} /><button type="button" className="btn main" aria-keyshortcuts="n" onClick={() => setOpen('new')}><Icon name="plus" size={18} />New task</button></>}>Tasks</Title>
       <Loaded got={got} what="Reading the tasks">
         {({ items }) => !items.length ? (
           <Beginning title="No task yet" act={<button type="button" className="btn" onClick={() => setOpen('new')}><Icon name="plus" size={18} />Write the first one</button>}>What is to be done, by whom and until when. A mark in a room or a finding of the check can become one too.</Beginning>

@@ -35,7 +35,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const t = m.types.find((x) => x.id === url.get('type')) ?? m.types[0]
   const go = (v: string) => router.replace('?type=' + encodeURIComponent(v), { scroll: false })
   const made = open === 'type' ? <TypeForm shape={shape} onDone={(x) => go(x.types.at(-1)?.id ?? '')} onClose={() => setOpen(null)} /> : null
-  const add = edits ? <button type="button" className="btn main" onClick={() => setOpen('type')}>New type</button> : null
+  const add = edits ? <button type="button" className="btn main" aria-keyshortcuts="n" onClick={() => setOpen('type')}>New type</button> : null
   if (!t)
     return (
       <>

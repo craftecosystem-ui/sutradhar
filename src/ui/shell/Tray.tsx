@@ -117,12 +117,12 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
         </span>
         <span className="push" />
         {last ? (
-          <button type="button" className="btn quiet" disabled={!!busy} onClick={() => void back(last)} aria-label={`Undo the last change: ${last.label || 'the record'} of ${last.title || last.item}`}>
+          <button type="button" className="btn quiet" aria-keyshortcuts="u" disabled={!!busy} onClick={() => void back(last)} aria-label={`Undo the last change: ${last.label || 'the record'} of ${last.title || last.item}`}>
             <Icon name="undo" />
             <span className="wide">Undo</span>
           </button>
         ) : null}
-        <button type="button" className="btn quiet" disabled={!!busy || !n} onClick={() => void check()}>
+        <button type="button" className="btn quiet" aria-keyshortcuts="c" disabled={!!busy || !n} onClick={() => void check()}>
           <Icon name="check" />
           <span className="wide">Check</span>
         </button>

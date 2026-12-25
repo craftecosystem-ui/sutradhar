@@ -334,7 +334,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           ]}
         />
         {edits && type.many ? (
-          <button type="button" className={'btn new' + (waits ? '' : ' main')} aria-label={'New ' + type.name.toLowerCase()} onClick={() => setOpen('new')}>
+          <button type="button" className={'btn new' + (waits ? '' : ' main')} aria-keyshortcuts="n" aria-label={'New ' + type.name.toLowerCase()} onClick={() => setOpen('new')}>
             <Icon name="plus" size={18} />
             <span className="wide">New {type.name.toLowerCase()}</span>
           </button>

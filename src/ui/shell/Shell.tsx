@@ -18,6 +18,8 @@ import { setAgent, useAgent } from './agent'
 import { Head } from './Head'
 import { Again } from './Again'
 
+/** They stand on buttons as `aria-keyshortcuts`. Nothing that goes out to visitors has one. */
+const LETTERS = [['n', 'A new one, on a page that has a button for it'], ['u', 'Undo the last change'], ['c', 'Check what waits']] as const
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select'))
 
 function Inside({ me, children }: { me: Me; children: ReactNode }) {
@@ -55,7 +57,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
         else router.push(href(museum, 'agents'))
         return
       }
-      if (!me.prefs.shortcuts || e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('dialog[open], .float')) return
+      if (!me.prefs.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(e.target) || (e.target instanceof HTMLElement && e.target.closest('[role=grid]')) || document.querySelector('dialog[open], .float')) return
       if (e.key === '/') {
         e.preventDefault()
         setFinds(true)
@@ -65,6 +67,12 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
         g.current = 0
         const s = SCREENS.find((x) => x.key === e.key)
         if (s && museum) router.push(href(museum, s.slug))
+      } else if (LETTERS.some(([l]) => l === e.key)) {
+        // a letter presses the button that names it: what no button does, no key does
+        const b = [...document.querySelectorAll<HTMLButtonElement>(`button[aria-keyshortcuts="${e.key}"]:not(:disabled)`)].find((x) => x.checkVisibility())
+        if (!b) return
+        e.preventDefault()
+        b.click()
       }
     }
     window.addEventListener('keydown', key)
@@ -95,7 +103,7 @@ function Inside({ me, children }: { me: Me; children: ReactNode }) {
       {keys ? (
         <Dialog title="Shortcuts on the keyboard" onClose={() => setKeys(false)}>
           <dl className="stack tight">
-            {[['Ctrl K or /', 'Search, or say what to do'], ['Ctrl J', 'The agent beside the page'], ['Up and down', 'The next record, while one is open beside the list'], ['Enter, twice', 'The whole editor of a record'], ['Escape', 'Close what stands beside the page'], ...SCREENS.filter((s) => s.key).map((s) => ['g, then ' + s.key, s.name]), ['?', 'This list']].map(([k, t]) => (
+            {[['Ctrl K or /', 'Search, or say what to do'], ['Ctrl J', 'The agent beside the page'], ['Up and down', 'The next record, while one is open beside the list'], ['Enter, twice', 'The whole editor of a record'], ['Escape', 'Close what stands beside the page'], ...SCREENS.filter((s) => s.key).map((s) => ['g, then ' + s.key, s.name]), ...LETTERS, ['?', 'This list']].map(([k, t]) => (
               <div key={k} className="line">
                 <dt className="bold" style={{ minWidth: 120 }}>
                   {k}

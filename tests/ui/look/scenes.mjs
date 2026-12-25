@@ -300,7 +300,7 @@ export const scenes = [
     await k.click('It has a description', 'label.tick'); await k.wait(500); must(await on(), 'the rule was not kept'); await k.click('It has a description', 'label.tick'); await k.wait(500); must(!(await on()), 'the rule stays on')
   } },
   { name: 'tasks', route: A + '/tasks', at: M + '/tasks', test: async (k) => {
-    await k.click('New task'); await k.fill('What is to be done', 'Look at the lamps'); await k.click('Save', 'dialog button')
+    await k.page.evaluate(() => document.activeElement?.blur()); await k.page.keyboard.press('n'); await k.wait(300); must(await k.page.$('dialog[open]'), 'the letter n opens no new task'); await k.fill('What is to be done', 'Look at the lamps'); await k.click('Save', 'dialog button')
     const t = (await k.api('GET', A + '/tasks')).body.items.find((x) => x.title === 'Look at the lamps'); must(t, 'the task was not kept')
     await k.click('Begin: Look at the lamps'); must((await k.api('GET', A + '/tasks')).body.items.find((x) => x.id === t.id).column === 'work', 'the task did not move')
   } },

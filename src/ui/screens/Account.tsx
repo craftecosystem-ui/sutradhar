@@ -60,7 +60,7 @@ export function Account() {
           <h2>You</h2>
           <TextField label="Name shown to others" value={name} maxLength={60} onText={setName} />
           <TextField label="Your address" readOnly value={me.person.email} />
-          <p className="mute small">This CMS speaks English for now. The museums’ own words are on Languages.</p>
+          <p className="mute small">These screens are in English. The museums’ own words are translated on the page Languages.</p>
           <div>
             <button type="button" className="btn main" disabled={!name.trim() || name.trim() === me.person.name} onClick={() => void save({ name: name.trim() }, 'Saved.')}>
               Save
