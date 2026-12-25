@@ -3,6 +3,7 @@
  * Walk and review. A museum that knows how sends its picture and the visitor's place from its frame (lib/walk.ts); with the
  * others one points on the plan of the room and adds a photograph oneself. What is handed over is the same.
  */
+import { FileButton } from '../controls/FileDrop'
 import { Tip } from '../controls/Tip'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -361,10 +362,9 @@ function One({ pin, busy, put, onHand, onDrop }: { pin: Pin; busy: boolean; put:
       <div className="stack tight">
         {pin.picture ? <div className="pic" role="img" aria-label="The photograph of this point" style={{ aspectRatio: '16 / 9', backgroundImage: `url("${pin.picture}")` }} /> : null}
         <div className="line">
-          <label className="btn">
+          <FileButton icon="picture" accept="image/*" onFiles={([f]) => void photo(f).then((picture) => put({ picture }), (x: unknown) => toast({ text: words(x), bad: true }))}>
             {pin.picture ? 'Another photograph' : 'Add a photograph'}
-            <input type="file" accept="image/*" className="hide" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) photo(f).then((picture) => put({ picture }), (x: unknown) => toast({ text: words(x), bad: true })) }} />
-          </label>
+          </FileButton>
           {pin.picture ? (
             <button type="button" className="btn" onClick={() => put({ picture: null })}>
               Without it

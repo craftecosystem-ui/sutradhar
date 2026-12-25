@@ -2,7 +2,7 @@
 /** People and access: who asks, who may come in, and what for. One person is opened at the side; a list is added in one go. */
 import { useDeferredValue, useState } from 'react'
 import { RIGHTS, type People as Answer, type PersonRow, type Right, type Role, type Ways } from '../../shared/types'
-import { Segments, SelectField, TextField } from '../controls/Field'
+import { Segments, SelectField, TextField, Tick } from '../controls/Field'
 import { Empty, Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, words } from '../lib/api'
@@ -254,9 +254,7 @@ function Roles({ roles, mayChange }: { roles: Role[]; mayChange: boolean }) {
                 </th>
                 {RIGHTS.map((x) => (
                   <td key={x} className="tickbox">
-                    <label>
-                      <input type="checkbox" aria-label={`${r.name}: ${RIGHT[x]}`} checked={r.rights.includes(x)} disabled={r.fixed || !mayChange || busy} onChange={(e) => void flip(r, x, e.target.checked)} />
-                    </label>
+                    <Tick bare label={`${r.name}: ${RIGHT[x]}`} checked={r.rights.includes(x)} disabled={r.fixed || !mayChange || busy} onFlip={(v) => void flip(r, x, v)} />
                   </td>
                 ))}
               </tr>

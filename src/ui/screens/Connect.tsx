@@ -2,6 +2,7 @@
 /** An agent’s program asks to be connected. The person sees who asks and where the answer goes, and chooses how much it may do. */
 import { useState } from 'react'
 import type { AgentScope, ConnectAsk, ConnectionLimits } from '../../shared/types'
+import { RadioField } from '../controls/Radio'
 import { Loaded } from '../controls/State'
 import { api, path, words } from '../lib/api'
 import { levels } from '../lib/connect'
@@ -58,19 +59,7 @@ function Ask({ a }: { a: ConnectAsk }) {
         ))}
       </dl>
       <p>Anybody can choose the name. Go on only if you have just asked for this yourself{a.here ? ', in a program on this computer' : ` and know ${a.host}`}.</p>
-      <fieldset className="stack tight">
-        <legend className="name">What may it do in your museums?</legend>
-        {can.map((l) => (
-          <label key={l.id} className="tick">
-            <input type="radio" name="level" value={l.id} checked={level === l.id} disabled={busy} onChange={() => setLevel(l.id)} />
-            <span>
-              <b>{l.name}</b>
-              <br />
-              <span className="mute">{l.note}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <RadioField label="What may it do in your museums?" value={level} disabled={busy} choices={can.map((l) => ({ value: l.id, label: <b>{l.name}</b>, more: l.note }))} onPick={setLevel} />
       <details>
         <summary>Keep it to less: some museums, records or languages</summary>
         <div className="stack" style={{ paddingTop: 12 }}>

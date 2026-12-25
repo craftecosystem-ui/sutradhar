@@ -10,6 +10,7 @@ import { Bin } from './Bin'
 import type { Manifest } from '../../shared/manifest'
 import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, SelectField, TextField } from '../controls/Field'
+import { Sound } from '../controls/Sound'
 import { Loaded, Refused, Wait } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { ItemField } from '../fields/FieldControl'
@@ -93,7 +94,7 @@ function One({ museum, m, s, open, again }: { museum: string; m: Manifest; s: St
         </span>
       </summary>
       <div className="stack">
-        <audio controls preload="none" src={apiAt(at + '/sound')} aria-label={'The story: ' + s.title} style={{ width: '100%', maxWidth: 520 }} />
+        <Sound src={apiAt(at + '/sound')} label={'The story: ' + s.title} seconds={s.seconds || undefined} />
         <p className="mute small">
           {tongue(m, s.lang)}
           {s.seconds ? ', ' + clock(s.seconds) : ''}

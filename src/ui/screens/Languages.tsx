@@ -8,6 +8,7 @@ import type { Readings, RecordAnswer, RecordRow, Records } from '../../shared/ty
 import { Combobox, type Entry } from '../controls/Combobox'
 import { Dialog } from '../controls/Dialog'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
+import { FileDrop } from '../controls/FileDrop'
 import { Empty, Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
@@ -299,10 +300,7 @@ function In({ museum, m, lang, exhibition, onClose }: Part) {
     })
   return (
     <Dialog title={`Import a translation: ${lang.name}`} wide={!!found} fixed={busy} onClose={onClose} foot={found?.found.length ? <button type="button" className="btn main" disabled={busy} onClick={() => void take()}>{busy ? 'One moment' : `Take ${count(found.found.length, 'text')} into my draft`}</button> : null}>
-      <label className="btn" style={{ alignSelf: 'flex-start' }}>
-        Choose the file
-        <input type="file" className="hide" accept=".csv,text/csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => setFound(wordsIn(m, fromCsv(await f.text()), await everyRow(museum, hasWords(m).map((t) => t.id), exhibition), lang.id))) }} />
-      </label>
+      <FileDrop label="Drop the table here" hint="A CSV file, as it was taken out here" accept=".csv,text/csv" disabled={busy} onFiles={([f]) => void run(async () => setFound(wordsIn(m, fromCsv(await f.text()), await everyRow(museum, hasWords(m).map((t) => t.id), exhibition), lang.id)))} />
       {busy ? <div role="status">One moment</div> : null}
       <div role="alert" className="bad bold">
         {wrong}

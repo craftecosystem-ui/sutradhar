@@ -1,6 +1,8 @@
 'use client'
 /** A maker's telephone: one picture, one question, one large button. No account; the link says who asks and about what. */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { FileButton } from '../controls/FileDrop'
+import { Sound } from '../controls/Sound'
 import { ApiError } from '../lib/api'
 import { cssUrl } from '../lib/safeUrl'
 import { bars, clock, dropTake, keepTake, readTake, secretIn, step, tell, type Event, type Step, type Take } from '../lib/story'
@@ -68,7 +70,6 @@ function Story({ secret, told, words: { w, lang }, again }: { secret: string; to
   const [wrong, setWrong] = useState('')
   const [pick, setPick] = useState(false)
   const stop = useRef<() => void>(() => undefined)
-  const file = useRef<HTMLInputElement>(null)
   const head = useRef<HTMLHeadingElement>(null)
   // a recording that was not sent last time is still here
   useEffect(() => {
@@ -197,7 +198,7 @@ function Story({ secret, told, words: { w, lang }, again }: { secret: string; to
             {clock(seconds)} / {clock(told.most.seconds)}
           </div>
         ) : null}
-        {at === 'check' && url ? <audio controls src={url} aria-label={w.sound} /> : null}
+        {at === 'check' && url ? <Sound key={url} src={url} label={w.sound} seconds={take?.seconds || undefined} broken={w.failed} /> : null}
         <div role="alert" className="bad bold">
           {wrong}
         </div>
@@ -211,12 +212,9 @@ function Story({ secret, told, words: { w, lang }, again }: { secret: string; to
             </button>
           ) : null}
           {pick && (at === 'ready' || at === 'check') ? (
-            <>
-              <input ref={file} type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void has(f, 0, []).then((ok) => ok && (setWrong(''), go('found'))) }} />
-              <button type="button" className="btn" onClick={() => file.current?.click()}>
-                {w.choose}
-              </button>
-            </>
+            <FileButton icon="file" accept="audio/*" onFiles={([f]) => void has(f, 0, []).then((ok) => ok && (setWrong(''), go('found')))}>
+              {w.choose}
+            </FileButton>
           ) : null}
         </div>
         {at === 'ready' || at === 'thanks' ? <Yours secret={secret} told={told} w={w} again={again} /> : null}
@@ -254,7 +252,7 @@ function Yours({ secret, told, w, again }: { secret: string; told: Told; w: Word
       </div>
       {list.map((s) => (
         <article key={s.id} className="panel stack">
-          <Sound secret={secret} id={s.id} name={w.sound} />
+          <Kept secret={secret} id={s.id} name={w.sound} broken={w.failed} />
           {s.text && s.state !== 'sent' ? <blockquote className="wrap" dir="auto">{s.text}</blockquote> : null}
           <p>{{ sent: w.waits, shown: w.museumWrote, yes: w.saidYes, no: w.saidNo }[s.state]}</p>
           {s.state === 'shown' ? (
@@ -289,7 +287,7 @@ function Yours({ secret, told, w, again }: { secret: string; told: Told; w: Word
     </section>
   )
 }
-function Sound({ secret, id, name }: { secret: string; id: string; name: string }) {
+function Kept({ secret, id, name, broken }: { secret: string; id: string; name: string; broken: string }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     let u = ''
@@ -303,5 +301,5 @@ function Sound({ secret, id, name }: { secret: string; id: string; name: string 
       if (u) URL.revokeObjectURL(u)
     }
   }, [secret, id])
-  return url ? <audio controls src={url} aria-label={name} /> : null
+  return url ? <Sound src={url} label={name} broken={broken} /> : null
 }

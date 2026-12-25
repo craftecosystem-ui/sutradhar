@@ -9,6 +9,7 @@ const TYPED = (types) => `JSXAttribute[name.name='type'][value.value=/^(${types}
 const OURS = [
   own("JSXOpeningElement[name.name='select']", 'Take SelectField, Select or Pill.'),
   own("JSXOpeningElement[name.name='progress']", 'Take Progress.'),
+  own("JSXOpeningElement[name.name='audio'] > JSXAttribute[name.name='controls']", 'Take Sound.'),
   own(TYPED('date'), 'Take DateField.'),
   own(TYPED('datetime-local|time'), 'Take DateTimeField.'),
   own(TYPED('color'), 'Take ColourField.'),
@@ -20,8 +21,6 @@ const OURS = [
   own("CallExpression[callee.object.name='window'][callee.property.name=/^(confirm|alert|prompt)$/]", 'Take Sure or Dialog.'),
   own('CallExpression[callee.name=/^(confirm|alert|prompt)$/]', 'Take Sure or Dialog.'),
 ]
-/** Still to be changed over. This list only gets shorter. */
-const STILL = ['Connect', 'Languages', 'People', 'Review', 'Tell', 'shape-forms'].map((x) => `src/ui/screens/${x}.tsx`)
 
 export default tseslint.config(
   { ignores: ['node_modules', '.next', 'next-env.d.ts', 'design', 'museums/*/gate.mjs', 'tests/fixtures', '.data'] },
@@ -37,5 +36,5 @@ export default tseslint.config(
     },
   },
   { files: ['scripts/**/*.{js,mjs}'], extends: [js.configs.recommended], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
-  { files: ['src/ui/**/*.tsx', 'app/**/*.tsx'], ignores: ['src/ui/controls/**', ...STILL], rules: { 'no-restricted-syntax': ['error', ...OURS] } },
+  { files: ['src/ui/**/*.tsx', 'app/**/*.tsx'], ignores: ['src/ui/controls/**'], rules: { 'no-restricted-syntax': ['error', ...OURS] } },
 )
