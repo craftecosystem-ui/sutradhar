@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import type { Task, TaskBody } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
-import { DateField } from '../controls/DateField'
+import { DateField, unread } from '../controls/DateField'
 import { SelectField, TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
@@ -109,6 +109,7 @@ function Edit({ task, onSave, onDelete, onClose }: { task: Task | null; onSave: 
   const [sure, setSure] = useState(false)
   const save = async () => {
     if (!title.trim()) return setWrong('Say what is to be done.')
+    if (unread()) return
     setBusy(true)
     try {
       await onSave({ title: title.trim(), who: who.trim() || null, due: due || null, column })

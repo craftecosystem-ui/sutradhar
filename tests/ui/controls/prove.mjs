@@ -174,6 +174,15 @@ await part('days by keyboard', async () => {
   await key('ArrowDown', 'Enter'); await wait(80); must((await said(d)) === '12 Dec 2026', 'taken: ' + await said(d)); must((await here()).startsWith('Until'), 'the focus came back: ' + await here())
   await key('ArrowDown'); await wait(80); await (await named('December 2026', '.calhead button')).click(); await wait(100); must((await here()).startsWith('Dec'), 'the months: ' + await here()); await shot('calendar-months'); await rules('months'); await key('Escape'); must(await floats() === 0, 'Escape')
 })
+await part('a day that cannot be read is never sent as the one before', async () => {
+  await open(); const words = () => page.evaluate(() => document.body.innerText), into = async (t) => { const e = await focus('Access until', 'input'); await e.evaluate((x) => x.select()); await page.keyboard.type(t) }
+  for (const [button, sent] of [['Give access', 'Given until'], ['Keep it', 'Kept until']]) {
+    for (const bad of ['31/2/2027', '1/12/2026']) { await into(bad); await (await named(button, 'button')).click(); await wait(100); must(!(await words()).includes(sent), `${button} with ${bad} sends nothing`); must((await here()).startsWith('Access until'), 'and the focus is in the field: ' + await here()) }
+  }
+  await into('31/2/2027'); await key('Enter'); await wait(100); must(!(await words()).includes('Given until'), 'nor does Enter'); await shot('unread')
+  await into('31 dec 2026'); await key('Enter'); await wait(100); must((await words()).includes('Given until 2026-12-31'), 'what can be read is sent by Enter')
+  await into('14 jan 2027'); await (await named('Keep it', 'button')).click(); await wait(100); must((await words()).includes('Kept until 2027-01-14'), 'and by the button')
+})
 await part('hours and spans', async () => {
   await open()
   const h = await focus('On show from, hour', 'input'); await h.evaluate((e) => e.select()); await page.keyboard.type('9.30pm'); await key('Enter'); must((await said(h)) === '9:30 pm', 'an hour written: ' + await said(h)); await key('ArrowUp'); must((await said(h)) === '9:45 pm', 'a quarter on: ' + await said(h))

@@ -18,7 +18,7 @@ import { Tree } from './Tree'
 import { Voices } from './Voices'
 import { TagsField } from './TagsField'
 import { Columns } from './Columns'
-import { DateField, DateTimeField, RangeField, type Range } from './DateField'
+import { DateField, DateTimeField, RangeField, unread, type Range } from './DateField'
 import { months, plus, today } from './days'
 import { Dialog, Sure } from './Dialog'
 import { LongField, Segments, SelectField, TextField, Tick } from './Field'
@@ -70,6 +70,7 @@ export function Gallery() {
   const [sheet, setSheet] = useState(() => works(12)), [shown, setShown] = useState<string[]>(['title', 'room', 'maker', 'year']), [widths, setWidths] = useState<Record<string, number>>({})
   const [place, setPlace] = useState<string | null>('b'), [museum, setMuseum] = useState('hand-block'), [years, setYears] = useState<[number, number]>([1820, 1950]), [voice, setVoice] = useState<string | null>('a'), [tray, setTray] = useState(false)
   const [day, setDay] = useState('2026-12-31'), [hour, setHour] = useState('2026-12-25T21:00'), [span, setSpan] = useState<Range>({ from: '2026-12-08', to: '2026-12-19' })
+  const [ends, setEnds] = useState('')
   const [sound, setSound] = useState(true)
   const [cols, setCols] = useState(() => new Set(['Room', 'Maker', 'Year']))
   const [room, setRoom] = useState('Gallery A')
@@ -139,6 +140,11 @@ export function Gallery() {
           <RangeField label="Days" value={span} onRange={setSpan} ready={[{ label: 'The last 7 days', range: () => ({ from: plus(today(), -6), to: today() }) }, { label: 'The last month', range: () => ({ from: months(today(), -1), to: today() }) }]} />
           <DateField label="Closed on" value="" disabled onText={nothing} />
         </div>
+        <form className="line end" onSubmit={(e) => { e.preventDefault(); say({ text: `Given until ${ends || 'no end'}.` }) }}>
+          <DateField label="Access until" value={ends} onText={setEnds} min="2026-12-05" />
+          <Button type="submit">Give access</Button>
+          <Button onClick={() => { if (!unread()) say({ text: `Kept until ${ends || 'no end'}.` }) }}>Keep it</Button>
+        </form>
       </Part>
       <Part name="Colour, words, files">
         <div className="gallery-grid">

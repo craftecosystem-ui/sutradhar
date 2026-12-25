@@ -6,7 +6,7 @@ export interface Step { key: string; label: ReactNode; state: 'done' | 'now' | '
 const SAID = { done: 'Done: ', now: 'Going on: ', next: 'Still to come: ', wrong: 'Went wrong: ' }
 export function Steps({ label, steps }: { label: string; steps: readonly Step[] }) {
   return (
-    <ol className="steps" aria-label={label}>
+    <ol className="stagelist" aria-label={label}>
       {steps.map((s) => (
         <li key={s.key} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
           <span className="stepmark" aria-hidden="true">{s.state === 'done' ? <Icon name="tick" size={14} /> : s.state === 'wrong' ? <Icon name="close" size={14} /> : s.state === 'now' ? <i className="turn" /> : null}</span>

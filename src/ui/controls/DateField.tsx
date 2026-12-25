@@ -1,6 +1,6 @@
 'use client'
 /** A day, a day with its hour, or from one day to another: written as people write it, or taken from the calendar beside it. */
-import { useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Button, IconButton } from './Button'
 import { Calendar, long, type CalendarProps } from './Calendar'
 import { isDay, readDay, readTime, sayDay, sayTime, today, type Day } from './days'
@@ -11,6 +11,20 @@ import { Icon } from './icons'
 type Ends = Pick<CalendarProps, 'min' | 'max' | 'marks'>
 const why = (d: Day, { min, max }: Ends) => (min && d < min ? `Not before ${sayDay(min)}.` : max && d > max ? `Not after ${sayDay(max)}.` : '')
 
+/**
+ * A day or an hour on this page, or in the dialog that is open, whose words cannot be read: the focus goes there. For a button
+ * that sends without a form, which would otherwise send the value from before. A form is held back by itself.
+ */
+export function unread(root: ParentNode = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document) {
+  const bad = [...root.querySelectorAll<HTMLInputElement>('.inbox > input.in')].find((x) => x.validity.customError)
+  bad?.focus()
+  return !!bad
+}
+/** The browser then sends no form with it; its own bubble is not shown, the reason stands under the field already. */
+function useHeld(input: RefObject<HTMLInputElement | null>, wrong: string) {
+  useLayoutEffect(() => input.current?.setCustomValidity(wrong), [input, wrong])
+  return { onInvalid: (e: { preventDefault: () => void }) => { if (!wrong) return; e.preventDefault(); input.current?.focus() } }
+}
 /** The words stay as typed until the field is left; what cannot be read says so under it and is not passed on. */
 function useWritten(value: string, read: (t: string) => { value?: string; wrong?: string }, say: (v: string) => string, onText: (v: string) => void) {
   const [typed, setTyped] = useState<string | null>(null)
@@ -40,12 +54,13 @@ function useWritten(value: string, read: (t: string) => { value?: string; wrong?
 function DayBox({ tied, value, onText, ends, w, disabled, readOnly, empty, name, foot, label }: { tied: Tied; value: string; onText: (v: string) => void; ends: Ends; w: ReturnType<typeof useWritten>; disabled?: boolean; readOnly?: boolean; empty?: boolean; name?: string; foot?: ReactNode; label: string }) {
   const box = useRef<HTMLSpanElement>(null), input = useRef<HTMLInputElement>(null)
   const f = useFloat(box, { sheet: true, want: 430 })
+  const held = useHeld(input, w.wrong)
   const shut = () => { f.hide(); input.current?.focus() }
   const pick = (d: string) => { w.drop(); onText(d); shut() }
   const now = today()
   return (
     <span ref={box} className="inbox" onFocus={(e) => e.target === box.current && input.current?.focus()} tabIndex={-1}>
-      <input {...tied} ref={input} className="in num" dir="ltr" type="text" autoComplete="off" spellCheck={false} placeholder={disabled || readOnly ? undefined : 'Day, month, year'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
+      <input {...tied} {...held} ref={input} className="in num" dir="ltr" type="text" autoComplete="off" spellCheck={false} placeholder={disabled || readOnly ? undefined : 'Day, month, year'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
         if (e.key === 'Enter') w.done()
         if (e.key !== 'ArrowDown' || readOnly) return
         e.preventDefault()
@@ -83,6 +98,7 @@ const HOURS = Array.from({ length: 48 }, (_, i) => `${String(i >> 1).padStart(2,
 export function TimeBox({ label, value, onText, disabled, readOnly, tied, w }: { label: string; value: string; onText: (v: string) => void; disabled?: boolean; readOnly?: boolean; tied?: Partial<Tied>; w: ReturnType<typeof useWritten> }) {
   const box = useRef<HTMLSpanElement>(null), input = useRef<HTMLInputElement>(null)
   const f = useFloat(box, { want: 280 })
+  const held = useHeld(input, w.wrong)
   const step = (by: number) => {
     const n = (value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : 9 * 60) + by, m = (Math.round(n / 15) * 15 + 1440) % 1440
     w.drop()
@@ -90,7 +106,7 @@ export function TimeBox({ label, value, onText, disabled, readOnly, tied, w }: {
   }
   return (
     <span ref={box} className="inbox time">
-      <input {...tied} ref={input} className="in num" dir="ltr" type="text" role="spinbutton" aria-label={label} aria-valuenow={value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : undefined} aria-valuetext={value ? sayTime(value) : 'Not set'} autoComplete="off" placeholder={disabled || readOnly ? undefined : 'Hour'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
+      <input {...tied} {...held} ref={input} className="in num" dir="ltr" type="text" role="spinbutton" aria-label={label} aria-valuenow={value ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : undefined} aria-valuetext={value ? sayTime(value) : 'Not set'} autoComplete="off" placeholder={disabled || readOnly ? undefined : 'Hour'} disabled={disabled} readOnly={readOnly} value={w.text} onChange={(e) => w.type(e.target.value)} onBlur={w.done} onKeyDown={(e) => {
         if (e.key === 'Enter') w.done()
         if (readOnly || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
         e.preventDefault()

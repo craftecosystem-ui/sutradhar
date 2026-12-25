@@ -489,17 +489,17 @@ input[type='range'].hue::-webkit-slider-thumb { margin-top: -4px; border-color: 
 .voiceline:has(input:checked) { background: var(--tint); }
 
 /* step by step */
-.steps { list-style: none; margin: 0; padding: 0; }
-.steps li { position: relative; display: flex; align-items: flex-start; gap: 10px; padding-block-end: 12px; line-height: 1.4; }
-.steps li:last-child { padding-block-end: 0; }
-.steps li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(0.625rem - 0.5px); top: 1.4rem; bottom: 1px; width: 1px; background: var(--hair); }
+.stagelist { list-style: none; margin: 0; padding: 0; }
+.stagelist li { position: relative; display: flex; align-items: flex-start; gap: 10px; padding-block-end: 12px; line-height: 1.4; }
+.stagelist li:last-child { padding-block-end: 0; }
+.stagelist li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(0.625rem - 0.5px); top: 1.4rem; bottom: 1px; width: 1px; background: var(--hair); }
 .stepmark { position: relative; display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); }
-.steps [data-state='done'] .stepmark { background: var(--green-soft); color: var(--green); box-shadow: none; }
-.steps [data-state='wrong'] .stepmark { background: var(--red-soft); color: var(--red); box-shadow: none; }
-.steps [data-state='now'] .stepmark { box-shadow: none; color: var(--accent); }
-.steps [data-state='now'] > .grow { font-weight: 560; }
-.steps [data-state='next'] > .grow { color: var(--mute); }
-.steps .s { color: var(--mute); font-size: var(--t1); font-weight: 400; } .steps .below { display: block; }
+.stagelist [data-state='done'] .stepmark { background: var(--green-soft); color: var(--green); box-shadow: none; }
+.stagelist [data-state='wrong'] .stepmark { background: var(--red-soft); color: var(--red); box-shadow: none; }
+.stagelist [data-state='now'] .stepmark { box-shadow: none; color: var(--accent); }
+.stagelist [data-state='now'] > .grow { font-weight: 560; }
+.stagelist [data-state='next'] > .grow { color: var(--mute); }
+.stagelist .s { color: var(--mute); font-size: var(--t1); font-weight: 400; } .stagelist .below { display: block; }
 .shape { display: flex; flex-direction: column; gap: 10px; }
 .shape i { display: block; height: 0.75rem; border-radius: 4px; background: linear-gradient(100deg, var(--well) 40%, var(--over) 50%, var(--well) 60%) 0 0 / 300% 100%; animation: shape 1.6s linear infinite; }
 .shape .shapepic { height: 7rem; border-radius: var(--r2); }
