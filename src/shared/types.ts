@@ -259,6 +259,8 @@ export interface RecordRow {
   picture: string | null
   room: string | null
   stand: string | null
+  /** Others of its kind have the same name: it is the third of ten, by their ids, whatever one looks for. */
+  twin?: { at: number; of: number }
   state: RecordState
   /** Give back with an edit. */
   base: string
@@ -365,6 +367,8 @@ export interface Change {
   batch: number | null
   /** Overtaken by a save in the museum's own studio. */
   stale: boolean
+  /** Only in a list, and only of a draft: it is in a publication that is planned for then. `?planned=0` leaves these out; `counts.drafts` does not count them. */
+  planned?: string
   by: string
   /** The agent that did it for that person. */
   agent: string | null
@@ -411,6 +415,8 @@ export interface Batch {
   state: 'planned' | 'published' | 'failed' | 'cancelled'
   /** `planned`, and due: it is being checked, and goes out by itself. Ask /batches every few seconds until this is false, then read `state` and `failure`. */
   checking: boolean
+  /** Only in the list, of one that is planned: something in it was changed or taken back afterwards, so it will not go out. Call it off and plan it again. */
+  overtaken?: true
   note: string
   by: string
   /** When it is or was to go out. */

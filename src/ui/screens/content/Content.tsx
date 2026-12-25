@@ -10,7 +10,7 @@ import { typeOf, type ContentType, type Field, type Manifest } from '../../../sh
 import type { Museum, RecordRow, Records, SavedView } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
 import { TextField, Tick } from '../../controls/Field'
-import { Loaded, Refused } from '../../controls/State'
+import { Loaded, Refused, Wait } from '../../controls/State'
 import { Columns } from '../../controls/Columns'
 import { Table, type Column, type Order } from '../../controls/Table'
 import { Menu } from '../../controls/Menu'
@@ -18,13 +18,15 @@ import { useToast } from '../../controls/Toast'
 import { api, path, words as wordsOf } from '../../lib/api'
 import { download, toCsv } from '../../lib/csv'
 import { needs, fieldAt, once } from '../../lib/fields'
-import { may, useDrafts, useMe } from '../../lib/me'
+import { may, useMe, useOpenDrafts } from '../../lib/me'
 import { kinds, recordHref, roomName, useManifest, useMuseum, useMuseumId } from '../../lib/museum'
 import { inCell, sheetOf } from '../../lib/sheet'
+import { useFullest } from '../../lib/fullest'
 import { know, useLate } from '../../lib/useGet'
 import { usePages } from '../../lib/usePages'
 import { at, inLanguage, say } from '../../lib/value'
 import { Thumb } from '../../controls/Thumb'
+import { Whereabouts } from './Whereabouts'
 import { IconButton } from '../../controls/Button'
 import { Icon, type IconName } from '../../controls/icons'
 import { Pill, Select } from '../../controls/Select'
@@ -52,7 +54,7 @@ export function Content() {
   const about = useMuseum(museum)
   return (
     <Loaded got={manifest} what="Reading the museum">
-      {(m) => (kinds(m).length ? <Inside key={museum} museum={museum} m={m} about={about.data} /> : (
+      {(m) => (kinds(m).length ? <Opens key={museum} museum={museum} m={m} about={about.data} /> : (
         <>
           <LookOnly museum={museum} />
           <Beginning title="No kinds of content yet" act={<Link className="btn main" href={href(museum, 'types')}>Add a kind</Link>}>
@@ -100,13 +102,24 @@ const readView = (museum: string): View | null => {
   }
 }
 
-function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Museum | undefined }) {
+/** "Lantern, 3 of 10": many works of a museum have the same name. */
+const calls = (r: RecordRow) => (r.title || r.id) + (r.twin ? `, ${r.twin.at} of ${r.twin.of}` : '')
+/** Without a kind in the address it opens on the one with most in it. A link that names a work, looks for something or asks for a new one was written for the first kind. */
+function Opens({ museum, m, about }: { museum: string; m: Manifest; about: Museum | undefined }) {
+  const url = useSearchParams(), router = useRouter(), types = kinds(m), said = !!url.get('type'), old = !said && ['open', 'do', 'q', 'room', 'state', 'empty', 'sort'].some((k) => url.get(k))
+  const full = useFullest(museum, m, types, !said && !old), first = old ? types[0] : full
+  // the address says which kind is shown, or a reload and a copied link would show another one
+  const write = !said && !old && first && first !== types[0] ? first.id : null
+  useEffect(() => { if (write) router.replace('?type=' + encodeURIComponent(write), { scroll: false }) }, [write, router])
+  return first ? <Inside museum={museum} m={m} about={about} first={first} /> : <Wait what="Reading the museum" />
+}
+function Inside({ museum, m, about, first }: { museum: string; m: Manifest; about: Museum | undefined; first: ContentType }) {
   const me = useMe()
   const toast = useToast()
   const router = useRouter()
   const url = useSearchParams()
   const types = kinds(m)
-  const type = (url.get('type') && typeOf(m, url.get('type') as string)) || types[0]
+  const type = (url.get('type') && typeOf(m, url.get('type') as string)) || first
   const [q, setQ] = useState(url.get('q') ?? '')
   const late = useLate(q.trim())
   const room = url.get('room') ?? ''
@@ -127,6 +140,8 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
       /* for this visit only */
     }
   }
+  // no picture, but a place in a room
+  const placed = !type.picturePath && !!type.roomPath && type.fields.some((f) => f.control === 'point' && !f.path.includes('[]'))
   const [chosen, setChosen] = useState<{ type: string; rows: Map<string, RecordRow> }>({ type: type.id, rows: new Map() })
   type Box = 'new' | 'import' | 'view' | 'trash'
   const [box, setBox] = useState<Box | null>(null)
@@ -137,7 +152,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const [cols, setCols] = useState<{ type: string; list: string[] | null }>(() => ({ type: '', list: null }))
   // typing in the table itself
   const [write, setWrite] = useState(false)
-  const drafts = useDrafts(museum)
+  const drafts = useOpenDrafts(museum)
   // one column more, asked for by who led here
   const col = url.get('col') ?? ''
   const kept = (cols.type === type.id ? cols.list : typeof window === 'undefined' ? null : readCols(colKey(museum, type.id))) ?? usual(type)
@@ -234,7 +249,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
   const called = type.fields.find((f) => f.path === type.titlePath)
   const columns = useMemo<Column<RecordRow>[]>(
     () => [
-      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : null}<span className="t">{r.title || r.id}</span></span> },
+      { key: 'title', head: 'Title', sorts: true, ...(write && called && typed(called) && may(me, museum, needs(m, type, called.path)) ? writable(type, called) : {}), width: type.picturePath ? '30%' : '32%', cell: (r) => <span className="named">{type.picturePath ? <Thumb src={r.picture} m={m} /> : placed ? <Whereabouts m={m} t={type} r={r} /> : null}<span className="t">{r.title || r.id}</span>{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span> },
       ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute">{words}</span> } }] : []),
       ...shown.flatMap((p) => once(type.fields).find((f) => f.path === p) ?? []).map((f) => (write && typed(f) && inCell(f) && may(me, museum, needs(m, type, f.path)) ? { ...field(f), ...writable(type, f) } : field(f))),
@@ -380,7 +395,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
         {rows ? (
           <>
             {!rows.length ? none : view === 'table' ? (
-              <Table label={type.plural} rows={rows} columns={columns} id={key} title={(r) => r.title || r.id} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openRow || null} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} widths={widths} onWidths={putWidths} {...(write && edits ? { onCells: cells.give, onLeftOut: cells.leftOut } : {})} />
+              <Table label={type.plural} rows={rows} columns={columns} id={key} title={calls} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openRow || null} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} widths={widths} onWidths={putWidths} {...(write && edits ? { onCells: cells.give, onLeftOut: cells.leftOut } : {})} />
             ) : view === 'plan' ? (
               <OnPlan museum={museum} m={m} type={type} rows={rows} next={l.next} more={l.more} open={at1 >= 0 ? rows[at1] : undefined} onOpen={show} />
             ) : (
@@ -395,7 +410,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
           </>
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Bones as={view === 'table' ? 'table' : 'pictures'} what={'Reading ' + type.plural.toLowerCase()} />}
       </div>
-      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
+      {openId ? <RecordPanel key={type.id} museum={museum} m={m} t={type} id={openId} exhibition={(at1 >= 0 ? rows?.[at1].exhibition : ex) || null} twin={at1 >= 0 ? rows?.[at1].twin : undefined} alone={!!rows && at1 < 0} place={at1 >= 0 ? { at: at1 + 1, of: l.total ?? rows?.length ?? 0 } : undefined} onStep={at1 >= 0 ? step : undefined} onClose={shut} onChanged={again} /> : null}
       {open === 'new' && edits && type.many ? <NewRecord museum={museum} manifest={m} type={type} exhibition={exhibition || undefined} onClose={() => setOpen(null)} /> : null}
       {open === 'import' && edits ? (
         <Import museum={museum} type={type} exhibition={exhibition || undefined} read={() => everyRow(true)} onClose={() => setOpen(null)} onDone={(o) => { toast({ text: told(o), bad: !o.kept.length }); setTurn((n) => n + 1) }} />
@@ -439,12 +454,12 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
   return (
     <ul className={'pictures' + (chosen?.size ? ' choosing' : '')} onKeyDown={move}>
       {rows.map((r) => {
-        const k = name(r), src = safeUrl(r.picture ? smallPictureOf(m, r.picture) : null, 'image', m.address), called = r.title || r.id
+        const k = name(r), src = safeUrl(r.picture ? smallPictureOf(m, r.picture) : null, 'image', m.address), called = calls(r)
         return (
           <li key={k} data-key={k} data-open={k === open || undefined} className={'work' + (k === open ? ' open' : '') + (chosen?.has(k) ? ' chosen' : '')}>
             <a className="cover go-work" href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={k === open ? 'true' : undefined} onClick={(e: MouseEvent) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(r, e) }}>
               <span className="shot">{src ? <img src={src} alt="" loading="lazy" decoding="async" /> : <span className="s">No picture yet</span>}</span>
-              <span className="t">{called}</span>
+              <span className="t">{r.title || r.id}{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</span>
               <span className="s">{under(r)}</span>
             </a>
             <StateChip state={r.state} proposals={r.proposals} />

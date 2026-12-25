@@ -16,6 +16,14 @@ import { refresh, useGet } from '../../lib/useGet'
 import { when } from '../../lib/when'
 
 const KIND: Record<string, string> = { translation: 'a translation', voice: 'a sound', summary: 'a summary', picture: 'a picture', copy: 'a copy' }
+/** Takes off the site what makers have taken back, and nothing else. `look`: a person has to look there; `bad`: it did not go out. */
+export async function takeOffNow(museum: string): Promise<{ look: string | null; bad: string; said: string }> {
+  const done = await api<StoriesOffDone>(path(['museums', museum, 'stories', 'off']), { method: 'POST' }), ends = []
+  for (const b of done.batches) ends.push(await settled(museum, b))
+  const bad = ends.map(outcome).filter((o) => o.bad).map((o) => o.text).join(' ')
+  // a museum that takes nothing from here yet: nobody is told that it is done
+  return { look: done.look, bad, said: bad || done.look ? '' : ends.some((b) => b.checking) ? 'It is on its way. The museum’s own check still goes on; the words leave the site by themselves after it.' : ends.length ? 'The words are off the site.' : 'Nothing of them was on the site any more.' }
+}
 type Item = StoriesOff['items'][number]
 export function TakeOff({ museum }: { museum: string }) {
   const at = path(['museums', museum, 'stories', 'off'])
@@ -35,14 +43,10 @@ export function TakeOff({ museum }: { museum: string }) {
     setWrong(null)
     setLook('')
     try {
-      const done = await api<StoriesOffDone>(at, { method: 'POST' }), ends = []
-      for (const b of done.batches) ends.push(await settled(museum, b))
-      const bad = ends.map(outcome).filter((o) => o.bad)
-      // a museum that takes nothing from here yet: a person has to look there, and nobody is told that it is done
+      const done = await takeOffNow(museum)
       if (done.look) setLook(done.look)
-      if (bad.length) setWrong({ text: bad.map((o) => o.text).join(' '), more: [] })
-      else if (ends.some((b) => b.checking)) toast('It is on its way. The museum’s own check still goes on; the words leave the site by themselves after it.')
-      else if (!done.look) toast(ends.length ? 'The words are off the site.' : 'Nothing of them was on the site any more.')
+      if (done.bad) setWrong({ text: done.bad, more: [] })
+      else if (done.said) toast(done.said)
     } catch (e) {
       const p = e instanceof ApiError ? (e.body as { problems?: Problem[] } | undefined)?.problems : undefined
       setWrong({ text: words(e), more: (p ?? []).filter((x) => x.level === 'block').map((x) => x.message) })

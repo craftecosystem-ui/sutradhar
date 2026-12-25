@@ -1,6 +1,6 @@
 'use client'
 import type { ReactNode } from 'react'
-import { useOutbox, useDrafts } from '../lib/me'
+import { useOpenDrafts, useOutbox } from '../lib/me'
 import { sayState } from '../lib/outbox'
 
 export function Title({ children, right }: { children: ReactNode; right?: ReactNode }) {
@@ -14,7 +14,7 @@ export function Title({ children, right }: { children: ReactNode; right?: ReactN
 /** "3 changes, kept as a draft": quiet, and the only sign of saving there is. */
 export function SaveState({ museum }: { museum: string }) {
   const { state } = useOutbox(museum)
-  const drafts = useDrafts(museum)
+  const drafts = useOpenDrafts(museum)
   const n = drafts.data?.total ?? drafts.data?.items.length ?? 0
   const bad = !state.kept || state.edits.some((e) => e.state === 'refused' || e.state === 'conflict')
   return (

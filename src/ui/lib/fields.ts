@@ -16,6 +16,9 @@ export function needs(m: Manifest, t: ContentType, path = ''): Right {
   return 'works'
 }
 
+/** The path of a text in another language that the museum keeps. */
+export const inWords = (t: ContentType, path: string) => t.fields.some((f) => f.translations?.languages.some((l) => f.translations!.path.replace('{lang}', l) === path))
+
 export interface Difference { path: string; label: string; field: Field }
 /** Every field in which two records differ, also inside their lists: line by line, with the number of the line in its name. */
 export function differences(fields: readonly Field[], a: unknown, b: unknown): Difference[] {

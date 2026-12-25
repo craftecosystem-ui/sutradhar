@@ -9,7 +9,7 @@ import type { Change, CheckAnswer, RecordAnswer } from '../../shared/types'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
-import { may, mayTakeBack, useDrafts, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, useMe, useOpenDrafts, useOutbox } from '../lib/me'
 import { recordHref } from '../lib/museum'
 import { sayState } from '../lib/outbox'
 import { href } from '../lib/pages'
@@ -33,7 +33,7 @@ async function redo(museum: string, c: Change) {
 export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | undefined; proposals: number }) {
   const me = useMe()
   const toast = useToast()
-  const drafts = useDrafts(museum)
+  const drafts = useOpenDrafts(museum)
   const { box, state } = useOutbox(museum)
   const held = useLookOnly(museum)
   const [open, setOpen] = useState(false)

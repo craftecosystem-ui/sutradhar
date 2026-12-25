@@ -150,6 +150,8 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .side-body { display: flex; flex-direction: column; gap: 18px; }
 .side-body .big { font-size: var(--t4); line-height: 1.2; font-weight: 640; letter-spacing: -0.015em; }
 .side-body .under { margin-top: 8px; gap: 6px 10px; }
+button.side-pic { position: relative; width: 100%; padding: 0; border: 0; cursor: pointer; }
+button.side-pic .btn { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; pointer-events: none; }
 .side-pic { display: block; border-radius: var(--r3); background: var(--well); overflow: hidden; }
 .side-pic img { display: block; width: 100%; height: min(17rem, 34dvh); object-fit: contain; }
 .side-fields { display: flex; flex-direction: column; gap: 16px; }
@@ -326,6 +328,8 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 @media (max-width: 1199.9px) { .table .named { min-width: 190px; } }
 /* a name that is pressed is not broken inside a word */
 .table .word { overflow-wrap: break-word; }
+.named .where { background: none; }
+.named .where svg { display: block; width: 100%; height: 100%; }
 .named .thumb { width: 52px; height: 40px; border-radius: 6px; }
 
 /* the plan is drawn with the page's own colours */

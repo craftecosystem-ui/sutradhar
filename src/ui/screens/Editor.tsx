@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
-import { GROUPS, typeOf, type ContentType, type Group, type Manifest, type Setting } from '../../shared/manifest'
+import { GROUPS, typeOf, type ContentType, type Field, type Group, type Language, type Manifest, type Setting } from '../../shared/manifest'
 import type { Conflict as Clash, Json, RecordAnswer, RecordRow } from '../../shared/types'
 import { Thumb } from '../controls/Thumb'
 import { Conflict } from '../controls/Conflict'
@@ -12,11 +12,12 @@ import { Segments, TextField, Tick } from '../controls/Field'
 import { Refused, Wait } from '../controls/State'
 import { Tabs, tabId } from '../controls/Tabs'
 import { useToast } from '../controls/Toast'
+import { inOther, PickBeside, Two, useBeside } from '../fields/Beside'
 import { FieldControl } from '../fields/FieldControl'
 import { path, words } from '../lib/api'
 import { needs } from '../lib/fields'
 import { change, takeBack } from '../lib/edits'
-import { may, mayTakeBack, useKeep, useMe, useOutbox } from '../lib/me'
+import { may, mayTakeBack, mayWrite, useKeep, useMe, useOutbox } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
@@ -75,12 +76,13 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   useEffect(() => {
     if (asked) document.querySelector<HTMLElement>(`[data-path="${CSS.escape(asked)}"] :is(input, textarea, button)`)?.focus()
   }, [asked])
+  const beside = useBeside(museum, m, t)
   const [old, setOld] = useState(false)
   const [open, setOpen] = useState<'history' | 'undo' | 'away' | null>(null)
   const [later, setLater] = useState(false)
   const item = laidOver(rec.draft ?? rec.published, edits)
   const shownItem = old ? (rec.seen ?? {}) : item
-  const writes = (f: { path: string }) => may(me, museum, needs(m, t, f.path))
+  const writes = (f: { path: string }) => mayWrite(me, museum, m, t, f.path)
   const title = String(at(item, t.titlePath ?? 'title') ?? '') || rec.title || rec.id
   const clash = edits.find((e) => e.state === 'conflict')
   const waiting: Clash[] = clash?.theirs ?? rec.conflicts
@@ -145,27 +147,32 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
         <main id="page" className="details" tabIndex={-1} aria-label="Everything about this record">
           {groups.length > 1 ? <Tabs label="Part" panelId={PANEL} tabs={groups.map((g) => ({ value: g, label: g }))} value={group} onPick={setGroup} /> : null}
           <div id={PANEL} role={groups.length > 1 ? 'tabpanel' : undefined} aria-labelledby={groups.length > 1 ? tabId(PANEL, group) : undefined} className="stack inner">
+            {top.some((f) => f.group === group && f.translations) ? <PickBeside {...beside} /> : null}
             {old ? <p className="panel">These are the values visitors see now. Untick “Show what visitors see now” to change them.</p> : null}
             {top
               .filter((f) => f.group === group && applies(f, shownItem))
               .map((f) => {
-                const s = seen(f, item, rec.values.find((v) => v.path === f.path), edits)
-                return (
-                  <div key={f.path + old} data-path={f.path}>
-                  <FieldControl
-                    field={f}
-                    museum={museum}
-                    manifest={m}
-                    record={shownItem}
-                    exhibition={exhibition}
-                    value={old ? (at(shownItem, f.path) as Json | undefined) : s.value}
-                    readOnly={old || !writes(f)}
-                    wrong={old ? undefined : s.edit?.state === 'refused' ? s.edit.message : problems.find((p) => p.field?.split('[')[0] === f.path && p.level === 'block')?.message}
-                    source={old ? undefined : { ...s.source, onBack: writes(f) ? () => keep({ type: t.id, id: rec.id, path: f.path, op: 'unset', base: rec.base, ...where }) : undefined }}
-                    onValue={(v) => keep({ type: t.id, id: rec.id, path: f.path, base: rec.base, ...where, ...editOf(v) })}
-                  />
-                  </div>
-                )
+                const one = (x: Field, lang?: Language) => {
+                  const s = seen(x, item, rec.values.find((v) => v.path === x.path), edits)
+                  return (
+                    <FieldControl
+                      field={x}
+                      museum={museum}
+                      manifest={m}
+                      record={shownItem}
+                      id={{ type: t.id, id: rec.id }}
+                      lang={lang}
+                      exhibition={exhibition}
+                      value={old ? (at(shownItem, x.path) as Json | undefined) : s.value}
+                      readOnly={old || !writes(x)}
+                      wrong={old ? undefined : s.edit?.state === 'refused' ? s.edit.message : problems.find((p) => p.field?.split('[')[0] === x.path && p.level === 'block')?.message}
+                      source={old ? undefined : { ...s.source, onBack: writes(x) ? () => keep({ type: t.id, id: rec.id, path: x.path, op: 'unset', base: rec.base, ...where }) : undefined }}
+                      onValue={(v) => keep({ type: t.id, id: rec.id, path: x.path, base: rec.base, ...where, ...editOf(v) })}
+                    />
+                  )
+                }
+                const o = inOther(f, beside.lang)
+                return <div key={f.path + old} data-path={f.path}><Two other={o ? one(o, beside.lang) : null}>{one(f)}</Two></div>
               })}
             {!old && altFields(t).some((f) => f.group === group) ? <DescribePart museum={museum} m={m} t={t} id={rec.id} exhibition={exhibition} item={item} /> : null}
             {group === 'Words' && spoken(t) && m.source ? <section className="stack tight" aria-labelledby="spoken"><h2 id="spoken">Spoken guide</h2><GuidePart museum={museum} m={m} type={t.id} id={rec.id} exhibition={exhibition} /></section> : null}

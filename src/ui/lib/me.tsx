@@ -2,7 +2,9 @@
 /** Who is here, what they may do, and their outbox. Everything inside the shell can rely on `me`. */
 import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import type { ChangesAnswer, ApiError as Refusal, Change, Me, Page, Right } from '../../shared/types'
+import type { ContentType, Manifest } from '../../shared/manifest'
 import { api, ApiError, path } from './api'
+import { inWords, needs } from './fields'
 import { Outbox, type Answer, type Edit, type Kept, type Shelf } from './outbox'
 import { know, refresh, useGet } from './useGet'
 
@@ -15,6 +17,8 @@ export function useMe(): Me {
   return me
 }
 export const may = (me: Me, museum: string, right: Right) => me.access[museum]?.rights.includes(right) ?? me.everywhere.includes(right)
+/** May this person change this field? Words in another language need only the right to words, as on the server (changes.ts, rightFor). */
+export const mayWrite = (me: Me, museum: string, m: Manifest, t: ContentType, field: string) => { const r = needs(m, t, field); return may(me, museum, r) || (r === 'works' && inWords(t, field) && may(me, museum, 'words')) }
 /** Everybody but a viewer. */
 export const mayWork = (me: Me, museum: string) => (me.access[museum]?.rights ?? me.everywhere).some((r) => r !== 'read')
 /** The server's rule for taking a waiting change back: one's own, or anybody's for who may publish. */
@@ -77,7 +81,10 @@ export function useOutbox(museum?: string) {
   const edits = useMemo<Kept[]>(() => (museum ? state.edits.filter((e) => e.museum === museum) : state.edits), [state, museum])
   return { box, state: useMemo(() => ({ ...state, edits }), [state, edits]) }
 }
-/** Drafts of a museum that wait to be published. */
+/** Those among them that somebody still has to publish: not what already has its day. */
+export const openDrafts = (museum: string, more: { limit?: number; cursor?: string | null } = {}) => path(['museums', museum, 'changes'], { state: 'draft', planned: '0', ...more })
+export const useOpenDrafts = (museum: string) => useGet<Page<Change>>(openDrafts(museum))
+/** All drafts of a museum, also what is planned: for what a field shows. */
 export const useDrafts = (museum: string | null) => useGet<Page<Change>>(museum && path(['museums', museum, 'changes'], { state: 'draft' }))
 
 /** Keeps edits: into the browser at once, to the server when typing stops. */

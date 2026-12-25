@@ -89,6 +89,8 @@
   .works, .details { position: relative; overflow-y: auto; }
   .stage .view { min-height: 0; overflow: hidden; }
 }
+/* two languages need the width of two */
+@media (min-width: 1181px) { .details:has(.beside2) { flex-basis: 640px; max-width: 760px; } }
 @media (max-width: 1180px) { .editor { flex-wrap: wrap; } .details { max-width: none; flex-basis: 420px; } }
 @media (max-width: 860px) {
   .editor { flex-direction: column; }

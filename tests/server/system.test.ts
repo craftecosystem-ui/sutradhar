@@ -210,3 +210,11 @@ test('e-mails: what each has chosen, of museums they may see, once an hour, with
   assert.ok(!sent.some((l) => l.to === 'visitor@example.org'))
   const n = sent.length; await cron(); assert.equal(sent.length, n, 'not again within the hour')
 })
+
+test('the kind of content somebody last used in a museum is kept for them alone, beside what they chose before', async () => {
+  const save = (kinds: unknown, who = second) => ask('PATCH', '/me', who, { prefs: { kinds } }), of = async (who: string) => (await ask('GET', '/me', who)).body.prefs
+  const was = await of(second); assert.deepEqual(was.kinds, {})
+  assert.equal((await save({ clay: 'objects' })).status, 200); assert.equal((await save({ stone: 'sculptures' })).status, 200); assert.equal((await save({ clay: 'artworks' })).status, 200)
+  assert.deepEqual(await of(second), { ...was, kinds: { clay: 'artworks', stone: 'sculptures' } }); assert.deepEqual((await of(me)).kinds, {})
+  for (const x of [null, [], 'objects', { clay: 3 }, { clay: 'a b' }, { '__proto__ ': 'x' }, { clay: 'x'.repeat(200) }]) assert.equal((await save(x)).status, 400, JSON.stringify(x))
+})
