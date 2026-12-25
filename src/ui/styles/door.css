@@ -41,3 +41,7 @@ dialog.dialog:has(> .body > .onperson) { width: min(520px, 100vw); max-width: 10
 .onperson h3 { border-top: 1px solid var(--line); padding-top: 16px; }
 .onperson ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .verdicts { max-height: 40dvh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+/* the address above what is said of it: side by side it breaks in the middle of a word */
+.verdicts tr { display: block; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.verdicts tr:last-child { border-bottom: 0; }
+.verdicts .table :is(td, tbody th) { display: block; padding: 0; border: 0; }
