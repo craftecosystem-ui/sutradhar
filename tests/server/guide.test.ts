@@ -101,7 +101,7 @@ test('one stop is spoken: a marked sound in the library and a proposal; visitors
 })
 
 test('stopped by a person: a guide under way waits and costs nothing, no other begins, and it goes on by itself', async () => {
-  const body = { kind: 'guide', records: [TOUR], langs: ['en'], path: 'stops[3].text' }, e = (await ask<Estimate>('POST', `${M}/make/estimate`, me, body)).body
+  const body = { kind: 'guide', records: [TOUR], langs: ['en'], path: 'stops[0].text' }, e = (await ask<Estimate>('POST', `${M}/make/estimate`, me, body)).body
   fail = () => Response.json({ detail: { code: 'rate_limit_exceeded' } }, { status: 429 }); const j = (await ask('POST', `${M}/make`, me, { ...body, most: e.rupees })).body; await paused(j.id); fail = null
   await ask('PUT', `${M}/stop`, me, { on: true, why: 'Wait' }); const before = await spent(); sent = []; await doWhatIsDue(db)
   assert.deepEqual([sent.length, await spent(), (await db.one<{ state: string }>('SELECT state FROM sd_jobs WHERE id = $1', [j.id]))!.state], [0, before, 'running'])

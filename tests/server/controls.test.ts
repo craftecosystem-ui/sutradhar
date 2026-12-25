@@ -201,10 +201,10 @@ test('many at once: from one place to others, as drafts; what cannot be set ther
 })
 
 test('what is still a draft counts: in a preset, and copied to another room; another museum takes only what visitors get', async () => {
-  const d = await fill({ values: { 'light.strength': 0.35 }, to: ['room:court'] }); assert.equal(d.status, 200, JSON.stringify(d.body)); assert.equal(d.body.changes[0].state, 'draft')
-  const p = await ask('PUT', `${M}/presets/drafted`, me, { name: 'Drafted', from: 'room:court' }); assert.equal(p.status, 200, JSON.stringify(p.body)); assert.equal(p.body.values['light.strength'], 0.35)
-  const r = await fill({ from: { at: 'room:court' }, ids: ['light.strength'], to: ['room:hall'], dryRun: true }); assert.deepEqual(r.body.changes.map((x: { after: number }) => x.after), [0.35])
-  const o = await fill({ from: { at: 'room:court', museum: 'clay' }, ids: ['light.strength'], to: ['museum'], dryRun: true }, me, 'stone'); assert.ok(!JSON.stringify(o.body.changes).includes('0.35'), JSON.stringify(o.body))
+  const d = await fill({ values: { 'light.strength': 0.3 }, to: ['room:court'] }); assert.equal(d.body.changes?.[0]?.state, 'draft', JSON.stringify(d.body))
+  const p = await ask('PUT', `${M}/presets/drafted`, me, { name: 'Drafted', from: 'room:court' }); assert.equal(p.status, 200, JSON.stringify(p.body)); assert.equal(p.body.values['light.strength'], 0.3)
+  const r = await fill({ from: { at: 'room:court' }, ids: ['light.strength'], to: ['room:hall'], dryRun: true }); assert.deepEqual(r.body.changes.map((x: { after: number }) => x.after), [0.3])
+  const o = await fill({ from: { at: 'room:court', museum: 'clay' }, ids: ['light.strength'], to: ['museum'], dryRun: true }, me, 'stone'); assert.equal(o.status, 200); assert.ok(o.body.changes.every((x: { after: number }) => x.after !== 0.3), JSON.stringify(o.body))
   await ask('DELETE', `${M}/presets/drafted`, me); await drop(d)
 })
 test('a preset is kept under a name, changes nothing, and is set where one wants; another museum’s too, if one may look there', async () => {

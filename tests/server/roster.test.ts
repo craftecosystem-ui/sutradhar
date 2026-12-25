@@ -14,6 +14,8 @@ before(async () => { process.env.SUTRADHAR_SEAL = Buffer.alloc(32, 7).toString('
 beforeEach(async () => { post = []; setMail(async (l) => { post.push(l) }); await db.run('DELETE FROM sd_tries') })
 after(async () => { setMail(); await db.close() })
 const quiet = () => new Promise((ok) => setTimeout(ok, 150))
+/** Until so many letters have gone, and then a little, in case there is one too many. */
+const letters = async (n: number) => { for (let i = 0; i < 400 && post.length < n; i++) await new Promise((ok) => setTimeout(ok, 25)); await quiet() }
 const row = async (pattern: string, as = me): Promise<PersonRow | undefined> => (await ask('GET', '/people', as)).body.people.find((p: PersonRow) => p.pattern === pattern)
 const may = async (cookie: string) => (await ask('GET', '/me', cookie)).status
 /** Turned away with a word to ask with, as the sign-in does it. */
@@ -30,7 +32,7 @@ test('asking: once with one word, seen by the owners, who get a letter; yes lets
   const w = await word('asks@example.org')
   assert.equal((await ask('POST', '/auth/ask', null, { ask: w, why: 'I look after the clay room' })).status, 200)
   assert.equal((await ask('POST', '/auth/ask', null, { ask: w })).status, 410, 'a word works once')
-  await quiet()
+  await letters(1)
   assert.deepEqual(post.map((l) => l.to), [OWNER]); assert.match(post[0].text, /I look after the clay room/)
   assert.equal((await ask('GET', '/me', me)).body.asking, 1)
   const r = await row('asks@example.org')
@@ -39,7 +41,7 @@ test('asking: once with one word, seen by the owners, who get a letter; yes lets
   assert.equal((await ask('POST', '/people/decide', me, { pattern: 'asks@example.org', take: true })).status, 400, 'yes to what?')
   post = []
   assert.equal((await ask('POST', '/people/decide', me, { pattern: 'asks@example.org', take: true, grants: [{ museum: 'clay', role: 'editor' }] })).status, 200)
-  await quiet(); assert.deepEqual(post.map((l) => l.to), ['asks@example.org'])
+  await letters(1); assert.deepEqual(post.map((l) => l.to), ['asks@example.org'])
   assert.equal((await ask('GET', '/museums/clay', await signIn(db, 'asks@example.org'))).body.access.role, 'editor')
   assert.equal((await ask('POST', '/people/decide', me, { pattern: 'asks@example.org', take: false })).status, 409, 'answered already')
 })
@@ -100,7 +102,7 @@ test('many at once: checked first without writing; each line is told; nothing th
   const dry = await add(me, entries, { dry: true })
   assert.deepEqual(dry.body.lines.map((l: { verdict: string }) => l.verdict), ['new', 'same', 'more', 'same', 'wrong', 'wrong', 'wrong', 'wrong'])
   assert.equal(await row('new.one@example.org'), undefined, 'only looked')
-  const r = await add(me, entries, { invite: true }); await quiet()
+  const r = await add(me, entries, { invite: true }); await letters(1)
   assert.deepEqual([r.body.done, r.body.letters, post.map((l) => l.to)], [true, 1, ['new.one@example.org']])
   assert.match(post[0].text, /Editor in /); assert.match(post[0].text, /set-password#/)
   assert.deepEqual([(await row('new.one@example.org'))!.name, (await row('there@example.org'))!.grants], ['New One', { clay: 'viewer', stone: 'editor' }])
@@ -168,7 +170,7 @@ test('a link to pass on: only by an owner, only for somebody new, told in the hi
   assert.equal((await ask('POST', '/people/link', me, { pattern: 'listed@example.org' })).status, 409, 'suspended')
   await suspend(me, 'listed@example.org', false)
   assert.equal((await ask('POST', '/people/link', me, { pattern: 'listed@example.org' })).status, 409, 'has a role at the museums')
-  post = []; assert.equal((await ask('POST', '/people/link', me, { pattern: 'has@example.org', send: true })).body.sent, true); await quiet()
+  post = []; assert.equal((await ask('POST', '/people/link', me, { pattern: 'has@example.org', send: true })).body.sent, true); await letters(1)
   assert.ok(!/set-password/.test(post[0].text), 'who has a password needs no link')
 })
 test('without a way to send letters it is said, and nothing fails', async () => {
