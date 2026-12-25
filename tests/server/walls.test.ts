@@ -74,6 +74,8 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const k = await go('POST', '/museums/:m/tasks', {}, { title: 'Mend the lamp', due: '2027-01-05', link: { kind: 'point', id: p.body.id } })
   assert.equal(k.body.due, '2027-01-05')
   await go('PATCH', '/museums/:m/tasks/:id', { id: k.body.id }, { column: 'done' })
+  const note = await go('POST', '/museums/:m/remarks', {}, { text: 'Who mends it?', people: [OWNER] }, { query: `kind=task&id=${k.body.id}` })
+  await go('DELETE', '/museums/:m/remarks/:id', { id: note.body.id })
   await go('DELETE', '/museums/:m/tasks/:id', { id: k.body.id })
   const j = await go('POST', '/museums/:m/jobs', {}, { request: 'Look at the lamps', points: [p.body.id] })
   await go('PATCH', '/museums/:m/jobs/:id', { id: j.body.id }, { state: 'stopped' })
