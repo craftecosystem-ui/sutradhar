@@ -40,7 +40,7 @@ test('what a tool says of itself is what its addresses are', () => {
 const LOOKS: Record<string, (m: string, type: string) => object[]> = {
   who_am_i: () => [{}], list_museums: () => [{}], describe_museum: (museum, type) => [{ museum }, { museum, type }], find_records: (museum, type) => [{ museum }, { museum, type, limit: 1, fields: ['title', 'description'], sort: 'title' }],
   read_record: (museum, type) => [{ museum, type, id: 'a1' }], record_history: (museum, type) => [{ museum, type, id: 'a1' }], compare_versions: (museum, type) => [{ museum, type, id: 'a1' }], list_changes: (museum) => [{ museum }, { museum, state: 'undone', full: true }],
-  check_changes: (museum) => [{ museum, quick: true }], publishing_rules: (museum) => [{ museum }], list_publications: (museum) => [{ museum }], list_trash: (museum) => [{ museum }], read_values: (museum) => [{ museum }, { museum, scope: 'museum', key: 'note' }],
+  check_changes: (museum) => [{ museum, quick: true }], publishing_rules: (museum) => [{ museum }], list_publications: (museum) => [{ museum }], list_trash: (museum) => [{ museum }], list_bin: (museum) => [{ museum }], read_values: (museum) => [{ museum }, { museum, scope: 'museum', key: 'note' }],
   translations: (museum) => [{ museum }], reading_marks: (museum) => [{ museum }], list_jobs: (museum) => [{ museum }], list_points: (museum) => [{ museum }], list_walks: (museum) => [{ museum }], list_tasks: (museum) => [{ museum }], find_files: (museum) => [{ museum }, { museum, unused: true, kind: 'image' }],
   visitor_figures: (museum) => [{ museum }, { museum, days: 7 }], room_speed: (museum) => [{ museum }], visitor_comments: (museum) => [{ museum }], visitor_prints: (museum) => [{ museum }], maker_stories: (museum) => [{ museum }], search: () => [{ q: 'clay' }], what_was_done: (museum) => [{}, { museum, agents: true }],
 }
@@ -122,4 +122,18 @@ test('whoever is taken off the roster has no connection any more, from the next 
   for (const x of [() => c.callTool({ name: 'list_museums', arguments: {} }), () => old.callTool({ name: 'list_museums', arguments: {} })]) await assert.rejects(x)
   const r = await fetch(`${s.url}/agent`, { method: 'POST', headers: { authorization: `Bearer ${t}`, 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' })
   assert.deepEqual([r.status, /invalid_token/.test(r.headers.get('www-authenticate') ?? '')], [401, true])
+})
+
+test('the bin: an agent sees nothing of visitors in it, and puts back only what no visitor sees by it', async () => {
+  const t = await ask('POST', '/museums/clay/tasks', me, { title: 'Dust the shelf' })
+  assert.equal((await ask('DELETE', `/museums/clay/tasks/${t.body.id}`, me)).status, 200)
+  await db.run("INSERT INTO comments (id, user_id, body, site) SELECT 'binned', id, 'Private words', 'clay' FROM users WHERE email = $1", [OWNER])
+  assert.equal((await ask('DELETE', '/museums/clay/comments/binned', me)).status, 200)
+  const c = await today(s.url, all), items = (await c.callTool({ name: 'list_bin', arguments: { museum: 'clay' } }) as Out).structuredContent.items as { id: string; kind: string; canRestore: boolean }[]
+  assert.deepEqual(items.map((x) => [x.kind, x.canRestore]), [['task', true]])
+  const hidden = (await ask('GET', '/museums/clay/bin', me)).body.items.find((x: { kind: string }) => x.kind === 'comment').id as string
+  assert.equal((await c.callTool({ name: 'take_from_bin', arguments: { museum: 'clay', id: hidden } }) as Out).isError, true)
+  assert.ok(!(await c.callTool({ name: 'take_from_bin', arguments: { museum: 'clay', id: items[0].id } }) as Out).isError)
+  assert.ok((await ask('GET', '/museums/clay/tasks', me)).body.items.some((x: { id: string }) => x.id === t.body.id))
+  await c.close()
 })

@@ -11,7 +11,7 @@ import type { BinItem, BinKind, Right } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { config } from '../config'
 import { json, nowIso, type Db, type Param, type Q, type Tx } from '../db'
-import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors'
+import { bad, clash, HttpError, notAllowed, notFound, notReady, personOnly } from '../errors'
 import { lockMuseum } from './drafts'
 import { needleOf, usesOf } from './files'
 import { actorOf, log, studioLog, type Actor } from './log'
@@ -66,11 +66,13 @@ export async function outOfBin(q: Tx, r: BinRow): Promise<void> {
 }
 export const inBin = (q: Q, museum: string, kind: BinKind, item: string) => q.one<BinRow>('SELECT * FROM sd_bin WHERE museum = $1 AND kind = $2 AND item = $3 AND going_at IS NULL ORDER BY at DESC LIMIT 1', [museum, kind, item])
 
-const may = (c: Call, k: BinKind) => { const r = KINDS[k].right; return r === 'work' ? c.access.rights.some((x) => x !== 'read') : c.access.rights.includes(r) }
+/** What an agent sees of the bin: nothing of visitors, and no safety copies, which are an owner's. An exhibition it sees, and a person puts it back. */
+const SEEN: BinKind[] = ['file', 'exhibition', 'story', 'task'], BACK: BinKind[] = ['file', 'story', 'task']
+const may = (c: Call, k: BinKind) => { if (c.who.agent && !SEEN.includes(k)) return false; const r = KINDS[k].right; return r === 'work' ? c.access.rights.some((x) => x !== 'read') : c.access.rights.includes(r) }
 const isOwner = (c: Call) => c.access.role === 'owner' && c.access.rights.includes('people')
 async function list(c: Call): Promise<{ items: BinItem[] }> {
-  const kinds = (Object.keys(KINDS) as BinKind[]).filter((k) => may(c, k) || isOwner(c)), rows = kinds.length ? await c.db.query<Omit<BinRow, 'holds'>>(`SELECT id, kind, item, title, says, by_email, at, going_at FROM sd_bin WHERE museum = $1 AND kind IN (${kinds.map((_, i) => `$${i + 2}`).join(', ')}) ORDER BY at DESC, id LIMIT 1000`, [c.museum.id, ...kinds]) : []
-  return { items: rows.map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind) && !shut(c, r.kind), canRemove: isOwner(c) && !shut(c, r.kind) })) }
+  const kinds = (Object.keys(KINDS) as BinKind[]).filter((k) => may(c, k) || (isOwner(c) && !c.who.agent)), rows = kinds.length ? await c.db.query<Omit<BinRow, 'holds'>>(`SELECT id, kind, item, title, says, by_email, at, going_at FROM sd_bin WHERE museum = $1 AND kind IN (${kinds.map((_, i) => `$${i + 2}`).join(', ')}) ORDER BY at DESC, id LIMIT 1000`, [c.museum.id, ...kinds]) : []
+  return { items: rows.map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind) && (!c.who.agent || BACK.includes(r.kind)) && !shut(c, r.kind), canRemove: isOwner(c) && !c.who.agent && !shut(c, r.kind) })) }
 }
 const find = async (q: Q, c: Call, lock = '') => (await q.one<BinRow>(`SELECT * FROM sd_bin WHERE museum = $1 AND id = $2${lock}`, [c.museum.id, c.params.id])) ?? notFound('It is no longer in the bin.')
 const nameOf = (r: Pick<BinRow, 'kind' | 'title'>) => (KINDS[r.kind].word ? `${KINDS[r.kind].word} “${r.title}”` : r.title)
@@ -81,6 +83,7 @@ async function restore(c: Call): Promise<{ ok: true }> {
     await lockMuseum(q, c.museum.id)
     const r = await find(q, c, ' FOR UPDATE'), a = actorOf(c.who, c.museum.id)
     if (!may(c, r.kind)) return notAllowed()
+    if (c.who.agent && !BACK.includes(r.kind)) return personOnly()
     open(c, r.kind)
     if (r.going_at) return clash('It is being removed for good.')
     await outOfBin(q, r)
@@ -152,7 +155,7 @@ export async function emptyBin(db: Db): Promise<number> {
 
 const M = '/museums/:m/bin'
 export const binRoutes: Route[] = [
-  { method: 'GET', path: M, for: 'read', agents: 'never', writes: null, run: list },
-  { method: 'POST', path: `${M}/:id/restore`, for: 'read', agents: 'never', writes: 'bin', run: restore },
+  { method: 'GET', path: M, for: 'read', agents: 'read', writes: null, run: list },
+  { method: 'POST', path: `${M}/:id/restore`, for: 'read', agents: 'draft', writes: 'bin', run: restore },
   { method: 'POST', path: `${M}/:id/gone`, for: 'people', agents: 'never', fresh: true, writes: 'bin', run: removeForGood },
 ]
