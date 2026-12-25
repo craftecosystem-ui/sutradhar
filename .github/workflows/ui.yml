@@ -16,28 +16,19 @@ concurrency:
 env:
   NEXT_TELEMETRY_DISABLED: 1
 jobs:
-  look:
-    # core: pictures and rules of the seven screens judged first, at the own address and through a museum's own site; rest: of all others.
-    # press: every button once with real clicks, as Translator, as Owner, and of the core through the museum's site.
-    # Each stops by itself after 19 minutes and says where it stood.
+  # pictures and rules of the screens judged first, at the own address and through a museum's own site
+  core:
     strategy:
       fail-fast: false
       matrix:
         include:
           - { part: core, run: look, port: 3400, only: core }
           - { part: core-door, run: look, port: 3401, only: core }
-          - { part: rest, run: look, port: 3400, only: rest }
-          - { part: press-translator, run: press, port: 3400, role: Translator, half: 1 }
-          - { part: press-translator-2, run: press, port: 3400, role: Translator, half: 2 }
-          - { part: press-owner, run: press, port: 3400, role: Owner, half: 1 }
-          - { part: press-owner-2, run: press, port: 3400, role: Owner, half: 2 }
-          - { part: press-door, run: press, port: 3401, role: Owner, core: 1 }
-    # GitHub marks a job whose steps were skipped as a success: the name says that nothing was tested
-    name: ${{ matrix.run == 'press' && inputs.only && 'NOT RUN, ' || '' }}${{ matrix.part }}
+    name: ${{ matrix.part }}
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    steps:
+    steps: &steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -46,7 +37,6 @@ jobs:
       # beside the repository, so that they are no part of it
       - run: mkdir -p ../look && npm install --no-audit --no-fund --ignore-scripts --prefix ../look puppeteer-core@26 axe-core@4
       - name: start
-        if: matrix.run != 'press' || !inputs.only
         env:
           SUTRADHAR_DEV_SIGNIN: '1'
           # the museums' real content out of museums/<id>/content.json, in this machine's own database
@@ -67,8 +57,6 @@ jobs:
           for i in $(seq 1 90); do curl -fsS http://localhost:3401/sutradhar/api/auth/options && exit 0; sleep 2; done
           cat next.log; exit 1
       - name: look
-        # single pictures are wanted quickly: the buttons are pressed when everything runs
-        if: matrix.run != 'press' || !inputs.only
         env:
           ONLY: ${{ inputs.only }}
           PART: ${{ matrix.only }}
@@ -81,3 +69,44 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'ui-${{ matrix.part }}', path: out, if-no-files-found: ignore, retention-days: 7 }
+  # of all others
+  rest:
+    strategy: { matrix: { include: [{ part: rest, run: look, port: 3400, only: rest }] } }
+    name: rest
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps: *steps
+  # every button once with real clicks, as Translator, as Owner, and of the core through the museum's site. Left out, and marked
+  # by GitHub as skipped, when only some pictures were asked for. Each stops by itself after 19 minutes and says where it stood.
+  press:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: press-translator, run: press, port: 3400, role: Translator, half: 1 }
+          - { part: press-translator-2, run: press, port: 3400, role: Translator, half: 2 }
+          - { part: press-owner, run: press, port: 3400, role: Owner, half: 1 }
+          - { part: press-owner-2, run: press, port: 3400, role: Owner, half: 2 }
+          - { part: press-door, run: press, port: 3401, role: Owner, core: 1 }
+    name: ${{ matrix.part }}
+    if: (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')) && !inputs.only
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps: *steps
+  # For whoever deploys: these three are "success" only when all of their part really ran on this commit and found nothing.
+  core-ran:
+    needs: core
+    if: success() && (!inputs.only || inputs.only == 'pictures')
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "core and core-door ran on $GITHUB_SHA" }]
+  rest-ran:
+    needs: rest
+    if: success() && (!inputs.only || inputs.only == 'pictures')
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "rest ran on $GITHUB_SHA" }]
+  press-ran:
+    needs: press
+    if: success() && !inputs.only
+    runs-on: ubuntu-latest
+    steps: [{ run: echo "every button was pressed on $GITHUB_SHA" }]

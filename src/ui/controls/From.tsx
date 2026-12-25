@@ -15,7 +15,7 @@ export function From({ from, usual, own, onBack, label }: Source & { label: stri
     <div className="from">
       <span>{own ? `Set here.${usual === undefined ? '' : ` From ${from}: ${usual}`}` : `Comes from ${from}${usual === undefined ? '' : ': ' + usual}`}</span>
       {own && onBack ? (
-        <button type="button" className="word" aria-label={`Use the value from ${from} for ${label}`} onClick={onBack}>
+        <button type="button" className="word" aria-label={`Use that value, from ${from}, for ${label}`} onClick={onBack}>
           Use that value
         </button>
       ) : null}
