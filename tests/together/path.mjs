@@ -21,6 +21,9 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   const does = async (what, f) => { try { await f() } catch (e) { bad.push(`${name}: ${what}: ${e.message}`); console.log('STOPPED', name, what, e.message) } await seen(what) }
   /** The field called Story, where it can be seen; what was typed is what it holds. */
   const story = () => page.evaluateHandle(() => [...document.querySelectorAll('textarea, input')].find((e) => /^Story/.test(e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? document.getElementById(e.getAttribute('aria-labelledby') ?? '')?.textContent ?? '') && e.getClientRects().length) ?? null).then((h) => h.asElement())
+  /** The line of the work in the list, once it is drawn. */
+  const line = () => untilTrue('its line in the list', 40_000, () => page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].some((a) => a.textContent.trim().startsWith(t)), one.title))
+  const beside = async () => { await line(); await page.evaluate((t) => [...document.querySelectorAll('#page a, #page .go')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title) }
   await signIn(page, OFFICE); await seen('first page')
   const list = (await good(page, 'GET', `${A}/records?type=${M.type}`)).items, one = list[0], other = list[5]
   const old = (await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(one.id)}`)).draft.text, few = old.split(' ').slice(0, 5).join(' '), fresh = 'New words of the ' + name, theirs = 'Not this one, ' + name
@@ -31,8 +34,8 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   await does('its words searched', async () => { await click(page, 'Search'); await wait(500); await page.keyboard.type(few); await wait(2500) })
   await does('found', async () => { await page.keyboard.press('Enter'); await wait(4000); if (!(await story())) throw new Error('what was searched is not on the screen') })
   // the other way: through the list
-  await does('content', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await says(page, one.title) })
-  await does('opened beside', async () => { await page.evaluate((t) => [...document.querySelectorAll('a')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title); await wait(3000); if (!(await story())) throw new Error('the text is not on the screen') })
+  await does('content', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await line() })
+  await does('opened beside', async () => { await beside(); await wait(3000); if (!(await story())) throw new Error('the text is not on the screen') })
   await does('changed', async () => {
     if (!(await story())) { await click(page, 'Words'); await wait(800) }
     const f = await story(); assert.ok(f, 'no text to change'); await f.evaluate((e) => e.scrollIntoView({ block: 'center' })); await f.click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(fresh); await wait(4000)
@@ -45,8 +48,8 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
     console.log('the words in the museum', JSON.stringify(lies)); assert.ok(lies.free, 'the new words are there and cannot be seen')
   })
   await inner(page)?.evaluate(() => { window.__paint = false }).catch(() => undefined)
-  await does('back beside its list', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await says(page, one.title); await page.evaluate((t) => [...document.querySelectorAll('a')].find((a) => a.textContent.trim().startsWith(t)).click(), one.title); await wait(3000) })
-  await does('publish pressed', async () => { await click(page, 'Publish this', 4000).catch(async () => { bad.push(`${name}: nothing beside the text publishes only it`); await click(page, 'Publish', 4000).catch(async () => { await click(page, 'Close'); await wait(800); await click(page, 'Publish') }) }); await untilTrue('the page Publishing', 20_000, () => page.url().includes('/publishing')); await wait(2500) })
+  await does('back beside its list', async () => { await go(page, `${OFFICE}/sutradhar/m/${museum}/content`); await line(); await beside(); await wait(3000) })
+  await does('publish pressed', async () => { await click(page, 'Publish only this', 4000).catch(async () => { bad.push(`${name}: nothing beside the text publishes only it`); await click(page, 'Publish', 4000).catch(async () => { await click(page, 'Close'); await wait(800); await click(page, 'Publish') }) }); await untilTrue('the page Publishing', 20_000, () => page.url().includes('/publishing')); await wait(2500) })
   await does('only this', async () => {
     const ticked = await page.evaluate((t) => { const row = [...document.querySelectorAll('tr')].find((x) => x.textContent.includes(t)), box = row.querySelector('input[type=checkbox], [role=checkbox]'), on = box.checked ?? box.getAttribute('aria-checked') === 'true'; if (on) box.click(); return on }, theirs)
     if (ticked) bad.push(`${name}: a colleague's change was ticked too`)
@@ -57,11 +60,13 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
     const v = await visitors(); assert.ok(v.includes(fresh), 'visitors do not read the new words'); assert.ok(!v.includes(theirs), 'a colleague’s change went out too')
   })
   await does('undone', async () => {
-    await click(page, 'Undo', 5000); await wait(1200); await seen('undo asked'); await click(page, 'Take it back now', 8000)
+    // at the desk from the word that says it is out, on the telephone later, from the list
+    if (name === 'desk') { const b = await page.waitForSelector('.toasts button:not(.shut)', { timeout: 8000 }); assert.equal(await b.evaluate((x) => x.textContent), 'Undo'); await b.click() }
+    else { await click(page, 'Undo Publication', 10_000); await wait(1200); await seen('undo asked'); await click(page, 'Undo it now', 10_000) }
     await untilTrue('visitors read the old words again', 150_000, async () => { const v = await visitors(); return v.includes(few) && !v.includes(fresh) })
     await wait(2000)
   })
-  await does('earlier publications', async () => { await page.evaluate(() => document.getElementById('old').scrollIntoView()) })
+  await does('earlier publications', async () => { await says(page, 'Undone. Visitors see again'); await page.evaluate(() => document.getElementById('old').scrollIntoView()) })
   // so that the next one begins where this one did
   if (!(await visitors()).includes(few)) { const l = (await api(page, 'GET', `${A}/batches`)).body.items.filter((b) => b.state === 'published'); const b = await api(page, 'POST', `${A}/batches/${l[1]?.number ?? 0}/back`, {}); console.log('tidied', b.status, JSON.stringify(b.body).slice(0, 200)); await wait(20_000) }
   const left = (await good(page, 'GET', `${A}/changes?state=draft`)).items; console.log('waits', left.map((c) => c.title + ': ' + c.label).join('; '))

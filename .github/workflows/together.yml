@@ -24,7 +24,7 @@ jobs:
         run: [prove]
     name: ${{ matrix.museum }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     services: &services
       postgres:
         image: postgres:17-alpine
@@ -47,7 +47,7 @@ jobs:
         env: { MUSEUM: '${{ matrix.museum }}' }
         run: bash tests/together/stand.sh "$MUSEUM"
       - name: ${{ matrix.run }}
-        env: { MUSEUM: '${{ matrix.museum }}', MINUTES: "${{ matrix.run == 'path' && 24 || 17 }}", NODE_EXTRA_CA_CERTS: '${{ runner.temp }}/together/ca.pem' }
+        env: { MUSEUM: '${{ matrix.museum }}', MINUTES: "${{ matrix.run == 'path' && 40 || 45 }}", NODE_EXTRA_CA_CERTS: '${{ runner.temp }}/together/ca.pem' }
         run: node "tests/together/${{ matrix.run }}.mjs" "$MUSEUM" out ../look/node_modules
       - if: always()
         run: mkdir -p out && cp "$RUNNER_TEMP"/together/*.log out/ || true
@@ -60,6 +60,6 @@ jobs:
       matrix: { museum: [stone], run: [path] }
     name: path-${{ matrix.museum }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     services: *services
     steps: *steps

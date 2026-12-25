@@ -1,6 +1,6 @@
 /** The museums of this run: where each one's public code lies, and one kind of record to change. What is built is `main`: what is released. */
 export const MUSEUMS = {
-  stone: { repository: 'https://github.com/craftecosystem-ui/virtual-walkthrough-stone.git', type: 'sculptures', content: '/api/stone/content' },
+  stone: { repository: 'https://github.com/craftecosystem-ui/virtual-walkthrough-stone.git', type: 'sculptures', content: '/api/stone/content', slow: 3 },
   clay: { repository: 'https://github.com/craftecosystem-ui/virtual-walkthrough-clay.git', type: 'artworks', content: '/api/content' },
   'hand-block': { repository: 'https://github.com/craftecosystem-ui/virtual-walkthrough.git', type: 'artworks', content: '/api/content' },
 }

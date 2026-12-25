@@ -11,11 +11,13 @@ const M = MUSEUMS[museum], SITE = site(museum), manifest = JSON.parse(fs.readFil
 const ROOMS = new Set(manifest.rooms.map((r) => r.id)), ROOM = manifest.rooms.find((r) => r.level === manifest.levels[0].id)?.id ?? manifest.rooms[0].id
 assert.equal(manifest.address, SITE, 'the museum of this run is not the one Sutradhar shows')
 fs.mkdirSync(out, { recursive: true })
+/** How much longer than the others this museum takes where a processor draws the pictures. */
+const SLOW = M.slow ?? 1
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = Date.now() + Number(process.env.MINUTES ?? 17) * 60_000, results = []
 const left = (most) => Math.max(1000, Math.min(most, until - Date.now()))
 
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000, defaultViewport: { width: 1440, height: 860 },
+  executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', protocolTimeout: 240_000 * SLOW, defaultViewport: { width: 1440, height: 860 },
   // no name but ours leads anywhere: this run cannot reach a live museum
   args: ['--no-sandbox', '--host-resolver-rules=MAP *.museum.test 127.0.0.1, MAP accounts.google.com 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--ignore-certificate-errors', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--mute-audio', '--disable-accelerated-2d-canvas'],
 })
@@ -50,7 +52,7 @@ async function open(at = browser) {
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log('no picture of', name, e.message))
 const text = (at) => at.evaluate(() => document.body?.textContent ?? '')
 async function untilTrue(what, most, f) {
-  const end = Date.now() + left(most)
+  const end = Date.now() + left(most * SLOW)
   for (;;) {
     const v = await f()
     if (v) return v
