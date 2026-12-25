@@ -55,7 +55,7 @@ export function Frame({ museum, children }: { museum: string; children: ReactNod
                 </main>
               </>
             )}
-            {slug === 'publishing' ? null : <Tray key={museum} museum={museum} m={m} proposals={card?.counts.proposals ?? 0} />}
+            {slug === 'publishing' || slug === 'today' ? null : <Tray key={museum} museum={museum} m={m} proposals={card?.counts.proposals ?? 0} />}
           </div>
           <div ref={setSide} className="side-place" />
           {agent ? <AgentPanel key={museum} museum={museum} m={m} onClose={() => setAgent(false)} /> : null}

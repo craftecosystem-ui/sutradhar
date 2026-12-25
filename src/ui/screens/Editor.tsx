@@ -2,7 +2,7 @@
 /** One record, every field its museum gives it. The parts (Label, Place, Light …) and the controls come from the manifest. */
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { GROUPS, typeOf, type ContentType, type Group, type Manifest, type Setting } from '../../shared/manifest'
 import type { Conflict as Clash, Json, RecordAnswer, RecordRow } from '../../shared/types'
 import { Thumb } from '../controls/Thumb'
@@ -64,7 +64,12 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const edits = useMemo(() => ofRecord(state.edits, museum, t.id, rec.id, exhibition), [state.edits, museum, t.id, rec.id, exhibition])
   const top = t.fields.filter((f) => !f.path.includes('[]') && !f.path.includes('*') && f.path !== 'id')
   const groups = GROUPS.filter((g) => top.some((f) => f.group === g))
-  const [group, setGroup] = useState<Group>(groups[0] ?? 'Label')
+  // led here by what was found in one field: its part is open, and the field has the focus
+  const asked = useSearchParams().get('field')
+  const [group, setGroup] = useState<Group>(() => top.find((f) => f.path === asked)?.group ?? groups[0] ?? 'Label')
+  useEffect(() => {
+    if (asked) document.querySelector<HTMLElement>(`[data-path="${CSS.escape(asked)}"] :is(input, textarea, button)`)?.focus()
+  }, [asked])
   const [old, setOld] = useState(false)
   const [open, setOpen] = useState<'history' | 'undo' | 'away' | null>(null)
   const [later, setLater] = useState(false)
@@ -139,8 +144,8 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
               .map((f) => {
                 const s = seen(f, item, rec.values.find((v) => v.path === f.path), edits)
                 return (
+                  <div key={f.path + old} data-path={f.path}>
                   <FieldControl
-                    key={f.path + old}
                     field={f}
                     museum={museum}
                     manifest={m}
@@ -152,6 +157,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
                     source={old ? undefined : { ...s.source, onBack: writes(f) ? () => keep({ type: t.id, id: rec.id, path: f.path, op: 'unset', base: rec.base, ...where }) : undefined }}
                     onValue={(v) => keep({ type: t.id, id: rec.id, path: f.path, base: rec.base, ...where, ...editOf(v) })}
                   />
+                  </div>
                 )
               })}
             <InSettings museum={museum} m={m} t={t} id={rec.id} />

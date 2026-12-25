@@ -8,6 +8,7 @@ import { may, useMe } from '../lib/me'
 import { href } from '../lib/pages'
 import { pagesOf, PLACES, placeOf, type Place } from '../lib/places'
 import { Drop } from './Head'
+import { IconButton } from '../controls/Button'
 import { Icon } from '../controls/icons'
 
 const RAIL = 'sutradhar.rail'
@@ -57,10 +58,7 @@ export function Rail({ museum, m, slug, card }: { museum: string; m: Manifest | 
         {all.filter((x) => x.p.id !== 'settings').map((x) => one(x))}
         <span className="push" />
         {all.filter((x) => x.p.id === 'settings').map((x) => one(x))}
-        <button type="button" className="stop" aria-expanded={wide} onClick={flip}>
-          <span className="i"><Icon name={wide ? 'back' : 'next'} size={22} /></span>
-          <span className="t">{wide ? 'Make it narrow' : 'Wider'}</span>
-        </button>
+        <span className="railfoot"><IconButton icon={wide ? 'back' : 'next'} label={wide ? 'Hide the names' : 'Show names'} onClick={flip} /></span>
       </nav>
       <nav className="foot-bar" aria-label="Places, below">
         {all.filter((x) => FEW.includes(x.p.id)).map((x) => one(x))}

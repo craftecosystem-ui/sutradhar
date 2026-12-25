@@ -69,9 +69,9 @@ const list = () => page.evaluate(() => {
     const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
     e.setAttribute('data-press', key)
     const row = e.closest('tbody tr, .rows > *, .works a, .checks > *, .entry, [role=option], .pick > *, article, li, .grid > *')
-    const shell = e.closest('.head-bar, nav, .nav, .tray')
+    const shell = e.closest('.head-bar, nav, .nav')
     return {
-      key, kind, shell: !!shell && !e.closest('dialog, .float'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
+      key, kind, shell: !!shell && !e.closest('dialog, .float'), tray: !!e.closest('.tray'), off: e.disabled || e.getAttribute('aria-disabled') === 'true',
       // the same control in line after line
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || e.className === 'word' ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
@@ -121,6 +121,7 @@ async function press(key) {
   const did = s.did[0] ?? (popups ? 'opens another page' : asked ? 'asks the server' : s.mut ? 'changes the page' : after !== before ? 'changes itself' : null)
   return { did, answers, broke }
 }
+let trayAt = null
 async function screen(route, shellToo, role) {
   const r = { role, route, pressed: 0, repeated: 0, already: 0, nothing: [], covered: [], refused: [], broke: [], off: [], left: [] }
   const until = Date.now() + MINUTES * 60_000
@@ -136,6 +137,8 @@ async function screen(route, shellToo, role) {
     for (const x of all) {
       const id = `${chain.length}|${x.key}`
       if (x.shell && !shellToo) continue
+      // the tray is the same below every page: pressed where it is met first
+      if (x.tray) { trayAt ??= role + route; if (trayAt !== role + route) continue }
       if (x.off) { if (!known.has(id)) off.set(id, x); continue }
       if (known.has(id)) continue
       if (x.here) { same.add(id); continue }
@@ -154,7 +157,7 @@ async function screen(route, shellToo, role) {
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”'
   // what uses up the page comes last
-  const last = (k) => /sign out|delete|take away|take back|undo|disconnect|publish|forget/i.test(k) ? 1 : 0
+  const last = (k) => /sign out|delete|take away|take back|undo|disconnect|publish|forget|suspend|take off|refuse/i.test(k) ? 1 : 0
   while (queue.length) {
     queue.sort((a, b) => last(a.key) - last(b.key))
     // stay where we are as long as there is something to press here

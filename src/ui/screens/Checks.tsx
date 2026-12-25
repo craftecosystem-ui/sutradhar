@@ -1,7 +1,8 @@
 'use client'
 import { gaps, type Gap } from '../lib/gaps'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import { typeOf, type Manifest, type Problem } from '../../shared/manifest'
 import type { Pace, PaceRoom, Readings, Records } from '../../shared/types'
 import { Loaded } from '../controls/State'
@@ -13,6 +14,7 @@ import { href } from '../lib/pages'
 import { nowhere, placed } from '../lib/reach'
 import { byKind, standIns } from '../lib/said'
 import { wholeCheck } from '../lib/slow'
+import { keepCheck, lastCheck } from '../lib/lastCheck'
 import { useGet } from '../lib/useGet'
 import { count, when } from '../lib/when'
 import { Title } from '../shell/Title'
@@ -73,12 +75,23 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
           cursor = p.next
         } while (cursor)
       }
-      setFound({ names, unread, at: new Date().toISOString(), problems: [...check.problems, ...lost, ...standIns(m, records)], gaps: out })
+      const at = new Date().toISOString(), problems = [...check.problems, ...lost, ...standIns(m, records)], kinds = byKind(problems)
+      setFound({ names, unread, at, problems, gaps: out })
+      keepCheck(museum, { at, kinds: kinds.length + out.filter((g) => g.n).length + unread.length, stops: kinds.filter((k) => k.level === 'block').length })
     } catch (e) {
       setWrong(words(e))
     }
     setBusy(false)
   }
+  // asked for by the press that led here
+  const begin = useSearchParams().get('do') === 'run'
+  const first = useRef(begin)
+  const go = useRef(run)
+  useEffect(() => {
+    if (first.current) void go.current()
+    first.current = false
+  }, [])
+  const before = lastCheck(museum)
   const missing = found?.gaps.filter((g) => g.n) ?? []
   const good = found?.gaps.filter((g) => !g.n) ?? []
   return (
@@ -163,7 +176,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               ) : null}
             </>
           ) : (
-            <p>Press “Check everything”: the museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</p>
+            <p>{before ? `You checked ${when(before.at)} and found ${before.kinds ? count(before.kinds, 'kind') + ' of things to look at' : 'nothing to look at'}. ` : ''}Press “Check everything”: the museum’s own check runs over all content with your drafts in it, and every kind of content is searched for what is missing.</p>
           )}
         </section>
         <Speed museum={museum} />

@@ -19,7 +19,9 @@ import { isStandIn } from '../lib/said'
 import { onStands } from '../lib/stands'
 import { useGet } from '../lib/useGet'
 import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
+import { wallFor } from '../lib/wall'
 import { FileField } from './FileField'
+import { OnWall } from './OnWall'
 
 export interface FieldProps {
   field: F
@@ -51,8 +53,11 @@ export function FieldControl(p: FieldProps) {
 
   switch (f.control) {
     case 'number':
-    case 'slider':
-      return <NumberField label={f.label} must={f.required && value === undefined} wrong={p.wrong} note={f.help} source={p.source} min={f.min} max={f.max} step={f.step} unit={f.unit} readOnly={readOnly} value={typeof value === 'number' && (p.source?.own ?? true) ? value : undefined} usual={typeof value === 'number' ? value : undefined} onValue={onValue} />
+    case 'slider': {
+      const on = wallFor(manifest, f, p.record)
+      const box = <NumberField label={f.label} must={f.required && value === undefined} wrong={p.wrong} note={f.help} source={p.source} min={f.min} max={f.max} step={f.step} unit={f.unit} readOnly={readOnly} value={typeof value === 'number' && (p.source?.own ?? true) ? value : undefined} usual={typeof value === 'number' ? value : undefined} onValue={onValue} />
+      return on ? <div className="stack tight">{box}<OnWall museum={museum} m={manifest} t={on.t} wall={on.wall} record={p.record} exhibition={p.exhibition} readOnly={readOnly} onValue={onValue} /></div> : box
+    }
     case 'longtext':
       return <LongField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
     case 'switch':

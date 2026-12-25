@@ -1,7 +1,7 @@
 'use client'
 /** Where a day in the museum begins: what waits, what one was at, what others did. */
 import Link from 'next/link'
-import type { MuseumCard, Records } from '../../shared/types'
+import type { Batches, MuseumCard, Records } from '../../shared/types'
 import { smallPictureOf, typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import { Loaded } from '../controls/State'
 import { may, useDrafts, useMe } from '../lib/me'
@@ -11,17 +11,55 @@ import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { path } from '../lib/api'
 import { useGet } from '../lib/useGet'
-import { dayOf, when } from '../lib/when'
+import { lastCheck } from '../lib/lastCheck'
+import { inLanguage } from '../lib/value'
+import { count, dayOf, when } from '../lib/when'
 import { Icon, type IconName } from '../controls/icons'
 import { LookOnly } from '../shell/LookOnly'
 import { StateChip } from './content/look'
 import { jobsOf, Latest, Who, Yes } from './Museums'
+import { to } from '../lib/base'
 
-const PICTURE: Record<string, IconName> = { review: 'review', agents: 'agents', publishing: 'publish', stories: 'person', tasks: 'check' }
+const PICTURE: Record<string, IconName> = { agents: 'agents', stories: 'person', tasks: 'check' }
 export function Today() {
   const museum = useMuseumId()
   const all = useMuseums()
   return <Loaded got={all} what="Reading the museum">{({ items }) => { const m = items.find((x) => x.id === museum); return m ? <Inside m={m} /> : null }}</Loaded>
+}
+function Card({ icon, to, n, what, small }: { icon: IconName; to: string; /** Left out: nothing waits, and the words say so. */ n?: number; what: string; small?: string }) {
+  return (
+    <li>
+      <Link href={to} data-waits={n ? true : undefined}>
+        <Icon name={icon} />
+        <span className="words">
+          <span className="t">{n ? <b className="num">{n.toLocaleString('en-IN')}</b> : null} {what}</span>
+          {small ? <span className="s">{small}</span> : null}
+        </span>
+        <Icon name="next" size={18} />
+      </Link>
+    </li>
+  )
+}
+function ToPublish({ m }: { m: MuseumCard }) {
+  const out = (useGet<Batches>(path(['museums', m.id, 'batches'])).data?.items ?? []).filter((b) => b.state === 'published' && b.at).sort((a, b) => (b.at as string).localeCompare(a.at as string))[0]
+  const n = m.counts.drafts
+  return <Card icon="publish" to={href(m.id, 'publishing')} n={n} what={n ? (n === 1 ? 'change to publish' : 'changes to publish') : 'Everything is published'} small={out ? `Last published ${when(out.at as string)}` : 'Nothing published from here yet'} />
+}
+/** Titles without their translation, in the first languages of the museum. */
+function Missing({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) {
+  const title = t.fields.find((f) => f.path === t.titlePath)?.translations
+  const [a, b, c] = title?.languages.filter((l) => l !== 'en') ?? []
+  const ask = (l: string | undefined) => (l && title ? path(['museums', m.id, 'records'], { type: t.id, empty: inLanguage(title.path, l), limit: 1 }) : null)
+  const got = [useGet<Records>(ask(a)).data?.total, useGet<Records>(ask(b)).data?.total, useGet<Records>(ask(c)).data?.total]
+  const langs = [a, b, c].filter((l) => l !== undefined)
+  if (!langs.length) return null
+  const names = langs.map((l) => man.languages.find((x) => x.id === l)?.name ?? l), known = langs.every((_, i) => got[i] !== undefined)
+  const n = got.reduce<number>((s, x) => s + (x ?? 0), 0), worst = langs[got.indexOf(Math.max(...got.map((x) => x ?? 0)))] ?? langs[0]
+  return <Card icon="languages" to={`${href(m.id, 'languages')}?type=${encodeURIComponent(t.id)}&lang=${encodeURIComponent(worst)}`} n={known ? n : 0} what={!known ? 'Languages' : n ? (n === 1 ? 'title to translate' : 'titles to translate') : 'Every title is translated'} small={names.join(', ')} />
+}
+function Checked({ m }: { m: MuseumCard }) {
+  const c = lastCheck(m.id)
+  return <Card icon="check" to={href(m.id, 'checks') + '?do=run'} n={c?.kinds} what={c ? (c.kinds ? `${c.kinds === 1 ? 'kind' : 'kinds'} of things to look at` : 'The check found nothing') : 'Check the museum'} small={c ? `You checked ${when(c.at)}${c.stops ? `, ${count(c.stops, 'kind')} ${c.stops === 1 ? 'stops' : 'stop'} publishing` : ''}` : 'Not checked from this computer yet'} />
 }
 /** The works that were changed, or a few of the museum to begin with. */
 function Works({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) {
@@ -59,7 +97,9 @@ function Inside({ m }: { m: MuseumCard }) {
   const man = useManifest(m.id).data
   const drafts = useDrafts(m.id)
   const address = safeUrl(m.address, 'link')
-  const jobs = jobsOf(m.counts).filter(([n]) => n)
+  // publishing and the faults have cards of their own
+  const more = jobsOf(m.counts).filter(([n, , slug]) => n && PICTURE[slug])
+  const asks = may(me, m.id, 'people') ? (me.asking ?? 0) : 0
   const mine = [...Map.groupBy([...(drafts.data?.items ?? [])].filter((c) => c.by === me.person.email).sort((a, b) => b.id - a.id), (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()].slice(0, 5)
   const first = man && kinds(man).find((t) => t.many && may(me, m.id, needs(man, t)))
   const waits = m.counts.drafts > 0
@@ -78,20 +118,14 @@ function Inside({ m }: { m: MuseumCard }) {
       </header>
       <LookOnly museum={m.id} />
       {m.why ? <p className="s">{m.why}</p> : null}
-      {jobs.length ? (
-        <ul className="waits" aria-label="What waits">
-          {jobs.map(([n, t, slug]) => (
-            <li key={slug}>
-              <Link href={href(m.id, slug)}>
-                <Icon name={PICTURE[slug]} />
-                <b className="num">{n.toLocaleString('en-IN')}</b>
-                <span>{t}</span>
-                <Icon name="next" size={18} />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="s">Nothing waits for you.</p>}
+      <ul className="waits" aria-label="What waits">
+        <ToPublish m={m} />
+        <Card icon="review" to={href(m.id, 'review')} n={m.counts.points} what={m.counts.points ? (m.counts.points === 1 ? 'mark to answer' : 'marks to answer') : 'No mark is open'} small="Walk through the museum and point at what is wrong" />
+        {man && first ? <Missing m={m} man={man} t={first} /> : null}
+        <Checked m={m} />
+        {asks ? <Card icon="person" to={to('/people')} n={asks} what={asks === 1 ? 'person asks for access' : 'people ask for access'} /> : null}
+        {more.map(([n, what, slug]) => <Card key={slug} icon={PICTURE[slug]} to={href(m.id, slug)} n={n} what={what} />)}
+      </ul>
       {man && first?.picturePath ? <Works m={m} man={man} t={first} /> : null}
       <div className="today-cols">
         {mine.length ? (
