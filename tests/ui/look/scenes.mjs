@@ -535,7 +535,7 @@ export const scenes = [
       await priced(k)
       await k.click('Begin', 'dialog button'); await k.wait(400); const l = await k.page.evaluate(() => window.asked), last = l.at(-1)
       must(last.kind === 'describe' && last.most === 0.4 && last.records[0].id === 'welcome-film' && !('langs' in last), 'something else was asked for: ' + JSON.stringify(last))
-      await k.go(M + '/content?type=videos'); await k.quiet(); await see(k, 'table'); await k.wait(300); await k.page.click('thead input[type=checkbox]'); await k.quiet(); await k.click('Have pictures described'); await k.wait(700); await k.quiet(); await k.page.screenshot({ path: k.out + '/describe-many-1440.png' }); await see(k, 'pictures')
+      await see(k, 'table'); await k.go(M + '/content?type=videos'); await k.quiet(); await k.page.click('thead input[type=checkbox]'); await k.quiet(); await k.click('Have pictures described'); await k.wait(700); await k.quiet(); await k.page.screenshot({ path: k.out + '/describe-many-1440.png' }); await see(k, 'pictures')
   } },
   { name: 'described', museum: 'hand-block', route: A + '/jobs', at: M + '/content?type=videos&open=' + encodeURIComponent('/process-film-1'), before: (k) => k.play(DESCRIBED), act: async (k) => { await k.has('Described by a machine (example)'); await SEEN(k, '.offers') }, test: async (k) => {
       await k.go(M + '/agents?job=played'); await k.quiet(); await SEEN(k, 'table'); await k.page.screenshot({ path: k.out + '/described-job-1440.png', fullPage: true })
