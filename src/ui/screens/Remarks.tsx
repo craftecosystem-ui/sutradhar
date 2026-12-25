@@ -19,9 +19,9 @@ const KEPT = 'sutradhar.remark:'
 const read = (k: string): string => { try { return localStorage.getItem(k) ?? '' } catch { return '' } }
 const keep = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k) } catch { /* for this visit only */ } }
 
-export function Remarks({ museum, on, heading = true }: { museum: string; on: On; /** Left out where a fold already says it. */ heading?: boolean }) {
+export function Remarks({ museum, on, under = 'h3' }: { museum: string; on: On; /** The rank of its heading in the page. */ under?: 'h2' | 'h3' }) {
   const me = useMe()
-  const head = useId()
+  const head = useId(), Heading = under
   const key = path(['museums', museum, 'remarks'], { kind: on.kind, id: on.id, type: on.type, exhibition: on.exhibition })
   const got = useGet<{ items: Remark[] }>(key)
   const mine = useGet<Named>('/me/named').data
@@ -58,8 +58,8 @@ export function Remarks({ museum, on, heading = true }: { museum: string; on: On
     setBusy(false)
   }
   return (
-    <section className="stack tight remarks" aria-labelledby={heading ? head : undefined} aria-label={heading ? undefined : 'Remarks'}>
-      {heading ? <h3 id={head}>Remarks</h3> : null}
+    <section className="stack tight remarks" aria-labelledby={head}>
+      <Heading id={head}>Remarks</Heading>
       {got.error && !items ? <Refused error={got.error} again={got.again} /> : !items ? <span className="bone" style={{ height: 40 }} /> : items.length ? (
         <ol className="plain" aria-live="polite">
           {items.map((r) => (

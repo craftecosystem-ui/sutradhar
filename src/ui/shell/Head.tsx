@@ -127,7 +127,7 @@ function You({ me, museum, onKeys }: { me: Me; museum: string | null; onKeys: ()
   }
   const named = useGet<Named>('/me/named').data, n = named?.unread ?? 0
   return (
-    <Drop label={`You: ${name}${n ? `, ${n} ${n === 1 ? 'remark' : 'remarks'} for you` : ''}`} className="you" width={288} atEnd face={<><span aria-hidden="true">{[...name.replace(/@.*/, '')][0]?.toUpperCase()}</span>{n ? <b className="num" aria-hidden="true">{n > 99 ? '99+' : n}</b> : null}</>}>
+    <Drop label={`You: ${name}${n ? `, ${n} ${n === 1 ? 'remark' : 'remarks'} for you` : ''}`} className="you" width={288} atEnd face={<><span aria-hidden="true">{[...name.replace(/@.*/, '')][0]?.toUpperCase()}</span>{n ? <b className="num" data-n={n > 99 ? '99+' : n} /> : null}</>}>
       {(hide) => (
         <>
           <div className="who">

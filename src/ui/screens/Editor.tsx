@@ -199,7 +199,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
               ))}
             </section>
           ) : null}
-          <div className="inner"><Remarks museum={museum} on={{ kind: 'record', id: rec.id, type: t.id, exhibition }} /></div>
+          <div className="inner"><Remarks under="h2" museum={museum} on={{ kind: 'record', id: rec.id, type: t.id, exhibition }} /></div>
         </main>
       </div>
       {waiting.length && !later ? (

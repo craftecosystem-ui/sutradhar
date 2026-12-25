@@ -406,14 +406,22 @@ export const scenes = [
   // people write to one another on a record; whom it concerns is named, and one's own can be deleted
   { name: 'remarks', museum: 'hand-block', route: '/me/named', at: M + '/content?open=%2F' + ONE.id, before: async (k) => {
     const on = `${A}/remarks?kind=record&type=artworks&id=${ONE.id}`
+    await k.api('POST', '/people/add', { entries: [{ pattern: 'asha@example.org', name: 'Asha Rao', museum: 'hand-block', role: 'editor' }] })
     for (const r of (await k.api('GET', on)).body.items) await k.api('DELETE', `${A}/remarks/${r.id}`)
     const r = await k.api('POST', on, { text: 'The date on the label is the year of the block, not of the cloth. Please look.', people: ['asha@example.org'] }); must(r.status === 201, 'no remark was kept: ' + JSON.stringify(r))
-  }, act: async (k) => { await k.has('the year of the block'); await k.page.evaluate(() => document.querySelector('.remarks').scrollIntoView({ block: 'center' })) }, test: async (k) => {
+  }, act: async (k, w) => { await k.has('the year of the block'); await k.page.evaluate(() => document.querySelector('.remarks').scrollIntoView({ block: 'center' })); await k.wait(200); await k.page.screenshot({ path: `${k.out}/remarks-seen-${w}.png` }); await k.page.evaluate(() => { for (let e = document.querySelector('.remarks'); e; e = e.parentElement) e.scrollTop = 0 }) }, test: async (k) => {
       const on = `${A}/remarks?kind=record&type=artworks&id=${ONE.id}`, all = async () => (await k.api('GET', on)).body.items
       await k.fill('Write a remark', 'Done, @asha@example.org.'); await k.click('Write it'); await k.wait(700); await k.quiet(); let l = await all(); must(l.length === 2 && l[1].people[0]?.address === 'asha@example.org', 'the second is not there, or names nobody: ' + JSON.stringify(l))
       await k.fill('Write a remark', 'For a stranger'); await k.fill('Who should know', 'nobody@example.net'); await k.click('Write it'); await k.wait(700); await k.quiet(); await k.has('cannot see this museum'); must((await all()).length === 2, 'it was kept all the same')
       await k.page.reload({ waitUntil: 'load' }); await k.quiet(); must(await k.page.evaluate(() => [...document.querySelectorAll('.remarks textarea')].some((x) => x.value === 'For a stranger')), 'what was not sent is lost after a reload'); await k.fill('Write a remark', '')
       await k.click('Delete the remark', '.remarks button'); await k.click('Delete it', 'dialog button'); await k.wait(700); must((await all()).length === 1, 'it is still there')
+      // the same on a task, and on a point
+      const t = (await k.api('GET', A + '/tasks')).body.items[0], p = (await k.api('GET', A + '/points')).body.items[0]; must(t && p, 'no task or no point is here')
+      for (const [kind, id, at] of [['task', t.id, '/tasks?id='], ['point', p.id, '/review?point=']]) {
+        const its = async () => (await k.api('GET', `${A}/remarks?kind=${kind}&id=${id}`)).body.items, n = (await its()).length
+        await k.go(M + at + id); await k.wait(400); await k.quiet(); await k.fill('Write a remark', 'I see to it'); await k.click('Write it'); await k.wait(700); await k.quiet(); must((await its()).length === n + 1, 'no remark was kept on a ' + kind)
+        await k.page.screenshot({ path: `${k.out}/remarks-${kind}-1440.png` })
+      }
   } },
   // who is named sees it at once: the answer is played, for one's own remarks never stand here
   { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {
@@ -424,7 +432,7 @@ export const scenes = [
       if (a[1]?.method === 'PATCH') { const { read } = JSON.parse(a[1].body); window.asked.push(read); items = items.map((x) => ({ ...x, read: x.read || read === 'all' || read.includes(x.id) })) }
       return new Response(JSON.stringify({ items, unread: items.filter((x) => !x.read).length }), { status: 200, headers: { 'content-type': 'application/json' } })
     }
-  }), act: async (k) => { await k.has('Remarks for you'); must(await k.page.evaluate(() => document.querySelector('.you .num')?.textContent === '2'), 'the head does not say how many'); await k.page.evaluate(() => [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Remarks for you').scrollIntoView({ block: 'center' })) }, test: async (k) => {
+  }), act: async (k) => { await k.has('Remarks for you'); must(await k.page.evaluate(() => document.querySelector('.you .num')?.dataset.n === '2'), 'the head does not say how many') }, test: async (k) => {
       await k.click('You:'); await k.wait(200); await k.has('A remark for you'); await k.page.screenshot({ path: k.out + '/remarks-named-menu-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
       await k.click('All of them are read'); await k.wait(400); must((await askedLast(k)).join() === 'r1,r2', 'they were not marked'); must(await k.page.evaluate(() => !document.querySelector('.you .num')), 'the number stays')
   } },
