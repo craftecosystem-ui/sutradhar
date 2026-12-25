@@ -54,9 +54,9 @@ Clay and hand block read, with `SUTRADHAR_VALUES=1`, one row for each line of th
 - Of what a visitor chooses for themselves, their own choice goes first.
 - After a museum's release: `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit> --released <commit>`, then `--table`. That names the lines that release reads; before it, they are shown to nobody.
 
-## When the museums' releases are out
+## When stone's release is out
 
-- Stone keeps `mount` and `grey`, clay's tour keeps `chapter`, `cue` and `perch`. The adapters still say that they are lost: `scripts/museums/adapters/facts-stone.mjs` (`leftOver`, `stripped`), `facts-clay.mjs` (`lost`), and `DROPPED` in `tests/museums/gates.test.ts`. Make the two museums again after that.
+- Stone keeps `mount` and `grey`. Its adapter still says that they are lost: `leftOver` and `stripped` in `scripts/museums/adapters/facts-stone.mjs`. Make stone again after its release.
 - Works and tours saved in a museum's studio before the mend stay without these fields until they are saved again from the build's version.
 
 ## Metal, when it is taken over

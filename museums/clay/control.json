@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "clay",
- "commit": "22ed445b2a33d84567a712f1f87a6a400799921d",
+ "commit": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1",
  "hours": ["morning","midday","golden","dusk","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -14,7 +14,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.tradition",
@@ -25,7 +25,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"tradition"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.artisan",
@@ -36,7 +36,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"artisan"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.artisanId",
@@ -48,7 +48,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"artisanId"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.region",
@@ -59,7 +59,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"region"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.material",
@@ -70,7 +70,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"material"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.technique",
@@ -81,7 +81,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"technique"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.year",
@@ -92,7 +92,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"year"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.description",
@@ -104,7 +104,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"description"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.context",
@@ -115,7 +115,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"context"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.image",
@@ -126,7 +126,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"image"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.deepZoom",
@@ -138,7 +138,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"deepZoom"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.highRes",
@@ -150,7 +150,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"highRes"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.placement.surface",
@@ -168,7 +168,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"placement.surface"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.placement.at",
@@ -180,7 +180,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"placement.at"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.placement.centerHeight",
@@ -193,7 +193,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"placement.centerHeight"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.frame",
@@ -217,7 +217,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"frame"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.maxWidth",
@@ -228,7 +228,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"maxWidth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.maxHeight",
@@ -239,7 +239,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"maxHeight"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.physicalWidth",
@@ -251,7 +251,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"physicalWidth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.exhibitId",
@@ -262,7 +262,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"exhibitId"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.hero",
@@ -273,7 +273,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"hero"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.placeholder",
@@ -284,7 +284,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.metadata",
@@ -295,7 +295,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"metadata"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.alt",
@@ -313,7 +313,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"artworks","path":"alt"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.spotlight.enabled",
@@ -324,7 +324,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"spotlight.enabled"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.spotlight.intensity",
@@ -341,7 +341,7 @@
    "now": {"says":"the same as every picture"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"spotlight.intensity"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.spotlight.spread",
@@ -355,7 +355,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"artworks","path":"spotlight.spread"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "artworks.label",
@@ -369,7 +369,7 @@
    "reach": ["exhibition","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"artworks","path":"label"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.title",
@@ -380,7 +380,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.tradition",
@@ -391,7 +391,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"tradition"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.artworkId",
@@ -402,7 +402,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"artworkId"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.artisan",
@@ -413,7 +413,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"artisan"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.artisanId",
@@ -425,7 +425,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"artisanId"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.region",
@@ -436,7 +436,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"region"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.material",
@@ -447,7 +447,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"material"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.technique",
@@ -458,7 +458,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"technique"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.description",
@@ -470,7 +470,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"description"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.model",
@@ -483,7 +483,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"model"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.modelScale",
@@ -495,7 +495,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"modelScale"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.placement.surface",
@@ -513,7 +513,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"placement.surface"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.placement.at",
@@ -525,7 +525,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"placement.at"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.inkColor",
@@ -537,7 +537,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"inkColor"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.placeholderMotif",
@@ -558,7 +558,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"placeholderMotif"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.placeholder",
@@ -569,7 +569,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"exhibits","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibits.alt",
@@ -587,7 +587,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"exhibits","path":"alt"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.kicker",
@@ -598,7 +598,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"infographics","path":"kicker"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.title",
@@ -609,7 +609,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"infographics","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.body",
@@ -621,7 +621,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"infographics","path":"body"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.steps",
@@ -632,7 +632,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"infographics","path":"steps"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.icon",
@@ -646,7 +646,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"icon"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.placement.surface",
@@ -664,7 +664,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"placement.surface"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.placement.at",
@@ -676,7 +676,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"placement.at"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.placement.centerHeight",
@@ -689,7 +689,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"placement.centerHeight"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.width",
@@ -701,7 +701,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.height",
@@ -713,7 +713,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "infographics.placeholder",
@@ -724,7 +724,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"infographics","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.title",
@@ -735,7 +735,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"videos","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.description",
@@ -747,7 +747,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"videos","path":"description"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.src",
@@ -758,7 +758,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"src"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.poster",
@@ -769,7 +769,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"poster"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.placement.surface",
@@ -787,7 +787,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"placement.surface"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.placement.at",
@@ -799,7 +799,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"placement.at"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.placement.centerHeight",
@@ -811,7 +811,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"placement.centerHeight"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.width",
@@ -823,7 +823,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.screen",
@@ -834,7 +834,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"screen"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.playback",
@@ -848,7 +848,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"playback"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.loop",
@@ -859,7 +859,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"loop"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.placeholder",
@@ -870,7 +870,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.alt",
@@ -888,7 +888,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"videos","path":"alt"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.curveDeg",
@@ -899,7 +899,7 @@
    "now": 30,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"curveDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.mode",
@@ -914,7 +914,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.mode"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.volume",
@@ -932,7 +932,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.volume"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.refDistance",
@@ -950,7 +950,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.refDistance"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.rolloff",
@@ -968,7 +968,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.rolloff"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.maxDistance",
@@ -986,7 +986,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.maxDistance"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.speakers",
@@ -1004,7 +1004,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.speakers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.channels",
@@ -1016,7 +1016,7 @@
    "now": {"says":"what the file says"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.channels"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.audio.reverb",
@@ -1028,7 +1028,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"audio.reverb"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.lightSpill",
@@ -1039,7 +1039,7 @@
    "now": {"says":"only a curved screen does"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"lightSpill"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.activationDistance",
@@ -1050,7 +1050,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"activationDistance"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.zone",
@@ -1061,7 +1061,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"zone"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.kind",
@@ -1078,7 +1078,7 @@
    "now": "wall",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"kind"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.stand.x",
@@ -1091,7 +1091,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"stand.x"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.stand.z",
@@ -1103,7 +1103,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"stand.z"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.stand.rotationDeg",
@@ -1116,7 +1116,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"stand.rotationDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "videos.cropAspect",
@@ -1133,7 +1133,7 @@
    "now": 0.5625,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"videos","path":"cropAspect"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.title",
@@ -1144,7 +1144,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"objects","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.description",
@@ -1156,7 +1156,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"objects","path":"description"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.kind",
@@ -1265,7 +1265,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"kind"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.model",
@@ -1277,7 +1277,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"model"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.modelScale",
@@ -1289,7 +1289,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"modelScale"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.position",
@@ -1301,7 +1301,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"position"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.rotationDeg",
@@ -1313,7 +1313,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"rotationDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.zone",
@@ -1324,7 +1324,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"zone"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.interactive",
@@ -1336,7 +1336,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"interactive"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.inspectable",
@@ -1348,7 +1348,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"inspectable"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.placeholder",
@@ -1359,7 +1359,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.alt",
@@ -1377,7 +1377,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work","lang"],
    "by": {"record":{"type":"objects","path":"alt"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.height",
@@ -1395,7 +1395,7 @@
    "now": {"says":"the height of its built-in model"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.footprint",
@@ -1413,7 +1413,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"footprint"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.artisanId",
@@ -1424,7 +1424,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"artisanId"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.links",
@@ -1441,7 +1441,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"links"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.links.label",
@@ -1458,7 +1458,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"links[].label"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.links.href",
@@ -1476,7 +1476,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"links[].href"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.links.note",
@@ -1493,7 +1493,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"links[].note"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.credit.author",
@@ -1505,19 +1505,19 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"credit.author"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.credit.source",
    "area": "works",
    "name": "Credit: where it is from (object)",
    "words": ["credit","author"],
-   "code": [{"file":"src/museum/ui/InfoPanel.tsx","line":375,"text":"const src = /^https?:\\/\\//.test(credit.source)"}],
+   "code": [{"file":"src/museum/ui/InfoPanel.tsx","line":380,"text":"const src = /^https?:\\/\\//.test(credit.source)"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"credit.source"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.credit.license",
@@ -1529,7 +1529,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"credit.license"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.credit.title",
@@ -1541,7 +1541,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"credit.title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.credit.licenseUrl",
@@ -1551,7 +1551,7 @@
    "code": [
     {
      "file": "src/museum/ui/InfoPanel.tsx",
-     "line": 390,
+     "line": 395,
      "text": "<a href={credit.licenseUrl ?? LICENSE_URL[credit.license]} target=\"_blank\" rel=\"noopener noreferrer license\" tabIndex={tabIndex}>"
     }
    ],
@@ -1559,7 +1559,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"credit.licenseUrl"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tags",
@@ -1571,7 +1571,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tags"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.section",
@@ -1597,7 +1597,7 @@
    "now": "none",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.section"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.seats",
@@ -1608,7 +1608,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.seats"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.arcR",
@@ -1625,7 +1625,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.arcR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width",
@@ -1636,7 +1636,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height",
@@ -1647,7 +1647,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.bottom",
@@ -1658,7 +1658,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.bottom"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.title",
@@ -1669,7 +1669,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.kicker",
@@ -1680,7 +1680,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.kicker"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pins",
@@ -1693,7 +1693,7 @@
    "reach": ["exhibition","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"objects","path":"props.pins"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish",
@@ -1704,7 +1704,7 @@
    "now": "clay",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.dressing",
@@ -1715,7 +1715,7 @@
    "now": "clay",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.dressing"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.curveR",
@@ -1726,7 +1726,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.curveR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tiers",
@@ -1737,7 +1737,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tiers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.dressing.shop-table",
@@ -1748,7 +1748,7 @@
    "now": "clay",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.dressing"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.curveR.shop-table",
@@ -1759,7 +1759,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.curveR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tiers.shop-table",
@@ -1770,7 +1770,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tiers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.bookcase",
@@ -1781,7 +1781,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.curveR.bookcase",
@@ -1798,7 +1798,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.curveR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.round",
@@ -1815,7 +1815,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.round"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r",
@@ -1826,7 +1826,7 @@
    "now": 0.7,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.layout",
@@ -1843,7 +1843,7 @@
    "now": "partners",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.layout"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.form",
@@ -1870,7 +1870,7 @@
    "now": "matka",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.form"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.clay",
@@ -1893,7 +1893,7 @@
    "now": "terracotta",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.clay"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.burnish",
@@ -1904,7 +1904,7 @@
    "now": 0.3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.burnish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.decor",
@@ -1926,7 +1926,7 @@
    "now": "none",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.decor"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.scale",
@@ -1938,7 +1938,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.scale"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.style",
@@ -1949,7 +1949,7 @@
    "now": "bankura",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.style"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.motif",
@@ -1969,7 +1969,7 @@
    "now": "rider",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.motif"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.size",
@@ -1980,7 +1980,7 @@
    "now": 0.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.size"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.cols",
@@ -1991,7 +1991,7 @@
    "now": 4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.cols"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rows",
@@ -2002,7 +2002,7 @@
    "now": 3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rows"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.drawers",
@@ -2020,7 +2020,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.drawers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.clip",
@@ -2031,7 +2031,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.clip"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.cols.soil-archive",
@@ -2042,7 +2042,7 @@
    "now": 12,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.cols"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rows.soil-archive",
@@ -2053,7 +2053,7 @@
    "now": 5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rows"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.palette",
@@ -2064,7 +2064,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.palette"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.count",
@@ -2075,7 +2075,7 @@
    "now": 30,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.count"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rows.lantern-canopy",
@@ -2086,7 +2086,7 @@
    "now": 3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rows"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.y",
@@ -2097,7 +2097,7 @@
    "now": 3.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.y"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.color",
@@ -2108,7 +2108,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.color"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.films",
@@ -2119,7 +2119,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.films"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.title.programme-board",
@@ -2130,7 +2130,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r.compass-mandala",
@@ -2141,7 +2141,7 @@
    "now": 1.3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.ink",
@@ -2152,7 +2152,7 @@
    "now": "#7a2a22",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.ink"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.dimTo",
@@ -2163,7 +2163,7 @@
    "now": 0.38,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.dimTo"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.fadeSec",
@@ -2174,7 +2174,7 @@
    "now": 2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.fadeSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.firingSec",
@@ -2185,7 +2185,7 @@
    "now": 20,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.firingSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.kilnFilm",
@@ -2196,7 +2196,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.kilnFilm"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.chapterSec",
@@ -2207,7 +2207,7 @@
    "now": 24,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.chapterSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pattern",
@@ -2218,7 +2218,7 @@
    "now": "kolam-a",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pattern"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.color.living-alpana",
@@ -2229,7 +2229,7 @@
    "now": "#efe6d6",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.color"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.living-alpana",
@@ -2246,7 +2246,7 @@
    "now": 1.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.count.clay-chimes",
@@ -2257,7 +2257,7 @@
    "now": 5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.count"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.arcR.vessel-constellation",
@@ -2268,7 +2268,7 @@
    "now": 31.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.arcR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.fromDeg",
@@ -2279,7 +2279,7 @@
    "now": -124.5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.fromDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.toDeg",
@@ -2290,7 +2290,7 @@
    "now": -97.5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.toDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.ceiling",
@@ -2301,7 +2301,7 @@
    "now": 6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.ceiling"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.period",
@@ -2312,7 +2312,7 @@
    "now": 28,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.period"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.ember",
@@ -2323,7 +2323,7 @@
    "now": "#ff7a32",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.ember"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r0",
@@ -2334,7 +2334,7 @@
    "now": 1.8,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r0"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r1",
@@ -2345,7 +2345,7 @@
    "now": 5.55,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r1"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.level",
@@ -2356,7 +2356,7 @@
    "now": 0.38,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.level"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tapRipples",
@@ -2369,7 +2369,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tapRipples"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tint",
@@ -2380,7 +2380,7 @@
    "now": "#1a1210",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tint"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.form.ghost-potter",
@@ -2394,7 +2394,7 @@
    "now": "matka",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.form"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.loopSec",
@@ -2405,7 +2405,7 @@
    "now": 45,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.loopSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rise",
@@ -2416,7 +2416,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rise"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.linkHelix",
@@ -2427,7 +2427,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.linkHelix"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.model",
@@ -2438,7 +2438,7 @@
    "now": "",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.model"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.count.kulhad-helix",
@@ -2449,7 +2449,7 @@
    "now": 0,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.count"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.turns",
@@ -2460,7 +2460,7 @@
    "now": 2.25,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.turns"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.strands",
@@ -2471,7 +2471,7 @@
    "now": 2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.strands"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.spin",
@@ -2482,7 +2482,7 @@
    "now": 0.03,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.spin"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.clay.kulhad-helix",
@@ -2493,7 +2493,7 @@
    "now": "terracotta",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.clay"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.diyaEvery",
@@ -2506,7 +2506,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.diyaEvery"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.chime",
@@ -2517,7 +2517,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.chime"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.size.tool-mandala",
@@ -2528,7 +2528,7 @@
    "now": 1.9,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.size"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rings",
@@ -2539,7 +2539,7 @@
    "now": 3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rings"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.folds",
@@ -2550,7 +2550,7 @@
    "now": "8,12,16",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.folds"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.spinSec",
@@ -2561,7 +2561,7 @@
    "now": 600,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.spinSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tools",
@@ -2572,7 +2572,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tools"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.surfaces",
@@ -2583,7 +2583,7 @@
    "now": "h-inner-1,h-inner-2,h-inner-3,h-inner-4",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.surfaces"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.layers",
@@ -2594,7 +2594,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.layers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.sweepSec",
@@ -2605,7 +2605,7 @@
    "now": 40,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.sweepSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.length",
@@ -2616,7 +2616,7 @@
    "now": 8.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.length"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.water-rill",
@@ -2627,7 +2627,7 @@
    "now": 0.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pattern.court-mandala",
@@ -2638,7 +2638,7 @@
    "now": "chakra",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pattern"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.petals",
@@ -2651,7 +2651,7 @@
    "now": 16,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.petals"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.gold",
@@ -2662,7 +2662,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.gold"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.spinSec.court-mandala",
@@ -2673,7 +2673,7 @@
    "now": 600,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.spinSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.floor",
@@ -2684,7 +2684,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.floor"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.sundial",
@@ -2695,7 +2695,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.sundial"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.scenes",
@@ -2712,7 +2712,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.scenes"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.seed",
@@ -2723,7 +2723,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.seed"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.cove",
@@ -2734,7 +2734,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.cove"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.clay-bed",
@@ -2745,7 +2745,7 @@
    "now": 1.1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.depth",
@@ -2756,7 +2756,7 @@
    "now": 0.7,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.depth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.clay-bed",
@@ -2767,7 +2767,7 @@
    "now": 0.86,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.healSec",
@@ -2778,7 +2778,7 @@
    "now": 120,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.healSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.clay.clay-bed",
@@ -2789,7 +2789,7 @@
    "now": "grey",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.clay"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.form.kiln-window",
@@ -2800,7 +2800,7 @@
    "now": "matka",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.form"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.branch",
@@ -2811,7 +2811,7 @@
    "now": "smoked",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.branch"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.autoSec",
@@ -2822,7 +2822,7 @@
    "now": 30,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.autoSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.count.ghatam-set",
@@ -2833,7 +2833,7 @@
    "now": 5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.count"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pitches",
@@ -2850,7 +2850,7 @@
    "now": "1,1.12,1.26,1.5,1.68",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pitches"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.keys",
@@ -2861,7 +2861,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.keys"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.fromDeg.horse-procession",
@@ -2872,7 +2872,7 @@
    "now": -128,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.fromDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.toDeg.horse-procession",
@@ -2883,7 +2883,7 @@
    "now": 26,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.toDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.count.horse-procession",
@@ -2894,7 +2894,7 @@
    "now": 21,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.count"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.scaleFrom",
@@ -2905,7 +2905,7 @@
    "now": 0.45,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.scaleFrom"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.scaleTo",
@@ -2916,7 +2916,7 @@
    "now": 1.2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.scaleTo"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.glowRadius",
@@ -2927,7 +2927,7 @@
    "now": 2.2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.glowRadius"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.bells",
@@ -2944,7 +2944,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.bells"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pots",
@@ -2956,7 +2956,7 @@
    "now": 7,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pots"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.smoke",
@@ -2967,7 +2967,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.smoke"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.sparks",
@@ -2978,7 +2978,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.sparks"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.stamp",
@@ -2989,7 +2989,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.stamp"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.motif.stamp-post",
@@ -3000,7 +3000,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.motif"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.requires",
@@ -3011,91 +3011,91 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.requires"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.yawDeg",
    "area": "works",
    "name": "Looks towards (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":124,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":125,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}],
    "form": {"control":"number","unit":"°"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.yawDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pitchDeg",
    "area": "works",
    "name": "Looks up or down (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":124,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":125,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}],
    "form": {"control":"number","unit":"°"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pitchDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.fov",
    "area": "works",
    "name": "Angle of view (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":115,"text":"setFovOverride(frameFov(numProp(o, 'fov')))"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":116,"text":"setFovOverride(frameFov(numProp(o, 'fov')))"}],
    "form": {"control":"number","unit":"°"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.fov"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.time",
    "area": "works",
    "name": "Hour of the picture (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":104,"text":"const timeName = strProp(o, 'time')"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":105,"text":"const timeName = strProp(o, 'time')"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.time"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.weather",
    "area": "works",
    "name": "Weather of the picture (photo spot)",
    "words": ["turn off the rain","raining","weather","monsoon"],
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":108,"text":"const weather = strProp(o, 'weather')"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":109,"text":"const weather = strProp(o, 'weather')"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.weather"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.caption",
    "area": "works",
    "name": "Caption (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":149,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":150,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}],
    "form": {"control":"text"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.caption"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.dof",
    "area": "works",
    "name": "Blur what is far (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":116,"text":"usePhoto.setState({ frame: o.id, dof: o.props?.dof === true || o.props?.dof === 'true' })"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":117,"text":"usePhoto.setState({ frame: o.id, dof: o.props?.dof === true || o.props?.dof === 'true' })"}],
    "form": {"control":"switch"},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.dof"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.perch",
    "area": "works",
    "name": "Leads to (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":118,"text":"const perch = strProp(o, 'perch')"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":119,"text":"const perch = strProp(o, 'perch')"}],
    "form": {
     "control": "choice",
     "options": [
@@ -3108,18 +3108,18 @@
    "now": "",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.perch"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.perchT",
    "area": "works",
    "name": "Where along the walk above (photo spot)",
-   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":121,"text":"perchAt(perch, numProp(o, 'perchT') ?? 1)"}],
+   "code": [{"file":"src/museum/ui/PhotoMode.tsx","line":122,"text":"perchAt(perch, numProp(o, 'perchT') ?? 1)"}],
    "form": {"control":"slider","min":0,"max":1,"step":0.01},
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.perchT"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.perch.perch-door",
@@ -3133,7 +3133,7 @@
    "now": "sky-rim",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.perch"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.label",
@@ -3144,7 +3144,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.label"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.arrival",
@@ -3156,7 +3156,7 @@
    "now": "full",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.arrival"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.turnReveal",
@@ -3167,7 +3167,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.turnReveal"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.music",
@@ -3186,20 +3186,20 @@
    "reach": ["exhibition","work"],
    "wants": ["room"],
    "by": {"record":{"type":"objects","path":"props.music"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.ambience",
    "area": "works",
    "name": "Loudness of the background sound (spectacle)",
    "words": ["ambience","quiet","loud"],
-   "code": [{"file":"src/museum/media/soundscape.ts","line":735,"text":"const amb = kindProps('spectacle').ambience"}],
+   "code": [{"file":"src/museum/media/soundscape.ts","line":742,"text":"const amb = kindProps('spectacle').ambience"}],
    "form": {"control":"slider","min":0,"max":1,"step":0.05},
    "now": 0.8,
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.ambience"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.layoutEpoch",
@@ -3209,7 +3209,7 @@
    "code": [
     {
      "file": "src/museum/content/content.ts",
-     "line": 92,
+     "line": 94,
      "text": "const s = objects.find((o) => o && typeof o === 'object' && (o as { kind?: unknown }).kind === 'spectacle') as { props?: { layoutEpoch?: unknown } } | undefined"
     }
    ],
@@ -3238,7 +3238,7 @@
    "now": "live",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.defaultTime"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.allowScrub",
@@ -3249,7 +3249,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.allowScrub"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.weather.atmosphere",
@@ -3261,7 +3261,7 @@
    "now": "menu",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.weather"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.monsoonSec",
@@ -3272,7 +3272,7 @@
    "now": 90,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.monsoonSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.monsoonChance",
@@ -3284,7 +3284,7 @@
    "now": 0.15,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.monsoonChance"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.petrichorCaption",
@@ -3295,7 +3295,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.petrichorCaption"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.gradeStrength",
@@ -3307,7 +3307,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.gradeStrength"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.festival",
@@ -3320,7 +3320,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.festival"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.festivalFrom",
@@ -3333,7 +3333,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.festivalFrom"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.festivalTo",
@@ -3346,7 +3346,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.festivalTo"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.shaft",
@@ -3359,7 +3359,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.shaft"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.shaftStrength",
@@ -3374,7 +3374,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.shaftStrength"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.motes",
@@ -3387,7 +3387,7 @@
    "reach": ["exhibition","work"],
    "wants": ["room","hour"],
    "by": {"record":{"type":"objects","path":"props.motes"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.walls",
@@ -3398,7 +3398,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.walls"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.colorK",
@@ -3409,7 +3409,7 @@
    "now": 3000,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.colorK"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.intensity",
@@ -3420,7 +3420,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.intensity"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.sets",
@@ -3431,7 +3431,7 @@
    "now": "curb,pool,podiums,hallway,parikrama,annex,path,edge",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.sets"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.colorK.diya-field",
@@ -3442,7 +3442,7 @@
    "now": 1900,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.colorK"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.flicker",
@@ -3453,7 +3453,7 @@
    "now": 0.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.flicker"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.ignite",
@@ -3464,7 +3464,7 @@
    "now": "spiral",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.ignite"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.beacon",
@@ -3475,7 +3475,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.beacon"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.akashDeep",
@@ -3486,7 +3486,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.akashDeep"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.slug",
@@ -3497,7 +3497,7 @@
    "now": "",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.slug"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish.sourced-model",
@@ -3520,7 +3520,7 @@
    "now": "asis",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.lod",
@@ -3531,7 +3531,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.lod"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.ayyanar-horse",
@@ -3542,7 +3542,7 @@
    "now": 4.2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.paint",
@@ -3553,7 +3553,7 @@
    "now": "weathered",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.paint"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.seed.ayyanar-horse",
@@ -3564,7 +3564,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.seed"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.panels",
@@ -3575,7 +3575,7 @@
    "now": 6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.panels"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.scene",
@@ -3589,7 +3589,7 @@
    "now": "epic",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.scene"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.weather.relief-register",
@@ -3600,7 +3600,7 @@
    "now": 0.5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.weather"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.pattern.lippan-wall",
@@ -3611,7 +3611,7 @@
    "now": "lattice",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.pattern"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.mirrors",
@@ -3622,7 +3622,7 @@
    "now": 0.5,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.mirrors"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.surfaces.lippan-wall",
@@ -3633,7 +3633,7 @@
    "now": "f-outer-1,f-outer-2,f-outer-3,f-outer-4,f-outer-5",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.surfaces"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.coils",
@@ -3644,7 +3644,7 @@
    "now": 18,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.coils"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.cutaway",
@@ -3655,7 +3655,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.cutaway"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.stage",
@@ -3669,7 +3669,7 @@
    "now": "first-coat",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.stage"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.kumartuli-figure",
@@ -3680,7 +3680,7 @@
    "now": 2.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.form.majuli-mask",
@@ -3691,7 +3691,7 @@
    "now": "face",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.form"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.paint.majuli-mask",
@@ -3702,7 +3702,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.paint"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.eroded-formation",
@@ -3713,7 +3713,7 @@
    "now": 6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.eroded-formation",
@@ -3724,7 +3724,7 @@
    "now": 2.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.depth.eroded-formation",
@@ -3735,7 +3735,7 @@
    "now": 1.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.depth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.seed.eroded-formation",
@@ -3746,7 +3746,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.seed"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.strata",
@@ -3757,7 +3757,7 @@
    "now": 7,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.strata"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.source",
@@ -3768,7 +3768,7 @@
    "now": "",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.source"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.palette.eroded-formation",
@@ -3782,7 +3782,7 @@
    "now": "mixed",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.palette"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.uniform",
@@ -3793,7 +3793,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.uniform"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.keepFront",
@@ -3804,7 +3804,7 @@
    "now": 0,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.keepFront"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r.round-table",
@@ -3815,7 +3815,7 @@
    "now": 1.2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.round-table",
@@ -3826,7 +3826,7 @@
    "now": 0.9,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.flutes",
@@ -3837,7 +3837,7 @@
    "now": 48,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.flutes"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish.round-table",
@@ -3848,7 +3848,7 @@
    "now": "timber",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r.lotus",
@@ -3859,7 +3859,7 @@
    "now": 1.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.petals.lotus",
@@ -3872,7 +3872,7 @@
    "now": 16,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.petals"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.layers.lotus",
@@ -3883,7 +3883,7 @@
    "now": 2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.layers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.color.lotus",
@@ -3894,7 +3894,7 @@
    "now": "#b3261e",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.color"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.bloom",
@@ -3905,7 +3905,7 @@
    "now": "sun",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.bloom"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r0.spiral-stair",
@@ -3916,7 +3916,7 @@
    "now": 4.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r0"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r1.spiral-stair",
@@ -3927,7 +3927,7 @@
    "now": 6.1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r1"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.turns.spiral-stair",
@@ -3938,7 +3938,7 @@
    "now": 1.25,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.turns"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.rise.spiral-stair",
@@ -3949,7 +3949,7 @@
    "now": 5.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.rise"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish.spiral-stair",
@@ -3960,7 +3960,7 @@
    "now": "red",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r.clay-sphere",
@@ -3971,7 +3971,7 @@
    "now": 1.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.spinSec.clay-sphere",
@@ -3982,7 +3982,7 @@
    "now": 240,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.spinSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish.clay-sphere",
@@ -3996,7 +3996,7 @@
    "now": "red",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.steps",
@@ -4007,7 +4007,7 @@
    "now": 3,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.steps"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.width.wine-plinth",
@@ -4018,7 +4018,7 @@
    "now": 2.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.width"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.depth.wine-plinth",
@@ -4029,7 +4029,7 @@
    "now": 0.9,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.depth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.height.wine-plinth",
@@ -4040,7 +4040,7 @@
    "now": 1.1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.height"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.vitrine",
@@ -4051,7 +4051,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.vitrine"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.curveR.curved-shelf",
@@ -4062,7 +4062,7 @@
    "now": 4.2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.curveR"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.spanDeg",
@@ -4073,7 +4073,7 @@
    "now": 40,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.spanDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tiers.curved-shelf",
@@ -4084,7 +4084,7 @@
    "now": 4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tiers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tierGap",
@@ -4095,7 +4095,7 @@
    "now": 0.42,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tierGap"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.depth.curved-shelf",
@@ -4106,7 +4106,7 @@
    "now": 0.32,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.depth"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.finish.curved-shelf",
@@ -4117,7 +4117,7 @@
    "now": "lacquer-red",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.finish"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.items",
@@ -4129,7 +4129,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.items"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.lit",
@@ -4140,7 +4140,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.lit"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.tiers.round-plinth",
@@ -4157,7 +4157,7 @@
    "now": 2,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.tiers"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.r.round-plinth",
@@ -4168,7 +4168,7 @@
    "now": 1.4,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.r"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.h",
@@ -4185,7 +4185,7 @@
    "now": 0.6,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.h"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.color.round-plinth",
@@ -4196,7 +4196,7 @@
    "now": "#7d1a17",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.color"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.trees",
@@ -4207,7 +4207,7 @@
    "now": "",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.trees"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.shrubs",
@@ -4218,7 +4218,7 @@
    "now": 8,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.shrubs"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.gravel",
@@ -4229,7 +4229,7 @@
    "now": true,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.gravel"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.basin",
@@ -4240,7 +4240,7 @@
    "now": false,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.basin"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.seed.courtyard-garden",
@@ -4251,7 +4251,7 @@
    "now": 1,
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.seed"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "objects.props.stand",
@@ -4262,7 +4262,7 @@
    "now": "none",
    "reach": ["exhibition","work"],
    "by": {"record":{"type":"objects","path":"props.stand"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "introduction.kicker",
@@ -4274,7 +4274,7 @@
    "now": "A Virtual Pavilion",
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"introduction","path":"kicker"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "introduction.title",
@@ -4286,7 +4286,7 @@
    "now": "Clay Traditions",
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"introduction","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "introduction.subtitle",
@@ -4298,7 +4298,7 @@
    "now": "Earth, water, hand and fire",
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"introduction","path":"subtitle"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "introduction.intro",
@@ -4310,7 +4310,7 @@
    "now": {"says":"as the code has it"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"introduction","path":"intro"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "welcome.title",
@@ -4328,7 +4328,7 @@
    "now": "Welcome",
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"welcome","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "welcome.body",
@@ -4340,7 +4340,7 @@
    "now": {"says":"as the code has it"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"welcome","path":"body"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops",
@@ -4350,7 +4350,7 @@
    "code": [
     {
      "file": "src/museum/content/content.ts",
-     "line": 140,
+     "line": 142,
      "text": "TOUR_OVERRIDE.stops = !stale && Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"
     }
    ],
@@ -4358,7 +4358,7 @@
    "now": {"says":"as the code has it"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.id",
@@ -4370,7 +4370,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].id"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.place",
@@ -4381,7 +4381,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"tour","path":"stops[].place"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.title",
@@ -4393,7 +4393,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"tour","path":"stops[].title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.text",
@@ -4410,7 +4410,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"tour","path":"stops[].text"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.view.x",
@@ -4427,7 +4427,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].view.x"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.view.z",
@@ -4438,7 +4438,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].view.z"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.view.yawDeg",
@@ -4450,7 +4450,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].view.yawDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.view.pitchDeg",
@@ -4461,18 +4461,18 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].view.pitchDeg"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.dwellSec",
    "area": "walks",
    "name": "Stays (guided tour)",
-   "code": [{"file":"src/museum/tour/engine.ts","line":424,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}],
+   "code": [{"file":"src/museum/tour/engine.ts","line":477,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}],
    "form": {"control":"slider","min":1,"max":600,"step":1,"unit":"s"},
    "now": 11,
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].dwellSec"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.item.kind",
@@ -4492,7 +4492,7 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].item.kind"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.item.id",
@@ -4504,19 +4504,140 @@
    "now": {"says":"its own in each"},
    "reach": ["exhibition"],
    "by": {"record":{"type":"tour","path":"stops[].item.id"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.cue.time",
+   "area": "walks",
+   "name": "Hour from this stop on (guided tour)",
+   "help": "Without one it stays as it is.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":287,"text":"const tod = TIME_OF[c.time]"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"morning","label":"Morning"},
+     {"value":"midday","label":"Midday"},
+     {"value":"golden","label":"Golden hour"},
+     {"value":"dusk","label":"Dusk"},
+     {"value":"night","label":"Night"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].cue.time"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.cue.music",
+   "area": "walks",
+   "name": "Music on the way to this stop (guided tour)",
+   "help": "Without one it goes on as it is.",
+   "code": [
+    {
+     "file": "src/museum/tour/engine.ts",
+     "line": 276,
+     "text": "if (stop.cue?.music) fireCue(`music:${stop.cue.music}`, { source: 'tour', data: { stop: stop.id, chapter: stop.chapter } })"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"drone","label":"Drone"},
+     {"value":"water","label":"Water"},
+     {"value":"pulse","label":"Pulse"},
+     {"value":"air","label":"Air"},
+     {"value":"fire","label":"Fire"},
+     {"value":"coda","label":"Close"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].cue.music"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.chapter",
+   "area": "walks",
+   "name": "Part of the story (guided tour)",
+   "code": [{"file":"src/museum/tour/engine.ts","line":272,"text":"if (stop.chapter && stop.chapter !== get().chapter) {"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"earth","label":"Earth"},
+     {"value":"water","label":"Water"},
+     {"value":"hand","label":"Hand"},
+     {"value":"air","label":"Air"},
+     {"value":"fire","label":"Fire"},
+     {"value":"return","label":"Return"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].chapter"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.cue.fx",
+   "area": "walks",
+   "name": "What happens on arriving (guided tour)",
+   "help": "Such as strata:sweep, court:drip, podium:spot, parikrama:alpana, theatre:firing, weather:monsoon, bells:ring or night:diyas.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":291,"text":"for (const id of c.fx ?? []) fireCue(id, { source: 'tour', data })"}],
+   "form": {"control":"lines"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].cue.fx"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.cue.until",
+   "area": "walks",
+   "name": "Stays until (guided tour)",
+   "help": "Never longer than the time it stays. Without one that time alone counts.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":292,"text":"if (c.until) {"}],
+   "form": {"control":"choice","options":[{"value":"theatre:chapterEnd","label":"The chapter of the film is over"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].cue.until"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.perch.id",
+   "area": "walks",
+   "name": "Seen from (guided tour)",
+   "help": "The walk rides there. The place on it is needed too.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":398,"text":"if (!stop.perch) return stop.view"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"duplex","label":"The balcony"},{"value":"sky-rim","label":"The rim of the roof"},{"value":"sphere-well","label":"The well"}]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].perch.id"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
+  },
+  {
+   "id": "tour.stops.perch.t",
+   "area": "walks",
+   "name": "How far along it (guided tour)",
+   "help": "0 is its door, 1 its end.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":466,"text":"const perch = stop.perch"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].perch.t"}},
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "tour.stops.narrationAudio.en",
    "area": "walks",
    "name": "Recorded voice (guided tour)",
    "help": "Without one the text is read by the browser.",
-   "code": [{"file":"src/museum/tour/engine.ts","line":161,"text":"const url = stop.narrationAudio?.[lang]"}],
+   "code": [{"file":"src/museum/tour/engine.ts","line":163,"text":"const url = stop.narrationAudio?.[lang]"}],
    "form": {"control":"file","accept":"audio","translations":{"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]}},
    "now": {"says":"its own in each"},
    "reach": ["exhibition","lang"],
    "by": {"record":{"type":"tour","path":"stops[].narrationAudio.en"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.name",
@@ -4529,7 +4650,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"name"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.cluster",
@@ -4542,7 +4663,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"cluster"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.craft",
@@ -4555,7 +4676,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"craft"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.bio",
@@ -4568,7 +4689,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"bio"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.portrait",
@@ -4581,7 +4702,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"portrait"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.contact",
@@ -4595,7 +4716,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"contact"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.website",
@@ -4609,7 +4730,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"website"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.shopUrl",
@@ -4623,7 +4744,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"shopUrl"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.commissionUrl",
@@ -4637,7 +4758,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"commissionUrl"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.verified",
@@ -4650,7 +4771,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"verified"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.placeholder",
@@ -4663,7 +4784,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"placeholder"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "makers.sort",
@@ -4676,7 +4797,7 @@
    "reach": ["museum","work"],
    "wants": ["lang"],
    "by": {"record":{"type":"makers","path":"sort"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.title",
@@ -4688,7 +4809,7 @@
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"title"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.subtitle",
@@ -4706,7 +4827,7 @@
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"subtitle"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.slug",
@@ -4719,7 +4840,7 @@
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"slug"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.status",
@@ -4732,7 +4853,7 @@
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"status"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.sort",
@@ -4744,20 +4865,20 @@
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"sort"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "exhibitions.theme.accent",
    "area": "home",
    "name": "Accent colour (exhibition)",
    "words": ["colour","brand"],
-   "code": [{"file":"src/museum/content/content.ts","line":141,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "code": [{"file":"src/museum/content/content.ts","line":143,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
    "form": {"control":"colour"},
    "now": {"says":"the museum’s own colour"},
    "reach": ["museum"],
    "wants": ["exhibition"],
    "by": {"record":{"type":"exhibitions","path":"theme.accent"}},
-   "since": "3ee7fee84c887993413a1977b3ed510bcc99bf3a"
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.speed",
@@ -4768,7 +4889,7 @@
    "now": 1.35,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.run",
@@ -4781,7 +4902,7 @@
    "now": 2.6,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.eyes",
@@ -4794,7 +4915,7 @@
    "now": 1.62,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.look",
@@ -4810,7 +4931,7 @@
    "now": 1,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.wide",
@@ -4823,7 +4944,7 @@
    "now": 58,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.click",
@@ -4834,7 +4955,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "walking.ripple",
@@ -4845,7 +4966,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.brightness",
@@ -4858,7 +4979,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","hour","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.night",
@@ -4870,7 +4991,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.sun",
@@ -4883,7 +5004,7 @@
    "now": 1,
    "reach": ["museum","exhibition","hour"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.lamps",
@@ -4896,7 +5017,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","work","hour"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.warmth",
@@ -4909,7 +5030,7 @@
    "now": 0,
    "reach": ["museum","exhibition","room","work","hour"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.width",
@@ -4922,7 +5043,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","work"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.fill",
@@ -4934,7 +5055,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","hour"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "light.season",
@@ -4955,7 +5076,7 @@
    "now": "today",
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "quality.start",
@@ -4977,7 +5098,7 @@
    "now": "auto",
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "quality.shadows",
@@ -4989,7 +5110,7 @@
    "now": true,
    "reach": ["museum","exhibition","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "quality.mirrors",
@@ -5002,7 +5123,7 @@
    "now": true,
    "reach": ["museum","exhibition","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "quality.glow",
@@ -5015,7 +5136,7 @@
    "now": true,
    "reach": ["museum","exhibition","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "quality.finest",
@@ -5028,7 +5149,7 @@
    "now": 2,
    "reach": ["museum","exhibition","quality"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.on",
@@ -5040,7 +5161,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.rooms",
@@ -5059,7 +5180,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room","hour"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.steps",
@@ -5071,7 +5192,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.echo",
@@ -5084,7 +5205,7 @@
    "now": 1,
    "reach": ["museum","exhibition","room"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.guide",
@@ -5097,7 +5218,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "sound.pace",
@@ -5108,7 +5229,7 @@
    "now": 0.95,
    "reach": ["museum","exhibition","lang"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.approach",
@@ -5119,7 +5240,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.prompt",
@@ -5130,7 +5251,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.closer",
@@ -5146,7 +5267,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.listen",
@@ -5158,7 +5279,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.share",
@@ -5170,7 +5291,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.map",
@@ -5181,7 +5302,7 @@
    "now": "wide",
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.tour",
@@ -5195,7 +5316,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.trail",
@@ -5207,7 +5328,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.photo",
@@ -5226,7 +5347,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.headset",
@@ -5239,7 +5360,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.whole",
@@ -5251,7 +5372,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "visit.hints",
@@ -5268,7 +5389,7 @@
    "now": true,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "ease.calm",
@@ -5288,7 +5409,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "ease.contrast",
@@ -5306,7 +5427,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "ease.large",
@@ -5324,7 +5445,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "ease.captions",
@@ -5336,7 +5457,7 @@
    "now": false,
    "reach": ["museum","exhibition"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "search.title",
@@ -5359,7 +5480,7 @@
    "reach": ["museum","exhibition"],
    "wants": ["room","work","lang"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "search.description",
@@ -5384,7 +5505,7 @@
    "reach": ["museum","exhibition"],
    "wants": ["room","work","lang"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "search.picture",
@@ -5400,7 +5521,7 @@
    "reach": ["museum","exhibition"],
    "wants": ["room","work"],
    "by": {"value":true},
-   "since": null
+   "since": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1"
   },
   {
    "id": "works.spoken",
@@ -6189,17 +6310,6 @@
    "now": 0.72,
    "reach": [],
    "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "walks.light",
-   "area": "walks",
-   "name": "Hour and music at a stop",
-   "code": [{"file":"src/museum/config/tour.ts","line":163,"text":"export const TOUR_STOPS: TourStop[] = ["}],
-   "form": {"control":"choice","options":[{"value":"keep","label":"As it is"}]},
-   "reach": [],
-   "wants": ["exhibition"],
    "by": {"open":true},
    "since": null
   },

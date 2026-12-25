@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "3ee7fee84c887993413a1977b3ed510bcc99bf3a",
-  "digest": "aa61ddbefcffb3b2d158b90a42acb5113b0db3249d89c09351fcead59a5e868d"
+  "commit": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1",
+  "digest": "ec23f620252971829a95c6f49767cf5d98699fa0fe0fa09f10f348a6ca37d702"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -710,7 +710,7 @@
      "label": "Credit: where it is from",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":375,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":380,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
     },
     {
      "path": "credit.license",
@@ -734,7 +734,7 @@
      "readBy": [
       {
        "file": "src/museum/ui/InfoPanel.tsx",
-       "line": 390,
+       "line": 395,
        "text": "<a href={credit.licenseUrl ?? LICENSE_URL[credit.license]} target=\"_blank\" rel=\"noopener noreferrer license\" tabIndex={tabIndex}>"
       }
      ]
@@ -1958,7 +1958,7 @@
      "group": "Model",
      "unit": "°",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":124,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":125,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}]
     },
     {
      "path": "props.pitchDeg",
@@ -1967,7 +1967,7 @@
      "group": "Model",
      "unit": "°",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":124,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":125,"text":"teleport(o.position[0], o.position[2], numProp(o, 'yawDeg') ?? 0, numProp(o, 'pitchDeg') ?? 0)"}]
     },
     {
      "path": "props.fov",
@@ -1976,7 +1976,7 @@
      "group": "Model",
      "unit": "°",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":115,"text":"setFovOverride(frameFov(numProp(o, 'fov')))"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":116,"text":"setFovOverride(frameFov(numProp(o, 'fov')))"}]
     },
     {
      "path": "props.time",
@@ -1984,7 +1984,7 @@
      "control": "text",
      "group": "Model",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":104,"text":"const timeName = strProp(o, 'time')"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":105,"text":"const timeName = strProp(o, 'time')"}]
     },
     {
      "path": "props.weather",
@@ -1992,7 +1992,7 @@
      "control": "text",
      "group": "Model",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":108,"text":"const weather = strProp(o, 'weather')"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":109,"text":"const weather = strProp(o, 'weather')"}]
     },
     {
      "path": "props.caption",
@@ -2000,7 +2000,7 @@
      "control": "text",
      "group": "Words",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":149,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":150,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}]
     },
     {
      "path": "props.dof",
@@ -2008,7 +2008,7 @@
      "control": "switch",
      "group": "Model",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":116,"text":"usePhoto.setState({ frame: o.id, dof: o.props?.dof === true || o.props?.dof === 'true' })"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":117,"text":"usePhoto.setState({ frame: o.id, dof: o.props?.dof === true || o.props?.dof === 'true' })"}]
     },
     {
      "path": "props.perch",
@@ -2023,7 +2023,7 @@
      ],
      "inherited": {"from":"kind","value":""},
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":118,"text":"const perch = strProp(o, 'perch')"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":119,"text":"const perch = strProp(o, 'perch')"}]
     },
     {
      "path": "props.perchT",
@@ -2035,7 +2035,7 @@
      "step": 0.01,
      "inherited": {"from":"kind","value":1},
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":121,"text":"perchAt(perch, numProp(o, 'perchT') ?? 1)"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":122,"text":"perchAt(perch, numProp(o, 'perchT') ?? 1)"}]
     },
     {
      "path": "props.perch",
@@ -2102,7 +2102,7 @@
      "step": 0.05,
      "inherited": {"from":"kind","value":0.8},
      "when": {"path":"kind","in":["spectacle"]},
-     "readBy": [{"file":"src/museum/media/soundscape.ts","line":735,"text":"const amb = kindProps('spectacle').ambience"}]
+     "readBy": [{"file":"src/museum/media/soundscape.ts","line":742,"text":"const amb = kindProps('spectacle').ambience"}]
     },
     {
      "path": "props.layoutEpoch",
@@ -2116,7 +2116,7 @@
      "readBy": [
       {
        "file": "src/museum/content/content.ts",
-       "line": 92,
+       "line": 94,
        "text": "const s = objects.find((o) => o && typeof o === 'object' && (o as { kind?: unknown }).kind === 'spectacle') as { props?: { layoutEpoch?: unknown } } | undefined"
       }
      ]
@@ -3180,7 +3180,7 @@
      "readBy": [
       {
        "file": "src/museum/content/content.ts",
-       "line": 140,
+       "line": 142,
        "text": "TOUR_OVERRIDE.stops = !stale && Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"
       }
      ]
@@ -3226,7 +3226,7 @@
      "step": 1,
      "unit": "s",
      "inherited": {"from":"museum","value":11},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":424,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":477,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
     },
     {
      "path": "stops[].item.kind",
@@ -3243,6 +3243,95 @@
     },
     {"path":"stops[].item.id","label":"What it is about","control":"text","group":"Label","help":"The id of a record of that kind."},
     {
+     "path": "stops[].cue.time",
+     "label": "Hour from this stop on",
+     "control": "choice",
+     "group": "Rules",
+     "help": "Without one it stays as it is.",
+     "options": [
+      {"value":"morning","label":"Morning"},
+      {"value":"midday","label":"Midday"},
+      {"value":"golden","label":"Golden hour"},
+      {"value":"dusk","label":"Dusk"},
+      {"value":"night","label":"Night"}
+     ],
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":287,"text":"const tod = TIME_OF[c.time]"}]
+    },
+    {
+     "path": "stops[].cue.music",
+     "label": "Music on the way to this stop",
+     "control": "choice",
+     "group": "Rules",
+     "help": "Without one it goes on as it is.",
+     "options": [
+      {"value":"drone","label":"Drone"},
+      {"value":"water","label":"Water"},
+      {"value":"pulse","label":"Pulse"},
+      {"value":"air","label":"Air"},
+      {"value":"fire","label":"Fire"},
+      {"value":"coda","label":"Close"}
+     ],
+     "readBy": [
+      {
+       "file": "src/museum/tour/engine.ts",
+       "line": 276,
+       "text": "if (stop.cue?.music) fireCue(`music:${stop.cue.music}`, { source: 'tour', data: { stop: stop.id, chapter: stop.chapter } })"
+      }
+     ]
+    },
+    {
+     "path": "stops[].chapter",
+     "label": "Part of the story",
+     "control": "choice",
+     "group": "Label",
+     "options": [
+      {"value":"earth","label":"Earth"},
+      {"value":"water","label":"Water"},
+      {"value":"hand","label":"Hand"},
+      {"value":"air","label":"Air"},
+      {"value":"fire","label":"Fire"},
+      {"value":"return","label":"Return"}
+     ],
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":272,"text":"if (stop.chapter && stop.chapter !== get().chapter) {"}]
+    },
+    {
+     "path": "stops[].cue.fx",
+     "label": "What happens on arriving",
+     "control": "lines",
+     "group": "Rules",
+     "help": "Such as strata:sweep, court:drip, podium:spot, parikrama:alpana, theatre:firing, weather:monsoon, bells:ring or night:diyas.",
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":291,"text":"for (const id of c.fx ?? []) fireCue(id, { source: 'tour', data })"}]
+    },
+    {
+     "path": "stops[].cue.until",
+     "label": "Stays until",
+     "control": "choice",
+     "group": "Rules",
+     "help": "Never longer than the time it stays. Without one that time alone counts.",
+     "options": [{"value":"theatre:chapterEnd","label":"The chapter of the film is over"}],
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":292,"text":"if (c.until) {"}]
+    },
+    {
+     "path": "stops[].perch.id",
+     "label": "Seen from",
+     "control": "choice",
+     "group": "Place",
+     "help": "The walk rides there. The place on it is needed too.",
+     "options": [{"value":"duplex","label":"The balcony"},{"value":"sky-rim","label":"The rim of the roof"},{"value":"sphere-well","label":"The well"}],
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":398,"text":"if (!stop.perch) return stop.view"}]
+    },
+    {
+     "path": "stops[].perch.t",
+     "label": "How far along it",
+     "control": "slider",
+     "group": "Place",
+     "help": "0 is its door, 1 its end.",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":466,"text":"const perch = stop.perch"}]
+    },
+    {
      "path": "stops[].narrationAudio.en",
      "label": "Recorded voice",
      "control": "file",
@@ -3250,7 +3339,7 @@
      "help": "Without one the text is read by the browser.",
      "accept": "audio",
      "translations": {"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":161,"text":"const url = stop.narrationAudio?.[lang]"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":163,"text":"const url = stop.narrationAudio?.[lang]"}]
     }
    ],
    "blank": {"stops":[]},
@@ -3345,7 +3434,7 @@
      "control": "colour",
      "group": "Light",
      "inherited": {"from":"museum","says":"the museum’s own colour"},
-     "readBy": [{"file":"src/museum/content/content.ts","line":141,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
+     "readBy": [{"file":"src/museum/content/content.ts","line":143,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
     }
    ],
    "blank": {"slug":"","title":"","subtitle":"","theme":{},"status":"draft","sort":0,"isDefault":false},
@@ -5679,7 +5768,7 @@
      "stand": {"x":-23.239,"z":-5.794,"yaw":157,"pitch":2}
     }
    ],
-   "readBy": [{"file":"src/museum/tour/engine.ts","line":424,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+   "readBy": [{"file":"src/museum/tour/engine.ts","line":477,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
   }
  ],
  "plan": {"picture":"plan.svg","box":[-36,-36,36,70]},
@@ -5763,7 +5852,7 @@
    "control": "colour",
    "group": "Light",
    "inherited": {"from":"museum","says":"the museum’s own colour"},
-   "readBy": [{"file":"src/museum/content/content.ts","line":141,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "readBy": [{"file":"src/museum/content/content.ts","line":143,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
    "id": "accent",
    "heading": "Look",
    "type": "exhibitions"
@@ -5823,7 +5912,7 @@
    "max": 1,
    "step": 0.05,
    "inherited": {"from":"kind","value":0.8},
-   "readBy": [{"file":"src/museum/media/soundscape.ts","line":735,"text":"const amb = kindProps('spectacle').ambience"}],
+   "readBy": [{"file":"src/museum/media/soundscape.ts","line":742,"text":"const amb = kindProps('spectacle').ambience"}],
    "id": "spectacle-ambience",
    "heading": "Sound",
    "type": "objects",
@@ -6087,7 +6176,7 @@
   {
    "opens": "gallery",
    "pattern": "/gallery{exhibition}",
-   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":46,"text":"return <MuseumClient exhibition={ex.slug} />"}]
+   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":50,"text":"return <MuseumClient exhibition={ex.slug} />"}]
   },
   {
    "opens": "room",
@@ -6162,9 +6251,10 @@
    "why": "1 works of the build have a frame of their own making, but the museum's form offers only the ready ones. Choosing one of those replaces it."
   },
   {"what":"objects: props.reveal","why":"The museum's form offers it for “Atmosphere (time, weather, festival)”, but nothing in the museum reads it."},
-  {"what":"tour: stops[].chapter","why":"The museum's own tour has it (the part of the story a stop belongs to), but its server drops it when a tour is saved."},
-  {"what":"tour: stops[].cue","why":"The museum's own tour has it (music, light and moments at a stop), but its server drops it when a tour is saved."},
-  {"what":"tour: stops[].perch","why":"The museum's own tour has it (stops on the balcony and in the well), but its server drops it when a tour is saved."},
+  {
+   "what": "tour: stops[].cue.light",
+   "why": "The museum keeps it and calls it out, but no lamp listens for it. The light that turns on in the middle is among what happens on arriving."
+  },
   {
    "what": "Podiums as a choice",
    "why": "An object says where it is in metres, not on which podium. The podiums are listed so that a screen can offer their places."

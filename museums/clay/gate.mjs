@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 3ee7fee84c887993413a1977b3ed510bcc99bf3a. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 3f57cbfddbf06c0b98627bf21297cd1177a54fc1. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -5989,10 +5989,11 @@ var CRAFT = new Map(CRAFTS.map((c2) => [c2.slug, c2]));
 function craftText(slug, ring2) {
   const c2 = CRAFT.get(slug);
   if (traditionsVisible()) {
+    const [en, hi, bn] = CRAFTS_CONFIRMED ? ["", "", ""] : ["Unconfirmed: ", "अपुष्ट: ", "অনিশ্চিত: "];
     return {
-      description: `${c2.name} · ${c2.place}. ${c2.caption}`,
-      hi: `${c2.i18n.hi?.name ?? c2.name} · ${c2.i18n.hi?.place ?? c2.place}। ${c2.i18n.hi?.caption ?? c2.caption}`,
-      bn: `${c2.i18n.bn?.name ?? c2.name} · ${c2.i18n.bn?.place ?? c2.place}। ${c2.i18n.bn?.caption ?? c2.caption}`
+      description: `${en}${c2.name} · ${c2.place}. ${c2.caption}`,
+      hi: `${hi}${c2.i18n.hi?.name ?? c2.name} · ${c2.i18n.hi?.place ?? c2.place}। ${c2.i18n.hi?.caption ?? c2.caption}`,
+      bn: `${bn}${c2.i18n.bn?.name ?? c2.name} · ${c2.i18n.bn?.place ?? c2.place}। ${c2.i18n.bn?.caption ?? c2.caption}`
     };
   }
   if (ring2) return { description: STUDY_NOTE[ring2].en, hi: STUDY_NOTE[ring2].hi, bn: STUDY_NOTE[ring2].bn };
@@ -7275,7 +7276,7 @@ var create = (make) => {
 
 // src/museum/navigation/perch.ts
 var usePerch = create(() => ({ perch: null, t: 0, ride: null }));
-var EYE = MUSEUM.visitor.eyeHeight;
+var eye = () => MUSEUM.visitor.eyeHeight;
 function door(id, cx, cz, aDeg, faceR, perches) {
   const at5 = (r) => [cx + r * Math.cos(aDeg * DEG), cz + r * Math.sin(aDeg * DEG)];
   return {
@@ -7310,7 +7311,7 @@ var DUPLEX_PATH = {
 };
 var SKY_RIM_PATH = { id: "sky-rim", kind: "arc", zone: "sky-rim", y: SKY_RIM.y, cx: 0, cz: 0, r: SKY_RIM.r, fromDeg: -180, toDeg: 180 };
 var SPIRAL = { r0: 4.6, r1: 6.1, turns: 1.25, rise: SW3.terraceTopY - SW3.floorY };
-var SPIRAL_TOP_Y = SW3.terraceTopY - EYE - 0.3;
+var SPIRAL_TOP_Y = SW3.terraceTopY - eye() - 0.3;
 var SPIRAL_SWEEP = SPIRAL.turns * 360 * ((SPIRAL_TOP_Y - SW3.floorY) / SPIRAL.rise);
 var SPIRAL_TOP_DEG = WELL_GATE_DEG - 60;
 var SPHERE_WELL_SPIRAL = { ...SPIRAL, r: (SPIRAL.r0 + SPIRAL.r1) / 2, floorDeg: SPIRAL_TOP_DEG - SPIRAL_SWEEP };
@@ -8630,6 +8631,7 @@ var upsertArtisan = (db, id, row2) => {
 };
 var toArtisan = () => void 0;
 var nothing = () => void 0;
+var seenThrough = (_db, _url, doc) => doc;
 
 // src/server/util.ts
 var HttpError = class extends Error {
@@ -8779,14 +8781,14 @@ function adminExhibition(c2) {
 var health = route(({ db }) => ({ ok: true, version: API_VERSION, contentVersion: nothing(db), db: db.dialect }));
 var publicContent = route((c2) => {
   const slug = c2.url.searchParams.get("exhibition");
-  if (!slug) return nothing(c2.db);
+  if (!slug) return seenThrough(c2.db, c2.url, nothing(c2.db));
   const ex = findExhibition(c2.db, slug);
   if (!ex) return fail(404, "Exhibition not found");
   if (ex.status !== "published") {
     const u = c2.user();
     if (!u || !hasRole(u.role, "curator")) return fail(404, "Exhibition not found");
   }
-  return nothing(c2.db, ex.id);
+  return seenThrough(c2.db, c2.url, nothing(c2.db, ex.id));
 });
 var textAudit = (actor, ex, action, summary) => (q) => nothing(q, actor, { action, targetKind: "exhibition", targetId: ex.id, exhibitionId: ex.id, summary });
 var putExhibition = route((c2) => {
@@ -8819,6 +8821,22 @@ var bad = (field, message) => {
   throw new HttpError(400, message, { field });
 };
 var TOUR_MAX_STOPS2 = 80;
+var TOUR_CHAPTERS = ["earth", "water", "hand", "air", "fire", "return"];
+var TOUR_PERCHES = ["duplex", "sky-rim", "sphere-well"];
+var isWord = (v) => typeof v === "string" && v.length > 0 && v.length <= 60;
+function cleanCue(v) {
+  if (!isRecord(v)) return null;
+  const out = {};
+  for (const k of ["music", "light", "time", "until"]) if (v[k] !== void 0) {
+    if (!isWord(v[k])) return null;
+    out[k] = v[k];
+  }
+  if (v.fx !== void 0) {
+    if (!Array.isArray(v.fx) || v.fx.length > 20 || !v.fx.every(isWord)) return null;
+    out.fx = v.fx;
+  }
+  return out;
+}
 function validateTour(input) {
   if (!Array.isArray(input)) return bad("stops", "A tour is a list of stops.");
   if (input.length > TOUR_MAX_STOPS2) return bad("stops", `A tour has at most ${TOUR_MAX_STOPS2} stops.`);
@@ -8867,6 +8885,13 @@ function validateTour(input) {
         audio[lang] = url;
       }
       if (Object.keys(audio).length) out.narrationAudio = audio;
+    }
+    if (s2.chapter !== void 0) out.chapter = TOUR_CHAPTERS.includes(s2.chapter) ? s2.chapter : bad(`${at5}.chapter`, `Stop ${n2}: “chapter” must be one of ${TOUR_CHAPTERS.join(", ")}.`);
+    if (s2.cue !== void 0) out.cue = cleanCue(s2.cue) ?? bad(`${at5}.cue`, `Stop ${n2}: “cue” holds short words for music, light, time and until, and a list of them for fx.`);
+    if (s2.perch !== void 0) {
+      const p = s2.perch;
+      if (!isRecord(p) || !TOUR_PERCHES.includes(p.id) || !num4(p.t) || p.t < 0 || p.t > 1) return bad(`${at5}.perch`, `Stop ${n2}: “perch” needs an id (${TOUR_PERCHES.join(", ")}) and a place on it from 0 to 1.`);
+      out.perch = { id: p.id, t: p.t };
     }
     return out;
   });
@@ -9264,7 +9289,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "3ee7fee84c887993413a1977b3ed510bcc99bf3a" }),
+    about: Object.freeze({ museum: "clay", commit: "3f57cbfddbf06c0b98627bf21297cd1177a54fc1" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
