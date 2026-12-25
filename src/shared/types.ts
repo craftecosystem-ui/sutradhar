@@ -854,7 +854,7 @@ export interface LinkCheck {
 }
 
 /** GET /museums/:m/holds; PUT|DELETE /museums/:m/holds/:type/:id?exhibition: "I take over", by everybody but a viewer. Agents are told; what they send for it stays beside as proposals, and none of them takes a proposal there. People go on as before. 409 when somebody else has it; that person lets it go, or one who may publish. */
-export interface Hold { record: RecordRef; title: string; /** The address; to an agent the name. */ by: string; at: string }
+export interface Hold { record: RecordRef; title: string; /** The address; to an agent the name. */ by: string; byName: string | null; at: string }
 
 /* ------------------------------------------------------------------ rules, copies, visitors' data, other systems */
 /** POST /museums/:m/preview { exhibition? } (left out: the museum's first): for `/gallery?preview=<token>` of that museum. null: this server cannot make one, or the museum has no rooms to show drafts in. */
@@ -951,11 +951,11 @@ export interface Task {
 }
 /** GET|POST /museums/:m/remarks?kind=record|task|point&id=&type=&exhibition= (the last two with a record), DELETE /museums/:m/remarks/:id. Whoever may see the museum reads them, everybody but a viewer writes. Nothing is edited; one's own can be deleted, and anybody's with the right `people`. Never for agents. The newest 500, the newest last. */
 export type RemarkOn = 'record' | 'task' | 'point'
-export interface Remark { id: string; by: string; at: string; text: string; /** `name`: null before their first sign-in. */ people: { address: string; name: string | null }[]; mine: boolean }
+export interface Remark { id: string; by: string; /** Names: what they called themselves, else the one on the roster; null: only the address is known. */ byName: string | null; at: string; text: string; people: { address: string; name: string | null }[]; mine: boolean }
 /** `people`: whole addresses, at most 20. 400 with field `people` for one who cannot see this museum. */
 export interface RemarkBody { text: string; people?: string[] }
 /** GET /me/named: the newest 100 remarks of others that name me, in museums I may see now; `unread` counts all. PATCH /me/named { read: ids | 'all' } → the same. The words are read at the place itself. `id` is the remark, `id_of` what it stands on, `type` null but for a record. */
-export interface NamedItem { id: string; museum: string; kind: RemarkOn; type: string | null; id_of: string; exhibition: string | null; title: string; by: string; at: string; read: boolean }
+export interface NamedItem { id: string; museum: string; kind: RemarkOn; type: string | null; id_of: string; exhibition: string | null; title: string; by: string; byName: string | null; at: string; read: boolean }
 export interface Named { items: NamedItem[]; unread: number }
 export type TaskBody = Partial<Pick<Task, 'title' | 'who' | 'due' | 'column' | 'sort' | 'link'>>
 

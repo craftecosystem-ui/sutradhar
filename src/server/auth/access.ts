@@ -36,6 +36,14 @@ const SHARED: Record<string, string> = { admin: 'editor', curator: 'curator' }
 
 /** The mailbox of an address (src/shared/address.ts, boxOf), as the database works it out. */
 export const boxSql = (x: string) => `(CASE WHEN ${x} ~* '^[^@+]*[^@+.][^@+]*([+][^@]*)?@(gmail|googlemail)[.]com$' THEN replace(split_part(split_part(lower(${x}), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE lower(${x}) END)`
+/** What people are called: the name they gave themselves, else the one on the roster. null: only the address is known. */
+export async function namesOf(q: Q, addresses: string[]): Promise<(address: string) => string | null> {
+  const boxes = [...new Set(addresses.filter(Boolean).map(boxOf))]
+  if (!boxes.length) return () => null
+  const at = boxes.map((_, i) => `$${i + 1}`).join(', '), names = new Map<string, string>()
+  for (const r of await q.query<{ box: string; name: string | null }>(`SELECT box, name FROM sd_people WHERE box IN (${at}) UNION ALL SELECT ${boxSql('email')}, display_name FROM users WHERE ${boxSql('email')} IN (${at})`, boxes)) { const n = r.name?.trim(); if (n && !n.includes('@')) names.set(r.box, n) }
+  return (a) => names.get(boxOf(a)) ?? null
+}
 /** Barred: asked for access and was refused, or suspended, or a guest whose time is over. Also when their domain is on the list. */
 export type Standing = 'waiting' | 'refused' | 'suspended' | 'ended'
 interface Found { k: 'person' | 'domain' | 'grant' | 'shared'; a: string; b: string; own: boolean; over: boolean }
