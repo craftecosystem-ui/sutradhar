@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useState } from 'react'
 import { typeOf, type Manifest } from '../../shared/manifest'
 import { Segments } from '../controls/Field'
@@ -7,11 +6,11 @@ import { Loaded } from '../controls/State'
 import { useRecord } from '../fields/useRecord'
 import { contrast, isHex } from '../lib/colour'
 import { useManifest, useMuseumId } from '../lib/museum'
-import { href } from '../lib/pages'
 import { safeUrl } from '../lib/safeUrl'
 import { holder } from '../lib/settings'
 import { at } from '../lib/value'
-import { SaveState, Title } from '../shell/Title'
+import { Icon } from '../controls/icons'
+import { Title } from '../shell/Title'
 import { One } from './Settings'
 
 const WIDTH = { Computer: '100%', Tablet: '520px', Phone: '330px' }
@@ -25,7 +24,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const to = safeUrl(m.address ?? '', 'link')
   return (
     <>
-      <Title right={<><SaveState museum={museum} />{to ? <a className="btn" href={to} target="_blank" rel="noreferrer">Open the museum</a> : null}<Link className="btn main" href={href(museum, 'publishing')}>Review and publish</Link></>}>Pages and look</Title>
+      <Title right={<>{to ? <a className="btn" href={to} target="_blank" rel="noreferrer">Open the museum<Icon name="out" size={18} /></a> : null}</>}>Pages and look</Title>
       <div className="cols">
         <section aria-label="Look" className="stack" style={{ flex: '1 1 320px', maxWidth: 440, gap: 20 }}>
           {list.map((s) => (

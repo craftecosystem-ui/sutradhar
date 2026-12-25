@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { typeOf, type Manifest, type Setting } from '../../shared/manifest'
@@ -8,10 +7,9 @@ import { Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl } from '../fields/FieldControl'
 import { useRecord } from '../fields/useRecord'
 import { useManifest, useMuseumId } from '../lib/museum'
-import { href } from '../lib/pages'
 import { headings, holder } from '../lib/settings'
 import { applies } from '../lib/value'
-import { SaveState, Title } from '../shell/Title'
+import { Title } from '../shell/Title'
 
 export function Settings() {
   const museum = useMuseumId()
@@ -30,7 +28,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const n = shown.reduce((a, h) => a + h.settings.length, 0)
   return (
     <>
-      <Title right={<><SaveState museum={museum} /><Link className="btn main" href={href(museum, 'publishing')}>Review and publish</Link></>}>Settings</Title>
+      <Title>Settings</Title>
       <div className="cols">
         <div style={{ flex: '1 1 220px', maxWidth: 300 }} className="stack">
           <TextField label="Find a setting" type="search" placeholder="For example: light" value={q} onText={setQ} />

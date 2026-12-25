@@ -189,7 +189,7 @@ function OneRoom({ own, m, r, museum, works }: { own: boolean; m: Manifest; r: R
           <ul className="plain rows inroom" tabIndex={0} aria-label="Works in this room">
             {works.map(([s, w]) => (
               <li key={w.type + w.id}>
-                <Link className="line named" prefetch={false} href={recordHref(museum, w.type, w.id, w.exhibition)}>
+                <Link className="named rowlink" prefetch={false} href={recordHref(museum, w.type, w.id, w.exhibition)}>
                   {w.picture ? <Thumb src={w.picture} m={m} /> : null}
                   <span className="grow"><span className="t">{w.title || w.id}</span><span className="mute small">{s.name ?? s.id}</span></span>
                 </Link>
@@ -232,7 +232,7 @@ function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean;
         <ul>
           {here.map((r) => (
             <li key={r.type + r.id}>
-              <Link href={recordHref(museum, r.type, r.id, r.exhibition)}>{r.title || r.id}</Link>
+              <Link className="btn small" href={recordHref(museum, r.type, r.id, r.exhibition)}>{r.title || r.id}</Link>
             </li>
           ))}
         </ul>

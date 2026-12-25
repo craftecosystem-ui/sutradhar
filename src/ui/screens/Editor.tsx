@@ -47,7 +47,7 @@ export function Editor() {
     return (
       <main id="page" className="page">
         <div>
-          <Link href={href(museum, 'content')}>Back to Content</Link>
+          <Link className="btn" href={href(museum, 'content')}>Back to Content</Link>
         </div>
         {err ? <Refused error={err} again={rec.again} /> : manifest.data && !t ? <p>This museum has no kind of content called “{type}”.</p> : <Wait what="Reading the record" />}
       </main>
@@ -231,7 +231,7 @@ function InSettings({ museum, m, t, id }: { museum: string; m: Manifest; t: Cont
   const s = m.settings.filter((x: Setting) => x.type === t.id && (x.item === undefined || x.item === id))
   return s.length ? (
     <p className="mute small">
-      Also on <Link href={href(museum, 'settings')}>Settings</Link>: {s.map((x) => x.label).join(', ')}.
+      Also among the settings: {s.map((x) => x.label).join(', ')}. <Link className="btn small" href={href(museum, 'settings')}>Settings</Link>
     </p>
   ) : null
 }

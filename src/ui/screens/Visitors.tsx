@@ -106,7 +106,7 @@ function Numbers({ museum }: { museum: string }) {
                   {f.works.length ? (
                     <section aria-labelledby="wk" className="stack">
                       <h2 id="wk">Works looked at longest</h2>
-                      <Table label="Works" rows={f.works} id={(w) => w.type + '/' + w.id} title={(w) => w.title} tight columns={[{ key: 'w', head: 'Work', cell: (w) => (m?.types.some((t) => t.id === w.type) ? <Link prefetch={false} href={recordHref(museum, w.type, w.id)}>{w.title}</Link> : w.title) }, { key: 'o', head: 'Opened', number: true, cell: (w) => w.opened }, { key: 'l', head: 'Looked at, all together', number: true, cell: (w) => stay(w.looked) }]} />
+                      <Table label="Works" rows={f.works} id={(w) => w.type + '/' + w.id} title={(w) => w.title} tight columns={[{ key: 'w', head: 'Work', cell: (w) => (m?.types.some((t) => t.id === w.type) ? <Link className="rowlink" prefetch={false} href={recordHref(museum, w.type, w.id)}>{w.title}</Link> : w.title) }, { key: 'o', head: 'Opened', number: true, cell: (w) => w.opened }, { key: 'l', head: 'Looked at, all together', number: true, cell: (w) => stay(w.looked) }]} />
                     </section>
                   ) : null}
                 </>
@@ -336,7 +336,7 @@ function OneEnquiry({ museum, e, again }: { museum: string; e: Enquiry; again: (
       <div className="stack">
         <p className="wrap" style={{ whiteSpace: 'pre-wrap' }}>{e.message || 'No message.'}</p>
         <p className="wrap">
-          {e.purpose}. <a href={'mailto:' + encodeURIComponent(e.email)}>{e.email}</a>
+          {e.purpose}. <a className="btn small" href={'mailto:' + encodeURIComponent(e.email)}>{e.email}</a>
           {e.phone ? `, ${e.phone}` : ''}
         </p>
         {things.length ? (

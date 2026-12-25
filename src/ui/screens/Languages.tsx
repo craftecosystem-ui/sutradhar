@@ -22,7 +22,7 @@ import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { at, inLanguage } from '../lib/value'
 import { count, when } from '../lib/when'
-import { SaveState, Title } from '../shell/Title'
+import { Title } from '../shell/Title'
 import { madeHere } from '../lib/shape'
 import { useShape } from '../lib/useShape'
 import { LanguageForm } from './shape-forms'
@@ -105,7 +105,6 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
       <Title
         right={
           <>
-            <SaveState museum={museum} />
             {madeHere(m) ? <Add museum={museum} m={m} /> : null}
             {may(me, museum, 'words') ? <button type="button" className="btn" onClick={() => setOpen('in')}>Import a translation</button> : null}
             <button type="button" className="btn" onClick={() => setOpen('out')}>
@@ -145,7 +144,7 @@ function Inside({ museum, m, langs }: { museum: string; m: Manifest; langs: Lang
             first.data ? <p>There are no {type.plural.toLowerCase()} yet.</p> : null
           ) : (
             <Loaded got={rec} what="Reading the words">
-              {(r) => r.draft === null && r.published ? <p>“{r.title}” is marked to be taken away, so its words cannot be changed. <Link prefetch={false} href={recordHref(museum, type.id, id, exhibition)}>Open it</Link> to keep it after all.</p> : <Words key={id + lang.id + type.id} {...{ museum, m, lang, r, edits, exhibition }} type={type} next={next} onNext={() => go({ lang: next.id })} />}
+              {(r) => r.draft === null && r.published ? <p>“{r.title}” is marked to be taken away, so its words cannot be changed. <Link className="btn small" prefetch={false} href={recordHref(museum, type.id, id, exhibition)}>Open it</Link> to keep it after all.</p> : <Words key={id + lang.id + type.id} {...{ museum, m, lang, r, edits, exhibition }} type={type} next={next} onNext={() => go({ lang: next.id })} />}
             </Loaded>
           )}
         </section>

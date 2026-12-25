@@ -106,7 +106,7 @@ function Chosen({ m }: { m: MuseumCard }) {
       <div className="line" style={{ gap: '12px 20px' }}>
         <div style={{ flex: '1 1 260px', minWidth: 0 }} aria-live="polite">
           <h2 style={{ fontSize: '2rem', lineHeight: 1.15 }}>{m.name}</h2>
-          <div className="mute wrap">{address ? <a href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}</a> : 'No address yet'}</div>
+          <div className="mute wrap">{address ? <a className="outside" href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}</a> : 'No address yet'}</div>
         </div>
         <Link href={href(m.id, 'today')} className="btn main">
           Open

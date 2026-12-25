@@ -1,7 +1,7 @@
 'use client'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
@@ -231,7 +231,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             chosen={chosen}
             onChosen={(s) => setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id)))}
             columns={[
-              { key: 'w', head: 'Where', cell: (x) => <Link className="bold" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
+              { key: 'w', head: 'Where', cell: (x) => <Link className="rowlink" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
               { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
               { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
               { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
@@ -258,7 +258,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
           ) : null}
           {far.length ? (
             <p className="mute">
-              The check also names {count(far.length, 'thing')} about records that are not in this publication. <Link href={href(museum, 'checks')}>See them under Checks</Link>
+              The check also names {count(far.length, 'thing')} about records that are not in this publication. <Link className="btn small" href={href(museum, 'checks')}>See them</Link>
             </p>
           ) : null}
           {c ? <Compare c={c} m={m} /> : null}
@@ -302,7 +302,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
           </div>
           <label className="line">
             Now
-            <input type="range" className="grow" style={{ height: 44 }} min={0} max={100} value={pos} aria-label="Compare now and after" onChange={(e) => setPos(Number(e.target.value))} />
+            <input type="range" className="grow" style={{ '--at': pos + '%' } as CSSProperties} min={0} max={100} value={pos} aria-label="Compare now and after" onChange={(e) => setPos(Number(e.target.value))} />
             After
           </label>
         </>

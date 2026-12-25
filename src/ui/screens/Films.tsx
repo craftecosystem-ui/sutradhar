@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest, type Walk, type WalkStop } from '../../shared/manifest'
@@ -10,9 +9,8 @@ import { FieldControl, fresh } from '../fields/FieldControl'
 import { entryName, inEntry } from '../lib/entries'
 import { useRecord } from '../fields/useRecord'
 import { roomName, useManifest, useMuseumId } from '../lib/museum'
-import { href } from '../lib/pages'
 import { applies, at, withAt } from '../lib/value'
-import { SaveState, Title } from '../shell/Title'
+import { Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
 
 export function Films() {
@@ -41,7 +39,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const list = t?.fields.find((f) => f.control === 'list')
   return (
     <>
-      <Title right={<><SaveState museum={museum} />{t ? <Link className="btn main" href={href(museum, 'publishing')}>Review and publish</Link> : null}</>}>Walks and films</Title>
+      <Title>Walks and films</Title>
       <div style={{ maxWidth: 340 }}>
         <SelectField label="Which" value={walk.id} options={m.walks.map((w) => ({ value: w.id, label: `${w.name} (${w.kind === 'film' ? 'film' : 'walk'})` }))} onPick={(v) => router.replace('?walk=' + encodeURIComponent(v), { scroll: false })} />
       </div>

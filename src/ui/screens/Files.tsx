@@ -148,7 +148,7 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
                 <ul>
                   {f.uses.map((u) => (
                     <li key={u.type + u.id + u.exhibition + u.field}>
-                      <Link href={recordHref(museum, u.type, u.id, u.exhibition)}>{u.title || u.id}</Link>
+                      <Link className="btn small" href={recordHref(museum, u.type, u.id, u.exhibition)}>{u.title || u.id}</Link>
                     </li>
                   ))}
                 </ul>

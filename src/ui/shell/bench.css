@@ -330,3 +330,8 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .filebox .pic, .filebox .none { flex: none; display: grid; place-items: center; width: 56px; height: 44px; border-radius: 6px; background-color: var(--well); color: var(--mute); }
 .filebox .t { display: block; overflow: hidden; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
 .filebox .acts { display: flex; align-items: center; gap: 2px; flex: none; }
+/* the way in, in a line of a list: no underline, the whole height of the line */
+.rowlink { display: inline-flex; align-items: center; min-height: var(--h); color: var(--ink); font-weight: 600; text-decoration: none; }
+.rowlink:hover { color: var(--accent); }
+.outside { color: var(--mute); }
+.bench .nav a:hover { color: var(--ink); }

@@ -216,7 +216,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                   {door.address ? (
                     <>
                       {' '}
-                      <a href={door.address + pageOf(href(museum, 'review')) + '?room=' + encodeURIComponent(room.id)}>Open this page at Sutradhar’s own address</a>.
+                      <a className="btn small" href={door.address + pageOf(href(museum, 'review')) + '?room=' + encodeURIComponent(room.id)}>Open this page at Sutradhar’s own address</a>
                     </>
                   ) : null}
                 </>

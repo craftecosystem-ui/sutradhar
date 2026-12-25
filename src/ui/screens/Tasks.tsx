@@ -90,7 +90,7 @@ function LinkTo({ museum, link }: { museum: string; link: NonNullable<Task['link
   const to = link.kind === 'record' && link.type ? recordHref(museum, link.type, link.id) : link.kind === 'job' ? href(museum, 'agents') + '?job=' + encodeURIComponent(link.id) : href(museum, 'review') + '?point=' + encodeURIComponent(link.id)
   return (
     <div>
-      <Link href={to}>{link.kind === 'record' ? 'The record' : link.kind === 'job' ? 'The agent’s work' : 'The point in the room'}</Link>
+      <Link className="btn small" href={to}>{link.kind === 'record' ? 'The record' : link.kind === 'job' ? 'The agent’s work' : 'The point in the room'}</Link>
     </div>
   )
 }
