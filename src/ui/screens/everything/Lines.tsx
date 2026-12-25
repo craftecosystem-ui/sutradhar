@@ -19,19 +19,25 @@ import type { Json } from '../../../shared/types'
 
 /** Up to so many lines nothing is folded. */
 const FEW = 30
+/** Under one heading at first, and with each press on “Show more”: a museum can have more than a thousand texts. */
+const PAGE = 100
+/** How many of `n` lines are shown: always the open one too. */
+export const upTo = (pages: number, n: number, open: number) => Math.min(n, Math.max(pages, Math.ceil((open + 1) / PAGE)) * PAGE)
 /** Said only when it is not the ordinary case: elsewhere, or at an hour, another value holds. */
 const varies = (l: ControlLine) => { const n = l.set.filter((s) => s.scope !== 'museum' && !s.scope.startsWith('*')); return !n.length ? '' : n.every((s) => s.scope.includes('hour:')) ? 'Differs by hour' : `Differs in ${count(n.length, 'place')}` }
 type Way = { museum: string; m: Manifest; scope: string; edits: readonly Kept[]; drafts: readonly Change[] | undefined; beside: { name: string; lines: Map<string, ControlLine> | null } | null; open: string | null; onOpen: (id: string) => void }
 export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine[]; area: Area | '' }) {
   const [turned, setTurned] = useState<ReadonlySet<string>>(new Set())
+  const [pages, setPages] = useState<Readonly<Record<string, number>>>({})
   const groups = new Map<string, ControlLine[]>()
-  for (const l of lines) { const k = area ? named(l)[1] : l.area; groups.set(k, [...(groups.get(k) ?? []), l]) }
+  for (const l of lines) { const k = area ? named(l)[1] : l.area; const g = groups.get(k); if (g) g.push(l); else groups.set(k, [l]) }
   const keys = [...groups.keys()].sort((a, b) => (area ? 0 : AREAS.indexOf(a as Area) - AREAS.indexOf(b as Area)))
   const all = lines.length <= FEW || keys.length === 1
   return (
     <div className="vlist">
       {keys.map((k) => {
         const list = groups.get(k)!, name = area ? (k ? word(k) : 'In general') : AREA[k as Area]
+        const far = upTo(pages[k] ?? 1, list.length, list.findIndex((l) => l.id === p.open))
         const shown = (all || list.some((l) => l.id === p.open)) !== turned.has(k)
         return (
           <section key={k} aria-label={name}>
@@ -42,7 +48,8 @@ export function Lines({ lines, area, ...p }: Way & { lines: readonly ControlLine
                 <span className="num s">{list.length}</span>
               </button>
             </h2>
-            {shown ? <ul className="plain">{list.map((l) => <Line key={l.id} l={l} whose={!area} {...p} />)}</ul> : null}
+            {shown ? <ul className="plain">{list.slice(0, far).map((l) => <Line key={l.id} l={l} whose={!area} {...p} />)}</ul> : null}
+            {shown && far < list.length ? <button type="button" className="btn more" onClick={() => setPages((s) => ({ ...s, [k]: far / PAGE + 1 }))}>Show more<span className="hide"> of {name}</span></button> : null}
           </section>
         )
       })}
