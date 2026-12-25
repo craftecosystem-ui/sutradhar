@@ -96,7 +96,7 @@ export function FieldControl(p: FieldProps) {
     case 'pairs':
       return <PairsField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />
     case 'list':
-      return <ListField {...p} readOnly={readOnly} note={text.note} />
+      return f.options ? <SomeField {...p} readOnly={readOnly} note={text.note} /> : <ListField {...p} readOnly={readOnly} note={text.note} />
     case 'json':
       return <JsonField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />
     default: {
@@ -229,6 +229,44 @@ function JsonField({ label, note, wrong, value, readOnly, onValue }: Part) {
         }
       }}
     />
+  )
+}
+/** Which of the field's options, and in what order: those taken above, in their order, the others below. */
+function SomeField({ field: f, value, onValue, readOnly, note, wrong }: FieldProps & { note?: ReactNode }) {
+  const all = f.options ?? [], taken = (Array.isArray(value) ? value : []).filter((v) => all.some((o) => o.value === v))
+  const name = (v: Json) => all.find((o) => o.value === v)?.label ?? String(v)
+  const swap = (i: number, k: number) => onValue(taken.map((x, n) => (n === i ? taken[k] : n === k ? taken[i] : x)))
+  const row = (v: Json, i: number) => (
+    <li key={String(v)} className="line">
+      <span className="grow">
+        <Tick label={name(v)} checked={i >= 0} disabled={readOnly} onFlip={(on) => onValue(on ? [...taken, v] : taken.filter((x) => x !== v))} />
+      </span>
+      {i >= 0 && !readOnly ? (
+        <>
+          <button type="button" className="btn small" disabled={i === 0} aria-label={`Move ${name(v)} up`} onClick={() => swap(i, i - 1)}>
+            Up
+          </button>
+          <button type="button" className="btn small" disabled={i === taken.length - 1} aria-label={`Move ${name(v)} down`} onClick={() => swap(i, i + 1)}>
+            Down
+          </button>
+        </>
+      ) : null}
+    </li>
+  )
+  return (
+    <fieldset className="stack">
+      <legend className="name">
+        {f.label} <span className="mute num">{taken.length} of {all.length}</span>
+      </legend>
+      {note ? <div className="mute small">{note}</div> : null}
+      <ul className="plain rows">
+        {taken.map(row)}
+        {all.filter((o) => !taken.includes(o.value)).map((o) => row(o.value, -1))}
+      </ul>
+      <div role="alert" className={wrong ? 'bad bold small' : 'hide'}>
+        {wrong}
+      </div>
+    </fieldset>
   )
 }
 /** A list of groups (the stops of a walk): each folds open; the fields are those of the manifest that begin with "path[].". */

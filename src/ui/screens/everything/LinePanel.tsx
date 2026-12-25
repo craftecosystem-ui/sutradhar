@@ -35,7 +35,7 @@ export function LinePanel({ onClose, onStep, ...p }: Way & { onClose: () => void
 function fieldOf(m: Manifest, l: ControlLine): Field | null {
   if (!l.form) return null
   const own = l.by === 'record' && l.edit ? typeOf(m, l.edit.type)?.fields.find((f) => f.path === l.edit!.path) : undefined
-  const { notBelow: _, ...form } = l.form
+  const { notBelow: _, whole: __, ...form } = l.form
   return own ?? ({ ...form, path: 'value', label: l.name, group: 'Rules' } as Field)
 }
 function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
@@ -74,7 +74,7 @@ function Body({ museum, m, l, scope, hours, qualities, onScope, beside }: Way) {
         <div className="stack tight">
           <FieldControl
             key={l.edit.path}
-            field={{ ...f, label: f.label, help: undefined }} museum={museum} manifest={m} record={{}} value={value === null ? undefined : value} readOnly={!writes}
+            field={{ ...f, label: f.label, help: undefined }} museum={museum} manifest={m} record={{}} value={value ?? (l.form?.whole ? l.form.options?.map((o) => o.value) : undefined)} readOnly={!writes}
             wrong={typed?.state === 'refused' ? typed.message : typed?.state === 'conflict' ? 'Somebody else changed this meanwhile. What you typed is kept; type it once more to put it over theirs.' : undefined}
             source={{ from: back, own, usual: own && l.inherited ? sayValue(l, l.inherited.value) : undefined, onBack: writes && where ? () => keep({ ...where, op: 'unset', base: l.base as string }) : undefined }}
             onValue={(v) => where && keep({ ...where, base: l.base as string, ...editOf(v) })}

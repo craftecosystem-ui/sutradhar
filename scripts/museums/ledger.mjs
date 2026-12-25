@@ -118,10 +118,10 @@ async function settingsOf(root, dir, tmp, name = 'settings') {
 const formOf = (f) => ({
   number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
   choice: { control: 'choice', options: f.options?.map(([value, label]) => ({ value, label })) }, text: { control: f.long ? 'longtext' : 'text', maxLength: f.most },
-  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })) }, lines: { control: 'lines', maxLength: f.longest },
+  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })), whole: /^(all|as)\b/.test(f.says ?? '') || undefined }, lines: { control: 'lines', maxLength: f.longest },
   date: { control: 'date' }, link: { control: 'text', maxLength: 500 }, point: { control: 'point' },
 })[f.kind]
-const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'accept', 'to', 'translations']
+const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'whole', 'accept', 'to', 'translations']
 /** A value of the museum's own that lies between two steps gets steps that meet it: else the slider could never come back to it. */
 const meet = (form, now) => {
   if (typeof now !== 'number' || form?.control !== 'slider') return form

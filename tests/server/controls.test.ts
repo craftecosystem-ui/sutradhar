@@ -27,6 +27,7 @@ const ledger = {
     line('works.title', { name: 'Name of a work', area: 'works', form: { control: 'text', maxLength: 20 }, now: { says: 'its own' }, reach: ['work'], by: { record: { type: 'artwork', path: 'title' } } }),
     line('stops.text', { name: 'Words of a stop', area: 'walks', form: { control: 'text' }, now: { says: 'each its own' }, by: { record: { type: 'tour', path: 'stops[].text' } } }),
     line('exhibition.subtitle', { name: 'Subtitle', area: 'home', form: { control: 'text' }, now: '', by: { record: { type: 'exhibition', path: 'subtitle' } } }),
+    line('sky.hours', { name: 'Hours', form: { control: 'list', options: [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }], whole: true }, now: { says: 'all' } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
     line('sky.future', { form: num(), since: null }),
     line('sky.baked', { form: null, reach: [], since: null, by: { none: 'It needs a new bake.' } }),
@@ -170,4 +171,10 @@ test('a sentence finds the line it means before others', () => {
   const l = (id: string, name: string, words: string[] = [], help = '') => ({ id, name, words, help, area: id.split('.')[0] }), all = [l('sound.volume', 'Loudness of the music', ['volume', 'quieter']), l('light.strength', 'Strength of the light', ['brightness', 'darker']), l('walk.speed', 'Walking speed', ['faster', 'slower']), l('sky.moon', 'Size of the moon', [], 'The light at night')]
   for (const [q, id] of [['the music should be quieter', 'sound.volume'], ['make the room darker', 'light.strength'], ['visitors walk too slowly', 'walk.speed'], ['a larger moon at night', 'sky.moon']]) assert.equal(rank(all, q)[0]?.id, id, q)
   assert.deepEqual(rank(all, 'elephants'), []); assert.equal(rank(all, 'the of').length, 4)
+})
+
+test('which of a few, and in what order: only those there are, each once', async () => {
+  for (const v of [['dusk'], ['day', 'day'], 'day', [{}], []]) assert.equal((await set('sky.hours', 'museum', v)).status, 400, JSON.stringify(v))
+  await out(await set('sky.hours', 'museum', ['night', 'day']))
+  assert.deepEqual((await look('sky.hours')).value, ['night', 'day'])
 })

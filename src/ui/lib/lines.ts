@@ -60,6 +60,7 @@ export function holds(l: ControlLine, edits: readonly Kept[], drafts: readonly C
 export function sayValue(l: Pick<ControlLine, 'form' | 'says'>, v: Json): string {
   if (v === null || v === undefined) return l.says ? word(l.says) : 'Not set'
   if (l.form?.options) { const o = l.form.options.find((x) => JSON.stringify(x.value) === JSON.stringify(v)); if (o) return o.label }
+  if (l.form?.control === 'list' && l.form.options && Array.isArray(v)) return v.map((x) => l.form!.options!.find((o) => o.value === x)?.label ?? String(x)).join(', ') || (l.says ? word(l.says) : 'All')
   if (typeof v === 'number') return num(v) + (l.form?.unit ? ' ' + l.form.unit : '')
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
   return say(v)

@@ -109,6 +109,12 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
     case 'stand': return man.stands.some((s) => s.id === v) ? null : `${name} is one of the stands.`
     case 'item': return isText(v) && f.to && (await isRecord(q, m, f.to, v)) ? null : `${name} names a record that does not exist.`
     case 'point': return Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : `${name} is three numbers.`
+    case 'list': if (f.options) {
+      const known = f.options.map((o) => o.value)
+      if (f.whole && Array.isArray(v) && !v.length) return `${name} needs at least one. Without a value of its own all of them hold.`
+      return Array.isArray(v) && new Set(v).size === v.length && v.every((x) => known.includes(x as string)) ? null : `${name} is any of ${f.options.map((o) => o.label).join(', ')}, each once.`
+    }
+    return Array.isArray(v) ? null : `${name} is a list.`
     case 'lines': return Array.isArray(v) && v.every(isText) ? null : `${name} is a list of texts.`
     case 'pairs': return typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(isText) ? null : `${name} is names with a text each.`
     case 'file': {

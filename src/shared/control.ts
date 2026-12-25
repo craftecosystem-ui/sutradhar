@@ -20,8 +20,11 @@ export const LineId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_
 const Text = z.string().min(1)
 const Json: z.ZodType<unknown> = z.unknown()
 
-/** Control, limits and choices, with the names and meanings of `Field`. `notBelow`: the line whose value this one may not be under (running, walking). */
-export const Form = Field.pick({ control: true, min: true, max: true, step: true, unit: true, maxLength: true, options: true, accept: true, to: true, translations: true }).extend({ notBelow: LineId.optional() })
+/**
+ * Control, limits and choices, with the names and meanings of `Field`. `notBelow`: the line whose value this one may not be under
+ * (running, walking). A "list" with `options`: which of these, and in what order; `whole`: without a value all of them hold.
+ */
+export const Form = Field.pick({ control: true, min: true, max: true, step: true, unit: true, maxLength: true, options: true, accept: true, to: true, translations: true }).extend({ notBelow: LineId.optional(), whole: z.boolean().optional() })
 export type Form = z.infer<typeof Form>
 
 export const By = z.union([
