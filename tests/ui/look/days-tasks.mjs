@@ -18,6 +18,22 @@ async function tenLabels(k) {
   return as
 }
 
+/** The small plan with a finger, not a mouse: a tap puts the lamp there, the mark is drawn, a touch of the mark moves nothing, and the page still scrolls. */
+async function byFinger(k) {
+  const t = k.page.touchscreen, place = async () => { await k.wait(1200); const [d] = (await drafts(k, 'clay')).filter((x) => x.path === 'position'); return d?.after }
+  const see = () => k.page.evaluate(() => { const s = document.querySelector('.onplan svg'); s.scrollIntoView({ block: 'center' }); const b = s.getBoundingClientRect(), all = [...s.querySelectorAll('circle')], c = all.at(-1).getBoundingClientRect(), hit = [...s.querySelectorAll('.mark')].map((e) => e.getBoundingClientRect().width); return { x: b.x, y: b.y, w: b.width, h: b.height, cx: c.x + c.width / 2, cy: c.y + c.height / 2, hit: Math.max(...hit) } })
+  const draw = async (x, y, dx, dy) => { await t.touchStart(x, y); for (let i = 1; i <= 8; i++) { await t.touchMove(x + (dx * i) / 8, y + (dy * i) / 8); await k.wait(30) } await t.touchEnd() }
+  if (!(await k.is('Where it stands, on the plan'))) await k.press('Place')
+  const wrong = []
+  let s = await see(); await k.wait(300); s = await see(); if (s.hit < 40) wrong.push('the mark is only ' + Math.round(s.hit) + ' pixels wide for a finger')
+  let was = await place(); await t.tap(s.cx - 50, s.cy); let now = await place(); if (!(now[0] < was[0])) wrong.push('a tap beside it does nothing: ' + JSON.stringify([was, now])); await k.snap('put there with a finger')
+  s = await see(); was = now; await t.tap(s.cx + 9, s.cy + 4); now = await place(); if (JSON.stringify(now) !== JSON.stringify(was)) wrong.push('touching the mark moves it: ' + JSON.stringify([was, now]))
+  s = await see(); was = now; await draw(s.cx + 6, s.cy, 40, 0); now = await place(); const e = await see(); if (Math.abs(e.cx - s.cx - 40) > 3 || Math.abs(e.cy - s.cy) > 3) wrong.push(`drawn 40 to the side it went ${Math.round(e.cx - s.cx)}, ${Math.round(e.cy - s.cy)}`); await k.snap('drawn with a finger')
+  was = now; const top = () => k.page.evaluate(() => { let n = 0; for (let e = document.querySelector('.onplan'); e; e = e.parentElement) n += e.scrollTop; return n + scrollY })
+  s = await see(); const at = await top(); await draw(s.x + 14, s.y + s.h - 14, 0, -120); await k.wait(400); if (Math.abs((await top()) - at) < 40) wrong.push('the page does not scroll when the finger begins on the plan'); now = await place(); if (JSON.stringify(now) !== JSON.stringify(was)) wrong.push('scrolling moves the lamp: ' + JSON.stringify([was, now]))
+  k.note('with a finger: ' + (wrong.join('; ') || 'all as it should be')); k.must(!wrong.length, wrong.join('; '))
+}
+
 export const DAYS = [
   { name: '01-two-languages', before: clear, walk: async (k) => {
     const HINDI = 'सूती कपड़े पर हाथ से छपा नील और मजीठ।'
@@ -42,6 +58,10 @@ export const DAYS = [
     const shown = () => k.page.evaluate(() => [document.querySelector('h1')?.textContent.replace(/\d.*/, ''), document.querySelector('h3.big')?.textContent].join(' / ')), was = await shown(), now = JSON.stringify(await drafts(k, 'clay'))
     if (!k.KEYS) { const b = await (await k.page.$('.onplan svg')).boundingBox(), out = await k.page.evaluate((x, y) => { const e = document.elementFromPoint(x, y); return !!e?.closest('.onplan') && !e.matches('path, circle') }, b.x + b.width / 2, b.y + b.height - 4); if (out) { await k.page.mouse.click(b.x + b.width / 2, b.y + b.height - 4); await k.wait(1200) } k.note(out ? 'pressed where no room is' : 'every point pressed lies in a room'); k.must(await k.is('Where it stands, on the plan'), 'the plan is gone'); if (out) k.must(JSON.stringify(await drafts(k, 'clay')) === now, 'it stands in no room') }
     await k.page.reload({ waitUntil: 'load' }); await k.quiet(); k.must((await shown()) === was, 'after a reload stands: ' + (await shown()) + ', before: ' + was); k.must(was.includes('Lantern'), 'no lamp is open: ' + was)
+    if (k.W < 500) { const count = { presses: k.r.presses, screens: k.r.screens }; try { await byFinger(k) } finally { Object.assign(k.r, count) } }
+    // without a kind in the address: the one this person last used here
+    const opens = async (at) => { await k.go(at); return k.page.evaluate(() => document.querySelector('h1')?.textContent.replace(/\d.*/, '')) }
+    k.must((await opens('/m/clay/content')) === 'Objects', 'it does not open on what was last used'); await k.go('/m/clay/content?type=makers'); await k.wait(800); k.must((await opens('/m/clay/content')) === 'Makers', 'the last kind is not kept')
   } },
   { name: '04-tomorrow', before: async (k) => { await clear(k); await change(k, works[0].id, 'title', works[0].title + ', renamed') }, walk: async (k) => {
     await k.press('Publish', 'a'); await k.press('Later'); if (await k.is('Tomorrow')) await k.press('Tomorrow'); else { await k.press('On show from: open the calendar'); const t = new Date(Date.now() + 864e5); await k.press(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(t), 'button') } await k.press('Publish then')
@@ -92,5 +112,7 @@ export const DAYS = [
     const o = await of(); k.must(o.first && !o.other && o.lang === 'hi', 'the wrong one can be written: ' + JSON.stringify(o)); k.must(k.W < 500 || o.beside, 'they do not stand side by side')
     await k.type('Description, Hindi', 'नील और मजीठ।')
     const d = await drafts(k); k.must(d.length === 1 && d[0].path === 'i18n.hi.description', 'it is not in the draft: ' + JSON.stringify(d.map((x) => x.path)))
+    // somebody new here: the artworks, though there are more objects
+    await k.go('/m/hand-block/content'); k.must((await k.page.evaluate(() => document.querySelector('h1')?.textContent)).startsWith('Artworks'), 'Hand Block does not open on its artworks')
   } },
 ]
