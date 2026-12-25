@@ -36,12 +36,12 @@ export const DAYS = [
   } },
   { name: '03-lamp', from: '/m/clay/today', before: (k) => clear(k, 'clay'), walk: async (k) => {
     await k.press('Museum', 'a'); await k.type('Find:', 'Lantern'); if (!(await k.is('Lantern', 'a'))) { await k.wrong('the search says there is no Lantern: it looks only among artworks'); await k.press('Kind'); await k.press('Objects', 'option') }
-    if (!(await k.is('Lantern', 'a'))) await k.type('Find:', 'Lantern'); await k.press('Lantern', 'a', 1); await k.press('Place'); await k.snap('its place'); await k.type('Where it stands', '2.6')
+    if (!(await k.is('Lantern', 'a'))) await k.type('Find:', 'Lantern'); await k.press('Lantern', 'a', 1); await k.press('Place'); await k.snap('its place'); await k.type('Across (m)', '2.6')
     k.must((await drafts(k, 'clay')).length > 0, 'the lamp has not moved')
   } },
   { name: '04-tomorrow', before: async (k) => { await clear(k); await change(k, works[0].id, 'title', works[0].title + ', renamed') }, walk: async (k) => {
-    await k.press('Publish', 'a'); await k.press('Later'); if (await k.is('Tomorrow')) await k.press('Tomorrow'); else { await k.press('On show from: open the calendar'); const t = new Date(Date.now() + 864e5); await k.press(String(t.getUTCDate()), 'button') } await k.press('Publish then')
-    k.must((await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned'), 'nothing is planned')
+    await k.press('Publish', 'a'); await k.press('Later'); if (await k.is('Tomorrow')) await k.press('Tomorrow'); else { await k.press('On show from: open the calendar'); const t = new Date(Date.now() + 864e5); await k.press(new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(t).replace(',', ''), 'button') } await k.press('Publish then')
+    k.must((await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned' && new Date(b.plannedFor).toDateString() === new Date(Date.now() + 864e5).toDateString()), 'nothing is planned for tomorrow')
   } },
   { name: '05-undo', walk: async (k) => {
     await k.press('Publish', 'a'); await k.press('Call off')
@@ -59,7 +59,7 @@ export const DAYS = [
     k.must((await drafts(k)).length === 5, 'not five were taken')
   } },
   { name: '08-remark', before: async (k) => { const e = 'asha@example.org'; await k.api('POST', '/people/add', { entries: [{ pattern: e, name: 'Asha Rao', role: 'editor', museum: '*' }] }); await good(k, 'POST', '/auth/dev', { email: e }); await good(k, 'POST', `${A}/remarks?kind=record&type=artworks&id=${works[1].id}`, { text: 'Is the year right? @owner', people: ['owner@example.org'] }); await good(k, 'POST', '/auth/dev', { email: 'owner@example.org' }) }, walk: async (k) => {
-    if (await k.is('Is the year right')) await k.press('Is the year right'); else { k.note('Today names the work, not what was asked'); await k.press('Indigo AbstractionNew') } await k.type('Write a remark', 'Yes, it is in the maker’s book.'); await k.press('Send')
+    if (await k.is('Is the year right')) await k.press('Is the year right'); else { k.note('Today names the work, not what was asked'); await k.press('Indigo AbstractionNew') } await k.type('Write a remark', 'Yes, it is in the maker’s book.'); await k.press('Write it')
     k.must(JSON.stringify(await good(k, 'GET', `${A}/remarks?kind=record&type=artworks&id=${works[1].id}`)).includes('maker’s book'), 'the answer is not there')
   } },
   { name: '09-compare', walk: async (k) => {
