@@ -12,7 +12,7 @@ const { FIXED, THINGS } = (await import('../../scripts/museums/control/things.mj
 const at = (p: string) => new URL(`../../${p}`, import.meta.url)
 const json = (p: string) => JSON.parse(readFileSync(at(p), 'utf8')) as unknown
 /** How many lines have neither a control nor a reason. Lower a number when gaps are closed; never raise one. */
-const OPEN: Record<string, number> = { clay: 87, 'hand-block': 72, metal: 3, stone: 1 }
+const OPEN: Record<string, number> = { clay: 87, 'hand-block': 72, metal: 3, stone: 0 }
 
 test('every museum has its ledger, and docs/CONTROL.md is what they say', () => {
   assert.deepEqual(museums(), readdirSync(at('museums')).filter((d) => existsSync(at(`museums/${d}/manifest.json`))))

@@ -63,7 +63,7 @@ export function sayValue(l: Pick<ControlLine, 'form' | 'says'>, v: Json): string
   if (l.form?.control === 'list' && l.form.options && Array.isArray(v)) return v.map((x) => l.form!.options!.find((o) => o.value === x)?.label ?? String(x)).join(', ') || (l.says ? word(l.says) : 'All')
   if (typeof v === 'number') return num(v) + (l.form?.unit ? ' ' + l.form.unit : '')
   if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  return say(v)
+  return say(v, l.form as Parameters<typeof say>[1])
 }
 /** "From 0 to 5 m, in steps of 0.1 m." */
 export function sayLimits(f: ControlLine['form']): string {

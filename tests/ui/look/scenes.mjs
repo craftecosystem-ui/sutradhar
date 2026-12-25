@@ -452,6 +452,16 @@ export const scenes = [
     const t = Date.now(); await k.click('Show more'); await k.page.waitForFunction((n) => document.querySelectorAll('.vrow').length > n, { timeout: 5000 }, n); console.log(`works everything-more ${n} lines, then ${await lines()}, in ${Date.now() - t} ms`)
     must((await lines()) === n + 100, `not a hundred more: ${n}, then ${await lines()}`); await k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].at(-1)?.scrollIntoView({ block: 'center' })); await k.wait(300); await k.page.screenshot({ path: k.out + '/everything-more-pressed-1440.png' })
   } },
+  // the stone museum's own lines of its parts, as a curator reads them
+  { name: 'everything-stone', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=sky&show=all', test: async (k) => {
+    for (const area of ['sky', 'sound', 'walks', 'rooms']) {
+      await k.go(`/m/stone/everything?area=${area}&show=all`); await k.wait(600)
+      const shut = await k.page.evaluate(() => { const h = [...document.querySelectorAll('.vhead')]; return h.length > 0 && !h.some((b) => b.getAttribute('aria-expanded') === 'true') }); if (shut) { await k.page.click('.vhead'); await k.wait(400) }
+      must((await k.page.evaluate(() => document.querySelectorAll('.vrow').length)) > 0, 'no lines in ' + area); await k.quiet(); must(!(await k.text()).includes('{"'), 'a value as it is stored, in ' + area); await k.page.screenshot({ path: `${k.out}/everything-stone-${area}-1440.png`, fullPage: true })
+    }
+    await k.go('/m/stone/everything?q=lightning&show=all'); await k.wait(600); await k.quiet(); await k.has('Lightning in the storm'); await k.has('Shortest time between two flashes'); await k.page.screenshot({ path: k.out + '/everything-stone-lightning-1440.png', fullPage: true })
+    for (const [id, words] of [['lightning', 'cannot be set: its light'], ['stormChance', 'only when a visitor asks for it']]) { await k.go('/m/stone/everything?area=sky&show=all&id=sky.' + id); await k.wait(600); await k.quiet(); must((await k.text()).toLowerCase().includes(words), 'not said at ' + id); await k.page.screenshot({ path: `${k.out}/everything-stone-${id}-open-1440.png` }) }
+  } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
@@ -495,7 +505,7 @@ export const scenes = [
   { name: 'everything-some', museum: 'hand-block', at: M + '/everything?area=sky&id=sky.hours', before: clear, test: async (k) => {
     const order = () => k.page.evaluate(() => [...document.querySelectorAll('.some ol li')].map((x) => x.dataset.some).join()), at = () => k.page.evaluate(() => document.activeElement?.getAttribute('aria-label'))
     must((await order()) === 'morning,midday,golden,dusk,night', 'the order at first: ' + (await order()))
-    await k.click('Move Dusk down', '.some button'); await k.wait(400); must((await order()) === 'morning,midday,golden,night,dusk', 'it did not move: ' + (await order())); must((await at()) === 'Move Dusk up', 'the focus is at ' + (await at()))
+    await k.click('Move Dusk down', '.some button'); await k.page.waitForFunction(() => [...document.querySelectorAll('.some ol li')].at(-1)?.dataset.some === 'dusk', { timeout: 5000 }).catch(() => {}); await k.wait(100); must((await order()) === 'morning,midday,golden,night,dusk', 'it did not move: ' + (await order())); must((await at()) === 'Move Dusk up', 'the focus is at ' + (await at()))
     await k.click('Midday', '.some label'); await k.wait(1500); await k.quiet(); must((await order()) === 'morning,golden,night,dusk', 'it was not left out: ' + (await order()))
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && JSON.stringify(l[0].after) === '["morning","golden","night","dusk"]', 'the draft: ' + JSON.stringify(l)); await k.page.screenshot({ path: k.out + '/everything-some-moved-1440.png' }); await clear(k)
   } },
@@ -927,5 +937,5 @@ export const scenes = [
 /** The seven screens that are judged first, and the ways between them. */
 const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest and PART=rest-2: all others, in two halves of about the same time. */
-const HALF = scenes.findIndex((s) => s.name === 'plan-stone')
+const HALF = scenes.findIndex((s) => s.name === 'links-planned')
 export const inPart = (name, part) => !part || (FIRST.includes(name) ? 'core' : scenes.findIndex((s) => s.name === name) < HALF ? 'rest' : 'rest-2') === part

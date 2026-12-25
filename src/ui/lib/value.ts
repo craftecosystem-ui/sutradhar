@@ -45,6 +45,7 @@ export function say(v: unknown, f?: Pick<Field, 'options' | 'unit' | 'control'>)
   if (Array.isArray(v) && v.every((x) => typeof x === 'number')) return v.map(num).join(', ')
   if (Array.isArray(v) && v.every((x) => typeof x === 'string')) return v.join(', ')
   if (Array.isArray(v)) return v.length === 1 ? '1 entry' : v.length + ' entries'
+  if (f?.control === 'pairs') { const n = Object.keys(v as object).length; return n === 1 ? '1 entry' : n + ' entries' }
   return JSON.stringify(v)
 }
 
