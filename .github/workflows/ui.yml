@@ -73,7 +73,12 @@ jobs:
         with: { name: 'ui-${{ matrix.part }}', path: out, if-no-files-found: ignore, retention-days: 7 }
   # of all others
   rest:
-    strategy: { matrix: { include: [{ part: rest, run: look, port: 3400, only: rest }] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: rest, run: look, port: 3400, only: rest }
+          - { part: rest-2, run: look, port: 3400, only: rest-2 }
     name: ${{ matrix.part }}
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pictures]')
     runs-on: ubuntu-latest

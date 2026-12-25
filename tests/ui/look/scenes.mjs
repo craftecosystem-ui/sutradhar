@@ -275,7 +275,7 @@ export const scenes = [
     must(k.page.url().includes('col=') && (await k.page.$('.table, table')), 'not the table of the works: ' + k.page.url()); await k.page.screenshot({ path: k.out + '/everything-table-1440.png' })
   } },
   // more than a thousand lines under one part: a hundred at a time, each press brings the next hundred, and the open line is there at once
-  { name: 'everything-more', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=languages', test: async (k) => {
+  { name: 'everything-more', museum: 'stone', fold: true, route: '/museums/stone/controls', at: '/m/stone/everything?area=languages&show=all', test: async (k) => {
     const lines = () => k.page.evaluate(() => document.querySelectorAll('.vrow').length), more = () => k.page.evaluate(() => [...document.querySelectorAll('.btn.more')].filter((b) => b.checkVisibility()).length)
     const heads = await k.page.evaluate(() => [...document.querySelectorAll('.vhead')].map((b) => b.getAttribute('aria-expanded'))); if (!heads.includes('true')) { await k.page.click('.vhead'); await k.wait(400) }
     const n = await lines(); must(n > 0 && (await more()) > 0, `${n} lines and no "Show more"`)
@@ -654,5 +654,6 @@ export const scenes = [
 
 /** The seven screens that are judged first, and the ways between them. */
 const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
-/** PART=core: those; PART=rest: all others. */
-export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')
+/** PART=core: those; PART=rest and PART=rest-2: all others, in two halves of about the same time. */
+const HALF = scenes.findIndex((s) => s.name === 'plan-stone')
+export const inPart = (name, part) => !part || (FIRST.includes(name) ? 'core' : scenes.findIndex((s) => s.name === name) < HALF ? 'rest' : 'rest-2') === part
