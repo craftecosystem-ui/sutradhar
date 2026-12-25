@@ -109,7 +109,7 @@ function Switcher({ museum, slug }: { museum: string | null; slug: string }) {
     </Drop>
   )
 }
-const THEMES: { id: Theme; name: string; icon: 'sun' | 'moon' | 'screen' }[] = [{ id: 'light', name: 'Light', icon: 'sun' }, { id: 'dark', name: 'Dark', icon: 'moon' }, { id: 'auto', name: 'As the computer', icon: 'screen' }]
+const THEMES: { id: Theme; name: string; icon: 'sun' | 'moon' | 'screen' }[] = [{ id: 'light', name: 'Light', icon: 'sun' }, { id: 'dark', name: 'Dark', icon: 'moon' }, { id: 'auto', name: 'Automatic', icon: 'screen' }]
 function You({ me, museum, onKeys }: { me: Me; museum: string | null; onKeys: () => void }) {
   const theme = useTheme()
   const { box } = useOutbox()

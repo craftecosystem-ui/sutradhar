@@ -1,6 +1,6 @@
 'use client'
 /** A label tied to its control, the note under it, and what is wrong. The control gets its id and descriptions as arguments. */
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, useLayoutEffect, useRef, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Icon } from './icons'
 import { Select, type Choice, type SelectProps } from './Select'
 
@@ -46,10 +46,18 @@ export function TextField({ label, note, wrong, must, className, onText, ...rest
     </Field>
   )
 }
-export function LongField({ label, note, wrong, must, className, onText, code, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
+export function LongField({ label, note, wrong, must, className, onText, code, rows = 4, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
+  const box = useRef<HTMLTextAreaElement>(null)
+  // it grows with its text; a browser that cannot do that by itself is helped
+  useLayoutEffect(() => {
+    const e = box.current
+    if (!e || CSS.supports('field-sizing', 'content') || !e.offsetParent) return
+    e.style.height = 'auto'
+    e.style.height = `${e.scrollHeight + 2}px`
+  }, [rest.value])
   return (
     <Field {...{ label, note, wrong, must, className }}>
-      {(t) => <textarea rows={4} {...rest} {...t} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
+      {(t) => <textarea {...rest} {...t} ref={box} rows={rows} style={{ '--rows': rows } as CSSProperties} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
     </Field>
   )
 }

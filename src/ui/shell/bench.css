@@ -189,7 +189,7 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .agent form { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 .ask-box { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--hair); border-radius: var(--r3); }
 .ask-box:focus-within { outline: 2px solid var(--focus); border-color: transparent; }
-.ask-box textarea { width: 100%; padding: 4px 6px; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font-size: var(--t2); line-height: 1.5; }
+.ask-box textarea { width: 100%; field-sizing: content; min-height: calc(3lh + 8px); max-height: 40vh; padding: 4px 6px; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font-size: var(--t2); line-height: 1.5; }
 .ask-box textarea::placeholder { color: var(--mute); opacity: 1; }
 .ask-box .chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: var(--h); padding: 0 12px 0 9px; border: 0; border-radius: 99px; background: var(--well); color: var(--ink); font-size: var(--t1); font-weight: 560; cursor: pointer; }
 .ask-box .chip[aria-pressed='true'] { background: var(--tint); color: var(--accent); }
@@ -435,7 +435,7 @@ span.thumb { background-size: cover; background-position: center; }
 .vedit .field { gap: 0; }
 .vedit { max-width: 320px; }
 /* three lines, and nothing to be seen of the fourth */
-.vedit textarea.in { min-height: 0; padding-block-end: 2px; resize: none; }
+.vedit textarea.in { field-sizing: fixed; height: auto !important; min-height: 0; padding-block-end: 2px; resize: none; }
 /* what is not set here is grey, as in the short fields */
 .vedit .notown textarea.in:not(:focus) { color: var(--mute); }
 .vtag { display: none; }
@@ -505,3 +505,4 @@ dialog .remarks { padding-top: 14px; border-top: 1px solid var(--line); }
 .linklist > li:first-child { border-top: 0; }
 .linklist .line { padding: 4px 0; }
 .takenover { flex-wrap: nowrap; padding: 10px 14px; }
+.who-is { padding: 0; }
