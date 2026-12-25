@@ -1,0 +1,49 @@
+# Ten daily tasks walked as a person does them, with presses and wrong turns counted: on branches made for it. No secret, no shared database.
+name: days
+on:
+  push:
+    branches: ['a/days*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: 'days-${{ github.ref }}', cancel-in-progress: true }
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+jobs:
+  walk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: '1440', width: 1440, keys: '0' }
+          - { part: '390', width: 390, keys: '0' }
+          - { part: keys, width: 1440, keys: '1' }
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: mkdir -p ../look && npm install --no-audit --no-fund --ignore-scripts --prefix ../look puppeteer-core@26
+      - name: start
+        env:
+          SUTRADHAR_DEV_SIGNIN: '1'
+          SUTRADHAR_LOCAL_CONTENT: real
+          MASTER_ADMIN_EMAILS: owner@example.org
+          SUTRADHAR_ADDRESS: http://localhost:3400
+          SUTRADHAR_SEAL: only-for-this-run-on-a-throwaway-machine
+          SUTRADHAR_PREVIEW_SECRET: only-for-this-run-on-a-throwaway-machine-2
+          SUTRADHAR_DOORS: hand-block=http://localhost:3401
+        run: |
+          nohup node tests/ui/look/museum.mjs 3401 http://localhost:3400 > museum.log 2>&1 &
+          nohup npm run dev > next.log 2>&1 &
+          for i in $(seq 1 90); do curl -fsS http://localhost:3401/sutradhar/api/auth/options && exit 0; sleep 2; done
+          cat next.log; exit 1
+      - name: walk
+        env: { WIDTH: '${{ matrix.width }}', KEYS: '${{ matrix.keys }}' }
+        run: node tests/ui/look/days.mjs http://localhost:3400 out ../look/node_modules
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: 'days-${{ matrix.part }}', path: out, if-no-files-found: ignore, retention-days: 7 }

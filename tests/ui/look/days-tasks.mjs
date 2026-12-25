@@ -1,0 +1,77 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+/** Ten daily tasks, as somebody does them who knows what they want and reads the screen. `before` makes the day ready and is not counted. */
+const A = '/museums/hand-block', OWN = 'http://localhost:3400', works = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks
+const good = async (k, ...a) => { const r = await k.api(...a); k.must(r.status < 300, a.slice(0, 2).join(' ') + ': ' + JSON.stringify(r.body)); return r.body }
+const clear = async (k, m = 'hand-block') => { for (const c of [...((await k.api('GET', `/museums/${m}/changes?state=draft&limit=200`)).body?.items ?? [])].reverse()) await k.api('DELETE', `/museums/${m}/changes/${c.id}`) }
+const drafts = async (k, m = 'hand-block') => (await good(k, 'GET', `/museums/${m}/changes?state=draft&limit=200`)).items
+const change = async (k, id, path, value) => good(k, 'POST', A + '/changes', { edits: [{ type: 'artworks', id, path, value, base: (await good(k, 'GET', `${A}/records/artworks/${id}`)).base }] })
+
+/** A program that somebody connected, with ten new labels to propose. */
+async function tenLabels(k) {
+  const back = 'http://localhost:9/back', secret = randomBytes(32).toString('base64url')
+  const c = await (await fetch(OWN + '/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'A test agent', redirect_uris: [back] }) })).json()
+  const to = await fetch(OWN + '/oauth/authorize?' + new URLSearchParams({ client_id: c.client_id, redirect_uri: back, response_type: 'code', state: 's', code_challenge_method: 'S256', code_challenge: createHash('sha256').update(secret).digest('base64url') }), { redirect: 'manual' })
+  const yes = await good(k, 'POST', '/connect/' + to.headers.get('location').split('/connect/')[1], { allow: true, scopes: ['read', 'propose'] })
+  const t = await (await fetch(OWN + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: c.client_id, redirect_uri: back, code: new URL(yes.to).searchParams.get('code'), code_verifier: secret }) })).json()
+  const as = async (method, p, body) => { const r = await fetch(OWN + '/sutradhar/api' + p, { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t.access_token }, body: body && JSON.stringify(body) }), b = await r.json(); k.must(r.ok, p + ': ' + JSON.stringify(b)); return b }
+  return as
+}
+
+export const DAYS = [
+  { name: '01-two-languages', before: clear, walk: async (k) => {
+    await k.press('Indigo Abstraction'); await k.type('Description', 'Indigo and madder, printed by hand on cotton.')
+    if (await k.is('Description, Hindi')) await k.type('Description, Hindi', 'सूती कपड़े पर हाथ से छपा नील और मजीठ।')
+    else { await k.wrong('the text in Hindi is not beside the English one'); await k.press('Words') ; await k.type('Description, Hindi', 'सूती कपड़े पर हाथ से छपा नील और मजीठ।') }
+    k.must((await drafts(k)).length === 2, 'two texts are not in the draft')
+  } },
+  { name: '02-picture', before: clear, walk: async (k) => {
+    await k.press('Indigo Abstraction'); await k.press('Replace'); await k.file('Choose', 'public/sutradhar/museums/hand-block.jpg')
+    k.must((await drafts(k)).length > 0, 'no picture is in the draft')
+  } },
+  { name: '03-lamp', from: '/m/clay/today', before: (k) => clear(k, 'clay'), walk: async (k) => {
+    await k.press('Museum', 'a'); await k.type('Title or stand', 'Lantern'); await k.press('Lantern'); await k.type('Position', '2.6')
+    k.must((await drafts(k, 'clay')).length > 0, 'the lamp has not moved')
+  } },
+  { name: '04-tomorrow', before: async (k) => { await clear(k); await change(k, works[0].id, 'title', works[0].title + ', renamed') }, walk: async (k) => {
+    await k.press('Publish', 'a'); await k.press('Later'); await k.press('Tomorrow'); await k.press('Publish then')
+    k.must((await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned'), 'nothing is planned')
+  } },
+  { name: '05-undo', walk: async (k) => {
+    await k.press('Publish', 'a'); await k.press('Call off')
+    k.must(!(await good(k, 'GET', A + '/batches')).items.some((b) => b.state === 'planned'), 'it is still planned')
+  } },
+  { name: '06-translator', walk: async (k) => {
+    await k.press('Settings', 'a'); await k.press('People', 'a'); await k.press('Add people'); await k.type('Who', 'meera@example.org'); await k.press('Role'); await k.press('Translator'); await k.press('Add')
+    k.must((await good(k, 'GET', '/people')).items.some((p) => JSON.stringify(p).includes('meera@example.org')), 'nobody was added')
+  } },
+  { name: '07-agent-labels', before: async (k) => { await clear(k); k.as = await tenLabels(k) }, walk: async (k) => {
+    await k.press('Agents', 'a'); await k.type('What should be done', 'Write shorter labels for the first ten works'); await k.press('Start')
+    const job = (await good(k, 'GET', A + '/jobs')).items[0]; k.must(job, 'no job')
+    for (const w of works.slice(5, 15)) { const r = await k.as('GET', `${A}/records/artworks/${w.id}`); await k.as('POST', A + '/changes', { job: job.id, edits: [{ type: 'artworks', id: w.id, path: 'description', value: 'A short label for ' + w.title, base: r.base }] }) }
+    await k.go('/m/hand-block/agents'); await k.press('Write shorter labels'); await k.press('Look at')
+    k.must((await drafts(k)).length === 5, 'not five were taken')
+  } },
+  { name: '08-remark', before: async (k) => { const e = 'asha@example.org'; await k.api('POST', '/people/add', { entries: [{ pattern: e, name: 'Asha Rao', role: 'editor', museum: '*' }] }); await good(k, 'POST', '/auth/dev', { email: e }); await good(k, 'POST', `${A}/remarks?kind=record&id=${encodeURIComponent('artworks/' + works[1].id)}`, { text: 'Is the year right? @owner', people: ['owner@example.org'] }); await good(k, 'POST', '/auth/dev', { email: 'owner@example.org' }) }, walk: async (k) => {
+    await k.press('Is the year right'); await k.type('Answer', 'Yes, it is in the maker’s book.'); await k.press('Send')
+    k.must(JSON.stringify(await good(k, 'GET', `${A}/remarks?kind=record&id=${encodeURIComponent('artworks/' + works[1].id)}`)).includes('maker’s book'), 'the answer is not there')
+  } },
+  { name: '09-compare', walk: async (k) => {
+    await k.press('Museum', 'a'); await k.press('Everything', 'a'); await k.press('Beside'); await k.press('Clay Traditions'); await k.press('Sky and weather')
+    k.must(await k.says('Clay Traditions'), 'the other museum is not beside it')
+  } },
+  { name: '10-story-off', before: async (k) => {
+    await clear(k); const last = works.at(-1), WORDS = 'My grandmother printed this cloth beside the river, and she taught me to wait for the colour.'
+    const { invite } = await good(k, 'POST', A + '/invites', { title: 'the cloth at the river', maker: 'A maker', lang: 'en', link: false })
+    await good(k, 'POST', `${A}/invites/${invite.id}/consent`, { uses: ['site'], how: 'told', said: 'Said so at the table, on Friday.' })
+    const { id } = await good(k, 'POST', `${A}/invites/${invite.id}/stories?key=${randomUUID()}`, { text: WORDS }); await good(k, 'POST', `${A}/stories/${id}/answer`, { yes: true, text: WORDS, how: 'told', said: 'Yes, on Friday.' })
+    const { base } = await good(k, 'GET', `${A}/records/artworks/${last.id}`), p = await good(k, 'POST', `${A}/stories/${id}/put`, { type: 'artworks', id: last.id, path: 'context', base }), ids = p.changes.map((c) => c.id)
+    const c = await good(k, 'POST', A + '/check', { ids }); await good(k, 'POST', A + '/publish', { ids, digest: c.digest }); await k.wait(3000)
+    k.must((await good(k, 'GET', `${A}/records/artworks/${last.id}`)).published.context === WORDS, 'the words are not on the site')
+  }, walk: async (k) => {
+    // the maker has telephoned: first it is taken back, then taken off
+    await k.press('Stories', 'a'); await k.press('the cloth at the river'); await k.press('More about the story'); await k.press('Take back for the maker'); await k.press('Take it back')
+    await k.press('Today', 'a'); await k.press('Take it off the site now'); await k.wait(4000)
+    k.must(!(await good(k, 'GET', A + '/stories/off')).items.length, 'the words are still on the site')
+  } },
+]
