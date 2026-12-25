@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import type { Db } from '../../src/server/db'
 import { migrate, strayStatement } from '../../src/server/db/migrate'
+import { MIGRATIONS } from '../../src/server/db/migrations'
 import { config } from '../../src/server/config'
 import { makeSharedTables } from '../../src/server/dev/prepare'
 import { openTest } from './base'
@@ -27,7 +28,7 @@ test('our tables are made beside the shared ones, and nothing of the shared ones
   await makeSharedTables(fresh)
   const shape = await fresh.query(SHAPE), ledger = await fresh.query('SELECT * FROM _museum_migrations ORDER BY name')
   assert.ok(shape.length > 200)
-  assert.deepEqual(await migrate(fresh), ['001_ground', '002_agents', '003_checks_stories', '004_own_agent_system', '005_bin_companies_pace', '006_services', '007_connector', '009_prepared', '010_roster', '011_second_step', '012_helpers'])
+  assert.deepEqual(await migrate(fresh), ['001_ground', '002_agents', '003_checks_stories', '004_own_agent_system', '005_bin_companies_pace', '006_services', '007_connector', '009_prepared', '010_roster', '011_second_step', '012_helpers', '013_made'])
   assert.deepEqual(await fresh.query(SHAPE), shape)
   assert.deepEqual(await fresh.query('SELECT * FROM _museum_migrations ORDER BY name'), ledger)
   assert.deepEqual(await migrate(fresh), [], 'a second run does nothing')
@@ -35,6 +36,18 @@ test('our tables are made beside the shared ones, and nothing of the shared ones
   assert.deepEqual(open, [], 'row security is on for every table of ours')
   await assert.rejects(migrate(fresh, [{ name: '001_ground', sql: 'create table sd_x (id text)' }]), /was changed after it ran/)
   await fresh.close()
+})
+
+test('a database that stands at 012, as the live one, takes only 013, keeps its rows and is then as a new one', async () => {
+  const live = await openTest(), fresh = await openTest(), OURS = "SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1, 2"
+  for (const x of [live, fresh]) await makeSharedTables(x)
+  const upTo = MIGRATIONS.slice(0, MIGRATIONS.findIndex((m) => m.name === '012_helpers') + 1); await migrate(live, upTo)
+  assert.equal((await live.one<{ t: string | null }>("SELECT to_regclass('sd_made') AS t"))!.t, null)
+  await live.run("INSERT INTO sd_jobs (id, museum, request, by_email) VALUES ('j1', 'clay', 'Kept', $1)", [OWNER])
+  assert.deepEqual(await migrate(live), ['013_made']); assert.deepEqual(await migrate(live), []); await migrate(fresh)
+  assert.equal((await live.one<{ request: string }>("SELECT request FROM sd_jobs WHERE id = 'j1'"))!.request, 'Kept')
+  assert.deepEqual(await live.query(OURS), await fresh.query(OURS)); assert.equal((await live.query("SELECT 1 FROM pg_class WHERE relname IN ('sd_made', 'sd_makes', 'sd_make_parts') AND relrowsecurity")).length, 3)
+  await live.close(); await fresh.close()
 })
 
 test('a step that names a table of the museums is refused before it runs', () => {

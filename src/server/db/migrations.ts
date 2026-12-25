@@ -176,20 +176,6 @@ create unique index if not exists sd_spend_ref on sd_spend(ref);
 create index if not exists sd_spend_shared on sd_spend(at) where shared`,
   },
   {
-    // what a service makes for a museum: the work, the pieces that have come, and of each file who or what made it
-    name: '008_made',
-    sql: `create table if not exists sd_makes (
-  job text primary key, museum text not null, person text not null, tasks jsonb not null, tries integer not null default 0, lease timestamptz, at timestamptz not null default now());
-alter table sd_makes enable row level security;
-create table if not exists sd_make_parts (job text not null, museum text not null, task integer not null, part integer not null, sound bytea not null, at timestamptz not null default now(), primary key (job, task, part));
-alter table sd_make_parts enable row level security;
-create table if not exists sd_made (
-  museum text not null, file text not null, how text not null, service text not null, model text not null, voice text, voice_name text, lang text, type text, item text, exhibition text, path text,
-  hash text, seconds numeric, job text not null, at timestamptz not null default now(), primary key (museum, file));
-alter table sd_made enable row level security;
-create index if not exists sd_made_item on sd_made(museum, type, item)`,
-  },
-  {
     // the connector: words that are used once, files a person is asked for, files taken out for a day
     name: '007_connector',
     sql: `create table if not exists sd_once (
@@ -266,5 +252,19 @@ create table if not exists sd_helpers (
 alter table sd_helpers enable row level security;
 create index if not exists sd_helpers_museum on sd_helpers(museum, ended_at);
 create index if not exists sd_tokens_app on sd_tokens(app)`,
+  },
+  {
+    // what a service makes for a museum: the work, the pieces that have come, and of each file who or what made it
+    name: '013_made',
+    sql: `create table if not exists sd_makes (
+  job text primary key, museum text not null, person text not null, tasks jsonb not null, tries integer not null default 0, lease timestamptz, at timestamptz not null default now());
+alter table sd_makes enable row level security;
+create table if not exists sd_make_parts (job text not null, museum text not null, task integer not null, part integer not null, sound bytea not null, at timestamptz not null default now(), primary key (job, task, part));
+alter table sd_make_parts enable row level security;
+create table if not exists sd_made (
+  museum text not null, file text not null, how text not null, service text not null, model text not null, voice text, voice_name text, lang text, type text, item text, exhibition text, path text,
+  hash text, seconds numeric, job text not null, at timestamptz not null default now(), primary key (museum, file));
+alter table sd_made enable row level security;
+create index if not exists sd_made_item on sd_made(museum, type, item)`,
   },
 ]
