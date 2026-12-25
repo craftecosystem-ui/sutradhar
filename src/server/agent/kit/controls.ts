@@ -21,17 +21,18 @@ const ask_ = (ask: Ask, a: Args, place: unknown = 'museum', more: Record<string,
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** A sentence finds a line by its words: those in its name count most. Words that stand in most sentences count nothing. */
-const EMPTY = new Set('a an the of in on at to for and or is are be it its this that with by from make set change please how what which should can i we you my our more less very bit little'.split(' '))
+const EMPTY = new Set('a an the of in on at to for and or is are be it its this that with by from make set change please how what which should can i we you my our more less very too bit little'.split(' '))
 const stem = (w: string) => w.replace(/(?:ing|ness|ed|er|es|s|ly)$/, '').replace(/(.)\1$/, '$1')
 const wordsOf = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter((w) => w && !EMPTY.has(w)).map((w) => (w.length > 4 ? stem(w) : w))
 export function rank<T extends { id: string; name: string; help?: string | null; area: string; words?: string[] }>(items: T[], q: string): T[] {
-  const want = [...new Set(wordsOf(q))]
+  const want = [...new Set(wordsOf(q))], quoted = (x: T) => /^(?:words|front)\./.test(x.id) // the name of a text is the text itself: that says less than the name of a thing
   if (!want.length) return items
   const like = (h: string, w: string) => w.length > 3 && h.length > 3 && Math.abs(h.length - w.length) < 4 && (h.startsWith(w) || w.startsWith(h))
   const hit = (have: string[], w: string) => (have.includes(w) ? 1 : have.some((h) => like(h, w)) ? 0.6 : 0)
-  const rows = items.map((x) => { const name = wordsOf(x.name), other = [...wordsOf(x.id), ...(x.words ?? []).flatMap(wordsOf), x.area], help = wordsOf(x.help ?? ''); return { x, hits: want.map((w) => Math.max(4 * hit(name, w), 3 * hit(other, w), hit(help, w))) } })
+  const rows = items.map((x) => { const name = wordsOf(x.name), k = quoted(x) ? 0.5 : 1, other = [...wordsOf(x.id), ...(x.words ?? []).flatMap(wordsOf), x.area], help = wordsOf(x.help ?? ''); return { x, hits: want.map((w) => k * Math.max(4 * hit(name, w), 3 * hit(other, w), hit(help, w))) } })
   // a word that few lines have says more than one that stands everywhere
-  const rare = want.map((_, i) => Math.log(1 + items.length / Math.max(1, rows.filter((r) => r.hits[i] > 0).length)))
+  const things = rows.filter((r) => !quoted(r.x)), few = things.length ? things : rows
+  const rare = want.map((_, i) => Math.log(1 + few.length / Math.max(1, few.filter((r) => r.hits[i] > 0).length)))
   return rows.map((r, i) => ({ x: r.x, i, n: r.hits.reduce((n, h, k) => n + h * rare[k], 0) })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n || a.i - b.i).map((r) => r.x)
 }
 

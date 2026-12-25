@@ -127,7 +127,7 @@ under('walking', () => {
   thing('ripple', 'Ripple where one clicked', { near: { clay: 'src/museum/navigation/goalMark.ts~RIPPLE', 'hand-block': 'src/museum/navigation/WalkFloor.tsx~RIPPLE_S', m: '$/engine/walkto.ts#RIPPLE' }, met: /^walking\.ripple$/, form: YES, wants: [M] })
   thing('look', 'Speed of looking round', { near: { p: v, m: `${b}#LOOK` }, met: /^walking\.look$/, form: TIMES, words: ['mouse', 'sensitivity', 'drag'], wants: [M] })
   thing('turnKeys', 'Speed of turning with keys', { near: { p: 'src/museum/navigation/VisitorController.tsx#TURN_SPEED', m: `${b}#TURN` }, form: num(0.5, 3, 0.1), wants: [M] })
-  thing('wide', 'Field of view', { near: { p: v, m: `${b}#WIDTH` }, met: /^walking\.wide$/, form: num(45, 90, 1, '°'), words: ['wide angle', 'lens', 'zoom'], wants: [M] })
+  thing('wide', 'Field of view', { near: { p: v, m: `${b}#WIDTH` }, met: /^walking\.wide$/, form: num(45, 90, 1, '°'), words: ['field of view', 'wide angle', 'lens', 'zoom'], wants: [M] })
   thing('distance', 'Distance kept from walls and works', { near: { p: 'src/museum/navigation/collision.ts~radius', m: '$/world/body.ts#WIDE' }, none: 'Narrow doors and ways are measured for this body: another width shuts some of them.' })
   thing('jump', 'Jumping', { near: { m: '$/world/body.ts#JUMP' }, form: YES, wants: [M] })
   thing('swim', 'Swimming and diving', { near: { stone: '$/world/body.ts#STRIDE' }, form: YES, wants: [R] })

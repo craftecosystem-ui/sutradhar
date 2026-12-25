@@ -2130,7 +2130,7 @@
    "id": "walking.wide",
    "area": "walking",
    "name": "Field of view",
-   "words": ["wide angle","lens","zoom"],
+   "words": ["field of view","wide angle","lens","zoom"],
    "code": [{"file":"outbox/9/museum/src/metal/engine/visitor.ts","line":15,"text":"const LOOK = 0.0032, FINGER = 1.5, FOLLOW = 14, TURN = 1.6, WIDTH = 62"}],
    "form": {"control":"slider","min":45,"max":90,"step":1,"unit":"°"},
    "now": 62,

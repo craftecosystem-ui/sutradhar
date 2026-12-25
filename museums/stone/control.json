@@ -1887,7 +1887,7 @@
    "area": "walking",
    "name": "How much one sees at once",
    "help": "From top to bottom, on foot. Above 65 things at the edge look stretched.",
-   "words": ["wide angle","lens","zoom"],
+   "words": ["field of view","wide angle","lens","zoom"],
    "code": [
     {
      "file": "src/stone/engine/visitor.ts",

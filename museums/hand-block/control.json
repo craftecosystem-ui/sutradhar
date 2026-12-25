@@ -2695,7 +2695,7 @@
    "area": "walking",
    "name": "How much one sees at once",
    "help": "From top to bottom. Above 65 things at the edge look stretched.",
-   "words": ["wide angle","lens","zoom"],
+   "words": ["field of view","wide angle","lens","zoom"],
    "code": [{"file":"src/museum/sutradhar/values.ts","line":18,"text":"v.fov = setting('walking', 'wide')"}],
    "form": {"control":"slider","min":45,"max":75,"step":1,"unit":"°"},
    "now": 58,
