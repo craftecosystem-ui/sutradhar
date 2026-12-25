@@ -270,7 +270,7 @@ export const scenes = [
   // a museum that can only be looked at: the task stays until a person has looked at the site (played: no test has such a museum)
   { name: 'takeoff-confirm', museum: 'hand-block', at: M + '/stories', before: (k) => k.play(() => {
     const real = window.fetch, look = (state, at, said = null) => ({ at, state, found: state === 'found' ? [{ url: 'https://museum.example.org/api/content?exhibition=ajrakh', path: 'artworks[0].context' }] : [], said }); window.asked = []
-    let items = [{ story: 's1', title: 'the cloth at the river', at: '2026-12-25T05:00:00.000Z', by: null, places: [], drops: [], maybe: [], confirm: true, look: look('found', '2026-12-25T05:01:00.000Z') }, { story: 's2', title: 'the blue border', at: '2026-12-25T05:00:00.000Z', by: 'asha@example.org', places: [], drops: [], maybe: [], confirm: true, look: null }]
+    let items = [{ story: 's1', title: 'the cloth at the river', at: '2026-12-25T05:00:00.000Z', by: null, places: [], stood: [{ type: 'artworks', id: 'feature-11', exhibition: null, path: 'context', label: 'Context', title: 'Textile' }], drops: [], maybe: [], confirm: true, look: look('found', '2026-12-25T05:01:00.000Z') }, { story: 's2', title: 'the blue border', at: '2026-12-25T05:00:00.000Z', by: 'asha@example.org', places: [], stood: [{ type: 'artworks', id: 'hero-01', exhibition: null, path: 'context', label: 'Context', title: 'Mihrab Arches' }, { type: 'artworks', id: 'hero-01', exhibition: null, path: 'i18n.hi.context', label: 'Context, Hindi', title: 'Mihrab Arches' }], drops: [], maybe: [], confirm: true, look: null }]
     const say = (x, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } })
     window.fetch = async (...a) => {
       const m = /\/stories\/(?:(off)|(s\d)\/(look|confirm))$/.exec(String(a[0]?.url ?? a[0])); if (!m) return real(...a)
@@ -280,7 +280,7 @@ export const scenes = [
       const l = m[2] === 's1' ? look('gone', '2026-12-25T05:03:00.000Z') : look('unread', '2026-12-25T05:03:00.000Z', 'Not everything could be read there: “Textile”. Please look yourself.')
       items = items.map((x) => (x.story === m[2] ? { ...x, look: l } : x)); return say(l)
     }
-  }), act: async (k) => { await k.has('Look whether the words of a maker are gone'); await k.has('still found them on the site'); await k.has('has not looked at the site itself yet') }, test: async (k) => {
+  }), act: async (k) => { await k.has('Look whether the words of a maker are gone'); await k.has('still found them on the site'); await k.has('has not looked at the site itself yet'); await k.has('They stood here: Textile, Context') }, test: async (k) => {
     must(!(await k.text()).includes('Take it off the site now'), 'it asks to take off what is off')
     // while Sutradhar still finds them it asks once more, and closing the question confirms nothing
     await k.click('I have looked, the words are gone'); await k.has('Are the words really gone?'); await k.page.screenshot({ path: k.out + '/takeoff-confirm-sure-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)

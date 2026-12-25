@@ -101,6 +101,7 @@ export function TakeOff({ museum }: { museum: string }) {
       </div>
       {look && !waits ? <p role="status"><b>{look}</b></p> : null}
       {stands && !publishes ? <p>Somebody with the right to publish has to take them off. Tell them.</p> : stands ? <p>The places below are emptied and published at once, and nothing else that waits. Where the museum cannot do without a text, the one from before the story comes back.</p> : null}
+      {waits ? <p>Sutradhar has taken the words off, but it cannot see for certain what visitors of this museum read. Open the museum and look where they stood. {publishes ? 'Each story stays here until you say that its words are gone.' : 'Somebody with the right to publish has to say that they are gone. Tell them.'}</p> : null}
       <div role="alert" className="bad bold">{wrong ? <>{wrong.text}{wrong.more.length ? <ul>{wrong.more.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}</> : null}</div>
       {items.map((x) => (
         <article key={x.story} className="stack tight">
@@ -109,12 +110,12 @@ export function TakeOff({ museum }: { museum: string }) {
           {x.places.length ? <ul className="plain">{x.places.map((p) => <li key={`${p.type}/${p.exhibition}/${p.id}/${p.path}`}>{where(p)}{KIND[p.kind] ? <span className="s">, {KIND[p.kind]}</span> : null}</li>)}</ul> : null}
           {x.confirm && !x.places.length ? (
             <>
-              <p>Sutradhar has taken the words off, but it cannot see for certain what visitors of this museum read. Open the museum and look at the places where they stood. {publishes ? 'This stays here until you say that they are gone.' : 'Somebody with the right to publish has to say that they are gone. Tell them.'}</p>
+              {x.stood.length ? <p>They stood here: {x.stood.map((p, i) => <span key={`${p.type}/${p.exhibition}/${p.id}/${p.path}`}>{i ? '; ' : ''}{where(p)}</span>)}</p> : null}
               <Looked look={x.look} />
               <div className="line">
-                {publishes ? <button type="button" className="btn main" disabled={busy} onClick={() => (x.look?.state === 'found' ? setSure(x) : void gone(x))}>I have looked, the words are gone</button> : null}
-                {site ? <a className="btn" href={site} target="_blank" rel="noreferrer">Open the museum<Icon name="out" size={18} /></a> : null}
+                {site ? <a className="btn main" href={site} target="_blank" rel="noreferrer">Open the museum<Icon name="out" size={18} /></a> : null}
                 {publishes ? <button type="button" className="btn" disabled={busy} onClick={() => void looks(x)}>{looking === x.story ? 'Looking' : 'Let Sutradhar look now'}</button> : null}
+                {publishes ? <button type="button" className="btn" disabled={busy} onClick={() => (x.look?.state === 'found' ? setSure(x) : void gone(x))}>I have looked, the words are gone</button> : null}
               </div>
             </>
           ) : null}
