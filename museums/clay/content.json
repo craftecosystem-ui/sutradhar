@@ -1058,7 +1058,7 @@
    "position": [0,0,0],
    "props": {"pattern":"chakra","petals":16,"gold":true,"spinSec":600,"floor":false,"sundial":true},
    "zone": "inner",
-   "alt": "Thin brass hour lines cross the court floor round the pool, where the sun through the oculus marks the time."
+   "alt": "The court floor round the pool. Wherever the sun through the oculus can reach it, thin brass lines mark the hours."
   },
   {
    "id": "court-lotus",

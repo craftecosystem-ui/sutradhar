@@ -5,16 +5,10 @@
    "app/MuseumClient.tsx#RELOAD_FLAG",
    "app/guide/guideData.ts#LOAD_TIMEOUT_MS",
    "app/guide/guideData.ts#ROOM_ORDER",
-   "app/linkCard.ts#DESCRIPTION",
+   "app/landing/LandingNav.tsx#FITS",
    "app/linkCard.ts#PICTURE",
-   "app/linkCard.ts#TITLE",
-   "app/page.tsx#ACCESS",
-   "app/page.tsx#FEATURES",
    "app/page.tsx#GALLERY_PARAMS",
    "app/page.tsx#IMG",
-   "app/page.tsx#NAV",
-   "app/page.tsx#SPACES",
-   "app/page.tsx#STEPS",
    "app/qr/[kind]/[id]/page.tsx#KIND_LABEL",
    "src/museum/office.ts#OPEN"
   ]
@@ -117,7 +111,6 @@
   "why": "Names of what is kept on the visitor’s device, and small programs for the graphics chip.",
   "names": [
    "app/gallery/[slug]/page.tsx#dynamic",
-   "app/gallery/page.tsx#revalidate",
    "app/layout.tsx#viewport",
    "app/makers/[id]/page.tsx#dynamic",
    "app/qr/[kind]/[id]/page.tsx#dynamic",
@@ -164,6 +157,8 @@
    "src/museum/exhibits/fullArtwork.ts#loading",
    "src/museum/i18n/bn.ts#bn",
    "src/museum/i18n/hi.ts#hi",
+   "src/museum/i18n/more/home.ts#home",
+   "src/museum/i18n/more/pages.ts#pages",
    "src/museum/lighting/NightLights.tsx#glassScan",
    "src/museum/lighting/SkyAndSun.tsx#refreshFrames",
    "src/museum/lighting/SpotPool.tsx#nextId",
@@ -210,8 +205,6 @@
    "src/museum/a11y/focus.ts#FOCUSABLE",
    "src/museum/tour/engine.ts#DRIFT",
    "src/museum/tour/engine.ts#HANDOFF",
-   "src/museum/trail/TrailUI.tsx#SANS",
-   "src/museum/trail/TrailUI.tsx#SERIF",
    "src/museum/ui/EntryScreen.tsx#ASSET_SHARE",
    "src/museum/ui/EntryScreen.tsx#IDLE_GRACE_MS",
    "src/museum/ui/EntryScreen.tsx#LEAVE_MS",
@@ -230,10 +223,9 @@
    "src/museum/ui/Minimap.tsx#CONE_LEN",
    "src/museum/ui/Minimap.tsx#FADE_MS",
    "src/museum/ui/Minimap.tsx#PAD",
-   "src/museum/ui/PhotoMode.tsx#CAPTION",
    "src/museum/ui/PhotoMode.tsx#HINT_MS",
    "src/museum/ui/PhotoMode.tsx#IDLE_MS",
-   "src/museum/ui/items.ts#LABEL"
+   "src/museum/ui/useFit.ts#TIGHT"
   ]
  },
  {
@@ -242,7 +234,8 @@
    "src/museum/amenities/Amenities.tsx#PLAQUE",
    "src/museum/amenities/Amenities.tsx#TOTEM",
    "src/museum/amenities/Amenities.tsx#WASHES",
-   "src/museum/amenities/signTextures.ts#SANS",
+   "src/museum/amenities/signLines.ts#LOW",
+   "src/museum/amenities/signLines.ts#TWO",
    "src/museum/architecture/CeilingAndSkylight.tsx#COVE_SLOT",
    "src/museum/architecture/CeilingAndSkylight.tsx#ROOF_T",
    "src/museum/architecture/CeilingAndSkylight.tsx#WELL_T",
@@ -252,6 +245,7 @@
    "src/museum/architecture/decorGeometry.ts#FIELD_OFFSET",
    "src/museum/deepzoom/dzi.ts#DZI_DEFAULTS",
    "src/museum/exhibits/Artwork.tsx#FRAME_MATERIAL",
+   "src/museum/exhibits/ClosedRooms.tsx#NEAR_M",
    "src/museum/exhibits/HandBlockPlaceholder.tsx#BASE_T",
    "src/museum/exhibits/HandBlockPlaceholder.tsx#BLOCK_T",
    "src/museum/exhibits/HandBlockPlaceholder.tsx#RAIL_H",
@@ -278,16 +272,12 @@
    "src/museum/materials/wallGraphics.ts#INK_SOFT",
    "src/museum/materials/wallGraphics.ts#MAX_PX",
    "src/museum/materials/wallGraphics.ts#PAPER",
-   "src/museum/materials/wallGraphics.ts#SANS",
-   "src/museum/materials/wallGraphics.ts#SERIF",
    "src/museum/models/SceneObjects.tsx#DEFAULT_HEIGHT",
    "src/museum/models/SceneObjects.tsx#OBJECT_INSPECT_PREFIX",
    "src/museum/models/amenityLights.ts#WARM_3000",
    "src/museum/models/amenityTextures.ts#ATLAS_COLS",
    "src/museum/models/amenityTextures.ts#ATLAS_ROWS",
    "src/museum/models/amenityTextures.ts#PRINT_CELLS",
-   "src/museum/models/amenityTextures.ts#SANS",
-   "src/museum/models/amenityTextures.ts#SERIF",
    "src/museum/models/atrium.tsx#BANNER_TOP",
    "src/museum/models/centrepiece.tsx#BLOCK_T",
    "src/museum/models/centrepiece.tsx#BLOCK_W",
@@ -307,8 +297,6 @@
    "src/museum/models/mapWall.tsx#PANEL_D",
    "src/museum/models/mapWall.tsx#PAPER",
    "src/museum/models/mapWall.tsx#RELIEF_H",
-   "src/museum/models/mapWall.tsx#SANS",
-   "src/museum/models/mapWall.tsx#SERIF",
    "src/museum/models/modelMaterials.ts#MODEL_TIME",
    "src/museum/models/printStudio.tsx#CELL_PX",
    "src/museum/models/printStudio.tsx#CELL_PY",
@@ -359,7 +347,9 @@
    "src/museum/xr/VRRig.tsx#RAY_LEN",
    "src/museum/xr/vrCard.ts#CARD_H",
    "src/museum/xr/vrCard.ts#CARD_W",
-   "src/museum/xr/vrCard.ts#PX_W"
+   "src/museum/xr/vrCard.ts#PX_W",
+   "src/museum/xr/vrCard.ts#TOP",
+   "src/museum/xr/vrCard.ts#WIDE"
   ]
  },
  {
@@ -386,6 +376,7 @@
    "src/museum/config/decor.ts#RAIL_D",
    "src/museum/config/decor.ts#RAIL_Y",
    "src/museum/config/decor.ts#RFRIEZE",
+   "src/museum/config/home.ts#NAV",
    "src/museum/config/infographics.ts#INFOGRAPHICS",
    "src/museum/config/infographics.ts#PENDING",
    "src/museum/config/infographics.ts#RECEPTION_WELCOME",
@@ -439,7 +430,18 @@
  },
  {
   "why": "Words and rules for them; the words themselves are under Languages and at each work.",
-  "names": ["src/museum/content/artisans.ts#SEED_ARTISAN_LINKS","src/museum/content/exhibition.ts#CURRENT_EXHIBITION","src/museum/i18n/tourText.ts#TOUR_TEXT"]
+  "names": [
+   "src/museum/content/artisans.ts#SEED_ARTISAN_LINKS",
+   "src/museum/content/exhibition.ts#CURRENT_EXHIBITION",
+   "src/museum/i18n/core.ts#NONE",
+   "src/museum/i18n/core.ts#ZERO",
+   "src/museum/i18n/languages.ts#LANGUAGES",
+   "src/museum/i18n/more/notes.ts#NOTES",
+   "src/museum/i18n/paint.ts#NAMES",
+   "src/museum/i18n/paint.ts#OWN",
+   "src/museum/i18n/record.ts#AS_RECORDED",
+   "src/museum/i18n/tourText.ts#TOUR_TEXT"
+  ]
  },
  {
   "why": "Measures of the engine: how soon, how near, how many. What they are for has its own line.",
@@ -454,7 +456,6 @@
    "src/museum/lighting/Lighting.tsx#NIGHT_FILL_FLOOR",
    "src/museum/lighting/Lighting.tsx#SKY_DOWN",
    "src/museum/lighting/Lighting.tsx#ZONE_AMBIENT",
-   "src/museum/lighting/NightLights.tsx#EASE_PER_S",
    "src/museum/lighting/NightLights.tsx#LANTERNS",
    "src/museum/lighting/NightLights.tsx#MOUNT_Y",
    "src/museum/lighting/SpotPool.tsx#FADE_PER_S",
@@ -462,6 +463,7 @@
    "src/museum/lighting/ZoneProbes.tsx#BLEND_S",
    "src/museum/lighting/ZoneProbes.tsx#REFINE_AFTER_S",
    "src/museum/lighting/ZoneProbes.tsx#ZONE_GAIN",
+   "src/museum/lighting/nightSky.ts#PHASES",
    "src/museum/lighting/tracks.ts#HEAD_DROP",
    "src/museum/lighting/tracks.ts#RAILS",
    "src/museum/navigation/ArrivalFlight.tsx#SKIP_DIP_MS",
@@ -471,6 +473,8 @@
    "src/museum/navigation/way.ts#BEND",
    "src/museum/navigation/way.ts#HANDOFF",
    "src/museum/sutradhar/glide.ts#PACE",
+   "src/museum/sutradhar/look.ts#HEADINGS",
+   "src/museum/sutradhar/look.ts#LETTERS",
    "src/museum/sutradhar/pace.ts#FEWEST",
    "src/museum/sutradhar/pace.ts#MOST",
    "src/museum/sutradhar/pace.ts#ONE_IN",
@@ -479,9 +483,12 @@
    "src/museum/sutradhar/page.ts#HOLDS",
    "src/museum/sutradhar/page.ts#WIDEST",
    "src/museum/sutradhar/reach.ts#ID",
+   "src/museum/sutradhar/settings.ts#EACH",
+   "src/museum/sutradhar/settings.ts#HOURS",
    "src/museum/sutradhar/settings.ts#REACH",
    "src/museum/sutradhar/settings.ts#SETTINGS",
-   "src/museum/sutradhar/settings.ts#TIMES"
+   "src/museum/sutradhar/settings.ts#TIMES",
+   "src/museum/sutradhar/works.ts#TYPE_OF"
   ]
  },
  {

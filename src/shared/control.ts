@@ -16,7 +16,7 @@ export const REACHES = ['museum', 'exhibition', 'room', 'work', 'lang', 'hour', 
 export type Reach = (typeof REACHES)[number]
 
 /** Lasting: it names the line in proposals and is the key of its value in `sd_values`. Never given to another thing. */
-export const LineId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$/).max(120)
+export const LineId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_:-]+)+$/).max(120)
 const Text = z.string().min(1)
 const Json: z.ZodType<unknown> = z.unknown()
 
@@ -56,6 +56,8 @@ export const Line = z
     wants: z.array(z.enum(REACHES)).optional(),
     /** What does the work where this line does not reach, or why nothing has to. Written by a person, in scripts/museums/control. */
     instead: Text.optional(),
+    /** A text or a recording in a language: one that is set without a language is the English one, and the museum shows it in no other. */
+    english: z.literal(true).optional(),
     by: By,
     /** The commit from which a released version of the museum reads it. Null: none does yet, so it is shown and not offered. */
     since: z.string().regex(/^[0-9a-f]{7,40}$/).nullable(),

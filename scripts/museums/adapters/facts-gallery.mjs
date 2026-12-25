@@ -155,7 +155,7 @@ export function galleryFacts({ at, find }, { levelOf = () => ({ level: 'ground',
       text('subtitle', 'Line under the title', 'text', 'Words', { ...told('subtitle'), ...words('subtitle') }), text('intro', 'Introduction', 'longtext', 'Words', { ...told('intro'), ...words('intro') }),
     ] },
     { id: 'welcome', name: 'Welcome', plural: 'Welcome', store: { table: 'exhibitions', column: 'welcome' }, many: false, of: 'exhibition', shows: 'at-once', settingsOnly: true, titlePath: 'title', bundled: 1, fields: [
-      text('title', 'Title of the welcome', 'text', 'Words', { ...told('title'), readBy: [at('app/guide/page.tsx', 'content.welcome?.title')] }), text('body', 'Welcome', 'longtext', 'Words', { ...told('body'), readBy: [at('app/guide/page.tsx', "content.welcome, 'body'")] }),
+      text('title', 'Title of the welcome', 'text', 'Words', { ...told('title'), readBy: [at('app/guide/page.tsx', "content.welcome, 'title'")] }), text('body', 'Welcome', 'longtext', 'Words', { ...told('body'), readBy: [at('app/guide/page.tsx', "content.welcome, 'body'")] }),
     ] },
     { id: 'tour', name: 'Guided tour', plural: 'Guided tour', store: { table: 'exhibitions', column: 'tour', wrap: 'stops' }, many: false, of: 'exhibition', shows: 'at-once', blank: { stops: [] }, bundled: 1, fields: [
       text('stops', 'Stops', 'list', 'Words', { help: 'At most 80. Without any the museum gives its own tour.', readBy: [at('src/museum/content/content.ts', 'TOUR_OVERRIDE.stops =')] }),

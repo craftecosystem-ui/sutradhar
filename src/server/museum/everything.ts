@@ -51,7 +51,7 @@ export async function linesAt(c: Pick<Call, 'db' | 'who' | 'museum' | 'access'>,
   const taking = async (l: Line, rows: Row[]) => { const ok = await Promise.all(rows.map((r) => holds(c.db, m, l, r))); return rows.filter((_, i) => ok[i]) }
   const one = async (l: Line): Promise<ControlLine> => {
     const by = 'record' in l.by ? 'record' : 'value' in l.by ? 'value' : 'none' in l.by ? 'none' : 'open'
-    const mine = plain(ownValue(l, at)), can = offered(l) && !!l.form && rightsFor(l, scope).some((r) => c.access.rights.includes(r)) && !(c.who.agent && l.people)
+    const other = !!l.english && !!at.lang && at.lang !== 'en', mine = other ? { value: null, says: 'The museum’s own in this language' } : plain(ownValue(l, at)), can = offered(l) && !!l.form && rightsFor(l, scope).some((r) => c.access.rights.includes(r)) && !(c.who.agent && l.people)
     const line: ControlLine = {
       id: l.id, area: l.area, name: l.name, help: l.help ?? null, words: l.words ?? [], form: l.form, reach: l.reach, wants: l.wants ?? [], instead: l.instead ?? null, by, why: 'none' in l.by ? l.by.none : by !== 'open' && !offered(l) ? 'This museum does not read it yet.' : null,
       offered: offered(l), can, people: l.people === true, value: mine.value, says: mine.says, from: 'museum itself', inherited: null, set: [], draft: null, waiting: 0, base: null, edit: null,
@@ -66,8 +66,8 @@ export async function linesAt(c: Pick<Call, 'db' | 'who' | 'museum' | 'access'>,
       return { ...line, ...(v === undefined ? {} : { value: v, says: null, from: 'record' }), inherited: v === undefined ? null : { ...mine, from: 'museum itself' }, draft: here.some((x) => x.state === 'draft') ? { value: d ?? null } : null, waiting: here.length, base: baseOf(r.s, waits), ...(!r.s.item && r.type.many ? { says: 'There is no such record.', edit: null } : placeOf(r.type, path)?.field.readOnly ? { can: false } : { edit: { type: r.type.id, id: r.id, path, exhibition: r.ex } }) }
     }
     if (by !== 'value') return line
-    const s = own.get(l.id)!, waits = open.get(keyOf(VALUE, null, l.id)) ?? [], rows = [...rowsOf(l.id, s.item), ...all.filter((x) => x.key === l.id)], good = await taking(l, rows), now = nearest(good, l.id, at), under = nearest(good.filter((x) => x.scope !== scope), l.id, at)
-    const drafted = waits.some((x) => x.state === 'draft') ? nearest(await taking(l, [...rowsOf(l.id, apply(t, l.id, s.item, waits.filter((x) => x.state === 'draft')) as Item), ...all.filter((x) => x.key === l.id)]), l.id, at) : undefined
+    const s = own.get(l.id)!, waits = open.get(keyOf(VALUE, null, l.id)) ?? [], rows = [...rowsOf(l.id, s.item), ...all.filter((x) => x.key === l.id)], reads = (from: Row[]) => (other ? from.filter((x) => readScope(x.scope)?.lang) : from), good = await taking(l, rows), now = nearest(reads(good), l.id, at), under = nearest(reads(good).filter((x) => x.scope !== scope), l.id, at)
+    const drafted = waits.some((x) => x.state === 'draft') ? nearest(reads(await taking(l, [...rowsOf(l.id, apply(t, l.id, s.item, waits.filter((x) => x.state === 'draft')) as Item), ...all.filter((x) => x.key === l.id)])), l.id, at) : undefined
     const here = now ? { value: now.json as Json, says: null } : mine, then = !waits.some((x) => x.state === 'draft') ? null : drafted ? { value: drafted.json as Json } : { value: mine.value }
     return {
       ...line, ...here, from: now?.scope ?? 'museum itself', inherited: now?.scope === scope ? (under ? { value: under.json as Json, says: null, from: under.scope } : { ...mine, from: 'museum itself' }) : null,

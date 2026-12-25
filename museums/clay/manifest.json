@@ -9,14 +9,34 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "3f57cbfddbf06c0b98627bf21297cd1177a54fc1",
-  "digest": "ec23f620252971829a95c6f49767cf5d98699fa0fe0fa09f10f348a6ca37d702"
+  "commit": "7bcc62fcdbad973ba95063a62802050077d3abf7",
+  "digest": "ab99b5f3270aef9539e3e7446969cad954b88f767f9a4935ffe51ed4b0dfe06f"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
   {"id":"en","name":"English","native":"English","dir":"ltr","shown":true},
+  {"id":"as","name":"Assamese","native":"অসমীয়া","dir":"ltr","shown":true},
+  {"id":"bn","name":"Bengali","native":"বাংলা","dir":"ltr","shown":true},
+  {"id":"brx","name":"Bodo","native":"बर’","dir":"ltr","shown":true},
+  {"id":"doi","name":"Dogri","native":"डोगरी","dir":"ltr","shown":true},
+  {"id":"gu","name":"Gujarati","native":"ગુજરાતી","dir":"ltr","shown":true},
   {"id":"hi","name":"Hindi","native":"हिन्दी","dir":"ltr","shown":true},
-  {"id":"bn","name":"Bengali","native":"বাংলা","dir":"ltr","shown":true}
+  {"id":"kn","name":"Kannada","native":"ಕನ್ನಡ","dir":"ltr","shown":true},
+  {"id":"ks","name":"Kashmiri","native":"کٲشُر","dir":"ltr","shown":true},
+  {"id":"kok","name":"Konkani","native":"कोंकणी","dir":"ltr","shown":true},
+  {"id":"mai","name":"Maithili","native":"मैथिली","dir":"ltr","shown":true},
+  {"id":"ml","name":"Malayalam","native":"മലയാളം","dir":"ltr","shown":true},
+  {"id":"mni","name":"Manipuri","native":"ꯃꯤꯇꯩꯂꯣꯟ","dir":"ltr","shown":true},
+  {"id":"mr","name":"Marathi","native":"मराठी","dir":"ltr","shown":true},
+  {"id":"ne","name":"Nepali","native":"नेपाली","dir":"ltr","shown":true},
+  {"id":"or","name":"Odia","native":"ଓଡ଼ିଆ","dir":"ltr","shown":true},
+  {"id":"pa","name":"Punjabi","native":"ਪੰਜਾਬੀ","dir":"ltr","shown":true},
+  {"id":"sa","name":"Sanskrit","native":"संस्कृतम्","dir":"ltr","shown":true},
+  {"id":"sat","name":"Santali","native":"ᱥᱟᱱᱛᱟᱲᱤ","dir":"ltr","shown":true},
+  {"id":"sd","name":"Sindhi","native":"سنڌي","dir":"ltr","shown":true},
+  {"id":"ta","name":"Tamil","native":"தமிழ்","dir":"ltr","shown":true},
+  {"id":"te","name":"Telugu","native":"తెలుగు","dir":"ltr","shown":true},
+  {"id":"ur","name":"Urdu","native":"اردو","dir":"ltr","shown":true}
  ],
  "exhibitions": [{"id":"clay-traditions","slug":"clay-traditions","title":"Clay Traditions","subtitle":"Earth, water, hand and fire","isDefault":true}],
  "types": [
@@ -32,16 +52,89 @@
    "picturePath": "image",
    "standPath": "placement.surface",
    "fields": [
-    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
-    {"path":"tradition","label":"Tradition","control":"text","group":"Label","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
-    {"path":"artisan","label":"Made by","control":"text","group":"Label","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "tradition",
+     "label": "Tradition",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.tradition",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "artisan",
+     "label": "Made by",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.artisan",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"artisanId","label":"Maker","control":"item","group":"Label","help":"Empty: no maker card.","to":"makers"},
-    {"path":"region","label":"Region","control":"text","group":"Label","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
-    {"path":"material","label":"Material","control":"text","group":"Label","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
-    {"path":"technique","label":"Technique","control":"text","group":"Label","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
+    {
+     "path": "region",
+     "label": "Region",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.region",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "material",
+     "label": "Material",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.material",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "technique",
+     "label": "Technique",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.technique",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"year","label":"Year","control":"text","group":"Label"},
-    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
-    {"path":"context","label":"Context","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.context","languages":["hi","bn"]}},
+    {
+     "path": "description",
+     "label": "Description",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.description",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "context",
+     "label": "Context",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.context",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"image","label":"Image","control":"file","group":"Media","required":true,"accept":"image"},
     {"path":"deepZoom","label":"Picture for looking closely","control":"text","group":"Media","help":"Filled in by Capture tools → Deep zoom."},
     {
@@ -84,7 +177,10 @@
      "control": "longtext",
      "group": "Words",
      "help": "A short description of the image for screen readers and the text-only guide.",
-     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+     "translations": {
+      "path": "i18n.{lang}.alt",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {
      "path": "spotlight.enabled",
@@ -92,7 +188,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"museum","value":true},
-     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":195,"text":"if (config.spotlight?.enabled === false) return null"}]
+     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":200,"text":"if (config.spotlight?.enabled === false) return null"}]
     },
     {
      "path": "spotlight.intensity",
@@ -103,7 +199,7 @@
      "readBy": [
       {
        "file": "src/museum/exhibits/Artwork.tsx",
-       "line": 201,
+       "line": 206,
        "text": "const intensity = (config.spotlight?.intensity ?? LIGHTING.track.artworkIntensity) * (dist / 2.2) ** 2"
       }
      ]
@@ -118,7 +214,7 @@
      "readBy": [
       {
        "file": "src/museum/exhibits/Artwork.tsx",
-       "line": 199,
+       "line": 204,
        "text": "const angle = coverAngle(layout.outer.w, layout.outer.h, dist, config.spotlight?.spread ?? 1)"
       }
      ]
@@ -130,7 +226,13 @@
      "group": "Label",
      "help": "Off where several works share one label.",
      "inherited": {"from":"museum","value":true},
-     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":239,"text":"{config.label !== false && <WallLabel config={config} position={labelPos} />}"}]
+     "readBy": [
+      {
+       "file": "src/museum/exhibits/Artwork.tsx",
+       "line": 247,
+       "text": "{config.label !== false && side !== 'none' && <WallLabel config={config} position={labelPos} size={labelSize} />}"
+      }
+     ]
     }
    ],
    "blank": {
@@ -156,15 +258,79 @@
    "titlePath": "title",
    "standPath": "placement.surface",
    "fields": [
-    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
-    {"path":"tradition","label":"Tradition","control":"text","group":"Label","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "tradition",
+     "label": "Tradition",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.tradition",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"artworkId","label":"Shown together with","control":"item","group":"Label","to":"artworks"},
-    {"path":"artisan","label":"Made by","control":"text","group":"Label","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+    {
+     "path": "artisan",
+     "label": "Made by",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.artisan",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"artisanId","label":"Maker","control":"item","group":"Label","help":"Empty: no maker card.","to":"makers"},
-    {"path":"region","label":"Region","control":"text","group":"Label","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
-    {"path":"material","label":"Material","control":"text","group":"Label","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
-    {"path":"technique","label":"Technique","control":"text","group":"Label","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
-    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {
+     "path": "region",
+     "label": "Region",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.region",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "material",
+     "label": "Material",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.material",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "technique",
+     "label": "Technique",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.technique",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "description",
+     "label": "Description",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.description",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"model","label":"3D model","control":"file","group":"Model","help":"Empty: the museum shows a stand-in piece.","accept":"model"},
     {"path":"modelScale","label":"Scale of the model","control":"number","group":"Model","step":0.01},
     {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
@@ -191,7 +357,10 @@
      "control": "longtext",
      "group": "Words",
      "help": "A short description of the piece for screen readers and the text-only guide.",
-     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+     "translations": {
+      "path": "i18n.{lang}.alt",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     }
    ],
    "blank": {"title":"","artworkId":"","placement":{"surface":"a-outer-1","at":2.5},"placeholderMotif":"rosette","inkColor":"#2c3f6b","placeholder":true},
@@ -208,10 +377,47 @@
    "titlePath": "title",
    "standPath": "placement.surface",
    "fields": [
-    {"path":"kicker","label":"Line above the title","control":"text","group":"Label","translations":{"path":"i18n.{lang}.kicker","languages":["hi","bn"]}},
-    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
-    {"path":"body","label":"Text","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.body","languages":["hi","bn"]}},
-    {"path":"steps","label":"Steps","control":"lines","group":"Words","translations":{"path":"i18n.{lang}.steps","languages":["hi","bn"]}},
+    {
+     "path": "kicker",
+     "label": "Line above the title",
+     "control": "text",
+     "group": "Label",
+     "translations": {
+      "path": "i18n.{lang}.kicker",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "body",
+     "label": "Text",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.body",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "steps",
+     "label": "Steps",
+     "control": "lines",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.steps",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {
      "path": "icon",
      "label": "Icon",
@@ -241,8 +447,27 @@
    "picturePath": "poster",
    "standPath": "placement.surface",
    "fields": [
-    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
-    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "description",
+     "label": "Description",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.description",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {"path":"src","label":"Video file","control":"file","group":"Media","required":true,"accept":"video"},
     {"path":"poster","label":"Poster image","control":"file","group":"Media","accept":"image"},
     {"path":"placement.surface","label":"Wall","control":"stand","group":"Place","required":true},
@@ -271,7 +496,10 @@
      "control": "longtext",
      "group": "Words",
      "help": "A short description of the film for screen readers and the text-only guide.",
-     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+     "translations": {
+      "path": "i18n.{lang}.alt",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {
      "path": "curveDeg",
@@ -289,7 +517,7 @@
      "control": "choice",
      "group": "Media",
      "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}],
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":492,"text":"if (!el || cfg.audio.mode === 'none') return"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":508,"text":"if (!el || cfg.audio.mode === 'none') return"}]
     },
     {
      "path": "audio.volume",
@@ -302,7 +530,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 584,
+       "line": 601,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -316,7 +544,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 584,
+       "line": 601,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -329,7 +557,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 584,
+       "line": 601,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -343,7 +571,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 584,
+       "line": 601,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -357,7 +585,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 583,
+       "line": 600,
        "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
       }
      ]
@@ -387,7 +615,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"field","says":"only a curved screen does","path":"screen"},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":620,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":637,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
     },
     {
      "path": "activationDistance",
@@ -396,14 +624,14 @@
      "group": "Rules",
      "unit": "m",
      "when": {"path":"playback","in":["proximity","click"]},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":425,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":441,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
     },
     {
      "path": "zone",
      "label": "Plays while somebody is in",
      "control": "room",
      "group": "Rules",
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":424,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":440,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
     },
     {
      "path": "kind",
@@ -415,7 +643,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 86,
+       "line": 88,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
       }
      ]
@@ -456,7 +684,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 86,
+       "line": 88,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
       }
      ]
@@ -487,8 +715,27 @@
    "titlePath": "title",
    "roomPath": "zone",
    "fields": [
-    {"path":"title","label":"Title","control":"text","group":"Label","required":true,"translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
-    {"path":"description","label":"Description","control":"longtext","group":"Words","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+    {
+     "path": "title",
+     "label": "Title",
+     "control": "text",
+     "group": "Label",
+     "required": true,
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
+    {
+     "path": "description",
+     "label": "Description",
+     "control": "longtext",
+     "group": "Words",
+     "translations": {
+      "path": "i18n.{lang}.description",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
+    },
     {
      "path": "kind",
      "label": "Built-in model",
@@ -606,7 +853,10 @@
      "control": "longtext",
      "group": "Words",
      "help": "A short description of the object for screen readers and the text-only guide.",
-     "translations": {"path":"i18n.{lang}.alt","languages":["hi","bn"]}
+     "translations": {
+      "path": "i18n.{lang}.alt",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {
      "path": "height",
@@ -632,7 +882,7 @@
      "readBy": [
       {
        "file": "src/museum/media/soundscape/outdoor.ts",
-       "line": 73,
+       "line": 74,
        "text": "water: wc ? { pos: [wc.position[0], 0.3, wc.position[2]], half: wc.footprint ? Math.max(0, Math.min(4, wc.footprint[0] / 2 - 1)) : 3 } : undefined,"
       }
      ]
@@ -643,7 +893,7 @@
      "control": "item",
      "group": "Label",
      "to": "makers",
-     "readBy": [{"file":"app/guide/page.tsx","line":267,"text":"const p = item.artisanId ? artisans.get(item.artisanId) : undefined"}]
+     "readBy": [{"file":"app/guide/page.tsx","line":256,"text":"const p = item.artisanId ? artisans.get(item.artisanId) : undefined"}]
     },
     {
      "path": "links",
@@ -653,8 +903,8 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 556,
-       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+       "line": 558,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId)).map((l) => ({ label: inWords(lang, l.label), note: l.note && inWords(lang, l.note) }))"
       }
      ]
     },
@@ -666,8 +916,8 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 556,
-       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+       "line": 558,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId)).map((l) => ({ label: inWords(lang, l.label), note: l.note && inWords(lang, l.note) }))"
       }
      ]
     },
@@ -680,8 +930,8 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 556,
-       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+       "line": 558,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId)).map((l) => ({ label: inWords(lang, l.label), note: l.note && inWords(lang, l.note) }))"
       }
      ]
     },
@@ -693,8 +943,8 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 556,
-       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+       "line": 558,
+       "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId)).map((l) => ({ label: inWords(lang, l.label), note: l.note && inWords(lang, l.note) }))"
       }
      ]
     },
@@ -703,28 +953,28 @@
      "label": "Credit: who made the model",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":411,"text":"return line ?? `${o.credit.title ?? o.title} — ${o.credit.author} (CC BY 4.0)`"}]
+     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":370,"text":"return line ?? `${o.credit.title ?? o.title} — ${o.credit.author} (CC BY 4.0)`"}]
     },
     {
      "path": "credit.source",
      "label": "Credit: where it is from",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":380,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":399,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
     },
     {
      "path": "credit.license",
      "label": "Credit: licence",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"app/credits/page.tsx","line":73,"text":"const ccBy = models.filter((r) => r.credit.license === 'CC-BY-4.0')"}]
+     "readBy": [{"file":"app/credits/page.tsx","line":84,"text":"const ccBy = models.filter((r) => r.credit.license === 'CC-BY-4.0')"}]
     },
     {
      "path": "credit.title",
      "label": "Credit: name of the model",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"app/credits/page.tsx","line":72,"text":".sort((a, b) => a.credit.title.localeCompare(b.credit.title))"}]
+     "readBy": [{"file":"app/credits/page.tsx","line":83,"text":".sort((a, b) => a.credit.title.localeCompare(b.credit.title))"}]
     },
     {
      "path": "credit.licenseUrl",
@@ -734,7 +984,7 @@
      "readBy": [
       {
        "file": "src/museum/ui/InfoPanel.tsx",
-       "line": 395,
+       "line": 414,
        "text": "<a href={credit.licenseUrl ?? LICENSE_URL[credit.license]} target=\"_blank\" rel=\"noopener noreferrer license\" tabIndex={tabIndex}>"
       }
      ]
@@ -784,7 +1034,7 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":350,"text":"const W = num(config, 'width', 8)"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":358,"text":"const W = num(config, 'width', 8)"}]
     },
     {
      "path": "props.height",
@@ -793,7 +1043,7 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":351,"text":"const H = num(config, 'height', 4.6)"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":359,"text":"const H = num(config, 'height', 4.6)"}]
     },
     {
      "path": "props.bottom",
@@ -802,31 +1052,17 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":352,"text":"const bottom = num(config, 'bottom', 0.65)"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":360,"text":"const bottom = num(config, 'bottom', 0.65)"}]
     },
-    {
-     "path": "props.title",
-     "label": "Title",
-     "control": "text",
-     "group": "Words",
-     "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":353,"text":"const title = str(config, 'title', 'A Map of Making')"}]
-    },
-    {
-     "path": "props.kicker",
-     "label": "Line above the title",
-     "control": "text",
-     "group": "Words",
-     "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":354,"text":"const kicker = str(config, 'kicker', 'GALLERY D  ·  MAP WALL')"}]
-    },
+    {"path":"props.title","label":"Title","control":"text","group":"Words","when":{"path":"kind","in":["map-wall"]}},
+    {"path":"props.kicker","label":"Line above the title","control":"text","group":"Words","when":{"path":"kind","in":["map-wall"]}},
     {
      "path": "props.pins",
      "label": "Pins on the map",
      "control": "longtext",
      "group": "Model",
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":357,"text":"const pinStr = config.placeholder ? '' : str(config, 'pins', '')"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":371,"text":"const pinStr = config.placeholder ? '' : str(config, 'pins', '')"}]
     },
     {
      "path": "props.finish",
@@ -836,7 +1072,7 @@
      "options": [{"value":"linen","label":"Linen"},{"value":"clay","label":"Clay"}],
      "inherited": {"from":"kind","value":"clay"},
      "when": {"path":"kind","in":["map-wall"]},
-     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":355,"text":"const clay = str(config, 'finish', 'clay') === 'clay'"}]
+     "readBy": [{"file":"src/museum/models/mapWall.tsx","line":369,"text":"const clay = str(config, 'finish', 'clay') === 'clay'"}]
     },
     {
      "path": "props.dressing",
@@ -899,7 +1135,7 @@
      "group": "Model",
      "unit": "m",
      "when": {"path":"kind","in":["bookcase"]},
-     "readBy": [{"file":"src/museum/models/library.tsx","line":552,"text":"const w = num(config, 'width', 0.9)"}]
+     "readBy": [{"file":"src/museum/models/library.tsx","line":553,"text":"const w = num(config, 'width', 0.9)"}]
     },
     {
      "path": "props.curveR",
@@ -911,7 +1147,7 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 105,
+       "line": 106,
        "text": "return num(config, 'curveR', 0) > 0 ? <CurvedBookcase config={config} /> : <StraightBookcase config={config} />"
       }
      ]
@@ -926,7 +1162,7 @@
      "readBy": [
       {
        "file": "src/museum/models/library.tsx",
-       "line": 291,
+       "line": 292,
        "text": "return config.props?.round === true ? <RoundReadingTable config={config} /> : <LongReadingTable config={config} />"
       }
      ]
@@ -939,7 +1175,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.7},
      "when": {"path":"kind","in":["reading-table"]},
-     "readBy": [{"file":"src/museum/models/library.tsx","line":298,"text":"const R = num(config, 'r', 0.7)"}]
+     "readBy": [{"file":"src/museum/models/library.tsx","line":299,"text":"const R = num(config, 'r', 0.7)"}]
     },
     {
      "path": "props.layout",
@@ -952,7 +1188,7 @@
      "readBy": [
       {
        "file": "src/museum/models/credits.tsx",
-       "line": 41,
+       "line": 43,
        "text": "return str(config, 'layout', 'credits') === 'partners' ? <PartnersPanel config={config} /> : <LimestoneCredits config={config} />"
       }
      ]
@@ -1190,7 +1426,7 @@
      "control": "longtext",
      "group": "Model",
      "when": {"path":"kind","in":["programme-board"]},
-     "readBy": [{"file":"src/museum/models/programmeBoard.tsx","line":115,"text":"const filmsRaw = config.placeholder ? '' : str(config, 'films', '')"}]
+     "readBy": [{"file":"src/museum/models/programmeBoard.tsx","line":129,"text":"const filmsRaw = config.placeholder ? '' : str(config, 'films', '')"}]
     },
     {
      "path": "props.title",
@@ -1198,7 +1434,7 @@
      "control": "text",
      "group": "Words",
      "when": {"path":"kind","in":["programme-board"]},
-     "readBy": [{"file":"src/museum/models/programmeBoard.tsx","line":114,"text":"const title = str(config, 'title', 'Agni Theatre')"}]
+     "readBy": [{"file":"src/museum/models/programmeBoard.tsx","line":128,"text":"const title = str(config, 'title', '') || translate(lang, 'zone.theatre')"}]
     },
     {
      "path": "props.r",
@@ -1382,7 +1618,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.8},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":215,"text":"const r0 = num(config, 'r0', POOL.r0)"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":216,"text":"const r0 = num(config, 'r0', POOL.r0)"}]
     },
     {
      "path": "props.r1",
@@ -1393,7 +1629,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":5.55},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":216,"text":"const r1 = num(config, 'r1', POOL.r1)"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":217,"text":"const r1 = num(config, 'r1', POOL.r1)"}]
     },
     {
      "path": "props.level",
@@ -1403,7 +1639,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.38},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":217,"text":"const level = num(config, 'level', POOL.level)"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":218,"text":"const level = num(config, 'level', POOL.level)"}]
     },
     {
      "path": "props.tapRipples",
@@ -1415,7 +1651,7 @@
      "readBy": [
       {
        "file": "src/museum/models/waterRing.tsx",
-       "line": 218,
+       "line": 219,
        "text": "const tapRipples = config.props?.tapRipples !== false && config.props?.tapRipples !== 'false'"
       }
      ]
@@ -1427,7 +1663,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":"#1a1210"},
      "when": {"path":"kind","in":["water-ring"]},
-     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":219,"text":"const tint = str(config, 'tint', '#0a0e12')"}]
+     "readBy": [{"file":"src/museum/models/waterRing.tsx","line":220,"text":"const tint = str(config, 'tint', '#0a0e12')"}]
     },
     {
      "path": "props.form",
@@ -1592,7 +1828,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":"h-inner-1,h-inner-2,h-inner-3,h-inner-4"},
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":191,"text":"const surfacesText = str(config, 'surfaces', 'h-inner-1,h-inner-2,h-inner-3,h-inner-4')"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":187,"text":"const surfacesText = str(config, 'surfaces', 'h-inner-1,h-inner-2,h-inner-3,h-inner-4')"}]
     },
     {
      "path": "props.layers",
@@ -1600,7 +1836,7 @@
      "control": "longtext",
      "group": "Model",
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":190,"text":"const layersText = str(config, 'layers', '')"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":186,"text":"const layersText = str(config, 'layers', '')"}]
     },
     {
      "path": "props.sweepSec",
@@ -1610,7 +1846,7 @@
      "unit": "s",
      "inherited": {"from":"kind","value":40},
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":189,"text":"const sweepSec = Math.max(8, num(config, 'sweepSec', 40))"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":185,"text":"const sweepSec = Math.max(8, num(config, 'sweepSec', 40))"}]
     },
     {
      "path": "props.length",
@@ -1620,7 +1856,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":8.4},
      "when": {"path":"kind","in":["water-rill"]},
-     "readBy": [{"file":"src/museum/models/waterRill.tsx","line":31,"text":"const length = num(config, 'length', 8.4)"}]
+     "readBy": [{"file":"src/museum/models/waterRill.tsx","line":32,"text":"const length = num(config, 'length', 8.4)"}]
     },
     {
      "path": "props.width",
@@ -1630,7 +1866,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.4},
      "when": {"path":"kind","in":["water-rill"]},
-     "readBy": [{"file":"src/museum/models/waterRill.tsx","line":32,"text":"const width = num(config, 'width', 0.4)"}]
+     "readBy": [{"file":"src/museum/models/waterRill.tsx","line":33,"text":"const width = num(config, 'width', 0.4)"}]
     },
     {
      "path": "props.pattern",
@@ -1640,7 +1876,7 @@
      "options": [{"value":"chakra","label":"Chakra"},{"value":"lotus","label":"Lotus"},{"value":"alpana","label":"Alpana"}],
      "inherited": {"from":"kind","value":"chakra"},
      "when": {"path":"kind","in":["court-mandala"]},
-     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":304,"text":"const patternRaw = str(config, 'pattern', 'chakra')"}]
+     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":278,"text":"const patternRaw = str(config, 'pattern', 'chakra')"}]
     },
     {
      "path": "props.petals",
@@ -1652,7 +1888,7 @@
      "readBy": [
       {
        "file": "src/museum/architecture/CourtFloorMandala.tsx",
-       "line": 306,
+       "line": 280,
        "text": "const petals = Math.max(8, Math.min(32, Math.round(num(config, 'petals', 16))))"
       }
      ]
@@ -1664,7 +1900,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["court-mandala"]},
-     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":307,"text":"const gold = bool(config.props?.gold, true)"}]
+     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":281,"text":"const gold = bool(config.props?.gold, true)"}]
     },
     {
      "path": "props.spinSec",
@@ -1682,7 +1918,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":false},
      "when": {"path":"kind","in":["court-mandala"]},
-     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":308,"text":"const showFloor = bool(config.props?.floor, false)"}]
+     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":282,"text":"const showFloor = bool(config.props?.floor, false)"}]
     },
     {
      "path": "props.sundial",
@@ -1691,7 +1927,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["court-mandala"]},
-     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":309,"text":"const showDial = bool(config.props?.sundial, true)"}]
+     "readBy": [{"file":"src/museum/architecture/CourtFloorMandala.tsx","line":283,"text":"const showDial = bool(config.props?.sundial, true)"}]
     },
     {
      "path": "props.scenes",
@@ -2000,7 +2236,7 @@
      "control": "text",
      "group": "Words",
      "when": {"path":"kind","in":["photo-spot"]},
-     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":150,"text":"const c = o ? strProp(o, 'caption') || o.title : ''"}]
+     "readBy": [{"file":"src/museum/ui/PhotoMode.tsx","line":150,"text":"const own = o ? strProp(o, 'caption') : ''"}]
     },
     {
      "path": "props.dof",
@@ -2053,7 +2289,7 @@
      "control": "text",
      "group": "Model",
      "when": {"path":"kind","in":["perch-door"]},
-     "readBy": [{"file":"src/museum/models/perchDoor.tsx","line":72,"text":"const label = str(config, 'label', '')"}]
+     "readBy": [{"file":"src/museum/models/perchDoor.tsx","line":73,"text":"const label = str(config, 'label', '')"}]
     },
     {
      "path": "props.arrival",
@@ -2063,7 +2299,7 @@
      "options": [{"value":"full","label":"The whole of it"},{"value":"short","label":"A short one"},{"value":"off","label":"Never"}],
      "inherited": {"from":"kind","value":"full"},
      "when": {"path":"kind","in":["spectacle"]},
-     "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":81,"text":"const arrivalSetting = () => String(kindProps('spectacle').arrival ?? 'full')"}]
+     "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":82,"text":"const arrivalSetting = () => String(kindProps('spectacle').arrival ?? 'full')"}]
     },
     {
      "path": "props.turnReveal",
@@ -2087,7 +2323,7 @@
      "readBy": [
       {
        "file": "src/museum/spectacle/music.ts",
-       "line": 317,
+       "line": 318,
        "text": "const level = BASE_LEVEL * (typeof props.music === 'number' ? Math.max(0, Math.min(1, props.music)) : 0.6)"
       }
      ]
@@ -2135,7 +2371,7 @@
      ],
      "inherited": {"from":"kind","value":"live"},
      "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":28,"text":"const v = kindProps('atmosphere').defaultTime"}]
+     "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":22,"text":"const v = kindProps('atmosphere').defaultTime"}]
     },
     {
      "path": "props.allowScrub",
@@ -2144,7 +2380,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":34,"text":"export const timeScrubAllowed = () => kindProps('atmosphere').allowScrub !== false"}]
+     "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":28,"text":"export const timeScrubAllowed = () => kindProps('atmosphere').allowScrub !== false"}]
     },
     {
      "path": "props.weather",
@@ -2187,7 +2423,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":false},
      "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":86,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}]
+     "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":158,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}]
     },
     {
      "path": "props.gradeStrength",
@@ -2358,7 +2594,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":""},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":408,"text":"const slug = typeof o.props?.slug === 'string' ? o.props.slug : ''"}]
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":57,"text":"const e = sourcedOf(str(o, 'slug', ''))"}]
     },
     {
      "path": "props.finish",
@@ -2704,7 +2940,7 @@
      "readBy": [
       {
        "file": "src/museum/architecture/CourtFloorMandala.tsx",
-       "line": 306,
+       "line": 280,
        "text": "const petals = Math.max(8, Math.min(32, Math.round(num(config, 'petals', 16))))"
       }
      ]
@@ -2846,7 +3082,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":2.4},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":383,"text":"const W = Math.max(0.3, numProp(p, 'width', 2.4))"}]
+     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":27,"text":"const W = Math.max(0.3, numProp(p, 'width', 2.4))"}]
     },
     {
      "path": "props.depth",
@@ -2857,7 +3093,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.9},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":384,"text":"const D = Math.max(0.3, numProp(p, 'depth', 0.9))"}]
+     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":28,"text":"const D = Math.max(0.3, numProp(p, 'depth', 0.9))"}]
     },
     {
      "path": "props.height",
@@ -3096,32 +3332,44 @@
      "label": "Line above the title",
      "control": "text",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.kicker","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":171,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}]
+     "translations": {
+      "path": "i18n.{lang}.kicker",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":174,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}]
     },
     {
      "path": "title",
      "label": "Title on the wall and at the door",
      "control": "text",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":142,"text":"const titleW100 = ctx.measureText(T.title).width"}]
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":145,"text":"const titleW100 = ctx.measureText(T.title).width"}]
     },
     {
      "path": "subtitle",
      "label": "Line under the title",
      "control": "text",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.subtitle","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":183,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}]
+     "translations": {
+      "path": "i18n.{lang}.subtitle",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":186,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}]
     },
     {
      "path": "intro",
      "label": "Introduction",
      "control": "longtext",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.intro","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":152,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}]
+     "translations": {
+      "path": "i18n.{lang}.intro",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":155,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}]
     }
    ],
    "bundled": 1
@@ -3142,22 +3390,22 @@
      "label": "Title of the welcome",
      "control": "text",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
-     "readBy": [
-      {
-       "file": "app/guide/page.tsx",
-       "line": 286,
-       "text": "const welcomeTitle = (lang === 'en' ? str(content.welcome?.title) : str(content.welcome?.i18n?.[lang]?.title)) ?? t('guide.welcome')"
-      }
-     ]
+     "translations": {
+      "path": "i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"app/guide/page.tsx","line":275,"text":"const welcomeTitle = str(loc(content.welcome, 'title', lang)) ?? t('guide.welcome')"}]
     },
     {
      "path": "body",
      "label": "Welcome",
      "control": "longtext",
      "group": "Words",
-     "translations": {"path":"i18n.{lang}.body","languages":["hi","bn"]},
-     "readBy": [{"file":"app/guide/page.tsx","line":287,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}]
+     "translations": {
+      "path": "i18n.{lang}.body",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"app/guide/page.tsx","line":276,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}]
     }
    ],
    "bundled": 1
@@ -3193,7 +3441,10 @@
      "group": "Label",
      "required": true,
      "maxLength": 120,
-     "translations": {"path":"stops[].i18n.{lang}.place","languages":["hi","bn"]}
+     "translations": {
+      "path": "stops[].i18n.{lang}.place",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {
      "path": "stops[].title",
@@ -3202,7 +3453,10 @@
      "group": "Label",
      "required": true,
      "maxLength": 200,
-     "translations": {"path":"stops[].i18n.{lang}.title","languages":["hi","bn"]}
+     "translations": {
+      "path": "stops[].i18n.{lang}.title",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {
      "path": "stops[].text",
@@ -3210,7 +3464,10 @@
      "control": "longtext",
      "group": "Words",
      "maxLength": 4000,
-     "translations": {"path":"stops[].i18n.{lang}.text","languages":["hi","bn"]}
+     "translations": {
+      "path": "stops[].i18n.{lang}.text",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     }
     },
     {"path":"stops[].view.x","label":"Stands at, east","control":"number","group":"Place","required":true,"min":-200,"max":200,"step":0.1,"unit":"m"},
     {"path":"stops[].view.z","label":"Stands at, south","control":"number","group":"Place","required":true,"min":-200,"max":200,"step":0.1,"unit":"m"},
@@ -3226,7 +3483,7 @@
      "step": 1,
      "unit": "s",
      "inherited": {"from":"museum","value":11},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":477,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":467,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000 * readingTime(stop, getLang())"}]
     },
     {
      "path": "stops[].item.kind",
@@ -3255,7 +3512,7 @@
       {"value":"dusk","label":"Dusk"},
       {"value":"night","label":"Night"}
      ],
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":287,"text":"const tod = TIME_OF[c.time]"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":275,"text":"const tod = TIME_OF[c.time]"}]
     },
     {
      "path": "stops[].cue.music",
@@ -3274,7 +3531,7 @@
      "readBy": [
       {
        "file": "src/museum/tour/engine.ts",
-       "line": 276,
+       "line": 264,
        "text": "if (stop.cue?.music) fireCue(`music:${stop.cue.music}`, { source: 'tour', data: { stop: stop.id, chapter: stop.chapter } })"
       }
      ]
@@ -3292,7 +3549,7 @@
       {"value":"fire","label":"Fire"},
       {"value":"return","label":"Return"}
      ],
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":272,"text":"if (stop.chapter && stop.chapter !== get().chapter) {"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":260,"text":"if (stop.chapter && stop.chapter !== get().chapter) {"}]
     },
     {
      "path": "stops[].cue.fx",
@@ -3300,7 +3557,7 @@
      "control": "lines",
      "group": "Rules",
      "help": "Such as strata:sweep, court:drip, podium:spot, parikrama:alpana, theatre:firing, weather:monsoon, bells:ring or night:diyas.",
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":291,"text":"for (const id of c.fx ?? []) fireCue(id, { source: 'tour', data })"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":279,"text":"for (const id of c.fx ?? []) fireCue(id, { source: 'tour', data })"}]
     },
     {
      "path": "stops[].cue.until",
@@ -3309,7 +3566,7 @@
      "group": "Rules",
      "help": "Never longer than the time it stays. Without one that time alone counts.",
      "options": [{"value":"theatre:chapterEnd","label":"The chapter of the film is over"}],
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":292,"text":"if (c.until) {"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":280,"text":"if (c.until) {"}]
     },
     {
      "path": "stops[].perch.id",
@@ -3318,7 +3575,7 @@
      "group": "Place",
      "help": "The walk rides there. The place on it is needed too.",
      "options": [{"value":"duplex","label":"The balcony"},{"value":"sky-rim","label":"The rim of the roof"},{"value":"sphere-well","label":"The well"}],
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":398,"text":"if (!stop.perch) return stop.view"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":386,"text":"if (!stop.perch) return stop.view"}]
     },
     {
      "path": "stops[].perch.t",
@@ -3329,7 +3586,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":466,"text":"const perch = stop.perch"}]
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":456,"text":"const perch = stop.perch"}]
     },
     {
      "path": "stops[].narrationAudio.en",
@@ -3338,8 +3595,11 @@
      "group": "Media",
      "help": "Without one the text is read by the browser.",
      "accept": "audio",
-     "translations": {"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]},
-     "readBy": [{"file":"src/museum/tour/engine.ts","line":163,"text":"const url = stop.narrationAudio?.[lang]"}]
+     "translations": {
+      "path": "stops[].narrationAudio.{lang}",
+      "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+     },
+     "readBy": [{"file":"src/museum/tour/engine.ts","line":147,"text":"const url = stop.narrationAudio?.[lang]"}]
     }
    ],
    "blank": {"stops":[]},
@@ -5768,7 +6028,7 @@
      "stand": {"x":-23.239,"z":-5.794,"yaw":157,"pitch":2}
     }
    ],
-   "readBy": [{"file":"src/museum/tour/engine.ts","line":477,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}]
+   "readBy": [{"file":"src/museum/tour/engine.ts","line":467,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000 * readingTime(stop, getLang())"}]
   }
  ],
  "plan": {"picture":"plan.svg","box":[-36,-36,36,70]},
@@ -5779,8 +6039,11 @@
    "label": "Line above the title",
    "control": "text",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.kicker","languages":["hi","bn"]},
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":171,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
+   "translations": {
+    "path": "i18n.{lang}.kicker",
+    "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+   },
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":174,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
    "id": "introduction-kicker",
    "heading": "Words at the door",
    "type": "introduction"
@@ -5790,8 +6053,11 @@
    "label": "Title on the wall and at the door",
    "control": "text",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":142,"text":"const titleW100 = ctx.measureText(T.title).width"}],
+   "translations": {
+    "path": "i18n.{lang}.title",
+    "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+   },
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":145,"text":"const titleW100 = ctx.measureText(T.title).width"}],
    "id": "introduction-title",
    "heading": "Words at the door",
    "type": "introduction"
@@ -5801,8 +6067,11 @@
    "label": "Line under the title",
    "control": "text",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.subtitle","languages":["hi","bn"]},
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":183,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
+   "translations": {
+    "path": "i18n.{lang}.subtitle",
+    "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+   },
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":186,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
    "id": "introduction-subtitle",
    "heading": "Words at the door",
    "type": "introduction"
@@ -5812,8 +6081,11 @@
    "label": "Introduction",
    "control": "longtext",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.intro","languages":["hi","bn"]},
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":152,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
+   "translations": {
+    "path": "i18n.{lang}.intro",
+    "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+   },
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":155,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
    "id": "introduction-intro",
    "heading": "Words at the door",
    "type": "introduction"
@@ -5823,14 +6095,11 @@
    "label": "Title of the welcome",
    "control": "text",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.title","languages":["hi","bn"]},
-   "readBy": [
-    {
-     "file": "app/guide/page.tsx",
-     "line": 286,
-     "text": "const welcomeTitle = (lang === 'en' ? str(content.welcome?.title) : str(content.welcome?.i18n?.[lang]?.title)) ?? t('guide.welcome')"
-    }
-   ],
+   "translations": {
+    "path": "i18n.{lang}.title",
+    "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
+   },
+   "readBy": [{"file":"app/guide/page.tsx","line":275,"text":"const welcomeTitle = str(loc(content.welcome, 'title', lang)) ?? t('guide.welcome')"}],
    "id": "welcome-title",
    "heading": "Welcome",
    "type": "welcome"
@@ -5840,8 +6109,8 @@
    "label": "Welcome",
    "control": "longtext",
    "group": "Words",
-   "translations": {"path":"i18n.{lang}.body","languages":["hi","bn"]},
-   "readBy": [{"file":"app/guide/page.tsx","line":287,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}],
+   "translations": {"path":"i18n.{lang}.body","languages":["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]},
+   "readBy": [{"file":"app/guide/page.tsx","line":276,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}],
    "id": "welcome-body",
    "heading": "Welcome",
    "type": "welcome"
@@ -5864,7 +6133,7 @@
    "group": "Model",
    "options": [{"value":"full","label":"The whole of it"},{"value":"short","label":"A short one"},{"value":"off","label":"Never"}],
    "inherited": {"from":"kind","value":"full"},
-   "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":81,"text":"const arrivalSetting = () => String(kindProps('spectacle').arrival ?? 'full')"}],
+   "readBy": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":82,"text":"const arrivalSetting = () => String(kindProps('spectacle').arrival ?? 'full')"}],
    "id": "spectacle-arrival",
    "heading": "Arrival",
    "type": "objects",
@@ -5894,7 +6163,7 @@
    "readBy": [
     {
      "file": "src/museum/spectacle/music.ts",
-     "line": 317,
+     "line": 318,
      "text": "const level = BASE_LEVEL * (typeof props.music === 'number' ? Math.max(0, Math.min(1, props.music)) : 0.6)"
     }
    ],
@@ -5931,7 +6200,7 @@
     {"value":"night","label":"Night"}
    ],
    "inherited": {"from":"kind","value":"live"},
-   "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":28,"text":"const v = kindProps('atmosphere').defaultTime"}],
+   "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":22,"text":"const v = kindProps('atmosphere').defaultTime"}],
    "id": "atmosphere-defaultTime",
    "heading": "Light and hours",
    "type": "objects",
@@ -5943,7 +6212,7 @@
    "control": "switch",
    "group": "Model",
    "inherited": {"from":"kind","value":true},
-   "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":34,"text":"export const timeScrubAllowed = () => kindProps('atmosphere').allowScrub !== false"}],
+   "readBy": [{"file":"src/museum/ui/timeOfDay.ts","line":28,"text":"export const timeScrubAllowed = () => kindProps('atmosphere').allowScrub !== false"}],
    "id": "atmosphere-allowScrub",
    "heading": "Light and hours",
    "type": "objects",
@@ -6012,7 +6281,7 @@
    "group": "Model",
    "options": [{"value":"clear","label":"Always clear"},{"value":"menu","label":"The visitor chooses"},{"value":"auto","label":"By itself"}],
    "inherited": {"from":"kind","value":"menu"},
-   "readBy": [{"file":"src/museum/ui/AtmosphereMenu.tsx","line":77,"text":"const weatherAllowed = kindProps('atmosphere').weather !== 'clear'"}],
+   "readBy": [{"file":"src/museum/ui/AtmosphereMenu.tsx","line":80,"text":"const weatherAllowed = kindProps('atmosphere').weather !== 'clear'"}],
    "id": "atmosphere-weather",
    "heading": "Weather",
    "type": "objects",
@@ -6052,7 +6321,7 @@
    "control": "switch",
    "group": "Model",
    "inherited": {"from":"kind","value":false},
-   "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":86,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}],
+   "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":158,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}],
    "id": "atmosphere-petrichorCaption",
    "heading": "Weather",
    "type": "objects",
@@ -6081,7 +6350,7 @@
     {
      "file": "src/museum/lighting/diyas/diyaState.ts",
      "line": 29,
-     "text": "return inWindow(istMonthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
+     "text": "return inWindow(monthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
     }
    ],
    "id": "atmosphere-festivalFrom",
@@ -6099,7 +6368,7 @@
     {
      "file": "src/museum/lighting/diyas/diyaState.ts",
      "line": 29,
-     "text": "return inWindow(istMonthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
+     "text": "return inWindow(monthDay(now), String(p.festivalFrom ?? '11-01'), String(p.festivalTo ?? '11-15'))"
     }
    ],
    "id": "atmosphere-festivalTo",
@@ -6176,37 +6445,37 @@
   {
    "opens": "gallery",
    "pattern": "/gallery{exhibition}",
-   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":50,"text":"return <MuseumClient exhibition={ex.slug} />"}]
+   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":62,"text":"return <MuseumClient exhibition={ex.slug} />"}]
   },
   {
    "opens": "room",
    "pattern": "/gallery{exhibition}#zone={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "artworks",
    "pattern": "/gallery{exhibition}#artwork={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "exhibits",
    "pattern": "/gallery{exhibition}#exhibit={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "infographics",
    "pattern": "/gallery{exhibition}#infographic={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "videos",
    "pattern": "/gallery{exhibition}#video={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "objects",
    "pattern": "/gallery{exhibition}#object={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":42,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {"opens":"makers","pattern":"/makers/{id}"}
  ],
