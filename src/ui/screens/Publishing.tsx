@@ -232,7 +232,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
                   </div>
                 </>
               ) : null}
-              <TextField className="named" label="What it is called" note="For the list of earlier publications. May stay empty." placeholder="For example: lamps in the Nave" value={note} maxLength={200} onText={setNote} />
+              <TextField className="callit" label="What it is called" note="For the list of earlier publications. May stay empty." placeholder="For example: lamps in the Nave" value={note} maxLength={200} onText={setNote} />
             </div>
           ) : null}
           <Table

@@ -464,7 +464,7 @@ span.thumb { background-size: cover; background-position: center; }
 :is(ul, ol).plain { margin: 0; padding: 0; list-style: none; }
 /* where it is narrow the buttons of a line go under its text, they do not squeeze it */
 /* beside others where there is room, else a line of its own */
-.line > .named { flex: 1 1 min(100%, 16rem); min-width: 0; }
+.line > .callit { flex: 1 1 min(100%, 16rem); min-width: 0; }
 .rows > .line > .grow.wrap { flex-basis: min(100%, 16rem); }
 .tally { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
 .tally dt { color: var(--mute); font-size: var(--t1); }
