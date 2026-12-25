@@ -3,14 +3,14 @@ import { Icon } from '../controls/icons'
 import { Said } from '../shell/Said'
 import { LookOnly, useLookOnly } from '../shell/LookOnly'
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest } from '../../shared/manifest'
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
-import { unread } from './people/Until'
 import { Planned } from './Planned'
-import { DateTimeField } from '../controls/DateField'
+import { DateTimeField, unread } from '../controls/DateField'
+import { Compare as Beside } from '../controls/Slider'
 import { TextField } from '../controls/Field'
 import { Empty, Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
@@ -124,11 +124,10 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     }
     setBusy(null)
   }
-  const when9 = useRef<HTMLDivElement>(null)
   const publish = () =>
     run('publish', async () => {
       // a day or an hour that cannot be read stays in its field; without this it would go out at the one before
-      if (later && unread(when9)) return setWrong('Not published. The day or the hour cannot be read: the field says why.')
+      if (later && unread()) return setWrong('Not published. The day or the hour cannot be read: the field says why.')
       const a = checked?.whole !== false && checked ? checked : await check()
       if (!a.ok) return setWrong('Not published. The table says what must be put right first.')
       const warns = warnsOf(a.problems, on).length
@@ -220,7 +219,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             <div className="line end">
               {later ? (
                 <>
-                  <div ref={when9}><DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} /></div>
+                  <DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} />
                   {at9 === local(tonight()) ? null : (
                     <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
                       Tonight at 9
@@ -273,11 +272,11 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
     </>
   )
 }
+const Shown = ({ src }: { src: string }) => <div style={{ aspectRatio: '16 / 9', background: `var(--empty) ${src} center / contain no-repeat` }} />
 /** One change, before and after. Two pictures lie on each other, with a slider between. */
 function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
   const f = fieldOf(m, c.type, c.path)
   const parts = putBack(c, m && typeOf(m, c.type))
-  const [pos, setPos] = useState(50)
   const a = f?.accept === 'image' ? cssUrl(c.before, m?.address) : undefined
   const b = f?.accept === 'image' ? cssUrl(c.after, m?.address) : undefined
   const pic = m && typeOf(m, c.type)?.picturePath
@@ -289,15 +288,7 @@ function Compare({ c, m }: { c: Change; m: Manifest | undefined }) {
       </h2>
       {a && b ? (
         <>
-          <div role="img" aria-label={`The picture as it is on the left ${pos} percent, as it will be on the right`} className="pic" style={{ position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden', backgroundImage: b, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }}>
-            <div style={{ position: 'absolute', inset: 0, background: `var(--empty) ${a} center / contain no-repeat`, clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
-            <div style={{ position: 'absolute', top: 0, bottom: 0, left: pos + '%', width: 2, background: '#fff' }} />
-          </div>
-          <label className="line">
-            Now
-            <input type="range" className="grow" style={{ '--at': pos + '%' } as CSSProperties} min={0} max={100} value={pos} aria-label="Compare now and after" onChange={(e) => setPos(Number(e.target.value))} />
-            After
-          </label>
+          <Beside label={c.title} says={['Now', 'After']} before={<Shown src={a} />} after={<Shown src={b} />} />
         </>
       ) : (
         <div className="two">

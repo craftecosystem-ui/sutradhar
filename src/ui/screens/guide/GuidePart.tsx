@@ -7,6 +7,7 @@ import type { Estimate, Guide, Job, MakeBody, MakeStart, RecordRef, Services } f
 import { Dialog } from '../../controls/Dialog'
 import { Tick } from '../../controls/Field'
 import { Icon } from '../../controls/icons'
+import { Sound } from '../../controls/Sound'
 import { Refused, Wait } from '../../controls/State'
 import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
@@ -30,7 +31,7 @@ export function GuidePart({ museum, m, type, id, exhibition }: { museum: string;
       {got.error ? <Refused error={got.error} again={got.again} /> : !got.data ? <Wait what="Reading the guide" /> : got.data.items.map((g) => (
         <div key={g.file} className="stack tight spoken">
           <div className="line"><b className="grow">{name(g.lang)}</b>{g.old ? <span className="state changed">The text has changed since</span> : null}</div>
-          <audio controls preload="none" src={g.url} aria-label={`Spoken in ${name(g.lang)}`} />
+          <Sound src={g.url} label={`Spoken in ${name(g.lang)}`} />
           <p className="s">Spoken by a machine{g.made.voice ? `, ${g.made.voice}` : ''}. {g.read ? '' : 'It lies in the files; the museum has no place that plays it by itself.'}</p>
         </div>
       ))}

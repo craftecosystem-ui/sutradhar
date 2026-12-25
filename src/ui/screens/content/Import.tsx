@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { ContentType } from '../../../shared/manifest'
 import type { RecordRow } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
+import { FileDrop } from '../../controls/FileDrop'
 import { Tick } from '../../controls/Field'
 import { Table } from '../../controls/Table'
 import { words } from '../../lib/api'
@@ -60,10 +61,7 @@ export function Import({ museum, type, exhibition, read, onClose, onDone }: { mu
       }
     >
       <p>Export the table, change it in Excel or another program, save it as CSV and choose it here. A line with a title and without an id makes a new one. You see all of it before anything is kept.</p>
-      <label className="btn" style={{ alignSelf: 'flex-start' }}>
-        Choose the file
-        <input type="file" className="hide" accept=".csv,text/csv" onChange={(e) => (void look(e.target.files?.[0]), (e.target.value = ''))} />
-      </label>
+      <FileDrop label="The table as a CSV file" button={() => 'Choose the file'} accept=".csv,text/csv" disabled={!!busy} onFiles={(l) => void look(l[0])} />
       {busy ? <div role="status">{busy}</div> : null}
       <div role="alert" className="bad bold">
         {wrong}

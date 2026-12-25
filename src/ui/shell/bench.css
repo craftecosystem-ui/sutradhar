@@ -98,7 +98,8 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .work.chosen .shot { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--fill); }
 .work > .chips { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; pointer-events: none; }
 .work > .chips .state { background: var(--raised); box-shadow: 0 1px 4px rgba(10, 12, 24, 0.24); }
-.work .pickone { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.work .pickone { position: absolute; inset: 0 auto auto 0; }
+.work .pickone .tick { width: 44px; min-height: 44px; justify-content: center; gap: 0; }
 .work .pickone input { background-color: var(--paper); }
 .work .pickone input:checked { background-color: var(--fill); }
 /* the acts lie on the picture's lower edge; the width of the picture gives the height */
@@ -440,21 +441,10 @@ span.thumb { background-size: cover; background-position: center; }
   .vval { grid-column: 1; grid-row: 2; }
   .vrow > .icon:last-child { grid-column: 2; grid-row: 1; }
 }
-/* ---- a colour */
-.swatch { padding-inline: 10px; }
-.swatch .dab { margin: 0; }
-.swatchbig { height: 56px; border: 1px solid var(--edge); border-radius: var(--r2); }
-.shade { display: grid; grid-template-columns: 72px 1fr 44px; align-items: center; gap: 10px; }
-.shade .num { text-align: end; }
-.shade input[type='range'] { direction: ltr; width: 100%; height: 12px; margin-block: 12px; border-radius: 6px; border: 1px solid var(--edge); }
-.shade input[type='range']::-webkit-slider-runnable-track { background: none; height: 10px; }
-.shade input[type='range']::-webkit-slider-thumb { margin-top: -4px; }
-.shade input[type='range']::-moz-range-track, .shade input[type='range']::-moz-range-progress { background: none; }
 .held p { margin: 2px 0 0; font-weight: 400; color: var(--ink); }
 .agent > .held { margin: 12px 16px 0; align-items: flex-start; flex-wrap: wrap; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 16px; }
 .spoken { padding-block-end: 12px; border-block-end: 1px solid var(--line); }
-.spoken audio { width: 100%; }
 .who > .voices { flex-basis: 100%; padding-inline-start: 16px; border-inline-start: 2px solid var(--line); }
 /* ---- typing in the table */
 .cellin { position: relative; z-index: 1; display: grid; gap: 2px; min-width: 0; }

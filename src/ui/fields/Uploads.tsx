@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import type { FileOptions, FileRow } from '../../shared/types'
+import { FileButton, Progress } from '../controls/FileDrop'
 import { path, words } from '../lib/api'
 import { refresh, useGet } from '../lib/useGet'
 import { fits, upload } from './upload'
@@ -18,7 +19,6 @@ export const useFileOptions = (museum: string) => useGet<FileOptions>(path(['mus
 export function Uploads({ museum, folder, onDone, main, one, accept, drop }: { museum: string; folder?: string; onDone?: (f: FileRow) => void; main?: boolean; /** One file only. */ one?: boolean; /** Files let go anywhere on this page are taken too. */ drop?: boolean; /** Only these endings. */ accept?: string[] }) {
   const options = useFileOptions(museum)
   const o = accept && options.data ? { ...options, data: { ...options.data, extensions: options.data.extensions.filter((x) => accept.includes(x)) } } : options
-  const box = useRef<HTMLInputElement>(null)
   const live = useRef(new Set<AbortController>())
   const [all, setAll] = useState<One[]>([])
   useEffect(() => {
@@ -66,15 +66,11 @@ export function Uploads({ museum, folder, onDone, main, one, accept, drop }: { m
   return (
     <div className="stack tight">
       {over ? <div className="dropover" aria-hidden="true"><span>Let go to put it into {folder ? `“${folder}”` : 'the library'}</span></div> : null}
-      <input ref={box} type="file" multiple={!one} hidden accept={o.data?.extensions.map((x) => '.' + x.replace(/^\./, '')).join(',')} onChange={(e) => (void take([...(e.target.files ?? [])]), (e.target.value = ''))} />
-      <button type="button" className={'btn' + (main ? ' main' : '')} disabled={!o.data?.ready} onClick={() => box.current?.click()}>
-        Upload
-      </button>
+      <div><FileButton many={!one} main={main} disabled={!o.data?.ready} accept={o.data?.extensions.map((x) => '.' + x.replace(/^\./, '')).join(',')} onFiles={(l) => void take(l)}>Upload</FileButton></div>
       {why ? <div className="mute small">{why}</div> : null}
       {all.map((x) => (
         <div key={x.key} className="line" role={x.wrong ? 'alert' : undefined}>
-          <span className={'grow wrap' + (x.wrong ? ' bad' : '')}>{x.wrong ?? x.name}</span>
-          {x.wrong ? null : <progress aria-label={x.name} max={1} value={x.part} />}
+          {x.wrong ? <span className="grow wrap bad">{x.wrong}</span> : <div className="grow"><Progress label={x.name} part={x.part} /></div>}
           <button type="button" className="word" onClick={() => (x.wrong ? setAll((a) => a.filter((y) => y.key !== x.key)) : x.stop())}>
             {x.wrong ? 'Close' : 'Stop'}
           </button>

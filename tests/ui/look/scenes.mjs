@@ -466,8 +466,8 @@ export const scenes = [
   { name: 'planned', museum: 'hand-block', at: M + '/publishing', before: async (k) => { await clear(k); const due = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); k.due = (await k.api('POST', A + '/tasks', { title: 'Read the new labels aloud', due })).body.id }, act: async (k) => { await k.page.evaluate(() => document.getElementById('planned')?.scrollIntoView()) }, test: async (k) => { await k.has('What is planned'); await k.has('Read the new labels aloud') }, after: async (k) => { await k.api('DELETE', A + '/tasks/' + k.due) } },
   // the colour is found with sliders of our own, and is in the draft
   { name: 'colour', museum: 'hand-block', at: M + '/look', before: clear, test: async (k) => {
-    const b = await k.page.$('.swatch'); must(b, 'no colour on this page'); await b.click(); await k.wait(300)
-    const s = await k.page.$('.page-small input[type=range]'); must(s, 'no slider'); await s.focus(); for (let i = 0; i < 12; i++) await k.page.keyboard.press('ArrowRight')
+    const b = await k.page.$('.colourbox .colourdot'); must(b, 'no colour on this page'); await b.click(); await k.wait(300)
+    const s = await k.page.$('.colourfloat input[type=range]'); must(s, 'no slider'); await s.focus(); for (let i = 0; i < 12; i++) await k.page.keyboard.press('ArrowRight')
     await k.page.screenshot({ path: k.out + '/colour-open-1440.png' }); await k.wait(2500); await k.quiet()
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items; must(l.length === 1 && /^#[0-9a-f]{6}$/.test(l[0].after) && l[0].after !== l[0].before, 'the colour is not in the draft: ' + JSON.stringify(l)); await clear(k)
   } },

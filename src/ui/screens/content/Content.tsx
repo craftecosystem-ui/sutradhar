@@ -419,7 +419,7 @@ function Pictures({ museum, m, rows, name, open, onOpen, acts, chosen, onChosen,
               <span className="s">{under(r)}</span>
             </a>
             <StateChip state={r.state} proposals={r.proposals} />
-            {chosen ? <label className="pickone"><input type="checkbox" aria-label={'Choose ' + called} checked={chosen.has(k)} onChange={(e) => { const s = new Set(chosen.keys()); if (e.target.checked) s.add(k); else s.delete(k); onChosen(s) }} /></label> : null}
+            {chosen ? <div className="pickone"><Tick bare label={'Choose ' + called} checked={chosen.has(k)} onFlip={(on) => { const s = new Set(chosen.keys()); if (on) s.add(k); else s.delete(k); onChosen(s) }} /></div> : null}
             <span className="workacts">{acts(r)}</span>
           </li>
         )

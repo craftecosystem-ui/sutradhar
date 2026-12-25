@@ -21,7 +21,7 @@ const OURS = [
   own('CallExpression[callee.name=/^(confirm|alert|prompt)$/]', 'Take Sure or Dialog.'),
 ]
 /** Still to be changed over. This list only gets shorter. */
-const STILL = ['src/ui/fields/ColourField.tsx', 'src/ui/fields/Uploads.tsx', ...['Connect', 'Languages', 'LimitsPart', 'People', 'Publishing', 'Review', 'Tell', 'content/Import', 'content/Content', 'people/AddPeople', 'people/Decide', 'people/OnePerson', 'shape-forms'].map((x) => `src/ui/screens/${x}.tsx`)]
+const STILL = ['Connect', 'Languages', 'People', 'Review', 'Tell', 'shape-forms'].map((x) => `src/ui/screens/${x}.tsx`)
 
 export default tseslint.config(
   { ignores: ['node_modules', '.next', 'next-env.d.ts', 'design', 'museums/*/gate.mjs', 'tests/fixtures', '.data'] },

@@ -3,7 +3,7 @@
  * The control for a field of the manifest. Every form in the CMS is made of these, so a museum that comes later needs no
  * code here: what it can do is written in its manifest.
  */
-import { ColourField } from './ColourField'
+import { ColourField } from '../controls/ColourField'
 import { entryName, inEntry } from '../lib/entries'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
@@ -79,7 +79,7 @@ export function FieldControl(p: FieldProps) {
     case 'date':
       return <DateField {...text} value={asText(value).slice(0, 10)} readOnly={readOnly} onText={(v) => onValue(v || undefined)} />
     case 'colour':
-      return <ColourField {...text} value={asText(value)} readOnly={readOnly} onValue={onValue} />
+      return <ColourField {...text} value={asText(value)} readOnly={readOnly} onColour={(v) => onValue(v || undefined)} />
     case 'file':
       return <FileField {...text} museum={museum} kind={f.accept} address={manifest.address} value={asText(value)} readOnly={readOnly} onPick={onValue} />
     case 'item':

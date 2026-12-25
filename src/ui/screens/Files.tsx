@@ -11,6 +11,7 @@ import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, TextField } from '../controls/Field'
 import { Pill } from '../controls/Select'
 import { SidePanel } from '../controls/SidePanel'
+import { Sound } from '../controls/Sound'
 import { Icon } from '../controls/icons'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
@@ -133,7 +134,7 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
             <h2>{f.name}</h2>
             {pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
             {f.mime.startsWith('video/') && link ? <video controls preload="metadata" src={link} style={{ width: '100%' }} /> : null}
-            {f.mime.startsWith('audio/') && link ? <audio controls preload="none" src={link} style={{ width: '100%' }} /> : null}
+            {f.mime.startsWith('audio/') && link ? <Sound src={link} label={f.name} /> : null}
             {f.made ? <p className="notice">Made by a machine: {f.made.model}{f.made.voice ? `, the voice ${f.made.voice}` : ''}, {when(f.made.at)}.{f.made.taken ? ` Taken by ${f.made.taken}.` : ' No person has taken it yet.'}</p> : null}
             <dl className="rows">
               {[['Kind', kindOf(f)], ['Size', size(f.size)], ['Folder', f.folder || 'None'], ['Here since', when(f.at)]].map(([k, v]) => (
