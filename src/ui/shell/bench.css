@@ -341,3 +341,16 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 /* with less room the views show their drawings only */
 .filters { container-type: inline-size; }
 @container (max-width: 880px) { .switch .wide { display: none; } }
+
+/* ---- rooms, files, tasks */
+.planstate { margin-inline-start: auto; font-size: var(--t1); font-weight: 560; }
+.lookat { min-height: calc(var(--h) + 8px); flex-wrap: nowrap; }
+.lookat .icon { color: var(--red); }
+.side-body .inroom { max-height: none; overflow: visible; }
+.inroom .t { text-decoration: none; }
+.inroom a:hover .t { color: var(--accent); }
+.board article { position: relative; }
+.board article .cover { min-height: var(--hs); padding: 0; border: 0; background: none; color: var(--ink); font-weight: 600; text-align: start; cursor: pointer; }
+.board article .cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.board article:hover { background: var(--soft); }
+.board article :is(.btn, a) { position: relative; z-index: 1; }

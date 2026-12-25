@@ -6,7 +6,10 @@ import { useState } from 'react'
 import { Bin } from './Bin'
 import type { FileAnswer, FileNote, FileRow } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
-import { LongField, Segments, SelectField, TextField, Tick } from '../controls/Field'
+import { LongField, TextField } from '../controls/Field'
+import { Pill } from '../controls/Select'
+import { SidePanel } from '../controls/SidePanel'
+import { Icon } from '../controls/icons'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { FileGrid, kindOf } from '../fields/FileGrid'
@@ -17,9 +20,11 @@ import { recordHref, useMuseumId } from '../lib/museum'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { refresh, useGet, useLate } from '../lib/useGet'
 import { size, when } from '../lib/when'
+import { Seek } from '../shell/Seek'
+import { useSide } from '../shell/side'
 import { Title } from '../shell/Title'
 
-const KINDS = [{ value: '', label: 'All' }, { value: 'model', label: '3D model' }, { value: 'image', label: 'Picture' }, { value: 'video', label: 'Video' }, { value: 'audio', label: 'Sound' }, { value: 'other', label: 'Other' }]
+const KINDS = [{ value: 'model', label: '3D model' }, { value: 'image', label: 'Picture' }, { value: 'video', label: 'Video' }, { value: 'audio', label: 'Sound' }, { value: 'other', label: 'Other' }]
 export function Files() {
   const museum = useMuseumId()
   const me = useMe()
@@ -34,6 +39,7 @@ export function Files() {
   const [idle, setIdle] = useState(false)
   const [asks, setAsks] = useState(false)
   const o = useFileOptions(museum)
+  const into = useSide()
   const writes = may(me, museum, 'works')
   const look = useLookOnly(museum)
   const folders = [...new Set([...(o.data?.folders ?? []), ...made])].filter(Boolean).sort()
@@ -45,28 +51,20 @@ export function Files() {
     <>
       <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
       <LookOnly museum={museum} />
-      <div className="line end">
-        <div style={{ flex: '1 1 220px', maxWidth: 340 }}>
-          <TextField label="Find a file" type="search" value={q} onText={setQ} placeholder="Name" />
-        </div>
-        {folders.length ? (
-          <div style={{ flex: '0 1 220px' }}>
-            <SelectField label="Folder" value={folder} empty="Every folder" options={folders.map((f) => ({ value: f, label: f }))} onPick={setFolder} />
-          </div>
-        ) : null}
-        <Segments label="Kind" options={KINDS} value={kind} onPick={setKind} />
-        <Tick label="Only what nobody uses" checked={idle} onFlip={setIdle} />
+      <div className="filters">
+        <Seek label="Find a file" hint="Name of the file" value={q} onText={setQ} />
+        {folders.length ? <Pill label="Folder" empty="Every folder" value={folder} options={folders.map((f) => ({ value: f, label: f }))} onPick={setFolder} /> : null}
+        <Pill label="Kind" empty="Every kind" value={kind} options={KINDS} onPick={setKind} />
+        <Pill label="Use" empty="Used or not" value={idle ? 'idle' : ''} options={[{ value: 'idle', label: 'Only what nobody uses' }]} onPick={(v) => setIdle(v === 'idle')} />
       </div>
-      <div className="cols">
-        <div className="main">
-          <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />
-        </div>
-        {on ? (
-          <section aria-label="The chosen file" className="side">
+      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} />
+      {on ? (
+        <SidePanel into={into} title="File" onClose={() => setOn(null)}>
+          <div className="side-body">
             <One key={on} museum={museum} id={on} mayWrite={writes} mayDelete={writes && !look} onGone={() => { setOn(null); setTurn((n) => n + 1) }} />
-          </section>
-        ) : null}
-      </div>
+          </div>
+        </SidePanel>
+      ) : null}
       {asks ? <Folder has={folders} onClose={() => setAsks(false)} onMake={(f) => { setMade([...made, f]); setFolder(f); setAsks(false) }} /> : null}
     </>
   )
@@ -164,6 +162,7 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
               {link ? (
                 <a className="btn" href={link} target="_blank" rel="noreferrer">
                   Open it
+                  <Icon name="out" size={18} />
                 </a>
               ) : null}
               {mayDelete ? (

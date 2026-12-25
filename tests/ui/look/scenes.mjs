@@ -213,7 +213,8 @@ export const scenes = [
       const done = await ask('/files/done', { key: t.key, name: 'nobody-uses-this.png' }); return done.ok ? '' : JSON.stringify(await done.json())
     }, A)
     must(!sent, 'the picture was not taken: ' + sent)
-  }, act: async ({ page, quiet }) => { await page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await quiet() }, test: async (k) => { await k.page.evaluate(() => [...document.querySelectorAll('label.tick')].find((l) => l.textContent.includes('Only what nobody uses')).click()); await k.wait(400); await k.quiet(); await k.has('look before you put one in the bin'); await k.has('nobody-uses-this') } },
+  }, act: async (k) => k.choose('Use', 'Only what nobody uses'), test: async (k) => { await k.choose('Use', 'Only what nobody uses'); await k.wait(400); await k.quiet(); await k.has('look before you put one in the bin'); await k.has('nobody-uses-this') } },
+  { name: 'files-open', museum: 'hand-block', at: M + '/files', act: async (k) => { await k.page.click('.file'); await k.quiet() } },
   // one work changed, published, found in its history and put back: the whole way through the screens
   { name: 'history', museum: 'hand-block', at: M + '/edit/artworks/' + TWO.id, test: async (k) => {
     const R = A + '/records/artworks/' + TWO.id, now = async () => (await k.api('GET', R)).body.published.title, was = await now()
@@ -261,6 +262,7 @@ export const scenes = [
     const room = (await k.api('GET', A + '/manifest')).body.rooms[0].id; for (let i = 0; i < 24; i++) await k.api('POST', '/v1/museums/hand-block/pace', { room, tier: 'high', ms: 16 + (i % 5) })
   }, test: (k) => k.has('Time for one picture, by room') },
   { name: 'plan', museum: 'hand-block', at: M + '/plan', act: async ({ page, choose }) => { await choose('Room', 'Grand Atrium').catch(() => {}); await page.waitForSelector('svg[role=img]') } },
+  { name: 'plan-dark', museum: 'hand-block', at: M + '/plan', fold: true, act: async (k) => { await k.choose('Room', 'Grand Atrium'); await dark(k) } },
   { name: 'plan-stone', museum: 'stone', at: '/m/stone/plan', test: async (k) => {
     const seen = () => k.page.$eval('.planframe svg', (e) => e.getAttribute('viewBox').split(' ').map(Number)), shot = (n) => k.page.screenshot({ path: k.out + '/' + n + '-1440.png' })
     const whole = await seen(); await k.has('An empty stand')
@@ -381,7 +383,7 @@ export const scenes = [
     let m = (await k.api('GET', W + '/manifest')).body; must(m.types[0]?.fields.some((f) => f.path === 'weave' && f.options[0].value === 'plain'), 'the field is not there: ' + JSON.stringify(m.types))
     await k.go(V + '/languages'); await k.click('Add a language'); await k.choose('Language', 'Hindi'); await k.click('Add', 'dialog .foot button')
     await k.go(V + '/plan'); await k.click('Add a room'); await k.fill('Name', 'Hall'); await k.click('Add', 'dialog .foot button')
-    await k.click('Add a stand'); await k.fill('Name', 'By the door'); await k.click('Add', 'dialog .foot button')
+    await k.click('Add', 'button.new'); await k.click('A stand', '[role=menuitem]'); await k.fill('Name', 'By the door'); await k.click('Add', 'dialog .foot button')
     m = (await k.api('GET', W + '/manifest')).body
     must(m.stands[0]?.fits[0] === 'sari' && m.languages.length === 2 && m.types[0].fields[0].translations?.languages[0] === 'hi', 'room, stand or language is missing: ' + JSON.stringify([m.stands, m.languages]))
     await k.go(V + '/content'); await k.click('New ', 'button.new'); await k.fill('Title', 'Red sari'); await k.click('Make it as a draft'); await k.wait(1000); await k.quiet(); await k.has('Red sari')

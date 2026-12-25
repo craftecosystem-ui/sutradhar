@@ -3,7 +3,9 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest, type Walk, type WalkStop } from '../../shared/manifest'
 import type { Json } from '../../shared/types'
-import { SelectField } from '../controls/Field'
+import { IconButton } from '../controls/Button'
+import { Icon } from '../controls/icons'
+import { Select } from '../controls/Select'
 import { Empty, Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl, fresh } from '../fields/FieldControl'
 import { entryName, inEntry } from '../lib/entries'
@@ -39,10 +41,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const list = t?.fields.find((f) => f.control === 'list')
   return (
     <>
-      <Title>Walks and films</Title>
-      <div style={{ maxWidth: 340 }}>
-        <SelectField label="Which" value={walk.id} options={m.walks.map((w) => ({ value: w.id, label: `${w.name} (${w.kind === 'film' ? 'film' : 'walk'})` }))} onPick={(v) => router.replace('?walk=' + encodeURIComponent(v), { scroll: false })} />
-      </div>
+      <Title right={m.walks.length > 1 ? <span style={{ width: 'min(100%, 300px)' }}><Select aria-label="Which walk or film" value={walk.id} options={m.walks.map((w) => ({ value: w.id, label: w.name, more: w.kind === 'film' ? 'Film' : 'Walk' }))} onPick={(v) => router.replace('?walk=' + encodeURIComponent(v), { scroll: false })} /></span> : null}>Walks and films</Title>
       {t && list && !t.many ? (
         <Edited key={walk.id} museum={museum} m={m} t={t} list={list} walk={walk} />
       ) : (
@@ -112,17 +111,12 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
           {p.readOnly ? null : (
             <div className="line">
               <button type="button" className="btn" onClick={() => { const e: Json = deep.some((x) => x.path === 'id') ? { ...(now as object), id: fresh(stops) } : now === undefined ? {} : { ...(now as object) }; put([...stops.slice(0, k + 1), e, ...stops.slice(k + 1)]); setI(stops.length ? k + 1 : 0) }}>
+                <Icon name="plus" size={18} />
                 {now === undefined ? 'Add one' : 'Add one after it'}
               </button>
-              <button type="button" className="btn" disabled={k === 0} onClick={() => swap(k - 1)}>
-                Earlier
-              </button>
-              <button type="button" className="btn" disabled={k >= stops.length - 1} onClick={() => swap(k + 1)}>
-                Later
-              </button>
-              <button type="button" className="btn danger" disabled={now === undefined} onClick={() => { put(stops.filter((_, n) => n !== k)); setI(Math.max(0, k - 1)) }}>
-                Remove
-              </button>
+              <IconButton icon="up" label="Earlier" disabled={k === 0} onClick={() => swap(k - 1)} />
+              <IconButton icon="down" label="Later" disabled={k >= stops.length - 1} onClick={() => swap(k + 1)} />
+              <IconButton icon="bin" label="Remove it" danger disabled={now === undefined} onClick={() => { put(stops.filter((_, n) => n !== k)); setI(Math.max(0, k - 1)) }} />
             </div>
           )}
         </>
@@ -177,18 +171,19 @@ function Stage({ m, shots, film, i, setI, side }: { m: Manifest; shots: Shot[]; 
     <div className="cols">
       <div className="main stack">
         {box && placed.length ? (
-          <div className="spot" style={{ cursor: 'default' }}>
-            <svg viewBox={`${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}`} role="img" aria-label={`The way on the plan, ${placed.length} places`} style={{ display: 'block', width: '100%', maxHeight: '56dvh', color: '#fff' }}>
+          <div className="planframe">
+            <svg viewBox={`${box[0]} ${box[1]} ${box[2] - box[0]} ${box[3] - box[1]}`} role="img" aria-label={`The way on the plan, ${placed.length} places`} style={{ display: 'block', width: '100%', maxHeight: '56dvh' }}>
               {m.rooms.map((r) => (
-                <path key={r.id} d={outlineOf(r)} fill="#2b2622" stroke="#8d8071" strokeWidth={s * 0.2} />
+                <path key={r.id} d={outlineOf(r)} fill="var(--paper)" stroke="var(--edge)" strokeWidth={s * 0.2} />
               ))}
-              <polyline points={placed.map((x) => (x.at as number[]).join(',')).join(' ')} fill="none" stroke="#c9d2f2" strokeWidth={s * 0.35} strokeDasharray={`${s} ${s * 0.6}`} />
-              {here ? <circle cx={here[0]} cy={here[1]} r={s * 1.4} fill="#f0b429" stroke="#fff" strokeWidth={s * 0.3} /> : null}
+              <polyline points={placed.map((x) => (x.at as number[]).join(',')).join(' ')} fill="none" stroke="var(--accent)" strokeWidth={s * 0.35} strokeDasharray={`${s} ${s * 0.6}`} />
+              {here ? <circle cx={here[0]} cy={here[1]} r={s * 1.4} fill="var(--accent)" stroke="var(--paper)" strokeWidth={s * 0.3} /> : null}
             </svg>
           </div>
         ) : null}
         <div className="line">
           <button type="button" className="btn main" disabled={!shots.length} onClick={() => { if (!runs && !has) setI(0); setRuns(!runs) }}>
+            <Icon name={runs ? 'pause' : 'play'} size={18} />
             {runs ? 'Pause' : 'Play'}
           </button>
           <span className="grow wrap" aria-live={runs ? 'polite' : 'off'}>{shots[i]?.text}</span>

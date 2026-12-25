@@ -29,6 +29,7 @@ import { Icon, type IconName } from '../../controls/icons'
 import { Pill, Select } from '../../controls/Select'
 import { setClose, useClose } from '../../shell/theme'
 import { setAgent } from '../../shell/agent'
+import { Seek } from '../../shell/Seek'
 import { sayAbout } from '../../lib/about'
 import { change, takeBack } from '../../lib/edits'
 import { smallPictureOf } from '../../../shared/manifest'
@@ -297,10 +298,7 @@ function Inside({ museum, m, about }: { museum: string; m: Manifest; about: Muse
         ) : null}
       </div>
       <div className="filters">
-        <div className="find">
-          <Icon name="search" size={18} />
-          <input className="in" type="search" aria-label={'Find: ' + type.plural.toLowerCase()} placeholder="Title or stand" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
+        <Seek label={'Find: ' + type.plural.toLowerCase()} hint="Title or stand" value={q} onText={setQ} />
         {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => { setQ(''); set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '', q: '' }) }} /> : null}
         {rooms ? <Pill label="Room" empty="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
         <Pill label="State" empty="Any state" value={state} options={Object.entries(RECORD_STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => set({ state: v })} />

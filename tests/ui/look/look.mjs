@@ -51,7 +51,10 @@ const fill = async (label, value) => {
 }
 const choose = async (label, option) => {
   const id = await page.evaluate((l) => [...document.querySelectorAll('label')].find((e) => e.textContent.trim().startsWith(l) && e.getClientRects().length)?.htmlFor, label)
-  await (await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id)))).click()
+  // a field with its label, or a filter that has its name in itself ("Room: Every room")
+  const box = id ? await page.$('#' + (await page.evaluate((i) => CSS.escape(i), id))) : (await page.evaluateHandle((l) => [...document.querySelectorAll('[role=combobox][aria-label]')].find((e) => (e.getAttribute('aria-label') === l || e.getAttribute('aria-label').startsWith(l + ':')) && e.getClientRects().length) ?? null, label)).asElement()
+  if (!box) throw new Error(`no choice called "${label}"`)
+  await box.click()
   await page.waitForSelector('.float [role=option]')
   const h = await page.evaluateHandle((o) => [...document.querySelectorAll('.float [role=option]')].find((x) => x.textContent.trim().startsWith(o)) ?? null, option)
   if (!h.asElement()) { await page.keyboard.press('Escape'); throw new Error(`"${label}" has no choice called "${option}"`) }

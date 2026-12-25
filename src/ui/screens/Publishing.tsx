@@ -6,6 +6,7 @@ import { typeOf, type ContentType, type Field, type Manifest } from '../../share
 import type { Batch, Batches, Change, CheckAnswer, Conflict as Clash, Page } from '../../shared/types'
 import { Conflict } from '../controls/Conflict'
 import { Sure } from '../controls/Dialog'
+import { DateTimeField } from '../controls/DateField'
 import { TextField } from '../controls/Field'
 import { Empty, Refused, Wait } from '../controls/State'
 import { Table } from '../controls/Table'
@@ -211,7 +212,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
             <div className="line end">
               {later ? (
                 <>
-                  <TextField label="On show from" type="datetime-local" value={at9} onText={setAt9} />
+                  <DateTimeField label="On show from" value={at9} onText={setAt9} min={local(new Date()).slice(0, 10)} />
                   {at9 === local(tonight()) ? null : (
                     <button type="button" className="btn" onClick={() => setAt9(local(tonight()))}>
                       Tonight at 9

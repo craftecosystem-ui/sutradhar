@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import type { Task, TaskBody } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
+import { DateField } from '../controls/DateField'
 import { SelectField, TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
@@ -59,7 +60,7 @@ export function Tasks() {
                   </h2>
                   {list.map((t) => (
                     <article key={t.id}>
-                      <button type="button" className="word wrap" style={{ textAlign: 'start' }} aria-label={'Open the task ' + t.title} onClick={() => setOpen(t)}>
+                      <button type="button" className="cover t wrap" aria-label={'Open the task ' + t.title} onClick={() => setOpen(t)}>
                         {t.title}
                       </button>
                       <div className="mute small wrap">
@@ -119,7 +120,7 @@ function Edit({ task, onSave, onDelete, onClose }: { task: Task | null; onSave: 
       <TextField label="What is to be done" data-first value={title} maxLength={200} onText={setTitle} />
       <TextField label="Who" note="A name, an address or an agent. May stay empty." value={who} maxLength={120} onText={setWho} />
       <div className="pair">
-        <TextField label="Until" type="date" value={due} onText={setDue} />
+        <DateField label="Until" value={due} onText={setDue} />
         <SelectField label="Where it stands" value={column} options={COLUMNS.map((c) => ({ value: c.id, label: c.name }))} onPick={setColumn} />
       </div>
       <div role="alert" className="bad bold">

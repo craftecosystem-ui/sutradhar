@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react'
 import type { Field as F, Manifest } from '../../shared/manifest'
 import type { Json, RecordAnswer, Records } from '../../shared/types'
 import { Combobox, type Entry } from '../controls/Combobox'
+import { DateField } from '../controls/DateField'
 import { Field, LongField, SelectField, TextField, Tick } from '../controls/Field'
 import { From, type Source } from '../controls/From'
 import { NumberField } from '../controls/NumberField'
@@ -75,7 +76,7 @@ export function FieldControl(p: FieldProps) {
       return <SelectField {...text} disabled={readOnly} empty={f.required ? undefined : 'Not chosen'} value={value === undefined || value === null ? '' : key(value)} options={(f.options ?? []).map((o) => ({ value: key(o.value), label: o.label }))} onPick={(v) => onValue(v ? (JSON.parse(v) as Json) : undefined)} />
     }
     case 'date':
-      return <TextField {...text} type="date" value={asText(value).slice(0, 10)} readOnly={readOnly} onText={onValue} />
+      return <DateField {...text} value={asText(value).slice(0, 10)} readOnly={readOnly} onText={(v) => onValue(v || undefined)} />
     case 'colour':
       return (
         <Field {...text}>
