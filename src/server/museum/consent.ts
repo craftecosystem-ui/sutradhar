@@ -199,16 +199,17 @@ export async function dropWaiting(q: Tx, museum: string, e: EndRow) {
   for (const r of rows) { let hit = false; strings(r.after, '', (_p, t) => { hit ||= !!g.of(t, false) }); if (hit) out.push(r.id) }
   for (const id of out) await q.run("UPDATE sd_changes SET state = 'undone', decided_by = $2, decided_at = $3 WHERE id = $1", [id, e.by_email || 'maker', nowIso()])
 }
-/** Conversations of the museum's own agent that had these words: they end, and begin anew without them. */
+/** Conversations of the museum's own agent that had these words: they end, and begin anew without them. One over all museums may have read them wherever it was asked. */
 async function forget(q: Tx, museum: string, e: EndRow) {
   const g = new Gone([e], [])
-  for (const r of await q.query<{ job: string; messages: unknown; talk: unknown }>('SELECT job, messages, talk FROM sd_runs WHERE museum = $1 FOR UPDATE', [museum])) {
+  for (const r of await q.query<{ job: string; messages: unknown; talk: unknown; plan: unknown; steps: unknown }>('SELECT r.job, r.messages, r.talk, r.plan, j.steps FROM sd_runs r JOIN sd_jobs j ON j.id = r.job WHERE r.museum = $1 OR j.home IS NOT NULL FOR UPDATE OF r', [museum])) {
     let hit = false
     // the result of a tool is itself JSON in a text
     const look = (v: unknown) => strings(v, '', (_p, t) => { if (hit) return; if (g.of(t, false)) hit = true; else if (/^\s*[[{]/.test(t)) try { look(JSON.parse(t)) } catch { /* only a text */ } })
-    look(r.messages); if (!hit) look(r.talk)
+    for (const v of [r.messages, r.talk, r.plan, r.steps]) if (!hit) look(v)
     if (!hit) continue
-    await q.run("UPDATE sd_runs SET messages = '[]', talk = $2, round = round + 1, last_read = 0 WHERE job = $1", [r.job, json(g.hide(r.talk))])
+    await q.run("UPDATE sd_runs SET messages = '[]', talk = $2, plan = $3, round = round + 1, last_read = 0 WHERE job = $1", [r.job, json(g.hide(r.talk)), json(g.hide(r.plan))])
+    await q.run('UPDATE sd_jobs SET steps = $2 WHERE id = $1', [r.job, json(g.hide(r.steps))])
     await q.run('DELETE FROM sd_says WHERE job = $1', [r.job])
     await q.run("UPDATE sd_jobs SET state = 'stopped', steps = steps || $2::jsonb, updated_at = $3 WHERE id = $1 AND state IN ('waiting', 'running', 'paused')", [r.job, json([{ at: nowIso(), text: 'Stopped: a maker took back a story it had read.' }]), nowIso()])
   }

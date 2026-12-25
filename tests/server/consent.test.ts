@@ -93,6 +93,8 @@ test('taken back: every place, translation, recording and summary; what waits; w
   await out(await set(c, 'context', `As Asha told us: ${WORDS} We thank her.`))
   // what waits, one that was planned, and an agent's own conversation
   const waits = await set(d, 'context', WORDS); assert.equal(waits.status, 200); const later = await set(e, 'title', 'Something else'), chk = await ask('POST', `${M}/check`, me, { ids: [later.body.changes[0].id] }), plan = await ask('POST', `${M}/publish`, me, { ids: [later.body.changes[0].id], digest: chk.body.digest, at: new Date(Date.now() + 3600_000).toISOString() }); assert.equal(plan.status, 200, JSON.stringify(plan.body))
+  // one over all museums, asked in another: it has read what stands on this one's site
+  await db.run("INSERT INTO sd_jobs (id, museum, home, request, state, by_email, own, steps) VALUES ('job-wide', '*', 'stone', 'x', 'done', $1, true, $2)", [OWNER, JSON.stringify([{ at: '2026-12-25', text: `There it says: ${WORDS}` }])]); await db.run("INSERT INTO sd_runs (job, museum, person, messages, talk, plan) VALUES ('job-wide', 'stone', 'x', $1, $2, $3)", [JSON.stringify([{ role: 'user', content: WORDS }]), JSON.stringify([{ by: 'agent', who: 'x', at: '2026-12-25', text: `There it says: ${WORDS}` }]), JSON.stringify([{ text: WORDS, done: true }])])
   await db.run("INSERT INTO sd_jobs (id, museum, request, state, by_email, own) VALUES ('job-heard', $1, 'x', 'paused', $2, true)", [H, OWNER]); await db.run("INSERT INTO sd_runs (job, museum, person, messages, talk) VALUES ('job-heard', $1, 'x', $2, $3)", [H, JSON.stringify([{ role: 'user', content: [{ type: 'tool_result', content: [{ type: 'text', text: JSON.stringify({ items: [{ text: WORDS }] }) }] }] }]), JSON.stringify([{ by: 'agent', who: 'x', at: '2026-12-25', text: `She said: ${WORDS}` }])])
 
   await ask('DELETE', `${M}/invites/${s.invite}`, me); const ended = await tell(s.secret, 'GET'); assert.equal(ended.status, 410); assert.deepEqual([ended.body.stories.length, ended.body.lang, ended.body.museum], [1, 'en', H]); const was = await photograph(db)
@@ -100,6 +102,7 @@ test('taken back: every place, translation, recording and summary; what waits; w
   const still = await photograph(db); for (const m of ['clay', 'stone', 'hand-block', 'metal']) assert.deepEqual(theirs(still[m]), theirs(was[m]), 'the site waits for a person')
   assert.equal((await db.query('SELECT 1 FROM sd_stories WHERE id = $1', [s.id])).length, 0); assert.ok(!has(await db.query('SELECT * FROM sd_story_ends'), WORDS, HINDI, SHORT), 'only sums are kept')
   assert.equal((await db.one<{ state: string }>('SELECT state FROM sd_changes WHERE id = $1', [waits.body.changes[0].id]))!.state, 'undone')
+  assert.ok(!has(await db.query("SELECT r.messages, r.talk, r.plan, j.steps FROM sd_runs r JOIN sd_jobs j ON j.id = r.job WHERE j.id = 'job-wide'"), WORDS), 'also where it was read from another museum')
   assert.ok(!has(await db.query("SELECT messages, talk FROM sd_runs WHERE job = 'job-heard'"), WORDS)); assert.equal((await db.one<{ state: string }>("SELECT state FROM sd_jobs WHERE id = 'job-heard'"))!.state, 'stopped')
 
   // the urgent task, without the words
