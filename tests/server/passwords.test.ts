@@ -5,6 +5,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { setKeys } from '../../src/server/auth/google'
 import { hashPassword } from '../../src/server/auth/password'
 import { hashOf } from '../../src/server/auth/session'
+import { count, giveBack } from '../../src/server/auth/tries'
 import type { Db } from '../../src/server/db'
 import { setMail, type Letter } from '../../src/server/mail'
 import { sendPost } from '../../src/server/post'
@@ -197,4 +198,13 @@ test('a letter that does not go out breaks nothing, is tried again, and is wiped
   await ask('POST', '/auth/forgot', null, { email: 'gone@example.org' }); await quiet()
   const row = (await ask('GET', '/people', me)).body.people.find((p: { pattern: string }) => p.pattern === 'gone@example.org')
   assert.equal(row.letter.state, 'refused')
+})
+test('tries at the same moment: every free one passes, and not one more', async () => {
+  const l = { kind: 'atonce', free: 5, wait: 15, most: 900 }
+  for (let i = 0; i < 25; i++) {
+    const waits = await Promise.all(Array.from({ length: 12 }, () => count(db, l, `who ${i}`)))
+    assert.equal(waits.filter((s) => s === 0).length, 5, waits.join(' ')); assert.ok(waits.every((s) => s <= 15), waits.join(' '))
+    await giveBack(db, l, `who ${i}`)
+    assert.equal(await count(db, l, `who ${i}`), 0, 'a right one takes its wait away')
+  }
 })
