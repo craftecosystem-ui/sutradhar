@@ -37,7 +37,7 @@ export function Askers({ museum }: { museum: string }) {
       {got.data.people.length ? (
         <ul className="plain rows">
           {got.data.people.map((a) => (
-            <li key={a.address} className="line">
+            <li key={a.address} className="line" style={{ paddingBlock: 10 }}>
               <span className="grow wrap"><b>{a.address}</b><br /><span className="s">{a.limit === null ? 'Not allowed' : `Up to ${rupees(a.limit)} a month; ${rupees(a.spent)} so far this month`}</span></span>
               <button type="button" className="btn" disabled={busy} aria-label={`${a.limit === null ? 'Allow' : 'Change the limit of'} ${a.address}`} onClick={() => setOpen(a)}>{a.limit === null ? 'Allow' : 'Change the limit'}</button>
               {a.limit === null ? null : <button type="button" className="btn danger" disabled={busy} aria-label={`No longer allow ${a.address}`} onClick={() => void away(a)}>No longer allow</button>}

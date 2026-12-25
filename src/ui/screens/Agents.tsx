@@ -122,7 +122,8 @@ export function Agents() {
         {own && !all ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''} ${all ? 'It looks into every museum, changes nothing, and answers here. Only owners of every museum see it.' : '“Try it first” costs too, and only says what it would do.'}`}
+            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''}${all ? '' : ' “Try it first” costs too, and only says what it would do.'}`}
+            {all ? ' It looks into every museum, changes nothing, and answers here. Only owners of every museum see it.' : ''}
           </p>
         ) : live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>

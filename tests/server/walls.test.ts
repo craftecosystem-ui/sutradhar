@@ -10,7 +10,7 @@ import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
 import { findMuseum } from '../../src/server/museum/registry'
-import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, saidYes, settled, versionOf } from './museums'
+import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, saidYes, settled, versionOf, grant } from './museums'
 
 let db: Db, me: string
 const files = memoryFiles(), used = new Map<string, Set<string>>()
@@ -150,6 +150,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   assert.equal((await ask('GET', `/museums/${m}/jobs/${own.body.id}`, me)).body.talk.length, 4)
   await go('POST', '/museums/:m/jobs/:id/undo', { id: own.body.id })
   await go('PUT', '/museums/:m/agent/limits', {}, { money: 50, acts: 100, areas: ['sky'] })
+  await grant(db, 'translates@example.org', m, 'translator'); await go('PUT', '/museums/:m/agent/people', {}, { address: 'translates@example.org', limit: 100 })
   await go('DELETE', '/museums/:m/key')
   await go('PUT', '/museums/:m/services/:service', { service: 'anthropic' }, { key: `sk-ant-${'k'.repeat(44)}` })
   await go('PUT', '/museums/:m/uses/:use', { use: 'agent' }, { service: 'anthropic', model: 'claude-sonnet-5-6', allowed: true })
