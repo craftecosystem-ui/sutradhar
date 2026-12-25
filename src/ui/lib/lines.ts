@@ -1,0 +1,63 @@
+/** The lines of a museum's ledger, as a person reads them: areas, places, and what a value means. */
+import type { Manifest } from '../../shared/manifest'
+import type { Area, Reach } from '../../shared/control'
+import { readScope, type At } from '../../shared/reach'
+import type { Change, ControlLine, Edit, Json } from '../../shared/types'
+import type { Kept } from './outbox'
+import { num, say } from './value'
+
+export const AREA: Record<Area, string> = { works: 'Works', rooms: 'Rooms', sky: 'Sky and weather', walking: 'Walking and camera', quality: 'Quality of the picture', sound: 'Sound', walks: 'Walks and films', games: 'Games and stations', map: 'Map and menu', home: 'Home and loading page', bazaar: 'Bazaar', visitors: 'Visitors', languages: 'Languages', search: 'Search engines and sharing', look: 'Look' }
+export const REACH: Record<Reach, string> = { museum: 'the museum', exhibition: 'an exhibition', room: 'a room', work: 'a work', lang: 'a language', hour: 'an hour of the day', quality: 'a level of quality' }
+/** "hour:night" without a name in the ledger: the id as a word. */
+export const word = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replace(/[-_]/g, ' ')
+
+export const scopeOf = (at: At): string =>
+  (at.work ? `work:${at.work.type}/${at.work.id}` : at.room ? `room:${at.room}` : at.exhibition ? `exhibition:${at.exhibition}` : 'museum') + (at.lang ? `;lang:${at.lang}` : '') + (at.hour ? `;hour:${at.hour}` : '') + (at.quality ? `;quality:${at.quality}` : '')
+/** A scope in words; the server says the same of what it lists, this is for what one is just choosing. */
+export function sayPlace(m: Pick<Manifest, 'rooms' | 'exhibitions' | 'languages'>, scope: string, title?: string): string {
+  if (scope === 'museum itself') return 'the museum’s own program'
+  if (scope === 'record') return 'its record'
+  if (scope.startsWith('*')) return 'all museums'
+  const at = readScope(scope)
+  if (!at) return scope
+  const place = at.work ? (title ?? at.work.id) : at.room ? (m.rooms.find((r) => r.id === at.room)?.name ?? at.room) : at.exhibition ? (m.exhibitions.find((e) => e.id === at.exhibition)?.title ?? at.exhibition) : 'the whole museum'
+  return [place, at.lang && (m.languages.find((l) => l.id === at.lang)?.name ?? at.lang), at.hour && word(at.hour).toLowerCase(), at.quality && `quality ${word(at.quality).toLowerCase()}`].filter(Boolean).join(', ')
+}
+/** Whether the museum reads this line by what the chosen place names: a value set there would otherwise be passed over. */
+export function reaches(l: Pick<ControlLine, 'reach'>, scope: string): boolean {
+  const at = readScope(scope)
+  if (!at) return false
+  const place: Reach = at.work ? 'work' : at.room ? 'room' : at.exhibition ? 'exhibition' : 'museum'
+  return (l.reach.includes(place) || (place === 'museum' && l.reach.length > 0)) && (!at.lang || l.reach.includes('lang')) && (!at.hour || l.reach.includes('hour')) && (!at.quality || l.reach.includes('quality'))
+}
+/** Where a change of this line goes. The record of an exhibition is that of the one looked at, not of the museum's first. */
+export function targetOf(m: Pick<Manifest, 'types'>, l: ControlLine, scope: string): Pick<Edit, 'type' | 'id' | 'exhibition'> & { path: string } | null {
+  if (!l.edit) return null
+  const ex = l.by === 'record' && m.types.find((t) => t.id === l.edit!.type)?.of === 'exhibition' ? readScope(scope)?.exhibition : null
+  return { type: l.edit.type, id: l.edit.id, path: l.edit.path, ...(ex ? { exhibition: ex } : {}) }
+}
+/**
+ * What holds with the drafts and with what was typed a moment ago. `own`: it is set at exactly this place. A draft may as well be
+ * of a wider place (the museum, seen from a room), so the drafts themselves are asked and not the value.
+ */
+export function holds(l: ControlLine, edits: readonly Kept[], drafts: readonly Change[] = []): { value: Json; own: boolean; typed: Kept | undefined } {
+  const typed = l.edit ? edits.find((e) => e.type === l.edit!.type && e.id === l.edit!.id && e.path === l.edit!.path) : undefined
+  const here = l.edit ? drafts.find((c) => c.type === l.edit!.type && c.item === l.edit!.id && c.path === l.edit!.path) : undefined
+  const own = typed ? typed.op !== 'unset' : here ? here.op !== 'unset' : l.inherited !== null
+  const value = typed ? (typed.op === 'unset' ? (l.inherited?.value ?? l.value) : (typed.value ?? null)) : l.draft ? l.draft.value : l.value
+  return { value, own, typed }
+}
+export function sayValue(l: Pick<ControlLine, 'form' | 'says'>, v: Json): string {
+  if (v === null || v === undefined) return l.says ? word(l.says) : 'Not set'
+  if (l.form?.options) { const o = l.form.options.find((x) => JSON.stringify(x.value) === JSON.stringify(v)); if (o) return o.label }
+  if (typeof v === 'number') return num(v) + (l.form?.unit ? ' ' + l.form.unit : '')
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
+  return say(v)
+}
+/** "From 0 to 5 m, in steps of 0.1 m." */
+export function sayLimits(f: ControlLine['form']): string {
+  if (!f || (f.control !== 'number' && f.control !== 'slider')) return ''
+  const u = f.unit ? ' ' + f.unit : '', { min, max, step } = f
+  const ends = min !== undefined && max !== undefined ? `From ${num(min)} to ${num(max)}${u}` : min !== undefined ? `At least ${num(min)}${u}` : max !== undefined ? `At most ${num(max)}${u}` : ''
+  return [ends, step ? `${ends ? 'in' : 'In'} steps of ${num(step)}${u}` : ''].filter(Boolean).join(', ') + (ends || step ? '.' : '')
+}

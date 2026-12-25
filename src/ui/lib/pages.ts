@@ -21,6 +21,7 @@ export const NAV: { group: string; screens: Screen[] }[] = [
       { slug: 'behaviour', name: 'Behaviour' },
       { slug: 'look', name: 'Pages and look' },
       { slug: 'languages', name: 'Languages', key: 'l' },
+      { slug: 'everything', name: 'Everything that can be changed', key: 'e' },
     ],
   },
   {

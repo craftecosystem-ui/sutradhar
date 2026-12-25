@@ -227,6 +227,20 @@ export const scenes = [
     await k.fill('Title, Hindi', 'नमूना कपड़ा'); await k.wait(2500)
     must((await k.api('GET', `${A}/records/artworks/${ONE.id}`)).body.draft.i18n?.hi?.title === 'नमूना कपड़ा', 'the Hindi title is not in the draft')
   } },
+  { name: 'everything', museum: 'hand-block', route: A + '/controls', at: M + '/everything' },
+  { name: 'everything-dark', museum: 'hand-block', route: A + '/controls', at: M + '/everything?area=home', act: dark },
+  { name: 'everything-list', museum: 'hand-block', route: A + '/controls', at: M + '/everything?show=all&beside=clay' },
+  { name: 'everything-fixed', museum: 'hand-block', route: A + '/controls', at: M + '/everything?show=not&id=walking.speed', fold: true },
+  // a value is changed where all of them stand, waits as a draft on its record, and is taken back
+  { name: 'everything-open', museum: 'hand-block', route: A + '/controls', at: M + '/everything?q=introduction&id=introduction.title&beside=clay', fold: true, before: clear, test: async (k) => {
+    const waits = async () => (await k.api('GET', A + '/changes?state=draft')).body.items
+    await k.page.waitForSelector('.sidepanel h3'); const box = '.sidepanel input[type=text], .sidepanel textarea'
+    await k.page.click(box, { count: 3 }); await k.page.keyboard.type('Typed among everything'); await k.wait(2500); await k.quiet()
+    const l = await waits(); must(l.length === 1 && l[0].type === 'introduction' && l[0].path === 'title' && l[0].after === 'Typed among everything', 'the value is not in the draft: ' + JSON.stringify(l)); await k.has('In your draft')
+    await k.page.screenshot({ path: k.out + '/everything-open-draft-1440.png' })
+    await k.click('Use it here', '.sidepanel button'); await k.wait(2500); await k.quiet(); must((await waits())[0]?.after === 'Clay Traditions', 'the value of the other museum was not taken')
+    await clear(k)
+  } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
@@ -353,7 +367,7 @@ export const scenes = [
       await k.go(M + '/visitors'); await k.click('Comments', '[role=tab]'); await k.quiet(); await k.has('An invented visitor'); await clean('Comments'); await k.page.screenshot({ path: k.out + '/look-only-comments-1440.png' })
       await k.click('Their prints', '[role=tab]'); await k.quiet(); await clean('Prints')
       await k.click('Orders', '[role=tab]'); await k.quiet(); await k.page.$eval('details.entry summary', (e) => e.click()); await k.wait(300); await k.has('Note for the team'); await clean('Enquiries'); await k.page.screenshot({ path: k.out + '/look-only-enquiries-1440.png' })
-      await k.go(M + '/system'); await k.click('Bin'); await k.quiet(); await k.has('In the bin of a closed museum'); await clean('The bin'); await k.page.screenshot({ path: k.out + '/look-only-bin-1440.png' })
+      await k.go(M + '/system'); await k.click('Bin'); await k.quiet(); await k.has('In the bin of a closed museum'); await k.has('Put back') /* a task is Sutradhar's own: the lock on the museum's visitors does not hold it */; await k.page.screenshot({ path: k.out + '/look-only-bin-1440.png' })
     } finally { await k.page.removeScriptToEvaluateOnNewDocument(told.identifier) }
   } },
   { name: 'erase', museum: 'hand-block', at: M + '/system', test: async (k) => {
@@ -421,6 +435,6 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest: all others. */
 export const inPart = (name, part) => !part || FIRST.includes(name) === (part === 'core')

@@ -22,4 +22,5 @@ export const roomName = (m: Manifest | undefined, id: string | null | undefined)
 /** Types with works in them, as tabs on Content; the settings of the museum have their own screen. */
 export const kinds = (m: Manifest): ContentType[] => m.types.filter((t) => !t.settingsOnly)
 export const typeName = (m: Manifest | undefined, id: string) => (m && typeOf(m, id)?.name) ?? id
-export const recordHref = (m: string, type: string, id: string, exhibition?: string | null, /** The field to begin at. */ field?: string) => to(`/m/${encodeURIComponent(m)}/edit/${encodeURIComponent(type)}/${encodeURIComponent(id)}`) + (exhibition || field ? '?' + new URLSearchParams({ ...(exhibition ? { exhibition } : {}), ...(field ? { field } : {}) }).toString() : '')
+/** A value of the ledger has no editor of its own: it opens where all of them stand. */
+export const recordHref = (m: string, type: string, id: string, exhibition?: string | null, /** The field to begin at. */ field?: string) => type === 'value' ? to(`/m/${encodeURIComponent(m)}/everything?id=${encodeURIComponent(id)}`) : to(`/m/${encodeURIComponent(m)}/edit/${encodeURIComponent(type)}/${encodeURIComponent(id)}`) + (exhibition || field ? '?' + new URLSearchParams({ ...(exhibition ? { exhibition } : {}), ...(field ? { field } : {}) }).toString() : '')

@@ -18,7 +18,7 @@ export interface Place {
 }
 export const PLACES: Place[] = [
   { id: 'today', name: 'Today', icon: 'today', pages: [{ slug: 'today', tab: 'Today' }] },
-  { id: 'museum', name: 'Museum', icon: 'museum', pages: [{ slug: 'content', tab: 'Content' }, { slug: 'plan', tab: 'Rooms' }, { slug: 'films', tab: 'Walks' }, { slug: 'files', tab: 'Files' }, { slug: 'look', tab: 'Look' }, { slug: 'behaviour', tab: 'Behaviour' }, { slug: 'languages', tab: 'Languages' }] },
+  { id: 'museum', name: 'Museum', icon: 'museum', pages: [{ slug: 'content', tab: 'Content' }, { slug: 'plan', tab: 'Rooms' }, { slug: 'films', tab: 'Walks' }, { slug: 'files', tab: 'Files' }, { slug: 'look', tab: 'Look' }, { slug: 'behaviour', tab: 'Behaviour' }, { slug: 'languages', tab: 'Languages' }, { slug: 'everything', tab: 'Everything' }] },
   { id: 'review', name: 'Review', icon: 'review', pages: [{ slug: 'review', tab: 'Points' }, { slug: 'tasks', tab: 'Tasks' }, { slug: 'checks', tab: 'Checks' }, { slug: 'stories', tab: 'Stories' }] },
   { id: 'agents', name: 'Agents', icon: 'agents', pages: [{ slug: 'agents', tab: 'Agents' }] },
   { id: 'publish', name: 'Publish', icon: 'publish', pages: [{ slug: 'publishing', tab: 'Publish' }] },
