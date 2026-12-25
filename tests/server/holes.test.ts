@@ -53,3 +53,21 @@ test('a file in the bin cannot be claimed as a new one: it comes back whole', as
   assert.equal((await ask('POST', `${M}/bin/${bin.id}/restore`, me, {})).status, 200)
   assert.equal((await ask('GET', `${M}/files/${f.id}`, me)).status, 200); assert.deepEqual(files.all.get(`clay/${key}`), JPG)
 })
+
+test('another person goes on with a conversation: what the first one’s rights had read is not in it', async () => {
+  type P = { messages: unknown[] }
+  const asked: P[] = [], turns: ((p: P) => unknown)[] = [], message = (content: unknown[], stop: string) => ({ id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', content, stop_reason: stop, stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } }), says = (text: string) => message([{ type: 'text', text }], 'end_turn')
+  setClaude({ probe: async () => {}, turn: async (_k, p) => { asked.push(structuredClone(p) as P); return turns.shift()!(p as P) as never } })
+  assert.equal((await ask('PUT', `${M}/key`, me, { key: `sk-ant-${'k'.repeat(40)}wxyz`, limit: 5000 })).status, 200)
+  const SECRET = 'Only stone knows this', other = await as('only-clay@example.org', 'curator')
+  assert.equal((await change(me, 'stone', 'sculpture', 'a1', 'title', SECRET)).status, 200)
+  assert.equal((await ask('GET', '/museums/stone/records/sculpture/a1', other)).status, 404)
+  const rest = async (id: string) => { for (let i = 0; i < 300; i++) { if (await db.one("SELECT 1 FROM sd_jobs j JOIN sd_runs r ON r.job = j.id WHERE j.id = $1 AND j.state NOT IN ('waiting', 'running') AND r.lease IS NULL", [id])) return; await new Promise((ok) => setTimeout(ok, 50)) } throw new Error('it did not end') }
+  turns.push(() => message([{ type: 'tool_use', id: 't1', name: 'read_record', input: { museum: 'stone', type: 'sculpture', id: 'a1' } }], 'tool_use'), () => says('I have looked.'), () => says('Again.'), () => says('Yes.'))
+  const id = (await ask('POST', `${M}/jobs`, me, { request: 'Compare them', own: true })).body.id as string; await rest(id)
+  assert.match(JSON.stringify(asked[1].messages), new RegExp(SECRET), 'it had read it with the owner’s rights')
+  assert.equal((await ask('POST', `${M}/jobs/${id}/say`, me, { text: 'Go on' })).status, 200); await rest(id)
+  assert.match(JSON.stringify(asked[2].messages), new RegExp(SECRET), 'for the same person it goes on where it was')
+  assert.equal((await ask('POST', `${M}/jobs/${id}/say`, other, { text: 'What did you read?' })).status, 200); await rest(id)
+  const seen = JSON.stringify(asked[3].messages); assert.ok(!seen.includes(SECRET), seen.slice(0, 600)); assert.match(seen, /Compare them.*I have looked\..*What did you read\?/, 'what was said goes on')
+})

@@ -62,10 +62,10 @@ export async function readyRun(q: Q, museum: string, job: string, person: string
 }
 /** It goes on where it was, with all that was said; `more`: what a person says now. */
 export async function goOnRun(q: Q, museum: string, job: string, person: string, more?: Said, note?: string, anew = false): Promise<void> {
-  const service = await mayBegin(q, museum), was = await q.one<{ company: string; last_read: number }>('SELECT company, last_read FROM sd_runs WHERE job = $1 FOR UPDATE', [job])
+  const service = await mayBegin(q, museum), was = await q.one<{ company: string; last_read: number; person: string }>('SELECT company, last_read, person FROM sd_runs WHERE job = $1 FOR UPDATE', [job])
   if (!was) return clash('This is no conversation with the museum’s own agent.')
-  // the form of one company is not another's: then from what was said
-  if (anew || was.company !== service || was.last_read > LONG) await readyRun(q, museum, job, person)
+  // the form of one company is not another's, and what one person's rights have read, perhaps in another museum, is not for the next: then from what was said
+  if (anew || was.person !== person || was.company !== service || was.last_read > LONG) await readyRun(q, museum, job, person)
   else await q.run('UPDATE sd_runs SET person = $2, turns = 0, tries = 0 WHERE job = $1', [job, person])
   if (more) await tell(q, job, more, note)
 }
