@@ -152,4 +152,5 @@ for (const s of scenes) {
 save()
 await browser.close()
 console.log(bad.length ? `${bad.length} things are wrong` : 'every rule holds in what was run', missed.length ? `; not run: ${missed.join(', ')}` : '')
-process.exit(bad.length ? 1 : 0)
+// what was not looked at is not proved: a server that lacks a page must not leave this green
+process.exit(bad.length || missed.length ? 1 : 0)

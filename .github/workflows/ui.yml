@@ -53,7 +53,7 @@ jobs:
           SUTRADHAR_DOORS: hand-block=http://localhost:3401
         run: |
           # on this runner only: a line of the kind "which of a few, in what order", which no released museum has yet
-          node tests/ui/look/lines.mjs
+          npx --no-install tsx tests/ui/look/lines.mjs
           nohup node tests/ui/look/museum.mjs 3401 http://localhost:3400 > museum.log 2>&1 &
           nohup npm run dev > next.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS http://localhost:3401/sutradhar/api/auth/options && exit 0; sleep 2; done
