@@ -167,11 +167,13 @@ await prove('the headers under /sutradhar are Sutradhar’s own', async () => {
   return { sutradhar: h['permissions-policy'], museum: g['permissions-policy'] }
 })
 await prove('a record made at /tell through the museum’s site', async () => {
-  const { secret } = await good(page, 'POST', `${A}/invites`, { title: 'this work', maker: 'A maker', lang: 'en', days: 30 })
+  // an owner has read the words the maker will see
+  const { sum } = (await good(page, 'GET', `${A}/tell-words`)).items.find((x) => x.lang === 'en'); await good(page, 'PUT', `${A}/tell-words/en`, { sum })
+  const { secret } = await good(page, 'POST', `${A}/invites`, { title: 'this work', maker: 'A maker', lang: 'en', days: 30, ask: 'Asha, at the museum' })
   // a maker has no account
   const maker = await (await browser.createBrowserContext()).newPage()
   await go(maker, `${SITE}/sutradhar/tell#${secret}`); step('the maker’s page is open')
-  await click(maker, 'Speak', 60_000); await wait(3000); await click(maker, 'Stop')
+  await click(maker, 'I agree', 60_000); await click(maker, 'Speak', 60_000); await wait(3000); await click(maker, 'Stop')
   await says(maker, 'Is this right?'); await click(maker, 'Send to the museum'); await says(maker, 'Thank you'); await shot(maker, 'told'); await maker.close()
   const story = (await good(page, 'GET', `${A}/stories`)).items[0]
   assert.equal(story?.state, 'sent'); assert.ok(story.seconds >= 2, `${story.seconds} seconds`)

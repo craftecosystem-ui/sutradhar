@@ -16,7 +16,7 @@ export type Json = null | boolean | number | string | Json[] | { [key: string]: 
 export interface ApiError {
   /**
    * For the program: bad_request, sign_in, not_on_list (signed out: nobody has given this `address` access), not_allowed, person_only (an agent tried what only a person may do), not_found,
-   * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, no_money (the limit of the month or of the job), failed.
+   * conflict (`theirs` and `yours` are filled), refused (the museum's own checks; `problems`), too_many, not_ready, no_money (the limit of the month or of the job), day_full (the day's limit of the museum's own agent), no_consent (the maker has not agreed to this), taken_back (words of a story that a maker took back), words_unread and shut (no owner has allowed the words of the maker's page), failed.
    */
   error: string
   /** For the person. */
@@ -25,6 +25,10 @@ export interface ApiError {
   address?: string
   /** not_on_list: what the roster says of that address, if anything. */
   standing?: 'waiting' | 'refused' | 'suspended' | 'ended'
+  /** A maker's link that has ended: what can still be taken back, the language of the link, and whose museum. */
+  stories?: { id: string; at: string; seconds: number }[]
+  lang?: string
+  museum?: string
   /** too_many: seconds until the next try. */
   wait?: number
   /** not_on_list: with this word, which is used once and only for a quarter of an hour, that address can ask for access. */
@@ -212,6 +216,8 @@ export interface MuseumCard {
   why: string | null
   /** The sentence to show when drafts can be written and nothing goes to visitors from here; every such request answers 409 `look_only`. null: open. */
   lookOnly: string | null
+  /** Stories that makers took back and whose words are still on the site. Urgent, for everyone who may publish: GET /museums/:m/stories/off. */
+  takeOff: number
   counts: { records: number; drafts: number; proposals: number; points: number; tasks: number; /** From makers, waiting for somebody here. */ stories: number }
 }
 /** POST /museums (right `types` in every museum; never an agent). `start`: a museum whose kinds of record, rooms and places it takes. Works stay behind, and so do settings: they belong to that museum's program. */
@@ -891,14 +897,31 @@ export interface Hook { id: string; url: string; events: HookEvent[]; by: string
 /** sent: nobody has worked on it. shown: the maker is asked. yes and no: what the maker said. Nothing of a story may be used before the yes. */
 export type StoryState = 'sent' | 'shown' | 'yes' | 'no'
 /** GET /museums/:m/stories?state&cursor (right `works`). GET …/stories/:id/sound: the sound. PATCH …/stories/:id { text?, state?: 'shown' }: a new text after an answer takes the answer back. */
-export interface Story { id: string; invite: string; title: string; lang: string; at: string; seconds: number; state: StoryState; text: string; answeredAt: string | null; record: { type: string; id: string; exhibition: string | null } | null; untrusted: true }
+export interface Story { id: string; invite: string; title: string; lang: string; at: string; seconds: number; state: StoryState; text: string; answeredAt: string | null; /** The yes or no when a person here noted it; null: the maker's own by the link, or none. */ answer: StoryAnswer | null; record: { type: string; id: string; exhibition: string | null } | null; /** null: nothing is written down, so its words may not be worked on or used. Agents get only stories with the yes and with `agents`. */ consent: StoryConsent | null; untrusted: true }
 export type Stories = Page<Story>
+/** POST /museums/:m/stories/:id/answer { yes, text, how, said } → Story: the maker's answer to exactly these words, given to a person here. 409 conflict when the words are others, or answered already. */
+export interface StoryAnswer { how: 'told' | 'paper'; said: string; by: string }
+/** GET /museums/:m/tell-words: the languages of the maker's page (src/shared/tell-words.ts). `allowed` null: nobody has read today's words, and the page is shut in this language. PUT …/tell-words/:lang { sum } (owner, fresh sign-in) allows exactly them; 409 when `sum` is not today's. DELETE shuts it. */
+export interface TellLanguage { lang: string; sum: string; allowed: { by: string; byName: string | null; at: string } | null }
+/** What a maker may agree to, besides that the museum keeps the recording and hears it. listen: the computer of a company may turn the recording into written words; without it the sound never leaves us. site: the agreed words are shown on the site. translate: also by a service. voice: read aloud, also by a machine. agents: programs may read the words. */
+export type ConsentUse = 'listen' | 'site' | 'translate' | 'voice' | 'agents'
+/** `how`: link: the maker, on their own page. told and paper: noted by a person here. `said`: the words they agreed to, or how they did. `by`: whoever noted it; null: the maker. */
+export interface StoryConsent { who: string; uses: ConsentUse[]; how: 'link' | 'told' | 'paper'; said: string; by: string | null; at: string }
+/** POST /tell/consent (the maker; before the first recording, else 409 no_consent) { uses, said } → StoryConsent: `said` is exactly what the page showed. POST /museums/:m/invites/:id/consent { uses, how: 'told' | 'paper', said } the same, noted by a person here. Again: it takes the place of the last. */
+export interface ConsentBody { uses: ConsentUse[]; said: string; how?: 'told' | 'paper' }
+/** POST /museums/:m/stories/:id/put { type, id, exhibition?, path, base } → ChangesAnswer: the agreed words, letter by letter, as a draft; Sutradhar remembers where. A summary or the like: POST …/changes with `from: [story ids]`. */
+export interface StoryPut { type: string; id: string; exhibition?: string; path: string; base: string }
+/** POST /museums/:m/stories/:id/places { type, id, exhibition?, path, kind, from } : what stands there came from this story, or (`from` false) somebody looked and it did not. Also after it was taken back. */
+export interface StoryPlaceBody { type: string; id: string; exhibition?: string; path: string; kind: 'translation' | 'voice' | 'summary' | 'picture' | 'copy'; from: boolean }
+export interface StoryPlace { type: string; id: string; exhibition: string | null; path: string; label: string; title: string }
+/** GET /museums/:m/stories/off (right `works` or `publish`): stories taken back whose words are still on the site, or may be. Never the words. `places`: these go with POST …/stories/off (right `publish`, fresh sign-in; → { batches }), which publishes only that. `drops`: files that were made from it; put them in the bin too. `maybe`: longer runs of the same words where nobody has said they came from it: answer with POST …/:id/places. */
+export interface StoriesOff { items: { story: string; title: string; at: string; /** null: the maker. */ by: string | null; places: (StoryPlace & { kind: string })[]; drops: { file: string; name: string }[]; maybe: StoryPlace[] }[] }
 /** `ends`: when it ended, once it has. */
-export interface Invite { id: string; title: string; maker: string; lang: string; record: Story['record']; by: string; at: string; ends: string; stories: number }
-/** POST /museums/:m/invites → { invite, secret }: the secret this once. `days`: 1 to 365. */
-export interface InviteBody { title: string; maker: string; lang: string; days: number; record?: { type: string; id: string; exhibition?: string } }
-/** For the maker, header `x-tell: <secret>`. 404: not known; 410: ended. `text` is empty while the museum still writes. */
-export interface Told { museum: string; title: string; picture: string | null; lang: string; ends: string; most: { seconds: number; bytes: number }; stories: { id: string; at: string; seconds: number; state: StoryState; text: string }[] }
+export interface Invite { id: string; title: string; maker: string; lang: string; record: Story['record']; by: string; at: string; ends: string; /** false: for what is told in person; there is no secret. */ link: boolean; ask: string; stories: number; consent: StoryConsent | null }
+/** POST /museums/:m/invites → { invite, secret }: the secret this once. `days`: 1 to 365. `ask`: whom the maker can ask, 1 to 200 letters. 409 words_unread: the page is shut in this language. `link` false: told in person, any language; `days` and `ask` may be left out, `secret` is null. Then …/invites/:id/consent, and POST …/invites/:id/stories?key=&seconds= with the sound (as /tell/stories), or ?key= with JSON { text } → { id }. */
+export interface InviteBody { title: string; maker: string; lang: string; days?: number; ask?: string; link?: boolean; record?: { type: string; id: string; exhibition?: string } }
+/** For the maker, header `x-tell: <secret>`. 404: not known; 410: ended, or `shut` (nobody has allowed today's words in this language); then `stories` ({ id, at, seconds }) is beside the message, for DELETE /tell/stories/:id works for ever. DELETE /tell/consent takes back all of them. `text` is empty while the museum still writes. `consent` null: ask for it first, no recording is taken before. */
+export interface Told { museum: string; title: string; picture: string | null; lang: string; ends: string; ask: string; most: { seconds: number; bytes: number }; consent: StoryConsent | null; stories: { id: string; at: string; seconds: number; state: StoryState; text: string }[] }
 
 /* ------------------------------------------------------------------ walk and review */
 
@@ -952,6 +975,8 @@ export interface Task {
 /** GET|POST /museums/:m/remarks?kind=record|task|point&id=&type=&exhibition= (the last two with a record), DELETE /museums/:m/remarks/:id. Whoever may see the museum reads them, everybody but a viewer writes. Nothing is edited; one's own can be deleted, and anybody's with the right `people`. Never for agents. The newest 500, the newest last. */
 export type RemarkOn = 'record' | 'task' | 'point'
 export interface Remark { id: string; by: string; /** Names: what they called themselves, else the one on the roster; null: only the address is known. */ byName: string | null; at: string; text: string; people: { address: string; name: string | null }[]; mine: boolean }
+/** How the note begins that stands in old versions where a story was taken back: "… 2026-12-25 by the maker." Never on the site, and never a text to use. */
+export const STORY_GONE = 'A story stood here. It was taken back on'
 /** `people`: whole addresses, at most 20. 400 with field `people` for one who cannot see this museum. */
 export interface RemarkBody { text: string; people?: string[] }
 /** GET /me/named: the newest 100 remarks of others that name me, in museums I may see now; `unread` counts all. PATCH /me/named { read: ids | 'all' } → the same. The words are read at the place itself. `id` is the remark, `id_of` what it stands on, `type` null but for a record. */

@@ -6,6 +6,7 @@ import type { Call } from '../api/call'
 import { bad, notFound, notReady } from '../errors'
 import { apply, baseOf, byRecord, conflictOf, isStale, keyOf, openChanges, toChange, type ChangeRow } from './drafts'
 import { isValue } from './controls'
+import { goneOf } from './consent'
 import { holdOf } from './holds'
 import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
 import { gateOf, type MuseumInfo } from './registry'
@@ -136,7 +137,10 @@ export async function history(c: Call): Promise<{ items: Version[] }> {
 /** The record as it was at a version. */
 export async function atVersion(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string, rev: number): Promise<Item> {
   const r = (await revisions(q, m, t, ex, id)).find((x) => x.id === rev)
-  return r?.json ? { ...r.json, id } : notFound('That version is no longer kept.')
+  if (!r?.json) return notFound('That version is no longer kept.')
+  // words that a maker took back do not come back with it
+  const item: Item = { ...r.json, id }, gone = await goneOf(q, m.id)
+  return gone ? gone.strip(item, { type: t.id, exhibition: ex, id }, true) : item
 }
 
 export async function trash(c: Call): Promise<{ items: TrashItem[] }> {

@@ -3,6 +3,7 @@
  * it makes drafts of what differs, which somebody looks at and publishes like any other change. Files are named, not copied.
  */
 import 'server-only'
+import { goneOf } from './consent'
 import { createHash, randomUUID } from 'node:crypto'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Item } from '@/shared/manifest'
@@ -80,17 +81,18 @@ async function contentOf(q: Q, m: string, id: string): Promise<{ at: string; kep
 }
 async function file(c: Call): Promise<Response> {
   const { at, kept } = await contentOf(c.db, c.museum.id, c.params.id)
-  return new Response(JSON.stringify({ museum: c.museum.id, at, content: kept }), { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${c.museum.id}-${at.slice(0, 10)}.json"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+  return new Response(JSON.stringify({ museum: c.museum.id, at, content: c.access.rights.includes('people') ? kept : ((await goneOf(c.db, c.museum.id))?.hide(kept) ?? kept) }), { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${c.museum.id}-${at.slice(0, 10)}.json"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
 }
 /** Drafts that bring every record back to what it was in the copy. */
 async function back(c: Call): Promise<ChangesAnswer> {
   const m = c.museum, { at, kept } = await contentOf(c.db, m.id, c.params.id), edits: Edit[] = []
   const waits = await openChanges(c.db, m.id)
   if (waits.some((x) => x.state === 'draft')) return clash('There are changes that wait. Publish them or take them back first, so that the two are not mixed.')
+  const gone = await goneOf(c.db, m.id)
   for (const k of kept) {
     const t = m.manifest?.types.find((x) => x.id === k.type) ?? (k.type === VALUE ? valuesOfMuseum(m) : null)
     if (!t) continue // the museum no longer has this kind of record
-    const now = new Map((await readAll(c.db, m, t, k.exhibition)).map((s) => [s.id, s])), then = new Map(k.items.map((i) => [i.id, i]))
+    const now = new Map((await readAll(c.db, m, t, k.exhibition)).map((s) => [s.id, s])), then = new Map(k.items.map((i) => [i.id, gone && !isValue(t) ? gone.strip(i, { type: t.id, exhibition: k.exhibition, id: i.id }, true) : i]))
     const add = (id: string, op: Edit['op'], value: Edit['value']) => { const s = now.get(id) ?? { id, item: null, stamp: 'new', at: null, by: null, sort: 0 }; edits.push({ t, id, ex: k.exhibition, path: '', op, value, base: baseOf(s, waits.filter((x) => x.type === t.id && x.item === id && x.exhibition === k.exhibition)), at: edits.length }) }
     if (isValue(t)) for (const [id, s] of now) if (rowsOf(id, s.item).length && !then.has(id)) then.set(id, { id })
     for (const [id, i] of then) { if (isValue(t) && !t.lines.has(id)) continue; const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }

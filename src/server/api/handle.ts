@@ -14,6 +14,7 @@ import { config } from '../config'
 import { getDb } from '../db'
 import { isOurs } from '../doors'
 import { bad, HttpError, notAllowed, notFound, notOnList, personOnly } from '../errors'
+import { goneOf } from '../museum/consent'
 import { findMuseum, lookOnly, type MuseumInfo } from '../museum/registry'
 import type { Call, Route, Who } from './call'
 import { ROUTES } from './routes'
@@ -126,7 +127,10 @@ export async function handle(req: Request, path: string[]): Promise<Response> {
 
     const call: Call = { db, req, url: new URL(req.url), params, headers, status: 200, who: who as Who, museum: museum as MuseumInfo, access, need, fresh, json: (max = 1024 * 1024, any) => readJson(req, max, any) }
     const out = await route.run(call)
-    return out instanceof Response ? out : answer(out, call.status, headers)
+    if (out instanceof Response) return out
+    // words that a maker took back: an agent sees them nowhere, a person only where they still stand, and in what is old only an owner
+    const gone = who && route.for !== 'open' && (who.agent || !(access.rights.includes('people') || route.now)) ? await goneOf(db, museum?.id ?? null) : null
+    return answer(gone ? gone.hide(out) : out, call.status, headers)
   } catch (e) {
     if (e instanceof HttpError) return answer({ error: e.code, message: e.message, ...e.extra }, e.status, headers)
     // a database error may quote the row it refused: only its code and place go to the log

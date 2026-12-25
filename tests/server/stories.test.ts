@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { ask, OWNER, signIn } from './world'
-import { fullWorld, grant } from './museums'
+import { allowPage, fullWorld, grant } from './museums'
 
 let db: Db, me: string, n = 0
-before(async () => { db = await fullWorld(); me = await signIn(db, OWNER) })
+before(async () => { db = await fullWorld(); me = await signIn(db, OWNER); await allowPage(me, 'clay', 'hi') })
 after(() => db.close())
 const M = '/museums/clay', SOUND = Buffer.from(Array.from({ length: 100 }, (_, i) => i))
-const invite = async (more: object = {}) => ask('POST', `${M}/invites`, me, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7, ...more })
+const invite = async (more: object = {}) => { const r = await ask('POST', `${M}/invites`, me, { title: 'The first pot', maker: 'Asha', lang: 'hi', days: 7, ask: 'Asha at the museum', ...more }); if (r.status === 201) assert.equal((await ask('POST', `${M}/invites/${r.body.invite.id}/consent`, me, { uses: ['site', 'agents'], how: 'told', said: 'By telephone' })).status, 200); return r }
 const tell = (secret: string, method: string, path = '', body?: unknown, extra: Record<string, string> = {}) => ask(method, `/tell${path}`, null, body, { 'x-tell': secret, 'x-forwarded-for': `10.0.0.${++n}`, ...extra })
 const send = (secret: string, key: string, bytes = SOUND, mime = 'audio/webm;codecs=opus', seconds = 4) => tell(secret, 'POST', `/stories?key=${key}&seconds=${seconds}`, bytes, { 'content-type': mime })
 const story = async (id: string) => (await ask('GET', `${M}/stories`, me)).body.items.find((x: { id: string }) => x.id === id)

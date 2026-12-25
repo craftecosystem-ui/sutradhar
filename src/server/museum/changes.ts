@@ -10,6 +10,7 @@ import { json, nowIso, type Param, type Tx } from '../db'
 import { clash, bad, HttpError, notAllowed, notFound } from '../errors'
 import { isValue, lineFor, personOnly, rightsFor, VALUE, valuesOfMuseum, wrongScope, wrongValue } from './controls'
 import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
+import { goneOf, needConsent, putPlace, refuse } from './consent'
 import { holdOf } from './holds'
 import { log } from './log'
 import { measure, measures } from './measure'
@@ -158,8 +159,9 @@ export async function put(c: Asker, edits: Edit[], b: Record<string, unknown>, m
   // an agent proposes, unless its person has allowed it to make drafts
   const proposed = b.proposal === true || (!!c.who.agent && !c.who.agent.scopes.includes('draft'))
   const why = typeof b.why === 'string' ? b.why.slice(0, 2000) : null, job = typeof b.job === 'string' ? b.job.slice(0, 100) : null
-  if (b.dryRun === true) return tried(c, edits, { proposed, why, job, made })
-  return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job, made }) })
+  const stories = b.from === undefined ? [] : Array.isArray(b.from) && b.from.length <= 20 && b.from.every((x) => typeof x === 'string') ? [...new Set(b.from as string[])] : bad('“from” names the stories of makers this was made from.', 'from')
+  if (b.dryRun === true) return tried(c, edits, { proposed, why, job, made, stories })
+  return c.db.tx(async (q) => { await lockMuseum(q, c.museum.id); return keep(q, c, edits, { proposed, why, job, made, stories }) })
 }
 class Tried extends Error { constructor(readonly answer: ChangesAnswer) { super('only tried') } }
 /** Goes the whole way and turns back at the end: the same checks and the same refusals, and nothing is kept or logged. */
@@ -169,8 +171,15 @@ async function tried(c: Asker, edits: Edit[], o: Parameters<typeof keep>[3]): Pr
 }
 export const JOB_OVER = 'This job does not run any more.'
 /** Writes edits down as drafts or proposals: all, or none. The museum is locked. */
-export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null; /** A machine wrote it. */ made?: MadeBy }): Promise<ChangesAnswer> {
-  const { why, job } = o, held: Hold[] = []
+export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolean; why: string | null; job: string | null; /** A machine wrote it. */ made?: MadeBy; /** Stories of makers it was made from; `letter`: it is the very words. */ stories?: string[]; letter?: true }): Promise<ChangesAnswer> {
+  const { why, job } = o, held: Hold[] = [], gone = await goneOf(q, c.museum.id)
+  for (const e of edits) refuse(gone, e.t, { type: e.t.id, exhibition: e.ex, id: e.id }, e, !!c.who.agent || !!o.made)
+  for (const id of o.stories ?? []) {
+    const s = (await q.one<{ invite: string; state: string }>('SELECT invite, state FROM sd_stories WHERE museum = $1 AND id = $2', [c.museum.id, id])) ?? notFound('There is no such story.')
+    if (s.state !== 'yes') return clash('The maker has not said yes to these words.')
+    await needConsent(q, s.invite, 'site')
+    if (c.who.agent) await needConsent(q, s.invite, 'agents')
+  }
   if (c.who.agent && job) {
     // what was stopped or taken back stays so, whatever was still under way
     const j = await q.one<{ own: boolean; state: string }>('SELECT own, state FROM sd_jobs WHERE museum = $1 AND id = $2', [c.museum.id, job])
@@ -208,6 +217,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     changes.push(...made)
     bases[`${t.id}/${id}`] = baseOf(s, open)
   }
+  for (const story of o.stories ?? []) for (const x of changes) if (x.path && x.op === 'set') await putPlace(q, { museum: c.museum.id, story, type: x.type, item: x.item, exhibition: x.exhibition, path: x.path, title: x.title, kind: o.letter ? 'words' : 'summary', answer: 'yes', by_email: c.who.person.email })
   if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
   // what describes pictures is under the same limits as the museum's own agent
   if (changes.length && (isOwn(c.who.agent) || o.made?.how === 'description')) await countActs(q, c.museum.id, changes.length)
@@ -241,12 +251,13 @@ export async function decide(c: Call): Promise<ChangesAnswer> {
   if (typeof b.take !== 'boolean') return bad('Send { ids, take: true or false }.', 'take')
   return c.db.tx(async (q) => {
     await lockMuseum(q, c.museum.id)
-    const rows = await changesBy(q, c, ids)
+    const rows = await changesBy(q, c, ids), gone = await goneOf(q, c.museum.id)
     const out: ChangeRow[] = [], bases: Record<string, string> = {}, conflicts: Conflict[] = []
     for (const x of rows) {
       if (x.state !== 'proposed') throw new HttpError(409, 'conflict', `“${x.title}” has been decided already.`)
       const t = typeIn(c.museum, x.type)
       mayEdit(c, t, x.path, x.op, x.item)
+      if (b.take) refuse(gone, t, { type: x.type, exhibition: x.exhibition, id: x.item }, { path: x.path, op: x.op, value: x.after }, !!x.agent || !!x.made)
       const taken = c.who.agent && (await holdOf(q, c.museum.id, x.type, x.exhibition, x.item, true))
       if (taken) return clash(`${taken.by} has taken over “${x.title}” and decides about it.`)
       const s = await readOne(q, c.museum, t, x.exhibition, x.item), open = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
