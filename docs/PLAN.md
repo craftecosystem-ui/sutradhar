@@ -165,6 +165,33 @@ Without the bin: what a visitor or a maker takes back or asks to be erased, comm
 Old studios stay. These make the rest work, each on its own branch and released only with that museum's next release:
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
 
+## Where everything is on the screen
+Six places and the settings stand in the rail; the pages of a place are its tabs (`src/ui/lib/places.ts`). No address has changed: a page's old link still opens it. `Ctrl K` finds places, records and acts; `g` and a letter go to a page.
+
+| Before, in the list of sixteen | Now | Address under `/m/<museum>/` |
+| --- | --- | --- |
+| Today | Today | `today` |
+| Content | Museum, Content (pictures, table, plan) | `content`; the whole editor: `edit/<type>/<id>` |
+| Rooms and plan | Museum, Rooms | `plan` |
+| Walks and films | Museum, Walks | `films` |
+| Files | Museum, Files | `files` |
+| Behaviour | Museum, Behaviour, where a museum has any | `behaviour` |
+| Pages and look | Museum, Look | `look` |
+| Languages | Museum, Languages | `languages` |
+| (new) | Museum, Everything, where a museum has a ledger | `everything` |
+| Walk and review | Review, Points | `review` |
+| Tasks | Review, Tasks | `tasks` |
+| Checks | Review, Checks; also “Check” in the tray | `checks` |
+| Stories from makers | Review, Stories | `stories` |
+| Agents | Agents; also beside every page with `Ctrl J` | `agents` |
+| Publishing | Publish; also in the tray | `publishing` |
+| Visitors | Visitors (figures, comments, prints, enquiries) | `visitors` |
+| Settings | Settings | `settings` |
+| Content types | Settings, Types | `types` |
+| People and access | Settings, People | `people` |
+| Connections | Settings, Connections (agents, helpers, services and their keys) | `connections` |
+| System | Settings, System (copies, visitors' data, other systems, the log) | `system` |
+
 ## In the plan and not built
 
 One list, for the whole of Sutradhar. Whoever builds or proves one takes it out of here. "Hidden" means that no screen shows it (rule 5).
