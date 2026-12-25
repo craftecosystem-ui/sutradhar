@@ -73,3 +73,6 @@ test('choosing with Shift takes all between', () => {
   assert.deepEqual([...tick(new Set(ids), ids, 'b', false, 'd', true)], ['a'])
   assert.deepEqual([...tick(new Set(), ids, 'b', true, null, true)], ['b'])
 })
+test('names with a text each are counted, not shown as they are stored', () => {
+  assert.equal(say({ 1: 'One', 2: 'Two' }, { control: 'pairs' }), '2 entries'); assert.equal(say({ 1: 'One' }, { control: 'pairs' }), '1 entry')
+})

@@ -215,7 +215,7 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
       const by = found.now && typeof found.now === 'object' && !Array.isArray(found.now) ? Object.entries(found.now).filter(([k]) => rooms.has(k)) : []
       add(plain({
         id: thing.id, area: thing.area, name: thing.name, words: thing.words, code: [found.code], form: none ? null : thing.form ?? { control: 'json' },
-        now: by.length ? { says: 'its own in each room' } : short(found.now), nowAt: by.length ? by.map(([k, value]) => ({ at: `room:${k}`, value })) : undefined,
+        now: none ? { says: thing.fixed ?? 'as built' } /* the constant that was found stands near it in the code; it is not the value of it */ : by.length ? { says: 'its own in each room' } : short(found.now), nowAt: by.length ? by.map(([k, value]) => ({ at: `room:${k}`, value })) : undefined,
         reach: [], wants: none ? undefined : thing.wants, by: none ? { none } : { open: true }, since: null, people: thing.people,
       }))
     }

@@ -7,7 +7,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
 | metal | 45a4138 | 880 | 0 | 844 | 33 | 3 | 60 |
-| stone | 2ad29e2 | 1808 | 0 | 1779 | 29 | 0 | 0 |
+| stone | fc6f364 | 1808 | 0 | 1779 | 29 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -1443,21 +1443,21 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.dims` | Measured size of the model (sculpture) | its own in each |  |  | It is measured from the file of the model. Its size in the room is set with its scale. | src/stone/content/fit.ts:15 |
 | `works.title` | Its title in one language | the title of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:136 |
 | `works.text` | Its text in one language | the text of the work, translated where the museum has it | work, lang |  | after its release | src/stone/i18n/core.ts:136 |
-| `works.spoken` | Recording of its text | the voice of the device | work, lang |  | after its release | src/stone/sutradhar/shown.ts:82 |
+| `works.spoken` | Recording of its text | the voice of the device | work, lang |  | after its release | src/stone/sutradhar/shown.ts:84 |
 | `works.lamp` | Its lamp | true | museum, exhibition, work, hour |  | after its release | src/stone/sutradhar/light.ts:58 |
-| `works.press` | What a press on it does | panel | museum, exhibition, work |  | after its release | src/stone/sutradhar/shown.ts:79 |
-| `works.from` | Shown from | always | work |  | after its release | src/stone/sutradhar/shown.ts:70 |
-| `works.until` | Shown until | always | work |  | after its release | src/stone/sutradhar/shown.ts:70 |
-| `works.order` | Place in lists | 0 | work |  | after its release | src/stone/sutradhar/shown.ts:75 |
-| `works.related` | Works that belong with it | none | work |  | after its release | src/stone/sutradhar/shown.ts:80 |
-| `works.sale` | Where it can be bought | nowhere, or the bazaar of the museum | work |  | after its release | src/stone/sutradhar/shown.ts:81 |
-| `works.picture` | Picture of a work |  |  |  | Works here are figures in the round. Each shows its own model, and its small pictures are made from it. | src/stone/content/types.ts:12 |
-| `works.height` | Height at which it hangs or stands |  |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | src/stone/content/types.ts:12 |
-| `works.stand` | What it stands on or hangs in |  |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | src/stone/content/types.ts:12 |
-| `works.lampAngle` | Angle of its lamp |  |  |  | An oil flame shines to all sides: there is no beam that could be wider or narrower. Its strength and warmth can be set. | src/stone/engine/alight.ts:19 |
-| `works.labelSide` | Side on which its label stands |  |  |  | No label stands in the room. The name comes up on the visitor’s own screen, always at the same place. | src/stone/engine/panels.ts:16 |
-| `works.labelSize` | Size of its label |  |  |  | No label stands in the room. The name comes up on the visitor’s own screen, and its letters follow “Larger letters from the start”. | src/stone/engine/panels.ts:16 |
-| `works.ahead` | How far ahead works are fetched | 95 |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | src/stone/engine/ahead.ts:10 |
+| `works.press` | What a press on it does | panel | museum, exhibition, work |  | after its release | src/stone/sutradhar/shown.ts:81 |
+| `works.from` | Shown from | always | work |  | after its release | src/stone/sutradhar/shown.ts:72 |
+| `works.until` | Shown until | always | work |  | after its release | src/stone/sutradhar/shown.ts:72 |
+| `works.order` | Place in lists | 0 | work |  | after its release | src/stone/sutradhar/shown.ts:77 |
+| `works.related` | Works that belong with it | none | work |  | after its release | src/stone/sutradhar/shown.ts:82 |
+| `works.sale` | Where it can be bought | nowhere, or the bazaar of the museum | work |  | after its release | src/stone/sutradhar/shown.ts:83 |
+| `works.picture` | Picture of a work | as built |  |  | Works here are figures in the round. Each shows its own model, and its small pictures are made from it. | src/stone/content/types.ts:12 |
+| `works.height` | Height at which it hangs or stands | as built |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | src/stone/content/types.ts:12 |
+| `works.stand` | What it stands on or hangs in | as built |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | src/stone/content/types.ts:12 |
+| `works.lampAngle` | Angle of its lamp | as built |  |  | An oil flame shines to all sides: there is no beam that could be wider or narrower. Its strength and warmth can be set. | src/stone/engine/alight.ts:19 |
+| `works.labelSide` | Side on which its label stands | as built |  |  | No label stands in the room. The name comes up on the visitor’s own screen, always at the same place. | src/stone/engine/panels.ts:16 |
+| `works.labelSize` | Size of its label | as built |  |  | No label stands in the room. The name comes up on the visitor’s own screen, and its letters follow “Larger letters from the start”. | src/stone/engine/panels.ts:16 |
+| `works.ahead` | How far ahead works are fetched | as built |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | src/stone/engine/ahead.ts:10 |
 
 ### Rooms
 
@@ -1476,19 +1476,19 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.line` | The line under its name | its own line | room, lang |  | after its release | src/stone/i18n/core.ts:150 |
 | `rooms.about` | What is told about a room | its own text | room, lang |  | after its release | src/stone/i18n/core.ts:150 |
 | `rooms.sign` | What the boards beside its doors say | the name of the room they lead to | room, lang |  | after its release | src/stone/sutradhar/shown.ts:21 |
-| `rooms.spoken` | Recording of what is told about a room | the voice of the device | room, lang |  | after its release | src/stone/sutradhar/shown.ts:83 |
+| `rooms.spoken` | Recording of what is told about a room | the voice of the device | room, lang |  | after its release | src/stone/sutradhar/shown.ts:85 |
 | `rooms.closed` | Rooms closed at present | none | museum, exhibition, hour, quality |  | after its release | src/stone/sutradhar/pages.ts:11 |
 | `rooms.arrive` | Where one arrives | as built | room |  | after its release | src/stone/sutradhar/shown.ts:26 |
 | `rooms.turn` | Turned on arriving by | 0 | room |  | after its release | src/stone/sutradhar/shown.ts:26 |
 | `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:13 |
 | `rooms.water` | Waves on the water | 1 | museum, exhibition |  | after its release | src/stone/sutradhar/light.ts:94 |
 | `rooms.life` | Pigeons, birds and fish | true | museum, exhibition, room, hour |  | after its release | src/stone/sutradhar/light.ts:62 |
-| `rooms.doors` | Doors open or closed |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:50 |
-| `rooms.limits` | Where one can walk | 0.64 |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | src/stone/world/collide.ts:14 |
-| `rooms.building` | Shape and size of the rooms |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/base.ts:13 |
-| `rooms.walls` | Colour and matter of walls and floors | as the code has it |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/engine/shaders.ts:570 |
-| `rooms.benches` | Benches |  |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/north.ts:252 |
-| `rooms.ornament` | Painted and carved ornament | ["harihara","durga","uma-maheshvara","shiva","pala-vishnu"," |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:47 |
+| `rooms.doors` | Doors open or closed | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:50 |
+| `rooms.limits` | Where one can walk | as built |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | src/stone/world/collide.ts:14 |
+| `rooms.building` | Shape and size of the rooms | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/base.ts:13 |
+| `rooms.walls` | Colour and matter of walls and floors | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/engine/shaders.ts:570 |
+| `rooms.benches` | Benches | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/north.ts:252 |
+| `rooms.ornament` | Painted and carved ornament | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:47 |
 
 ### Sky and weather
 
@@ -1509,8 +1509,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.hours` | Hours to choose from | all three | museum, exhibition |  | after its release | src/stone/sutradhar/shown.ts:33 |
 | `sky.place` | The visitor’s own place, by permission | true | museum, exhibition |  | after its release | src/stone/ui/daylight.ts:26 |
 | `sky.home` | Place whose sun is shown when none is known | clock | museum, exhibition |  | after its release | src/stone/ui/daylight.ts:11 |
-| `sky.stormChance` | Chance of a storm in a visit | 0.08 |  |  | A storm comes only when a visitor asks for it, in this release. One that nobody asked for could hold the picture for about a second on a slow computer. A clock for it may come in an update. | src/stone/sound/storm.ts:37 |
-| `sky.stormLength` | Length of a storm | [1,0.93,1.07,0.97] |  |  | The visitor who asked for the storm also ends it, in this release: it stays until they choose another sky. A length of its own may come in an update, together with a storm that comes by itself. | src/stone/sound/storm.ts:24 |
+| `sky.stormChance` | Chance of a storm in a visit | only when a visitor asks for it |  |  | A storm comes only when a visitor asks for it, in this release. One that nobody asked for could hold the picture for about a second on a slow computer. A clock for it may come in an update. | src/stone/sound/storm.ts:37 |
+| `sky.stormLength` | Length of a storm | until the visitor chooses another sky |  |  | The visitor who asked for the storm also ends it, in this release: it stays until they choose another sky. A length of its own may come in an update, together with a storm that comes by itself. | src/stone/sound/storm.ts:24 |
 
 ### Walking and camera
 
@@ -1532,8 +1532,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | after its release | src/stone/ui/Help.tsx:43 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | after its release | src/stone/engine/buzz.ts:8 |
 | `walking.headsetTurn` | Turning in a headset | steps | museum, exhibition |  | after its release | src/stone/xr/rig.ts:80 |
-| `walking.distance` | Distance kept from walls and works | 0.27 |  |  | Narrow doors and ways are measured for this body: another width shuts some of them. | src/stone/world/body.ts:12 |
-| `walking.way` | How the way to a place is found | 0.4 |  |  | A safety limit of the engine: finding the way must not hold the picture. | src/stone/world/way.ts:16 |
+| `walking.distance` | Distance kept from walls and works | as built |  |  | Narrow doors and ways are measured for this body: another width shuts some of them. | src/stone/world/body.ts:12 |
+| `walking.way` | How the way to a place is found | as built |  |  | A safety limit of the engine: finding the way must not hold the picture. | src/stone/world/way.ts:16 |
 
 ### Quality
 
@@ -1546,9 +1546,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | after its release | src/stone/engine/post.ts:81 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:87 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | after its release | src/stone/sutradhar/light.ts:91 |
-| `quality.shadows` | Shadows of the sun | as the code has it |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:85 |
-| `quality.levels` | What else each level holds | as the code has it |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/stone/engine/engine.ts:85 |
-| `quality.pause` | Rest while nobody moves | {"low":0,"medium":1,"high":3} |  |  | A safety limit of the engine: it saves the battery and is not seen. | src/stone/engine/engine.ts:84 |
+| `quality.shadows` | Shadows of the sun | as built |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:85 |
+| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/stone/engine/engine.ts:85 |
+| `quality.pause` | Rest while nobody moves | as built |  |  | A safety limit of the engine: it saves the battery and is not seen. | src/stone/engine/engine.ts:84 |
 
 ### Sound
 
@@ -1628,7 +1628,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `map.side` | The side panel | true | museum, exhibition |  | after its release | src/stone/ui/Help.tsx:32 |
 | `map.india` | Names of places on the map of India in the court | true | museum, exhibition |  | after its release | src/stone/engine/panels.ts:90 |
 | `map.hints` | Hints after entering | true | museum, exhibition |  | after its release | src/stone/ui/Hud.tsx:128 |
-| `map.indiaOutline` | Outline of India | {"minLongitude":68.206,"maxLongitude":97.394,"minLatitude":6 |  |  | It is the outline of the Survey of India and is never changed. | src/stone/world/indiaGeometry.ts:39 |
+| `map.indiaOutline` | Outline of India | as built |  |  | It is the outline of the Survey of India and is never changed. | src/stone/world/indiaGeometry.ts:39 |
 
 ### Home page and door
 
@@ -1653,8 +1653,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `home.cards` | Cards of rooms, and their order | all, in their groups | museum, exhibition, lang |  | after its release | src/stone/sutradhar/pages.ts:59 |
 | `home.features` | Cards of what one can do, and their order | all, in their groups | museum, exhibition, lang |  | after its release | src/stone/sutradhar/pages.ts:60 |
 | `home.tips` | Tips while the museum loads | all | museum, exhibition, lang |  | after its release | src/stone/ui/Threshold.tsx:73 |
-| `home.credits` | Page of credits |  |  |  | It is made from the sources and licences of the works; those are set at each work. | app/credits/page.tsx:44 |
-| `home.privacy` | Page of what the museum keeps |  |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | app/privacy/page.tsx:11 |
+| `home.credits` | Page of credits | as built |  |  | It is made from the sources and licences of the works; those are set at each work. | app/credits/page.tsx:44 |
+| `home.privacy` | Page of what the museum keeps | as built |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | app/privacy/page.tsx:11 |
 | `front.nav.…` | 6 texts: “The mountain” and so on | as in the museum | museum, exhibition, lang |  | after its release | src/stone/sutradhar/pages.ts:69 |
 | `front.enter` | Enter the mountain | as in the museum | museum, exhibition, lang |  | after its release | src/stone/sutradhar/pages.ts:69 |
 | `front.watch` | Watch the film | as in the museum | museum, exhibition, lang |  | after its release | src/stone/sutradhar/pages.ts:69 |
@@ -1730,7 +1730,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `makers.from` | Where a maker works, in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
 | `makers.work` | The craft of a maker in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
 | `makers.story` | The story of a maker in one language | as it is written at the maker | work, lang |  | after its release | src/stone/i18n/core.ts:138 |
-| `bazaar.paying` | Paying | {"max":20,"title":120,"minor":100000000000} |  |  | Money is for people: no payment is started or changed from here. | src/stone/market/pay.ts:15 |
+| `bazaar.paying` | Paying | as built |  |  | Money is for people: no payment is started or changed from here. | src/stone/market/pay.ts:15 |
 
 ### Visitors
 
@@ -1741,7 +1741,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `visitors.commentsLongest` | Longest entry | 1000 | museum, exhibition |  | after its release | src/server/handlers/comments.ts:66 |
 | `visitors.badWords` | More words that are masked | none | museum, exhibition |  | after its release | src/stone/live-visitors/protocol.ts:62 |
 | `visitors.enquiries` | Enquiries to the bazaar | true | museum, exhibition |  | after its release | src/stone/market/Panel.tsx:34 |
-| `visitors.share` | Cards and links to send | true | museum, exhibition |  | after its release | src/stone/sutradhar/shown.ts:55 |
+| `visitors.share` | Cards and links to send | true | museum, exhibition |  | after its release | src/stone/sutradhar/shown.ts:57 |
 | `visitors.photo` | Taking photographs | true | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:45 |
 | `visitors.live` | Visits together | true | museum, exhibition |  | after its release | src/server/handlers/live.ts:88 |
 | `visitors.liveMost` | How many visitors one sees | 40 | museum, exhibition |  | after its release | src/stone/live-visitors/lights.ts:34 |
@@ -1751,9 +1751,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `visitors.labels` | Name of the work one stands at | true | museum, exhibition |  | after its release | src/stone/ui/prefs.ts:20 |
 | `visitors.counting` | Visits are counted | true | museum, exhibition |  | after its release | src/server/handlers/analytics.ts:116 |
 | `visitors.countingDays` | Days for which counts are kept | 0 | museum, exhibition |  | after its release | src/server/handlers/curatorAnalytics.ts:320 |
-| `visitors.answer` | Answers to comments | {"hide":"Hid","unhide":"Showed","delete":"Deleted"} |  |  | It is done at each comment, on Visitors, and is not a value of the museum. | src/server/handlers/comments.ts:140 |
-| `visitors.prints` | Prints visitors make and hand in | 24 |  |  | No visitor can make or hand in a print here: this museum has no printing table. | src/server/handlers/prints.ts:30 |
-| `visitors.guidePage` | The museum as a page to read |  |  |  | It is made from the rooms and works, so it follows every change by itself. | app/guide/page.tsx:18 |
+| `visitors.answer` | Answers to comments | as built |  |  | It is done at each comment, on Visitors, and is not a value of the museum. | src/server/handlers/comments.ts:140 |
+| `visitors.prints` | Prints visitors make and hand in | as built |  |  | No visitor can make or hand in a print here: this museum has no printing table. | src/server/handlers/prints.ts:30 |
+| `visitors.guidePage` | The museum as a page to read | as built |  |  | It is made from the rooms and works, so it follows every change by itself. | app/guide/page.tsx:18 |
 
 ### Languages
 
@@ -1877,4 +1877,4 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `look.letters` | Letters of the text | own | museum, exhibition |  | after its release | src/stone/sutradhar/look.ts:9 |
 | `look.logo` | First logo | DC Handicrafts | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:33 |
 | `look.logoSecond` | Second logo | IIT Kharagpur | museum, exhibition |  | after its release | src/stone/sutradhar/pages.ts:33 |
-| `look.address` | Address of the museum | as the code has it |  |  | An address is bought and joined by people. | src/site.ts:7 |
+| `look.address` | Address of the museum | as built |  |  | An address is bought and joined by people. | src/site.ts:7 |

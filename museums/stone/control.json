@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "stone",
- "commit": "2ad29e214603605e7b1d60344fd5e50ec5e44712",
+ "commit": "fc6f364dc37692aab41ac353140298841c3f596e",
  "hours": ["day","gold","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -1298,7 +1298,7 @@
    "code": [
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 83,
+     "line": 85,
      "text": "export const spokenRoom = (room: string, lang: string) => setting('rooms', 'spoken', { room, lang })"
     }
    ],
@@ -1660,7 +1660,7 @@
    "id": "sky.lightning",
    "area": "sky",
    "name": "Lightning in the storm",
-   "help": "Off: no thunder either. Rain, wind and dark cloud stay.",
+   "help": "Off: no thunder either. Rain, wind and dark cloud stay. How bright a flash is cannot be set: its light and its few pulses are chosen so that they harm nobody.",
    "words": ["flash"],
    "code": [{"file":"src/stone/engine/storm.ts","line":52,"text":"if (hard > 0 && !setting('sky', 'lightning')) { if (this.t <= 3) this.hush(); return null }"}],
    "form": {"control":"switch"},
@@ -2621,7 +2621,7 @@
    "code": [
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 82,
+     "line": 84,
      "text": "export const spokenWork = (id: string, lang: string) => setting('works', 'spoken', { ...at(id), lang })"
     }
    ],
@@ -2655,7 +2655,7 @@
    "area": "works",
    "name": "What a press on it does",
    "words": ["click","tap","open"],
-   "code": [{"file":"src/stone/sutradhar/shown.ts","line":79,"text":"export const pressOf = (id: string) => (touched() ? setting('works', 'press', at(id)) : 'panel')"}],
+   "code": [{"file":"src/stone/sutradhar/shown.ts","line":81,"text":"export const pressOf = (id: string) => (touched() ? setting('works', 'press', at(id)) : 'panel')"}],
    "form": {
     "control": "choice",
     "options": [{"value":"panel","label":"Opens its text"},{"value":"closer","label":"Opens it to turn and come very near"},{"value":"none","label":"Nothing"}]
@@ -2674,7 +2674,7 @@
    "code": [
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 70,
+     "line": 72,
      "text": "return pieces.filter((p) => { const from = settingIn(rows, 'works', 'from', at(p.id)), until = settingIn(rows, 'works', 'until', at(p.id)); return (!from || day"
     }
    ],
@@ -2693,7 +2693,7 @@
    "code": [
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 70,
+     "line": 72,
      "text": "return pieces.filter((p) => { const from = settingIn(rows, 'works', 'from', at(p.id)), until = settingIn(rows, 'works', 'until', at(p.id)); return (!from || day"
     }
    ],
@@ -2711,7 +2711,7 @@
    "code": [
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 75,
+     "line": 77,
      "text": "const n = new Map(pieces.map((p) => [p.id, settingIn(rows, 'works', 'order', at(p.id))])); return [...pieces].sort((a, b) => n.get(a.id)! - n.get(b.id)!)"
     }
    ],
@@ -2727,7 +2727,7 @@
    "name": "Works that belong with it",
    "help": "Their ids, one under the other. Its panel leads to them.",
    "words": ["see also","similar"],
-   "code": [{"file":"src/stone/sutradhar/shown.ts","line":80,"text":"export const relatedTo = (id: string) => setting('works', 'related', at(id))"}],
+   "code": [{"file":"src/stone/sutradhar/shown.ts","line":82,"text":"export const relatedTo = (id: string) => setting('works', 'related', at(id))"}],
    "form": {"control":"lines","maxLength":80},
    "now": {"says":"none"},
    "reach": ["work"],
@@ -2740,7 +2740,7 @@
    "name": "Where it can be bought",
    "help": "Its panel gets a button that opens this address.",
    "words": ["price","buy","shop"],
-   "code": [{"file":"src/stone/sutradhar/shown.ts","line":81,"text":"export const saleOf = (id: string) => setting('works', 'sale', at(id))"}],
+   "code": [{"file":"src/stone/sutradhar/shown.ts","line":83,"text":"export const saleOf = (id: string) => setting('works', 'sale', at(id))"}],
    "form": {"control":"text","maxLength":500},
    "now": {"says":"nowhere, or the bazaar of the museum"},
    "reach": ["work"],
@@ -2757,7 +2757,7 @@
      "line": 42,
      "text": "film: (r) => settingIn(r, 'walks', 'film', here()), guide: (r) => settingIn(r, 'walks', 'on', here()), aloft: (r) => settingIn(r, 'walks', 'aloft', here()),"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":50,"text":"guide: () => setting('walks', 'on'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":52,"text":"guide: () => setting('walks', 'on'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -2874,7 +2874,7 @@
      "line": 42,
      "text": "film: (r) => settingIn(r, 'walks', 'film', here()), guide: (r) => settingIn(r, 'walks', 'on', here()), aloft: (r) => settingIn(r, 'walks', 'aloft', here()),"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":51,"text":"aloft: () => setting('walks', 'aloft'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":53,"text":"aloft: () => setting('walks', 'aloft'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -2892,7 +2892,7 @@
      "line": 42,
      "text": "film: (r) => settingIn(r, 'walks', 'film', here()), guide: (r) => settingIn(r, 'walks', 'on', here()), aloft: (r) => settingIn(r, 'walks', 'aloft', here()),"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":53,"text":"film: () => setting('walks', 'film'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":55,"text":"film: () => setting('walks', 'film'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -3035,7 +3035,7 @@
     },
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 41,
+     "line": 43,
      "text": "const games = () => (setting('games', 'on') ? chosen(STATIONS.filter((s) => s.kind === 'game'), setting('games', 'order'), (s) => s.id) : [])"
     }
    ],
@@ -3057,7 +3057,7 @@
     },
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 41,
+     "line": 43,
      "text": "const games = () => (setting('games', 'on') ? chosen(STATIONS.filter((s) => s.kind === 'game'), setting('games', 'order'), (s) => s.id) : [])"
     }
    ],
@@ -3090,7 +3090,7 @@
     },
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 40,
+     "line": 42,
      "text": "const makings = () => chosen(STATIONS.filter((s) => s.kind === 'making'), setting('games', 'makings'), (s) => s.id)"
     }
    ],
@@ -3235,7 +3235,7 @@
      "line": 43,
      "text": "dive: (r) => settingIn(r, 'walking', 'swim', here()), game: (r) => settingIn(r, 'games', 'on', here()), trail: (r) => settingIn(r, 'games', 'trail', here()), pa"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":52,"text":"trail: () => setting('games', 'trail'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":54,"text":"trail: () => setting('games', 'trail'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -3253,7 +3253,7 @@
      "line": 43,
      "text": "dive: (r) => settingIn(r, 'walking', 'swim', here()), game: (r) => settingIn(r, 'games', 'on', here()), trail: (r) => settingIn(r, 'games', 'trail', here()), pa"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":49,"text":"passport: () => setting('games', 'passport'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":51,"text":"passport: () => setting('games', 'passport'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -3800,7 +3800,7 @@
     {"file":"src/stone/sutradhar/pages.ts","line":20,"text":"export const bazaarOpen = (rows: readonly Row[]) => settingIn(rows, 'bazaar', 'on', here())"},
     {
      "file": "src/stone/sutradhar/shown.ts",
-     "line": 42,
+     "line": 44,
      "text": "export const stationsShown = (): readonly Station[] => (touched() ? [...makings(), ...games(), ...STATIONS.filter((s) => s.kind === 'market' && setting('bazaar'"
     }
    ],
@@ -4145,7 +4145,7 @@
    "words": ["guest book","moderation"],
    "code": [
     {"file":"src/server/handlers/comments.ts","line":45,"text":"const set = await pageValues(); if (!settingIn(set, 'visitors', 'comments', {})) return []"},
-    {"file":"src/stone/sutradhar/shown.ts","line":58,"text":"book: () => setting('visitors', 'comments'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":60,"text":"book: () => setting('visitors', 'comments'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -4232,7 +4232,7 @@
    "area": "visitors",
    "name": "Cards and links to send",
    "words": ["QR","link"],
-   "code": [{"file":"src/stone/sutradhar/shown.ts","line":55,"text":"card: () => setting('visitors', 'share'),"}],
+   "code": [{"file":"src/stone/sutradhar/shown.ts","line":57,"text":"card: () => setting('visitors', 'share'),"}],
    "form": {"control":"switch"},
    "now": true,
    "reach": ["museum","exhibition"],
@@ -4249,7 +4249,7 @@
      "line": 45,
      "text": "views: (r) => settingIn(r, 'visitors', 'photo', here()), photo: (r) => settingIn(r, 'visitors', 'photo', here()),"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":54,"text":"photo: () => setting('visitors', 'photo'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":56,"text":"photo: () => setting('visitors', 'photo'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -4274,7 +4274,7 @@
      "line": 19,
      "text": "export const liveExists = () => typeof window !== 'undefined' && setting('visitors', 'live') && (tabs() || (!!URL_ && !!KEY && !new URLSearchParams(location.sea"
     },
-    {"file":"src/stone/sutradhar/shown.ts","line":57,"text":"live: () => setting('visitors', 'live'),"}
+    {"file":"src/stone/sutradhar/shown.ts","line":59,"text":"live: () => setting('visitors', 'live'),"}
    ],
    "form": {"control":"switch"},
    "now": true,
@@ -33105,6 +33105,7 @@
     }
    ],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"Works here are figures in the round. Each shows its own model, and its small pictures are made from it."},
    "since": null
@@ -33122,6 +33123,7 @@
     }
    ],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height."},
    "since": null
@@ -33139,6 +33141,7 @@
     }
    ],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work."},
    "since": null
@@ -33156,6 +33159,7 @@
     }
    ],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"An oil flame shines to all sides: there is no beam that could be wider or narrower. Its strength and warmth can be set."},
    "since": null
@@ -33166,6 +33170,7 @@
    "name": "Side on which its label stands",
    "code": [{"file":"src/stone/engine/panels.ts","line":16,"text":"export interface WallWords { lang: Lang; t: (k: string) => string; by: string }"}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"No label stands in the room. The name comes up on the visitor’s own screen, always at the same place."},
    "since": null
@@ -33176,6 +33181,7 @@
    "name": "Size of its label",
    "code": [{"file":"src/stone/engine/panels.ts","line":16,"text":"export interface WallWords { lang: Lang; t: (k: string) => string; by: string }"}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"No label stands in the room. The name comes up on the visitor’s own screen, and its letters follow “Larger letters from the start”."},
    "since": null
@@ -33186,7 +33192,7 @@
    "name": "How far ahead works are fetched",
    "code": [{"file":"src/stone/engine/ahead.ts","line":10,"text":"export const SIGHT = 95"}],
    "form": null,
-   "now": 95,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"The engine finds it by itself from the speed of the line, so that nothing unfinished is seen."},
    "since": null
@@ -33198,6 +33204,7 @@
    "words": ["door"],
    "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
    "since": null
@@ -33208,7 +33215,7 @@
    "name": "Where one can walk",
    "code": [{"file":"src/stone/world/collide.ts","line":14,"text":"export const FLOOR = 0.64"}],
    "form": null,
-   "now": 0.64,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It follows from the walls and the works. A work that is moved moves its own limit."},
    "since": null
@@ -33225,6 +33232,7 @@
     }
    ],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
    "since": null
@@ -33236,7 +33244,7 @@
    "words": ["paint","plaster","floor"],
    "code": [{"file":"src/stone/engine/shaders.ts","line":570,"text":"const NOISE = /* glsl */ `"}],
    "form": null,
-   "now": {"says":"as the code has it"},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
    "since": null
@@ -33248,6 +33256,7 @@
    "words": ["seat"],
    "code": [{"file":"src/stone/world/north.ts","line":252,"text":"export const NORTH_BENCHES: Seat[] = ["}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
    "since": null
@@ -33264,24 +33273,7 @@
     }
    ],
    "form": null,
-   "now": [
-    "harihara",
-    "durga",
-    "uma-maheshvara",
-    "shiva",
-    "pala-vishnu",
-    "ganesha-arch",
-    "ravana-kailasa",
-    "harihara-slab",
-    "amaravati",
-    "pala-buddha",
-    "great-departure",
-    "buddha-earth",
-    "birth-of-buddha",
-    "tang-stele",
-    "yaxchilan-lintel",
-    "rahu"
-   ],
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
    "since": null
@@ -33293,7 +33285,7 @@
    "words": ["thunderstorm"],
    "code": [{"file":"src/stone/sound/storm.ts","line":37,"text":"export const RAIN = 0.08"}],
    "form": null,
-   "now": 0.08,
+   "now": {"says":"only when a visitor asks for it"},
    "reach": [],
    "by": {
     "none": "A storm comes only when a visitor asks for it, in this release. One that nobody asked for could hold the picture for about a second on a slow computer. A clock for it may come in an update."
@@ -33306,7 +33298,7 @@
    "name": "Length of a storm",
    "code": [{"file":"src/stone/sound/storm.ts","line":24,"text":"const PACE = [1, 0.93, 1.07, 0.97] as const"}],
    "form": null,
-   "now": [1,0.93,1.07,0.97],
+   "now": {"says":"until the visitor chooses another sky"},
    "reach": [],
    "by": {
     "none": "The visitor who asked for the storm also ends it, in this release: it stays until they choose another sky. A length of its own may come in an update, together with a storm that comes by itself."
@@ -33319,7 +33311,7 @@
    "name": "Distance kept from walls and works",
    "code": [{"file":"src/stone/world/body.ts","line":12,"text":"export const TALL = 1.78, WIDE = 0.27, STEP = 0.46"}],
    "form": null,
-   "now": 0.27,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"Narrow doors and ways are measured for this body: another width shuts some of them."},
    "since": null
@@ -33330,7 +33322,7 @@
    "name": "How the way to a place is found",
    "code": [{"file":"src/stone/world/way.ts","line":16,"text":"const NONE: Post[] = [], G = 0.4, STOREY = 1.2"}],
    "form": null,
-   "now": 0.4,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"A safety limit of the engine: finding the way must not hold the picture."},
    "since": null
@@ -33347,7 +33339,7 @@
     }
    ],
    "form": null,
-   "now": {"says":"as the code has it"},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds."},
    "since": null
@@ -33364,7 +33356,7 @@
     }
    ],
    "form": null,
-   "now": {"says":"as the code has it"},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone."},
    "since": null
@@ -33375,7 +33367,7 @@
    "name": "Rest while nobody moves",
    "code": [{"file":"src/stone/engine/engine.ts","line":84,"text":"const REST = { low: 0, medium: 1, high: 3 }"}],
    "form": null,
-   "now": {"low":0,"medium":1,"high":3},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"A safety limit of the engine: it saves the battery and is not seen."},
    "since": null
@@ -33387,7 +33379,7 @@
    "words": ["border"],
    "code": [{"file":"src/stone/world/indiaGeometry.ts","line":39,"text":"export const INDIA_BOUNDS = {"}],
    "form": null,
-   "now": {"minLongitude":68.206,"maxLongitude":97.394,"minLatitude":6.756,"maxLatitude":37.082},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is the outline of the Survey of India and is never changed."},
    "since": null
@@ -33398,6 +33390,7 @@
    "name": "Page of credits",
    "code": [{"file":"app/credits/page.tsx","line":44,"text":"export default async function CreditsPage({ searchParams }: Props) {"}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is made from the sources and licences of the works; those are set at each work."},
    "since": null
@@ -33408,6 +33401,7 @@
    "name": "Page of what the museum keeps",
    "code": [{"file":"app/privacy/page.tsx","line":11,"text":"export default async function PrivacyPage({ searchParams }: Props) {"}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It says what the program does. Words that differ from it would be untrue, so it changes with the program."},
    "since": null
@@ -33418,7 +33412,7 @@
    "name": "Paying",
    "code": [{"file":"src/stone/market/pay.ts","line":15,"text":"export const LINES = { max: 20, title: 120, minor: 1e11 } as const"}],
    "form": null,
-   "now": {"max":20,"title":120,"minor":100000000000},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"Money is for people: no payment is started or changed from here."},
    "since": null,
@@ -33436,7 +33430,7 @@
     }
    ],
    "form": null,
-   "now": {"hide":"Hid","unhide":"Showed","delete":"Deleted"},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is done at each comment, on Visitors, and is not a value of the museum."},
    "since": null
@@ -33447,7 +33441,7 @@
    "name": "Prints visitors make and hand in",
    "code": [{"file":"src/server/handlers/prints.ts","line":30,"text":"const PUBLIC_LIMIT = 24"}],
    "form": null,
-   "now": 24,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"No visitor can make or hand in a print here: this museum has no printing table."},
    "since": null
@@ -33458,6 +33452,7 @@
    "name": "The museum as a page to read",
    "code": [{"file":"app/guide/page.tsx","line":18,"text":"export default async function GuidePage({ searchParams }: { searchParams: Search }) {"}],
    "form": null,
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"It is made from the rooms and works, so it follows every change by itself."},
    "since": null
@@ -33468,7 +33463,7 @@
    "name": "Address of the museum",
    "code": [{"file":"src/site.ts","line":7,"text":"export const SITE = {"}],
    "form": null,
-   "now": {"says":"as the code has it"},
+   "now": {"says":"as built"},
    "reach": [],
    "by": {"none":"An address is bought and joined by people."},
    "since": null,

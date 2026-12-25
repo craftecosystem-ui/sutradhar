@@ -434,6 +434,7 @@ export const scenes = [
       must((await k.page.evaluate(() => document.querySelectorAll('.vrow').length)) > 0, 'no lines in ' + area); await k.quiet(); await k.page.screenshot({ path: `${k.out}/everything-stone-${area}-1440.png`, fullPage: true })
     }
     await k.go('/m/stone/everything?q=lightning&show=all'); await k.wait(600); await k.quiet(); await k.has('Lightning in the storm'); await k.has('Shortest time between two flashes'); await k.page.screenshot({ path: k.out + '/everything-stone-lightning-1440.png', fullPage: true })
+    for (const [id, words] of [['lightning', 'cannot be set: its light'], ['stormChance', 'only when a visitor asks for it']]) { await k.go('/m/stone/everything?area=sky&show=all&id=sky.' + id); await k.wait(600); await k.quiet(); must((await k.text()).toLowerCase().includes(words), 'not said at ' + id); await k.page.screenshot({ path: `${k.out}/everything-stone-${id}-open-1440.png` }) }
   } },
   { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
