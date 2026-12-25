@@ -13,6 +13,7 @@
     "local": "node scripts/local.mjs",
     "typecheck": "next typegen && node node_modules/@typescript/native/lib/tsc.js --noEmit",
     "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint && npm test",
     "test": "npm run test:server && npm run test:ui",
     "test:server": "tsx --conditions=react-server --test --test-concurrency=2 \"tests/{server,museums}/**/*.test.ts\"",
     "test:ui": "tsx --test --test-concurrency=2 \"tests/ui/**/*.test.ts\"",

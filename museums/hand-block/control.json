@@ -1,0 +1,4471 @@
+{
+ "schema": 1,
+ "museum": "hand-block",
+ "commit": "5425a6ef808bb394442ba690a5cbee9be823a3c4",
+ "hours": ["morning","midday","golden","dusk","night"],
+ "qualities": ["low","medium","high","ultra"],
+ "items": [
+  {
+   "id": "artworks.title",
+   "area": "works",
+   "name": "Title (artwork)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.tradition",
+   "area": "works",
+   "name": "Tradition (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":48,"text":"tradition: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"tradition"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.artisan",
+   "area": "works",
+   "name": "Made by (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":49,"text":"artisan?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"artisan"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.artisanId",
+   "area": "works",
+   "name": "Maker (artwork)",
+   "help": "Empty: no maker card.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":63,"text":"artisanId: i === 0 ? MAKER : MAKER_2,"}],
+   "form": {"control":"item","to":"makers"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"artisanId"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.region",
+   "area": "works",
+   "name": "Region (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":52,"text":"region?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"region"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.material",
+   "area": "works",
+   "name": "Material (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":53,"text":"material?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"material"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.technique",
+   "area": "works",
+   "name": "Technique (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":54,"text":"technique?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"technique"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.year",
+   "area": "works",
+   "name": "Year (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":55,"text":"year?: string"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"year"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.description",
+   "area": "works",
+   "name": "Description (artwork)",
+   "words": ["label","caption","description"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 41,
+     "text": "const product = (o: Omit<SceneObjectConfig, 'zone' | 'interactive' | 'placeholder' | 'description' | 'links'> & { description?: string }): SceneObjectConfig => "
+    }
+   ],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"description"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.context",
+   "area": "works",
+   "name": "Context (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":57,"text":"context?: string"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.context","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"context"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.image",
+   "area": "works",
+   "name": "Image (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":59,"text":"image: string"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"image"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.deepZoom",
+   "area": "works",
+   "name": "Picture for looking closely (artwork)",
+   "help": "Filled in by Capture tools → Deep zoom.",
+   "code": [{"file":"src/museum/config/artworks.ts","line":69,"text":"deepZoom?: string"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"deepZoom"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.highRes",
+   "area": "works",
+   "name": "Very large picture (artwork)",
+   "help": "Optional, up to 8,000 px. Used by Examine closely when there is no deep zoom.",
+   "code": [{"file":"src/museum/config/artworks.ts","line":64,"text":"highRes?: string"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"highRes"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.placement.surface",
+   "area": "works",
+   "name": "Wall (artwork)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":73,"text":"surface: SurfaceId"}],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"placement.surface"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.placement.at",
+   "area": "works",
+   "name": "Where along the wall (artwork)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":74,"text":"at: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"placement.at"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.placement.centerHeight",
+   "area": "works",
+   "name": "Height of its middle (artwork)",
+   "help": "Empty: 1.6 m.",
+   "words": ["move","position","where","higher","lower"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":76,"text":"centerHeight?: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"placement.centerHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.frame",
+   "area": "works",
+   "name": "Frame style (artwork)",
+   "words": ["plinth","frame","podium","table"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":86,"text":"frame?: FrameConfig | FrameStyleId"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"frameless","label":"Frameless"},
+     {"value":"textile-panel","label":"Textile panel"},
+     {"value":"thin-black","label":"Thin black"},
+     {"value":"white","label":"White"},
+     {"value":"natural-wood","label":"Natural wood"},
+     {"value":"dark-wood","label":"Dark wood"},
+     {"value":"brass-slim","label":"Brass slim"},
+     {"value":"float-walnut","label":"Float walnut"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"frame"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.maxWidth",
+   "area": "works",
+   "name": "Widest (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":79,"text":"maxWidth: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"maxWidth"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.maxHeight",
+   "area": "works",
+   "name": "Tallest (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":80,"text":"maxHeight: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"maxHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.physicalWidth",
+   "area": "works",
+   "name": "True width (artwork)",
+   "help": "Optional: hangs the work at true size.",
+   "code": [{"file":"src/museum/config/artworks.ts","line":85,"text":"physicalWidth?: number"}],
+   "form": {"control":"number","step":0.01,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"physicalWidth"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.exhibitId",
+   "area": "works",
+   "name": "Shown together with (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":89,"text":"exhibitId?: string"}],
+   "form": {"control":"item","to":"exhibits"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"exhibitId"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.hero",
+   "area": "works",
+   "name": "One of the main works (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":71,"text":"hero?: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"hero"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.placeholder",
+   "area": "works",
+   "name": "Still needs content from the workshop (artwork)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.metadata",
+   "area": "works",
+   "name": "Other facts (artwork)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":93,"text":"metadata?: Record<string, string>"}],
+   "form": {"control":"pairs"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"metadata"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.alt",
+   "area": "works",
+   "name": "In words, for people who cannot see it (artwork)",
+   "help": "A short description of the image for screen readers and the text-only guide.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":64,"text":"alt: 'A timber wall shelving unit with folded printed cloths stacked on its shelves.',"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.alt","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"artworks","path":"alt"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.spotlight.enabled",
+   "area": "works",
+   "name": "Has its own light (artwork)",
+   "code": [{"file":"src/museum/exhibits/Artwork.tsx","line":209,"text":"if (config.spotlight?.enabled === false) return null"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"spotlight.enabled"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.spotlight.intensity",
+   "area": "works",
+   "name": "Strength of its light (artwork)",
+   "code": [
+    {
+     "file": "src/museum/exhibits/Artwork.tsx",
+     "line": 215,
+     "text": "const intensity = (config.spotlight?.intensity ?? LIGHTING.track.artworkIntensity) * (dist / 2.2) ** 2"
+    }
+   ],
+   "form": {"control":"number"},
+   "now": {"says":"the same as every picture"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"spotlight.intensity"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.spotlight.spread",
+   "area": "works",
+   "name": "Width of its light (artwork)",
+   "help": "1 just covers the frame.",
+   "code": [
+    {"file":"src/museum/exhibits/Artwork.tsx","line":213,"text":"const angle = coverAngle(layout.outer.w, layout.outer.h, dist, config.spotlight?.spread ?? 1)"}
+   ],
+   "form": {"control":"number"},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"artworks","path":"spotlight.spread"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "artworks.label",
+   "area": "works",
+   "name": "Has its own label on the wall (artwork)",
+   "help": "Off where several works share one label.",
+   "words": ["label","caption","description"],
+   "code": [{"file":"src/museum/exhibits/Artwork.tsx","line":253,"text":"{config.label !== false && <WallLabel config={config} position={labelPos} />}"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["exhibition","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"artworks","path":"label"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.title",
+   "area": "works",
+   "name": "Title (exhibit)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.tradition",
+   "area": "works",
+   "name": "Tradition (exhibit)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":48,"text":"tradition: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.tradition","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"tradition"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.artworkId",
+   "area": "works",
+   "name": "Shown together with (exhibit)",
+   "code": [{"file":"src/museum/config/exhibits.ts","line":24,"text":"artworkId: string"}],
+   "form": {"control":"item","to":"artworks"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"artworkId"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.artisan",
+   "area": "works",
+   "name": "Made by (exhibit)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":49,"text":"artisan?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.artisan","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"artisan"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.artisanId",
+   "area": "works",
+   "name": "Maker (exhibit)",
+   "help": "Empty: no maker card.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":63,"text":"artisanId: i === 0 ? MAKER : MAKER_2,"}],
+   "form": {"control":"item","to":"makers"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"artisanId"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.region",
+   "area": "works",
+   "name": "Region (exhibit)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":52,"text":"region?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.region","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"region"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.material",
+   "area": "works",
+   "name": "Material (exhibit)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":53,"text":"material?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.material","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"material"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.technique",
+   "area": "works",
+   "name": "Technique (exhibit)",
+   "code": [{"file":"src/museum/config/artworks.ts","line":54,"text":"technique?: string"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.technique","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"technique"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.description",
+   "area": "works",
+   "name": "Description (exhibit)",
+   "words": ["label","caption","description"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 41,
+     "text": "const product = (o: Omit<SceneObjectConfig, 'zone' | 'interactive' | 'placeholder' | 'description' | 'links'> & { description?: string }): SceneObjectConfig => "
+    }
+   ],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"description"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.model",
+   "area": "works",
+   "name": "3D model (exhibit)",
+   "help": "Empty: the museum shows a stand-in piece.",
+   "words": ["3D","scan","glb"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":116,"text":").flatMap<SceneObjectConfig>(([id, x, z, h, model, mh, author, title]) => ["}],
+   "form": {"control":"file","accept":"model"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"model"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.modelScale",
+   "area": "works",
+   "name": "Scale of the model (exhibit)",
+   "words": ["3D","scan","glb"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 118,
+     "text": "{ id: `${id}-object`, title, kind: 'vessel', model: cc0(model), modelScale: 1, position: [x, h, z], height: mh, zone: 'shop', credit: PH(author, model) },"
+    }
+   ],
+   "form": {"control":"number","step":0.01},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"modelScale"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.placement.surface",
+   "area": "works",
+   "name": "Wall (exhibit)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":73,"text":"surface: SurfaceId"}],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"placement.surface"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.placement.at",
+   "area": "works",
+   "name": "Where along the wall (exhibit)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":74,"text":"at: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"placement.at"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.inkColor",
+   "area": "works",
+   "name": "Colour of the stand-in (exhibit)",
+   "help": "Only when there is no 3D model, where the stand-in uses it.",
+   "code": [{"file":"src/museum/config/exhibits.ts","line":39,"text":"inkColor: string"}],
+   "form": {"control":"colour"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"inkColor"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.placeholderMotif",
+   "area": "works",
+   "name": "Pattern of the stand-in (exhibit)",
+   "help": "Only when there is no 3D model, where the stand-in uses it.",
+   "code": [{"file":"src/museum/config/exhibits.ts","line":35,"text":"placeholderMotif: MotifId"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"rosette","label":"Rosette"},
+     {"value":"teardrop","label":"Teardrop"},
+     {"value":"star-lattice","label":"Star lattice"},
+     {"value":"leaf-trail","label":"Leaf trail"},
+     {"value":"diamond","label":"Diamond"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"placeholderMotif"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.placeholder",
+   "area": "works",
+   "name": "Still needs content from the workshop (exhibit)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.alt",
+   "area": "works",
+   "name": "In words, for people who cannot see it (exhibit)",
+   "help": "A short description of the piece for screen readers and the text-only guide.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":64,"text":"alt: 'A timber wall shelving unit with folded printed cloths stacked on its shelves.',"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.alt","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"exhibits","path":"alt"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibits.placeholderSize",
+   "area": "works",
+   "name": "Size of the stand-in: width and height in metres (exhibit)",
+   "code": [
+    {
+     "file": "src/museum/exhibits/Artifact3D.tsx",
+     "line": 41,
+     "text": "<HandBlockPlaceholder motif={exhibit.placeholderMotif} size={exhibit.placeholderSize} inkColor={exhibit.inkColor} />"
+    }
+   ],
+   "form": {"control":"json"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"exhibits","path":"placeholderSize"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.kicker",
+   "area": "works",
+   "name": "Line above the title (infographic panel)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":216,"text":").map<SceneObjectConfig>(([id, x, kicker, logo]) => ({"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.kicker","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"infographics","path":"kicker"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.title",
+   "area": "works",
+   "name": "Title (infographic panel)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"infographics","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.body",
+   "area": "works",
+   "name": "Text (infographic panel)",
+   "words": ["label","caption","description"],
+   "code": [{"file":"src/museum/config/infographics.ts","line":19,"text":"body: string"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.body","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"infographics","path":"body"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.steps",
+   "area": "works",
+   "name": "Steps (infographic panel)",
+   "code": [{"file":"src/museum/config/infographics.ts","line":21,"text":"steps?: string[]"}],
+   "form": {"control":"lines","translations":{"path":"i18n.{lang}.steps","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"infographics","path":"steps"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.icon",
+   "area": "works",
+   "name": "Icon (infographic panel)",
+   "code": [{"file":"src/museum/config/infographics.ts","line":22,"text":"icon: InfographicIcon"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"map","label":"Map"},{"value":"dye","label":"Dye"},{"value":"block","label":"Block"},{"value":"process","label":"Process"}]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"icon"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.placement.surface",
+   "area": "works",
+   "name": "Wall (infographic panel)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":73,"text":"surface: SurfaceId"}],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"placement.surface"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.placement.at",
+   "area": "works",
+   "name": "Where along the wall (infographic panel)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":74,"text":"at: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"placement.at"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.placement.centerHeight",
+   "area": "works",
+   "name": "Height of its middle (infographic panel)",
+   "help": "Empty: 1.6 m.",
+   "words": ["move","position","where","higher","lower"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":76,"text":"centerHeight?: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"placement.centerHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.width",
+   "area": "works",
+   "name": "Panel width (infographic panel)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":197,"text":"props: { width: 0.9 },"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.height",
+   "area": "works",
+   "name": "Panel height (infographic panel)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":61,"text":"height: 2.5,"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"height"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "infographics.placeholder",
+   "area": "works",
+   "name": "Still needs content from the workshop (infographic panel)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"infographics","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.title",
+   "area": "works",
+   "name": "Title (video)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"videos","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.description",
+   "area": "works",
+   "name": "Description (video)",
+   "words": ["label","caption","description"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 41,
+     "text": "const product = (o: Omit<SceneObjectConfig, 'zone' | 'interactive' | 'placeholder' | 'description' | 'links'> & { description?: string }): SceneObjectConfig => "
+    }
+   ],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"videos","path":"description"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.src",
+   "area": "works",
+   "name": "Video file (video)",
+   "code": [{"file":"src/museum/config/videos.ts","line":21,"text":"src: string"}],
+   "form": {"control":"file","accept":"video"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"src"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.poster",
+   "area": "works",
+   "name": "Poster image (video)",
+   "code": [{"file":"src/museum/config/videos.ts","line":22,"text":"poster?: string"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"poster"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.placement.surface",
+   "area": "works",
+   "name": "Wall (video)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":73,"text":"surface: SurfaceId"}],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"placement.surface"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.placement.at",
+   "area": "works",
+   "name": "Where along the wall (video)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":74,"text":"at: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"placement.at"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.placement.centerHeight",
+   "area": "works",
+   "name": "Height of its middle (video)",
+   "words": ["move","position","where","higher","lower"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":76,"text":"centerHeight?: number"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"placement.centerHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.width",
+   "area": "works",
+   "name": "Screen width (video)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":197,"text":"props: { width: 0.9 },"}],
+   "form": {"control":"number","step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.screen",
+   "area": "works",
+   "name": "Kind of screen (video)",
+   "code": [{"file":"src/museum/config/decor.ts","line":100,"text":"screen: DecorMaterialKey"}],
+   "form": {"control":"choice","options":[{"value":"flat","label":"Flat"},{"value":"led-wall","label":"Wall of light"},{"value":"curved","label":"Curved"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"screen"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.playback",
+   "area": "works",
+   "name": "When it plays (video)",
+   "code": [{"file":"src/museum/config/videos.ts","line":51,"text":"playback: 'proximity' | 'always' | 'click'"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"proximity","label":"When somebody is near"},{"value":"always","label":"Always"},{"value":"click","label":"When clicked"}]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"playback"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.loop",
+   "area": "works",
+   "name": "Starts again at the end (video)",
+   "code": [{"file":"src/museum/config/videos.ts","line":54,"text":"loop: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"loop"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.placeholder",
+   "area": "works",
+   "name": "Still needs content from the workshop (video)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.alt",
+   "area": "works",
+   "name": "In words, for people who cannot see it (video)",
+   "help": "A short description of the film for screen readers and the text-only guide.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":64,"text":"alt: 'A timber wall shelving unit with folded printed cloths stacked on its shelves.',"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.alt","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"videos","path":"alt"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.curveDeg",
+   "area": "works",
+   "name": "Bend of a curved screen (video)",
+   "code": [{"file":"src/museum/media/screenMath.ts","line":25,"text":"const th = ((cfg.curveDeg ?? 30) * Math.PI) / 180"}],
+   "form": {"control":"number","unit":"°"},
+   "now": 30,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"curveDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.mode",
+   "area": "works",
+   "name": "Sound (video)",
+   "words": ["video"],
+   "code": [{"file":"src/museum/media/VideoScreen.tsx","line":492,"text":"if (!el || cfg.audio.mode === 'none') return"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.mode"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.volume",
+   "area": "works",
+   "name": "Loudness (video)",
+   "words": ["video"],
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 584,
+     "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":1,"step":0.05},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.volume"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.refDistance",
+   "area": "works",
+   "name": "Full loudness within (video)",
+   "words": ["video"],
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 584,
+     "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+    }
+   ],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.refDistance"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.rolloff",
+   "area": "works",
+   "name": "How fast it fades with distance (video)",
+   "words": ["video"],
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 584,
+     "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+    }
+   ],
+   "form": {"control":"number"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.rolloff"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.maxDistance",
+   "area": "works",
+   "name": "Fades until (video)",
+   "words": ["video"],
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 584,
+     "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
+    }
+   ],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.maxDistance"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.speakers",
+   "area": "works",
+   "name": "Places of the loudspeakers (video)",
+   "words": ["video"],
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 583,
+     "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
+    }
+   ],
+   "form": {"control":"json"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.speakers"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.channels",
+   "area": "works",
+   "name": "Channels in the file (video)",
+   "words": ["video"],
+   "code": [{"file":"src/museum/media/videoAudio.ts","line":231,"text":"const override = cfg.audio.channels"}],
+   "form": {"control":"choice","options":[{"value":2,"label":"Two"},{"value":6,"label":"Six (5.1)"},{"value":8,"label":"Eight (7.1)"}]},
+   "now": {"says":"what the file says"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.channels"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.audio.reverb",
+   "area": "works",
+   "name": "Echo of the room (video)",
+   "words": ["video"],
+   "code": [{"file":"src/museum/media/videoAudio.ts","line":133,"text":"const reverbAmount = cfg.audio.reverb ?? 0.16"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"audio.reverb"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.lightSpill",
+   "area": "works",
+   "name": "The screen lights the room (video)",
+   "code": [{"file":"src/museum/media/VideoScreen.tsx","line":620,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}],
+   "form": {"control":"switch"},
+   "now": {"says":"only a curved screen does"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"lightSpill"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.activationDistance",
+   "area": "works",
+   "name": "Plays when somebody is within (video)",
+   "code": [{"file":"src/museum/media/VideoScreen.tsx","line":425,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"activationDistance"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.zone",
+   "area": "works",
+   "name": "Plays while somebody is in (video)",
+   "code": [{"file":"src/museum/media/VideoScreen.tsx","line":424,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}],
+   "form": {"control":"room"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"zone"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.kind",
+   "area": "works",
+   "name": "Hangs or stands (video)",
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 86,
+     "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"wall","label":"On the wall"},{"value":"portrait","label":"On a stand of its own, upright"}]},
+   "now": "wall",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"kind"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.stand.x",
+   "area": "works",
+   "name": "Its stand, east (video)",
+   "help": "When there is a stand, it is used and not the wall.",
+   "words": ["plinth","frame","podium","table"],
+   "code": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"stand.x"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.stand.z",
+   "area": "works",
+   "name": "Its stand, south (video)",
+   "words": ["plinth","frame","podium","table"],
+   "code": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"stand.z"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.stand.rotationDeg",
+   "area": "works",
+   "name": "Its stand turned by (video)",
+   "help": "0 looks south.",
+   "words": ["plinth","frame","podium","table"],
+   "code": [{"file":"src/museum/media/screenMath.ts","line":16,"text":"if (cfg.stand) {"}],
+   "form": {"control":"number","unit":"°"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"stand.rotationDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "videos.cropAspect",
+   "area": "works",
+   "name": "Width of the upright picture for a height of 1 (portrait)",
+   "code": [
+    {
+     "file": "src/museum/media/VideoScreen.tsx",
+     "line": 86,
+     "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+    }
+   ],
+   "form": {"control":"number"},
+   "now": 0.5625,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"videos","path":"cropAspect"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.title",
+   "area": "works",
+   "name": "Title (object)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"objects","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.description",
+   "area": "works",
+   "name": "Description (object)",
+   "words": ["label","caption","description"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 41,
+     "text": "const product = (o: Omit<SceneObjectConfig, 'zone' | 'interactive' | 'placeholder' | 'description' | 'links'> & { description?: string }): SceneObjectConfig => "
+    }
+   ],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.description","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"objects","path":"description"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.kind",
+   "area": "works",
+   "name": "Built-in model (object)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":57,"text":"kind: 'shop-shelf',"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"printing-table","label":"Printing table"},
+     {"value":"dye-vat","label":"Dye vat"},
+     {"value":"drying-line","label":"Drying line"},
+     {"value":"block-shelf","label":"Block shelf"},
+     {"value":"pigment-station","label":"Pigment station"},
+     {"value":"wash-tank","label":"Wash tank"},
+     {"value":"fabric-rolls","label":"Fabric rolls"},
+     {"value":"carving-bench","label":"Carving bench"},
+     {"value":"textile-banner","label":"Suspended textile banner"},
+     {"value":"plant-bed","label":"Plant bed"},
+     {"value":"tree","label":"Tree"},
+     {"value":"water-channel","label":"Water channel"},
+     {"value":"grand-desk","label":"Grand desk"},
+     {"value":"planter","label":"Planter"},
+     {"value":"speaker","label":"Speaker"},
+     {"value":"theatre-seating","label":"Theatre seating"},
+     {"value":"garden-bench","label":"Garden bench"},
+     {"value":"column","label":"Column"},
+     {"value":"vessel","label":"Vessel"},
+     {"value":"stool","label":"Stool"},
+     {"value":"crate","label":"Crate"},
+     {"value":"centrepiece","label":"Carved block centrepiece"},
+     {"value":"map-wall","label":"Map of India wall"},
+     {"value":"vitrine","label":"Table vitrine of hand blocks"},
+     {"value":"pedestal","label":"Plaster pedestal"},
+     {"value":"print-studio","label":"Print studio"},
+     {"value":"visitors-wall","label":"Visitors’ Wall (approved prints)"},
+     {"value":"splat","label":"Artisan capture (figure in light)"},
+     {"value":"shop-shelf","label":"Shop shelf"},
+     {"value":"shop-table","label":"Shop table"},
+     {"value":"shop-counter","label":"Shop counter"},
+     {"value":"stole-rail","label":"Stole rail"},
+     {"value":"bookcase","label":"Bookcase"},
+     {"value":"reading-table","label":"Reading table"},
+     {"value":"lounge-set","label":"Lounge set"},
+     {"value":"pattern-lectern","label":"Pattern book lectern"},
+     {"value":"drawing-wall","label":"Drawing wall"},
+     {"value":"resource-board","label":"Resource board"},
+     {"value":"credits-panel","label":"Credits / partners panel"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"kind"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.model",
+   "area": "works",
+   "name": "3D model (object)",
+   "words": ["3D","scan","glb"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":116,"text":").flatMap<SceneObjectConfig>(([id, x, z, h, model, mh, author, title]) => ["}],
+   "form": {"control":"file","accept":"model"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"model"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.modelScale",
+   "area": "works",
+   "name": "Scale of the model (object)",
+   "words": ["3D","scan","glb"],
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 118,
+     "text": "{ id: `${id}-object`, title, kind: 'vessel', model: cc0(model), modelScale: 1, position: [x, h, z], height: mh, zone: 'shop', credit: PH(author, model) },"
+    }
+   ],
+   "form": {"control":"number","step":0.01},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"modelScale"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.position",
+   "area": "works",
+   "name": "Where it stands (object)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":58,"text":"position: [SHOP.maxX - 0.225, 0, z],"}],
+   "form": {"control":"point","unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"position"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.rotationDeg",
+   "area": "works",
+   "name": "Turned by (object)",
+   "words": ["rotate","face"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":59,"text":"rotationDeg: -90,"}],
+   "form": {"control":"number","step":1,"unit":"°"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"rotationDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.zone",
+   "area": "works",
+   "name": "Room (object)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":46,"text":"zone: 'shop',"}],
+   "form": {"control":"room"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"zone"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.interactive",
+   "area": "works",
+   "name": "Opens a panel when clicked (object)",
+   "words": ["click","tap","open"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":42,"text":"interactive: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"interactive"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.inspectable",
+   "area": "works",
+   "name": "Can be turned round in the viewer (object)",
+   "words": ["click","tap","open"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":167,"text":"inspectable: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"inspectable"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.placeholder",
+   "area": "works",
+   "name": "Still needs content from the workshop (object)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.alt",
+   "area": "works",
+   "name": "In words, for people who cannot see it (object)",
+   "help": "A short description of the object for screen readers and the text-only guide.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":64,"text":"alt: 'A timber wall shelving unit with folded printed cloths stacked on its shelves.',"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.alt","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work","lang"],
+   "by": {"record":{"type":"objects","path":"alt"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.height",
+   "area": "works",
+   "name": "Height (object)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"src/museum/models/SceneObjects.tsx","line":63,"text":"<GLTFModel url={config.model} scale={config.modelScale} height={config.height} />"}],
+   "form": {"control":"number","unit":"m"},
+   "now": {"says":"the height of its built-in model"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"height"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.footprint",
+   "area": "works",
+   "name": "Room it takes on the floor: along x and z in metres (object)",
+   "help": "Without it visitors walk through it.",
+   "code": [{"file":"src/museum/architecture/Wings.tsx","line":303,"text":"if (o.zone !== 'workshop' || !o.interactive || !o.footprint) continue"}],
+   "form": {"control":"json"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"footprint"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.artisanId",
+   "area": "works",
+   "name": "Maker (object)",
+   "code": [{"file":"app/guide/page.tsx","line":267,"text":"const p = item.artisanId ? artisans.get(item.artisanId) : undefined"}],
+   "form": {"control":"item","to":"makers"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"artisanId"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.links",
+   "area": "works",
+   "name": "Links in its panel (object)",
+   "code": [
+    {
+     "file": "src/museum/models/library.tsx",
+     "line": 395,
+     "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"links"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.links.label",
+   "area": "works",
+   "name": "Words of the link (object)",
+   "code": [
+    {
+     "file": "src/museum/models/library.tsx",
+     "line": 395,
+     "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+    }
+   ],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"links[].label"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.links.href",
+   "area": "works",
+   "name": "Where it leads (object)",
+   "help": "Without it the link is not shown.",
+   "code": [
+    {
+     "file": "src/museum/models/library.tsx",
+     "line": 395,
+     "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+    }
+   ],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"links[].href"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.links.note",
+   "area": "works",
+   "name": "Note beside it (object)",
+   "code": [
+    {
+     "file": "src/museum/models/library.tsx",
+     "line": 395,
+     "text": "const items = (config.links ?? []).filter((l) => !!resolveHref(l.label, l.href, config.artisanId))"
+    }
+   ],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"links[].note"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.credit.author",
+   "area": "works",
+   "name": "Credit: who made the model (object)",
+   "words": ["credit","author"],
+   "code": [{"file":"src/museum/ui/InfoPanel.tsx","line":302,"text":"{t('info.model')}: {vm.credit.author} ·{' '}"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"credit.author"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.credit.source",
+   "area": "works",
+   "name": "Credit: where it is from (object)",
+   "words": ["credit","author"],
+   "code": [{"file":"src/museum/ui/InfoPanel.tsx","line":303,"text":"{/^https?:\\/\\//.test(vm.credit.source) ? ("}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"credit.source"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.credit.license",
+   "area": "works",
+   "name": "Credit: licence (object)",
+   "words": ["rights","copyright"],
+   "code": [{"file":"src/museum/ui/InfoPanel.tsx","line":310,"text":"· {vm.credit.license}"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"credit.license"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.motif",
+   "area": "works",
+   "name": "Block motif (printing table)",
+   "code": [{"file":"src/museum/models/workshop.tsx","line":53,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"rosette","label":"Rosette"},
+     {"value":"teardrop","label":"Teardrop"},
+     {"value":"star-lattice","label":"Star lattice"},
+     {"value":"leaf-trail","label":"Leaf trail"},
+     {"value":"diamond","label":"Diamond"}
+    ]
+   },
+   "now": "rosette",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.motif"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.ink",
+   "area": "works",
+   "name": "Ink colour (printing table)",
+   "code": [{"file":"src/museum/models/workshop.tsx","line":54,"text":"const ink = str(config, 'ink', '#2c3f6b')"}],
+   "form": {"control":"colour"},
+   "now": "#2c3f6b",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.ink"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.printed",
+   "area": "works",
+   "name": "Share of the cloth printed (printing table)",
+   "code": [{"file":"src/museum/models/workshop.tsx","line":55,"text":"const printed = num(config, 'printed', 0.62)"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01},
+   "now": 0.62,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.printed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.liquid",
+   "area": "works",
+   "name": "Dye colour (dye vat)",
+   "code": [{"file":"src/museum/models/workshop.tsx","line":142,"text":"const liquid = str(config, 'liquid', '#1f2d52')"}],
+   "form": {"control":"colour"},
+   "now": "#1f2d52",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.liquid"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cloths",
+   "area": "works",
+   "name": "Cloths (drying line)",
+   "code": [{"file":"src/museum/models/courtyard.tsx","line":80,"text":"const n = Math.max(1, Math.round(num(config, 'cloths', 4)))"}],
+   "form": {"control":"slider","min":1,"max":12,"step":1},
+   "now": 4,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cloths"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.images",
+   "area": "works",
+   "name": "Cloth images (drying line)",
+   "help": "Comma-separated image addresses, one per cloth.",
+   "code": [{"file":"src/museum/models/courtyard.tsx","line":81,"text":"const images = str(config, 'images', '')"}],
+   "form": {"control":"longtext"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.images"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.motif.carving-bench",
+   "area": "works",
+   "name": "Block being carved (carving bench)",
+   "code": [{"file":"src/museum/models/workshop.tsx","line":53,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"rosette","label":"Rosette"},
+     {"value":"teardrop","label":"Teardrop"},
+     {"value":"star-lattice","label":"Star lattice"},
+     {"value":"leaf-trail","label":"Leaf trail"},
+     {"value":"diamond","label":"Diamond"}
+    ]
+   },
+   "now": "star-lattice",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.motif"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.width",
+   "area": "works",
+   "name": "Cloth width (textile banner)",
+   "code": [{"file":"src/museum/models/SceneObjects.tsx","line":48,"text":"const w = num(o, 'width', 1.3)"}],
+   "form": {"control":"slider","min":0.3,"max":4,"step":0.05,"unit":"m"},
+   "now": 1.3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cable",
+   "area": "works",
+   "name": "Cable drop (textile banner)",
+   "code": [{"file":"src/museum/models/atrium.tsx","line":25,"text":"const cable = num(config, 'cable', 0.4)"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.05,"unit":"m"},
+   "now": 0.4,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cable"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.image",
+   "area": "works",
+   "name": "Printed cloth image (textile banner)",
+   "code": [{"file":"src/museum/models/atrium.tsx","line":26,"text":"const image = str(config, 'image', '')"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.image"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seats",
+   "area": "works",
+   "name": "Seats (theatre seating)",
+   "code": [{"file":"src/museum/models/atrium.tsx","line":215,"text":"const n = Math.max(1, Math.round(num(config, 'seats', 8)))"}],
+   "form": {"control":"slider","min":1,"max":40,"step":1},
+   "now": 8,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seats"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.motif.centrepiece",
+   "area": "works",
+   "name": "Carved motif (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":453,"text":"const motif = str(config, 'motif', 'rosette') as MotifId"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"rosette","label":"Rosette"},
+     {"value":"teardrop","label":"Teardrop"},
+     {"value":"star-lattice","label":"Star lattice"},
+     {"value":"leaf-trail","label":"Leaf trail"},
+     {"value":"diamond","label":"Diamond"}
+    ]
+   },
+   "now": "rosette",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.motif"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.ink.centrepiece",
+   "area": "works",
+   "name": "Ink colour (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":454,"text":"const ink = str(config, 'ink', '#8a3b2b')"}],
+   "form": {"control":"colour"},
+   "now": "#8a3b2b",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.ink"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.wood",
+   "area": "works",
+   "name": "Block wood (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":455,"text":"const wood = str(config, 'wood', 'teak') === 'rosewood' ? 'rosewood' : 'teak'"}],
+   "form": {"control":"choice","options":[{"value":"teak","label":"Teak"},{"value":"rosewood","label":"Rosewood"}]},
+   "now": "teak",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.wood"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.dome",
+   "area": "works",
+   "name": "Glass dome (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":456,"text":"const dome = config.props?.dome === true"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.dome"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.spin",
+   "area": "works",
+   "name": "Turntable speed (rad/s) (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":457,"text":"const spin = num(config, 'spin', 0.15)"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01},
+   "now": 0.15,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.spin"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.light",
+   "area": "works",
+   "name": "Accent light strength (centrepiece)",
+   "code": [{"file":"src/museum/models/centrepiece.tsx","line":406,"text":"const k = num(config, 'light', 1)"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.light"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.width.map-wall",
+   "area": "works",
+   "name": "Panel width (map wall)",
+   "code": [{"file":"src/museum/models/mapWall.tsx","line":341,"text":"const W = num(config, 'width', 8)"}],
+   "form": {"control":"slider","min":1,"max":12,"step":0.05,"unit":"m"},
+   "now": 8,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.height",
+   "area": "works",
+   "name": "Panel height (map wall)",
+   "code": [{"file":"src/museum/models/mapWall.tsx","line":342,"text":"const H = num(config, 'height', 4.6)"}],
+   "form": {"control":"slider","min":1,"max":8,"step":0.05,"unit":"m"},
+   "now": 4.6,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.height"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.bottom",
+   "area": "works",
+   "name": "Bottom edge height (map wall)",
+   "code": [{"file":"src/museum/models/mapWall.tsx","line":343,"text":"const bottom = num(config, 'bottom', 0.65)"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.05,"unit":"m"},
+   "now": 0.65,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.bottom"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.title",
+   "area": "works",
+   "name": "Title (map wall)",
+   "code": [{"file":"src/museum/models/mapWall.tsx","line":344,"text":"const title = str(config, 'title', 'A Map of Making')"}],
+   "form": {"control":"text"},
+   "now": "A Map of Making",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.pins",
+   "area": "works",
+   "name": "Craft cluster pins (map wall)",
+   "help": "longitude,latitude pairs separated by “;”, e.g. 73.6,25.2;78.2,22.6. Not drawn while the object needs content.",
+   "words": ["atlas","craft map"],
+   "code": [{"file":"src/museum/models/mapWall.tsx","line":346,"text":"const pinStr = config.placeholder ? '' : str(config, 'pins', '')"}],
+   "form": {"control":"longtext"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"objects","path":"props.pins"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.motifs",
+   "area": "works",
+   "name": "Blocks shown (vitrine)",
+   "help": "Comma-separated, from: rosette, teardrop, star-lattice, leaf-trail, diamond",
+   "code": [{"file":"src/museum/models/display.tsx","line":33,"text":"const motifs = str(config, 'motifs', 'rosette,diamond,leaf-trail')"}],
+   "form": {"control":"text"},
+   "now": "rosette,diamond,leaf-trail",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.motifs"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cover",
+   "area": "works",
+   "name": "Glass cover (pedestal)",
+   "code": [{"file":"src/museum/models/display.tsx","line":95,"text":"const cover = config.props?.cover === true"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cover"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cols",
+   "area": "works",
+   "name": "Columns (visitors wall)",
+   "code": [{"file":"src/museum/models/printStudio.tsx","line":307,"text":"const cols = Math.max(1, Math.round(num(config, 'cols', 8)))"}],
+   "form": {"control":"slider","min":1,"max":20,"step":1},
+   "now": 8,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cols"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.rows",
+   "area": "works",
+   "name": "Rows (visitors wall)",
+   "code": [{"file":"src/museum/models/printStudio.tsx","line":308,"text":"const rows = Math.max(1, Math.round(num(config, 'rows', 3)))"}],
+   "form": {"control":"slider","min":1,"max":8,"step":1},
+   "now": 3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.rows"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.width.visitors-wall",
+   "area": "works",
+   "name": "Wall width (visitors wall)",
+   "code": [{"file":"src/museum/models/printStudio.tsx","line":309,"text":"const width = num(config, 'width', 6.2)"}],
+   "form": {"control":"slider","min":1,"max":12,"step":0.05,"unit":"m"},
+   "now": 6.2,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.bottom.visitors-wall",
+   "area": "works",
+   "name": "Bottom edge height (visitors wall)",
+   "code": [{"file":"src/museum/models/printStudio.tsx","line":310,"text":"const bottom = num(config, 'bottom', 1.0)"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.05,"unit":"m"},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.bottom"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.title.visitors-wall",
+   "area": "works",
+   "name": "Title (visitors wall)",
+   "code": [{"file":"src/museum/models/printStudio.tsx","line":311,"text":"const title = str(config, 'title', 'The Visitors’ Wall')"}],
+   "form": {"control":"text"},
+   "now": "The Visitors’ Wall",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seat",
+   "area": "works",
+   "name": "Seat height (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":195,"text":"const seat = num(config, 'seat', 0.6)"}],
+   "form": {"control":"slider","min":0.2,"max":1.2,"step":0.01,"unit":"m"},
+   "now": 0.6,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seat"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.tableHeight",
+   "area": "works",
+   "name": "Table height (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":196,"text":"const tableH = num(config, 'tableHeight', 0.86)"}],
+   "form": {"control":"slider","min":0.4,"max":1.4,"step":0.01,"unit":"m"},
+   "now": 0.86,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.tableHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.reach",
+   "area": "works",
+   "name": "Reach to the table (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":197,"text":"const reach = num(config, 'reach', 0.42)"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01,"unit":"m"},
+   "now": 0.42,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.reach"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.glow",
+   "area": "works",
+   "name": "Glow colour (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":198,"text":"const color = str(config, 'glow', '#e6eef5')"}],
+   "form": {"control":"colour"},
+   "now": "#e6eef5",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.glow"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cardTitle",
+   "area": "works",
+   "name": "Card title (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":199,"text":"const title = str(config, 'cardTitle', 'The printer’s place')"}],
+   "form": {"control":"text"},
+   "now": "The printer’s place",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cardTitle"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cardText",
+   "area": "works",
+   "name": "Card text (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":200,"text":"const line = str(config, 'cardText', 'A figure in light, seated where the printing is done.')"}],
+   "form": {"control":"longtext"},
+   "now": "A figure in light, seated where the printing is done.",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cardText"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cardSide",
+   "area": "works",
+   "name": "Card side (1 right, −1 left) (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":224,"text":"const cardSide = num(config, 'cardSide', 1)"}],
+   "form": {"control":"slider","min":-1,"max":1,"step":2},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cardSide"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.splatScale",
+   "area": "works",
+   "name": "Capture scale (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":251,"text":"const s = num(config, 'splatScale', 1)"}],
+   "form": {"control":"slider","min":0.05,"max":10,"step":0.05},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.splatScale"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.splatY",
+   "area": "works",
+   "name": "Capture height offset (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":252,"text":"const y = num(config, 'splatY', 0)"}],
+   "form": {"control":"number","step":0.01,"unit":"m"},
+   "now": 0,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.splatY"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.splatRotDeg",
+   "area": "works",
+   "name": "Capture rotation (splat)",
+   "code": [{"file":"src/museum/models/artisan.tsx","line":253,"text":"const r = THREE.MathUtils.degToRad(num(config, 'splatRotDeg', 0))"}],
+   "form": {"control":"slider","min":-180,"max":180,"step":1,"unit":"°"},
+   "now": 0,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.splatRotDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seed",
+   "area": "works",
+   "name": "Arrangement (seed) (shop shelf)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}],
+   "form": {"control":"number","step":1},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cushions",
+   "area": "works",
+   "name": "Cushions on the shelves (shop shelf)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":54,"text":"const withCushions = config.props?.cushions === true"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cushions"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seed.shop-table",
+   "area": "works",
+   "name": "Arrangement (seed) (shop table)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}],
+   "form": {"control":"number","step":1},
+   "now": 3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cushions.shop-table",
+   "area": "works",
+   "name": "Cushions on the table (shop table)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":54,"text":"const withCushions = config.props?.cushions === true"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cushions"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.count",
+   "area": "works",
+   "name": "Stoles (stole rail)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":136,"text":"const count = Math.round(num(config, 'count', 7))"}],
+   "form": {"control":"slider","min":1,"max":16,"step":1},
+   "now": 7,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.count"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seed.stole-rail",
+   "area": "works",
+   "name": "Arrangement (seed) (stole rail)",
+   "code": [{"file":"src/museum/models/shop.tsx","line":53,"text":"const seed = num(config, 'seed', 1)"}],
+   "form": {"control":"number","step":1},
+   "now": 21,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seed.bookcase",
+   "area": "works",
+   "name": "Arrangement (seed) (bookcase)",
+   "code": [{"file":"src/museum/models/library.tsx","line":99,"text":"const seed = num(config, 'seed', 31)"}],
+   "form": {"control":"number","step":1},
+   "now": 31,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.chairs",
+   "area": "works",
+   "name": "Chairs (reading table)",
+   "code": [{"file":"src/museum/models/library.tsx","line":183,"text":"const chairs = Math.round(num(config, 'chairs', 3))"}],
+   "form": {"control":"slider","min":0,"max":8,"step":1},
+   "now": 3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.chairs"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.lamps",
+   "area": "works",
+   "name": "Lamps (reading table)",
+   "words": ["diya","candles","Diwali"],
+   "code": [{"file":"src/museum/models/library.tsx","line":184,"text":"const lamps = Math.round(num(config, 'lamps', 2))"}],
+   "form": {"control":"slider","min":0,"max":4,"step":1},
+   "now": 2,
+   "reach": ["exhibition","work"],
+   "wants": ["room","hour"],
+   "by": {"record":{"type":"objects","path":"props.lamps"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.seed.pattern-lectern",
+   "area": "works",
+   "name": "Arrangement (seed) (pattern lectern)",
+   "code": [{"file":"src/museum/models/library.tsx","line":99,"text":"const seed = num(config, 'seed', 31)"}],
+   "form": {"control":"number","step":1},
+   "now": 41,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.seed"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.cols.drawing-wall",
+   "area": "works",
+   "name": "Columns (drawing wall)",
+   "code": [{"file":"src/museum/models/library.tsx","line":345,"text":"const cols = Math.round(num(config, 'cols', 3))"}],
+   "form": {"control":"slider","min":1,"max":8,"step":1},
+   "now": 3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.cols"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.rows.drawing-wall",
+   "area": "works",
+   "name": "Rows (drawing wall)",
+   "code": [{"file":"src/museum/models/library.tsx","line":346,"text":"const rows = Math.round(num(config, 'rows', 2))"}],
+   "form": {"control":"slider","min":1,"max":6,"step":1},
+   "now": 2,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.rows"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.bottom.drawing-wall",
+   "area": "works",
+   "name": "Bottom edge height (drawing wall)",
+   "code": [{"file":"src/museum/models/library.tsx","line":347,"text":"const bottom = num(config, 'bottom', 0.95)"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.05,"unit":"m"},
+   "now": 0.95,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.bottom"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.width.resource-board",
+   "area": "works",
+   "name": "Board width (resource board)",
+   "code": [{"file":"src/museum/models/library.tsx","line":391,"text":"const w = num(config, 'width', 0.9)"}],
+   "form": {"control":"slider","min":0.3,"max":3,"step":0.05,"unit":"m"},
+   "now": 0.9,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.width.credits-panel",
+   "area": "works",
+   "name": "Panel width (credits panel)",
+   "code": [{"file":"src/museum/models/credits.tsx","line":16,"text":"const w = num(config, 'width', 2.3)"}],
+   "form": {"control":"slider","min":0.5,"max":6,"step":0.05,"unit":"m"},
+   "now": 2.3,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.width"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.panelHeight",
+   "area": "works",
+   "name": "Panel height (credits panel)",
+   "code": [{"file":"src/museum/models/credits.tsx","line":17,"text":"const h = num(config, 'panelHeight', 1.5)"}],
+   "form": {"control":"slider","min":0.3,"max":4,"step":0.05,"unit":"m"},
+   "now": 1.5,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.panelHeight"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.center",
+   "area": "works",
+   "name": "Centre height (credits panel)",
+   "code": [{"file":"src/museum/models/credits.tsx","line":18,"text":"const cy = num(config, 'center', 1.75)"}],
+   "form": {"control":"slider","min":0.5,"max":4,"step":0.05,"unit":"m"},
+   "now": 1.75,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.center"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.kicker",
+   "area": "works",
+   "name": "Kicker (credits panel)",
+   "code": [{"file":"src/museum/models/credits.tsx","line":19,"text":"const kicker = str(config, 'kicker', 'Presented by')"}],
+   "form": {"control":"text"},
+   "now": "Presented by",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.kicker"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "objects.props.logo",
+   "area": "works",
+   "name": "Logo (credits panel)",
+   "words": ["partners","sponsors"],
+   "code": [{"file":"src/museum/models/credits.tsx","line":20,"text":"const logo = str(config, 'logo', '/brand/dc-handicrafts.png')"}],
+   "form": {"control":"file","accept":"image"},
+   "now": "/brand/dc-handicrafts.png",
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"objects","path":"props.logo"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "introduction.kicker",
+   "area": "home",
+   "name": "Line above the title (introduction)",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"src/museum/materials/wallGraphics.ts","line":173,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.kicker","languages":["hi","bn"]}},
+   "now": "A Virtual Exhibition",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"introduction","path":"kicker"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "introduction.title",
+   "area": "home",
+   "name": "Title on the wall and at the door (introduction)",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"src/museum/materials/wallGraphics.ts","line":144,"text":"const titleW100 = ctx.measureText(T.title).width"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": "Hand Block Printing",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"introduction","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "introduction.subtitle",
+   "area": "home",
+   "name": "Line under the title (introduction)",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"src/museum/materials/wallGraphics.ts","line":185,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.subtitle","languages":["hi","bn"]}},
+   "now": "Carved wood · pigment · cloth",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"introduction","path":"subtitle"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "introduction.intro",
+   "area": "home",
+   "name": "Introduction (introduction)",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"src/museum/materials/wallGraphics.ts","line":154,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.intro","languages":["hi","bn"]}},
+   "now": "Every pattern in these galleries begins as a block of carved wood pressed by hand onto cloth. Walk on to meet the textiles, the blocks that made them, and the craft between the two.",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"introduction","path":"intro"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "welcome.title",
+   "area": "home",
+   "name": "Title of the welcome (welcome)",
+   "words": ["welcome","loading page"],
+   "code": [
+    {
+     "file": "app/guide/page.tsx",
+     "line": 286,
+     "text": "const welcomeTitle = (lang === 'en' ? str(content.welcome?.title) : str(content.welcome?.i18n?.[lang]?.title)) ?? t('guide.welcome')"
+    }
+   ],
+   "form": {"control":"text","translations":{"path":"i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": "Welcome",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"welcome","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "welcome.body",
+   "area": "home",
+   "name": "Welcome (welcome)",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"app/guide/page.tsx","line":287,"text":"const welcomeBody = str(loc(content.welcome, 'body', lang))"}],
+   "form": {"control":"longtext","translations":{"path":"i18n.{lang}.body","languages":["hi","bn"]}},
+   "now": "Follow the central passage to the galleries. Galleries A, B and C open either side of it, the craft court lies beyond the reveal wall, and doorways lead on to Gallery D and the dye-garden courtyard.",
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"welcome","path":"body"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops",
+   "area": "walks",
+   "name": "Stops (guided tour)",
+   "help": "At most 80. Without any the museum gives its own tour.",
+   "code": [{"file":"src/museum/content/content.ts","line":81,"text":"TOUR_OVERRIDE.stops = Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.id",
+   "area": "walks",
+   "name": "Id (guided tour)",
+   "words": ["tour","route","guided walk"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":26,"text":"const cc0 = (id: string) => `/models/opt/cc0/${id}.glb`"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].id"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.place",
+   "area": "walks",
+   "name": "Where one is (guided tour)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":331,"text":"place: string"}],
+   "form": {"control":"text","maxLength":120,"translations":{"path":"stops[].i18n.{lang}.place","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"tour","path":"stops[].place"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.title",
+   "area": "walks",
+   "name": "Title (guided tour)",
+   "words": ["tour","route","guided walk"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","maxLength":200,"translations":{"path":"stops[].i18n.{lang}.title","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"tour","path":"stops[].title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.text",
+   "area": "walks",
+   "name": "What is said (guided tour)",
+   "code": [
+    {
+     "file": "src/museum/config/objects.ts",
+     "line": 298,
+     "text": ").flatMap<SceneObjectConfig>(([slug, ph, square, title, hi, bn, text, alt, textHi, textBn], i) => {"
+    }
+   ],
+   "form": {"control":"longtext","maxLength":4000,"translations":{"path":"stops[].i18n.{lang}.text","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"tour","path":"stops[].text"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.view.x",
+   "area": "walks",
+   "name": "Stands at, east (guided tour)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":116,"text":").flatMap<SceneObjectConfig>(([id, x, z, h, model, mh, author, title]) => ["}],
+   "form": {"control":"number","min":-200,"max":200,"step":0.1,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].view.x"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.view.z",
+   "area": "walks",
+   "name": "Stands at, south (guided tour)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":53,"text":"...[2.8, 6.0].map<SceneObjectConfig>((z, i) =>"}],
+   "form": {"control":"number","min":-200,"max":200,"step":0.1,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].view.z"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.view.yawDeg",
+   "area": "walks",
+   "name": "Looks towards (guided tour)",
+   "help": "0 is north, 90 east.",
+   "code": [{"file":"src/museum/config/layout.ts","line":333,"text":"spawn: { x: number; z: number; yawDeg: number }"}],
+   "form": {"control":"number","step":1,"unit":"°"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].view.yawDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.view.pitchDeg",
+   "area": "walks",
+   "name": "Looks up or down (guided tour)",
+   "code": [{"file":"src/museum/config/museum.ts","line":145,"text":"start: { x: 0, z: 18.6, yawDeg: 0, pitchDeg: 2 },"}],
+   "form": {"control":"slider","min":-90,"max":90,"step":1,"unit":"°"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].view.pitchDeg"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.dwellSec",
+   "area": "walks",
+   "name": "Stays (guided tour)",
+   "code": [{"file":"src/museum/tour/engine.ts","line":270,"text":"run.dwellMs = (stop.dwellSec ?? TOUR.dwellSec) * 1000"}],
+   "form": {"control":"slider","min":1,"max":600,"step":1,"unit":"s"},
+   "now": 11,
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].dwellSec"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.item.kind",
+   "area": "walks",
+   "name": "What it is about: kind (guided tour)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":57,"text":"kind: 'shop-shelf',"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"artwork","label":"Artwork"},
+     {"value":"exhibit","label":"Exhibit"},
+     {"value":"infographic","label":"Infographic panel"},
+     {"value":"video","label":"Video"},
+     {"value":"object","label":"Object"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].item.kind"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.item.id",
+   "area": "walks",
+   "name": "What it is about (guided tour)",
+   "help": "The id of a record of that kind.",
+   "code": [{"file":"src/museum/config/amenities.ts","line":26,"text":"const cc0 = (id: string) => `/models/opt/cc0/${id}.glb`"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"tour","path":"stops[].item.id"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "tour.stops.narrationAudio.en",
+   "area": "walks",
+   "name": "Recorded voice (guided tour)",
+   "help": "Without one the text is read by the browser.",
+   "code": [{"file":"src/museum/tour/engine.ts","line":136,"text":"const url = stop.narrationAudio?.[lang]"}],
+   "form": {"control":"file","accept":"audio","translations":{"path":"stops[].narrationAudio.{lang}","languages":["hi","bn"]}},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","lang"],
+   "by": {"record":{"type":"tour","path":"stops[].narrationAudio.en"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.name",
+   "area": "bazaar",
+   "name": "Name (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/layout.ts","line":329,"text":"name: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"name"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.cluster",
+   "area": "bazaar",
+   "name": "Village or cluster (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":14,"text":"cluster: string"}],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"cluster"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.craft",
+   "area": "bazaar",
+   "name": "Craft (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [
+    {
+     "file": "src/museum/config/tour.ts",
+     "line": 213,
+     "text": "text: 'The north wall of the craft court carries four panels about the craft, flanked by two tall printed panels.',"
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"craft"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.bio",
+   "area": "bazaar",
+   "name": "Their story (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":16,"text":"bio: string"}],
+   "form": {"control":"longtext","maxLength":5000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"bio"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.portrait",
+   "area": "bazaar",
+   "name": "Portrait (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/videos.ts","line":182,"text":"kind: 'portrait',"}],
+   "form": {"control":"file","maxLength":1000,"accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"portrait"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.contact",
+   "area": "bazaar",
+   "name": "Contact (maker)",
+   "help": "Visitors can see it.",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":19,"text":"contact: string"}],
+   "form": {"control":"text","maxLength":300},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"contact"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.website",
+   "area": "bazaar",
+   "name": "Website (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":21,"text":"website: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"website"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.shopUrl",
+   "area": "bazaar",
+   "name": "Where to buy (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":23,"text":"shopUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"shopUrl"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.commissionUrl",
+   "area": "bazaar",
+   "name": "Where to order a work (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":25,"text":"commissionUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"commissionUrl"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.verified",
+   "area": "bazaar",
+   "name": "Details are confirmed (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":26,"text":"verified: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"verified"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.placeholder",
+   "area": "bazaar",
+   "name": "Stand-in, not shown to visitors (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":43,"text":"placeholder: true,"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"placeholder"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "makers.sort",
+   "area": "bazaar",
+   "name": "Order in lists (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":28,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"sort"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.title",
+   "area": "home",
+   "name": "Title (exhibition)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":56,"text":"title: i === 0 ? 'Folded printed lengths' : 'Printed cushion covers & lengths',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"title"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.subtitle",
+   "area": "home",
+   "name": "Subtitle (exhibition)",
+   "code": [
+    {
+     "file": "src/museum/config/infographics.ts",
+     "line": 78,
+     "text": "export const EXHIBITION_TITLE: { kicker: string; title: string; subtitle: string; intro: string; i18n?: ContentI18n<'kicker' | 'title' | 'subtitle' | 'intro'> }"
+    }
+   ],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"subtitle"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.slug",
+   "area": "home",
+   "name": "Web address (exhibition)",
+   "help": "2 to 60 small letters, digits and “-”.",
+   "code": [
+    {
+     "file": "src/museum/config/objects.ts",
+     "line": 298,
+     "text": ").flatMap<SceneObjectConfig>(([slug, ph, square, title, hi, bn, text, alt, textHi, textBn], i) => {"
+    }
+   ],
+   "form": {"control":"text","maxLength":60},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"slug"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.status",
+   "area": "home",
+   "name": "Who can visit (exhibition)",
+   "help": "The exhibition people arrive in is always open to everybody.",
+   "code": [{"file":"src/museum/content/exhibition.ts","line":14,"text":"status: 'draft' | 'published'"}],
+   "form": {"control":"choice","options":[{"value":"draft","label":"Only staff"},{"value":"published","label":"Everybody"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"status"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.sort",
+   "area": "home",
+   "name": "Order in lists (exhibition)",
+   "code": [{"file":"src/museum/content/artisans.ts","line":28,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"sort"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "exhibitions.theme.accent",
+   "area": "home",
+   "name": "Accent colour (exhibition)",
+   "words": ["colour","brand"],
+   "code": [{"file":"src/museum/content/content.ts","line":82,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "form": {"control":"colour"},
+   "now": {"says":"the museum’s own colour"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"theme.accent"}},
+   "since": "9edb513a4086b628bec7aa580f3a482f477ae487"
+  },
+  {
+   "id": "walking.speed",
+   "area": "walking",
+   "name": "Walking",
+   "code": [{"file":"src/museum/sutradhar/values.ts","line":14,"text":"v.walkSpeed = setting('walking', 'speed')"}],
+   "form": {"control":"slider","min":0.6,"max":2.5,"step":0.05,"unit":"m/s"},
+   "now": 1.35,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.run",
+   "area": "walking",
+   "name": "Running",
+   "help": "With the shift key.",
+   "words": ["fast"],
+   "code": [{"file":"src/museum/sutradhar/values.ts","line":15,"text":"v.briskSpeed = Math.max(setting('walking', 'run'), v.walkSpeed)"}],
+   "form": {"control":"slider","min":1,"max":5,"step":0.1,"unit":"m/s"},
+   "now": 2.3,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.eyes",
+   "area": "walking",
+   "name": "Height of the eyes",
+   "help": "Lower: as a child, or from a wheelchair.",
+   "words": ["child","wheelchair","tall"],
+   "code": [{"file":"src/museum/sutradhar/values.ts","line":16,"text":"v.eyeHeight = setting('walking', 'eyes')"}],
+   "form": {"control":"slider","min":1.1,"max":1.9,"step":0.01,"unit":"m"},
+   "now": 1.62,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.look",
+   "area": "walking",
+   "name": "How fast one looks round",
+   "help": "With the mouse, a finger and the arrow keys. Of what the museum was made with, which is 1.",
+   "words": ["mouse","sensitivity","drag"],
+   "code": [
+    {"file":"src/museum/navigation/VisitorController.tsx","line":211,"text":"L.yaw += turn * TURN_SPEED * setting('walking', 'look') * dt"},
+    {"file":"src/museum/sutradhar/values.ts","line":18,"text":"v.lookSensitivity = BUILT_LOOK * setting('walking', 'look')"}
+   ],
+   "form": {"control":"slider","min":0.4,"max":2.5,"step":0.1},
+   "now": 1,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.wide",
+   "area": "walking",
+   "name": "How much one sees at once",
+   "help": "From top to bottom. Above 65 things at the edge look stretched.",
+   "words": ["wide angle","lens","zoom"],
+   "code": [{"file":"src/museum/sutradhar/values.ts","line":17,"text":"v.fov = setting('walking', 'wide')"}],
+   "form": {"control":"slider","min":45,"max":75,"step":1,"unit":"°"},
+   "now": 58,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.click",
+   "area": "walking",
+   "name": "A click on the floor walks there",
+   "code": [{"file":"src/museum/navigation/WalkFloor.tsx","line":71,"text":"over.current = setting('walking', 'click') && e.pointerType === 'mouse'"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "walking.ripple",
+   "area": "walking",
+   "name": "Ripples where one clicked",
+   "code": [
+    {
+     "file": "src/museum/navigation/WalkFloor.tsx",
+     "line": 82,
+     "text": "mark.current = { x: p.x, z: p.z, t: st.reducedMotion || !setting('walking', 'ripple') ? Infinity : 0 }"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.brightness",
+   "area": "sky",
+   "name": "Brightness of the picture",
+   "help": "Of what the museum was made with, which is 1.",
+   "words": ["too dark","too bright","exposure"],
+   "code": [{"file":"src/museum/lighting/NightLights.tsx","line":24,"text":"const BRIGHTNESS = setting('light', 'brightness')"}],
+   "form": {"control":"slider","min":0.7,"max":1.4,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room","hour"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.night",
+   "area": "sky",
+   "name": "How well one sees in the dark",
+   "help": "Eyes get used to the dark. Of what the museum was made with, which is 1.",
+   "code": [{"file":"src/museum/lighting/NightLights.tsx","line":26,"text":"const NIGHT_EYES = setting('light', 'night') - 1"}],
+   "form": {"control":"slider","min":0.7,"max":1.8,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.sun",
+   "area": "sky",
+   "name": "Strength of the direct sun and moon",
+   "help": "Of what the museum was made with, which is 1.",
+   "words": ["sunlight"],
+   "code": [{"file":"src/museum/lighting/SkyAndSun.tsx","line":121,"text":"l.intensity = p.intensity * setting('light', 'sun')"}],
+   "form": {"control":"slider","min":0.4,"max":1.6,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["hour"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.lamps",
+   "area": "sky",
+   "name": "Strength of the spotlights",
+   "help": "Of what the museum was made with, which is 1.",
+   "words": ["spotlights","bowls","chandelier"],
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":19,"text":"const LAMPS = setting('light', 'lamps')"}],
+   "form": {"control":"slider","min":0.4,"max":1.6,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room","hour"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.warmth",
+   "area": "sky",
+   "name": "Warmth of the spotlights",
+   "help": "Below 0 whiter, above 0 more golden.",
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":20,"text":"const WARMTH = setting('light', 'warmth')"}],
+   "form": {"control":"slider","min":-1,"max":1,"step":0.1},
+   "now": 0,
+   "reach": ["museum"],
+   "wants": ["room"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.hour",
+   "area": "sky",
+   "name": "Hour at the start",
+   "help": "A visitor who has chosen another finds that one again.",
+   "words": ["time of day","morning","night"],
+   "code": [{"file":"src/museum/state/store.ts","line":169,"text":"timeOfDay: setting('light', 'hour'),"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"morning","label":"Morning"},
+     {"value":"midday","label":"Midday"},
+     {"value":"golden","label":"Golden hour"},
+     {"value":"dusk","label":"Dusk"},
+     {"value":"night","label":"Night"}
+    ]
+   },
+   "now": "midday",
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "light.turned",
+   "area": "sky",
+   "name": "The sun and the moon turned by",
+   "help": "Above 0 clockwise, seen from above.",
+   "code": [{"file":"src/museum/lighting/timeOfDayState.ts","line":35,"text":"const turned = setting('light', 'turned')"}],
+   "form": {"control":"slider","min":-60,"max":60,"step":5,"unit":"°"},
+   "now": 0,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "quality.start",
+   "area": "quality",
+   "name": "Quality at the start",
+   "help": "Never more than the device can do. A visitor’s own choice goes first.",
+   "words": ["slow computer","low","high"],
+   "code": [{"file":"src/museum/config/quality.ts","line":165,"text":"if (setting('quality', 'start') !== 'auto') {"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"auto","label":"What the device can do"},
+     {"value":"low","label":"Low"},
+     {"value":"medium","label":"Medium"},
+     {"value":"high","label":"High"},
+     {"value":"ultra","label":"Ultra"}
+    ]
+   },
+   "now": "auto",
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "quality.shadows",
+   "area": "quality",
+   "name": "Shadows",
+   "help": "Off: none on any device.",
+   "code": [{"file":"src/museum/config/quality.ts","line":148,"text":"if (!setting('quality', 'shadows')) p.shadows = false"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "wants": ["quality"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "quality.mirrors",
+   "area": "quality",
+   "name": "Reflections in floors",
+   "help": "Only on Ultra.",
+   "words": ["mirror","water","floor"],
+   "code": [{"file":"src/museum/config/quality.ts","line":149,"text":"if (!setting('quality', 'mirrors')) p.floorReflections = false"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "wants": ["quality"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "quality.glow",
+   "area": "quality",
+   "name": "Glow round lamps",
+   "help": "Only from High up.",
+   "words": ["bloom"],
+   "code": [{"file":"src/museum/config/quality.ts","line":150,"text":"if (!setting('quality', 'glow')) p.bloom = false"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "wants": ["quality"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "quality.finest",
+   "area": "quality",
+   "name": "Finest picture",
+   "help": "Dots of the screen for each dot of the page, at most. Lower is faster on sharp screens.",
+   "code": [{"file":"src/museum/config/quality.ts","line":151,"text":"const finest = setting('quality', 'finest')"}],
+   "form": {"control":"slider","min":1,"max":2,"step":0.25},
+   "now": 2,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.on",
+   "area": "sound",
+   "name": "Sound is on when one enters",
+   "words": ["mute","silent"],
+   "code": [{"file":"src/museum/state/store.ts","line":135,"text":"soundOn: setting('sound', 'on'),"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.rooms",
+   "area": "sound",
+   "name": "Loudness of rooms and footsteps",
+   "help": "Not of the films. Of what the museum was made with, which is 1.",
+   "words": ["ambience","quiet","loud"],
+   "code": [{"file":"src/museum/media/soundscape.ts","line":340,"text":"out.gain.value = setting('sound', 'rooms')"}],
+   "form": {"control":"slider","min":0,"max":1.25,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room","hour"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.steps",
+   "area": "sound",
+   "name": "Loudness of the footsteps",
+   "help": "0: none. Of what the museum was made with, which is 1.",
+   "code": [{"file":"src/museum/media/soundscape.ts","line":100,"text":"const FOOT_LEVEL = 0.75 * setting('sound', 'steps')"}],
+   "form": {"control":"slider","min":0,"max":1.5,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.echo",
+   "area": "sound",
+   "name": "Echo of the footsteps",
+   "help": "Of what the museum was made with, which is 1.",
+   "words": ["reverberation","reverb"],
+   "code": [{"file":"src/museum/media/soundscape.ts","line":90,"text":"const ECHO = setting('sound', 'echo')"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 1,
+   "reach": ["museum"],
+   "wants": ["room"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.guide",
+   "area": "sound",
+   "name": "The guided tour begins with its voice",
+   "help": "Its recording in the visitor’s language, or the voice of the device.",
+   "words": ["voice","narration"],
+   "code": [{"file":"src/museum/tour/engine.ts","line":52,"text":"if (setting('sound', 'guide') && narrationSupported()) useTour.setState({ narration: true })"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "sound.pace",
+   "area": "sound",
+   "name": "Pace of the device’s voice",
+   "code": [{"file":"src/museum/tour/engine.ts","line":122,"text":"u.rate = setting('sound', 'pace')"}],
+   "form": {"control":"slider","min":0.6,"max":1.4,"step":0.05},
+   "now": 0.95,
+   "reach": ["museum"],
+   "wants": ["lang"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.approach",
+   "area": "works",
+   "name": "A click on a work walks up to it",
+   "code": [{"file":"src/museum/navigation/focus.ts","line":14,"text":"if (!setting('works', 'approach')) {"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.prompt",
+   "area": "works",
+   "name": "Name of the work one stands at",
+   "code": [{"file":"src/museum/ui/ProximityPrompt.tsx","line":23,"text":"const visible = setting('works', 'prompt') && !!nearby && !blocked && !touring"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.closer",
+   "area": "works",
+   "name": "Looking closely",
+   "help": "The buttons that open a work to turn it or to come very near.",
+   "code": [
+    {"file":"src/museum/state/store.ts","line":161,"text":"if (inspecting === null || setting('works', 'closer')) set({ inspecting })"},
+    {"file":"src/museum/ui/InfoPanel.tsx","line":184,"text":"const closer = setting('works', 'closer')"},
+    {"file":"src/museum/ui/deepzoom/deepZoomStore.ts","line":16,"text":"if (setting('works', 'closer')) useExamine.setState({ artworkId })"}
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.listen",
+   "area": "works",
+   "name": "“Listen” at every work",
+   "help": "The device reads the text in the visitor’s language. A work with a recording always has the button.",
+   "code": [{"file":"src/museum/ui/Listen.tsx","line":42,"text":"if (!url && !(setting('works', 'listen') && narrationSupported() && paragraphs.length)) return null"}],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.share",
+   "area": "works",
+   "name": "Sharing a work",
+   "words": ["QR","link"],
+   "code": [{"file":"src/museum/share/ShareButton.tsx","line":54,"text":"if (!selection || !setting('works', 'share')) return null"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.film",
+   "area": "visitors",
+   "name": "Flight on arrival",
+   "words": ["opening film","arrival","intro"],
+   "code": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":62,"text":"if (typeof window === 'undefined' || !setting('visit', 'film')) return false"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.map",
+   "area": "visitors",
+   "name": "Map at the start",
+   "code": [{"file":"src/museum/state/store.ts","line":105,"text":"const MAP = setting('visit', 'map')"}],
+   "form": {"control":"choice","options":[{"value":"wide","label":"Open on wide screens"},{"value":"open","label":"Open"},{"value":"closed","label":"Closed"}]},
+   "now": "wide",
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.tour",
+   "area": "visitors",
+   "name": "Buttons of the guided tour",
+   "code": [
+    {"file":"src/museum/ui/EntryScreen.tsx","line":300,"text":"{setting('visit', 'tour') && ("},
+    {"file":"src/museum/ui/HUD.tsx","line":243,"text":"{(touring || setting('visit', 'tour')) && ("}
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.trail",
+   "area": "visitors",
+   "name": "Trail for families and schools",
+   "words": ["children","search"],
+   "code": [{"file":"src/museum/trail/TrailUI.tsx","line":107,"text":"if (!setting('visit', 'trail')) return null"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.photo",
+   "area": "visitors",
+   "name": "Taking photographs",
+   "words": ["buttons","toolbar","side panel"],
+   "code": [
+    {"file":"src/museum/ui/HUD.tsx","line":271,"text":"{setting('visit', 'photo') && ("},
+    {
+     "file": "src/museum/ui/PhotoMode.tsx",
+     "line": 23,
+     "text": "if (!setting('visit', 'photo') || m.phase !== 'entered' || m.inspecting || usePhoto.getState().on) return"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.headset",
+   "area": "visitors",
+   "name": "Headset",
+   "help": "Shown only where one is connected.",
+   "words": ["buttons","toolbar","side panel"],
+   "code": [{"file":"src/museum/xr/XRButtons.tsx","line":34,"text":"if (!supported || !setting('visit', 'headset')) return null"}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.whole",
+   "area": "visitors",
+   "name": "Button for the whole screen",
+   "words": ["buttons","toolbar","side panel"],
+   "code": [{"file":"src/museum/ui/HUD.tsx","line":299,"text":"{fs.supported && setting('visit', 'whole') && ("}],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "visit.hints",
+   "area": "visitors",
+   "name": "Hints after entering",
+   "code": [
+    {
+     "file": "src/museum/ui/HelpOverlay.tsx",
+     "line": 113,
+     "text": "<HintStrip entered={entered && setting('visit', 'hints')} coarse={coarse} suppressed={helpOpen || hintBlocked || touring} />"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "ease.calm",
+   "area": "visitors",
+   "name": "Calm motion from the start",
+   "help": "Each visitor can change these in Help. A device that asks for it always gets it.",
+   "words": ["reduced motion","dizzy","motion sickness"],
+   "code": [
+    {"file":"src/museum/a11y/A11yLayer.tsx","line":41,"text":"if (!stored) useMuseum.setState({ reducedMotion: mq.matches || setting('ease', 'calm') })"},
+    {
+     "file": "src/museum/state/store.ts",
+     "line": 110,
+     "text": "const out: A11yFlags = { reducedMotion: setting('ease', 'calm'), highContrast: setting('ease', 'contrast'), largeText: setting('ease', 'large') }"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "ease.contrast",
+   "area": "visitors",
+   "name": "Strong contrast from the start",
+   "words": ["accessibility","eyes"],
+   "code": [
+    {
+     "file": "src/museum/state/store.ts",
+     "line": 110,
+     "text": "const out: A11yFlags = { reducedMotion: setting('ease', 'calm'), highContrast: setting('ease', 'contrast'), largeText: setting('ease', 'large') }"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "ease.large",
+   "area": "visitors",
+   "name": "Larger letters from the start",
+   "words": ["accessibility","text size"],
+   "code": [
+    {
+     "file": "src/museum/state/store.ts",
+     "line": 110,
+     "text": "const out: A11yFlags = { reducedMotion: setting('ease', 'calm'), highContrast: setting('ease', 'contrast'), largeText: setting('ease', 'large') }"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": ["museum"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "search.title",
+   "area": "search",
+   "name": "Title",
+   "words": ["Google","SEO"],
+   "code": [
+    {"file":"app/linkCard.ts","line":12,"text":"const title = w.title || TITLE"},
+    {"file":"app/makers/[id]/page.tsx","line":114,"text":"{w.title}{' '}"},
+    {
+     "file": "app/page.tsx",
+     "line": 16,
+     "text": "return { title: w.title || 'Hand Block Printing — A Virtual Exhibition', ...(w.description ? { description: w.description } : {}), ...linkCard(w) }"
+    },
+    {"file":"src/server/handlers/exhibitions.ts","line":194,"text":"? `${b.status === 'published' ? 'Published' : 'Unpublished'} “${row.title}”`"}
+   ],
+   "form": {"control":"text","maxLength":70},
+   "now": {"says":"the museum’s own title"},
+   "reach": ["museum"],
+   "wants": ["exhibition","room","work","lang"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "search.description",
+   "area": "search",
+   "name": "Description",
+   "code": [
+    {
+     "file": "app/gallery/page.tsx",
+     "line": 11,
+     "text": "return { title: 'Virtual Gallery — Hand Block Printing', ...(w.description ? { description: w.description } : {}), ...linkCard(w) }"
+    },
+    {"file":"app/linkCard.ts","line":13,"text":"const description = w.description || DESCRIPTION"},
+    {
+     "file": "app/page.tsx",
+     "line": 16,
+     "text": "return { title: w.title || 'Hand Block Printing — A Virtual Exhibition', ...(w.description ? { description: w.description } : {}), ...linkCard(w) }"
+    }
+   ],
+   "form": {"control":"longtext","maxLength":200},
+   "now": {"says":"the museum’s own description"},
+   "reach": ["museum"],
+   "wants": ["exhibition","room","work","lang"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "search.picture",
+   "area": "search",
+   "name": "Picture of a shared link",
+   "words": ["preview","WhatsApp"],
+   "code": [{"file":"app/linkCard.ts","line":14,"text":"const picture = w.picture ? { url: w.picture, alt: title } : PICTURE"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"the museum’s own picture"},
+   "reach": ["museum"],
+   "wants": ["exhibition","room","work"],
+   "by": {"value":true},
+   "since": null
+  },
+  {
+   "id": "works.spoken",
+   "area": "works",
+   "name": "Recording of the text, read aloud",
+   "words": ["voice","audio guide","spoken text"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"file","accept":"audio"},
+   "reach": [],
+   "wants": ["work","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lamp",
+   "area": "works",
+   "name": "Its lamp: on or off",
+   "words": ["spotlight"],
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":28,"text":"penumbra: number"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["work","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lampStrength",
+   "area": "works",
+   "name": "Strength of its lamp",
+   "words": ["brighter","darker","spotlight"],
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":26,"text":"intensity: number"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["work","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lampWarmth",
+   "area": "works",
+   "name": "Warmth of its lamp",
+   "words": ["colour temperature","yellow","white"],
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":29,"text":"color: string"}],
+   "form": {"control":"slider","min":1800,"max":9000,"step":100,"unit":"K"},
+   "reach": [],
+   "wants": ["work","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lampAngle",
+   "area": "works",
+   "name": "Angle of its lamp",
+   "words": ["beam","cone"],
+   "code": [{"file":"src/museum/lighting/SpotPool.tsx","line":27,"text":"angle: number"}],
+   "form": {"control":"slider","min":5,"max":60,"step":1,"unit":"°"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.labelSide",
+   "area": "works",
+   "name": "Side on which its label stands",
+   "code": [{"file":"src/museum/exhibits/Artwork.tsx","line":134,"text":"function WallLabel({ config, position }: { config: ArtworkConfig; position: Vec3 }) {"}],
+   "form": {"control":"choice","options":[{"value":"left","label":"Left"},{"value":"right","label":"Right"},{"value":"none","label":"No label"}]},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.labelSize",
+   "area": "works",
+   "name": "Size of its label",
+   "code": [{"file":"src/museum/exhibits/Artwork.tsx","line":134,"text":"function WallLabel({ config, position }: { config: ArtworkConfig; position: Vec3 }) {"}],
+   "form": {"control":"slider","min":0.7,"max":1.6,"step":0.05},
+   "reach": [],
+   "wants": ["work","room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.walks",
+   "area": "works",
+   "name": "In which walks it is",
+   "words": ["tour","stop"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"json"},
+   "reach": [],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.shown",
+   "area": "works",
+   "name": "Shown or hidden",
+   "words": ["hide","show","remove"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.dates",
+   "area": "works",
+   "name": "Shown from and until",
+   "words": ["loan","temporary","schedule"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"date"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.order",
+   "area": "works",
+   "name": "Order in lists",
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"number","step":1},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.related",
+   "area": "works",
+   "name": "Works that belong with it",
+   "words": ["see also","similar"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.sale",
+   "area": "works",
+   "name": "For sale or not",
+   "words": ["price","buy","shop"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":44,"text":"export interface ArtworkConfig {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.frameKinds",
+   "area": "works",
+   "name": "The kinds of frame",
+   "code": [{"file":"src/museum/config/frames.ts","line":38,"text":"export const FRAME_STYLES: Record<FrameStyleId, FrameStyle> = {"}],
+   "form": {"control":"json"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.name",
+   "area": "rooms",
+   "name": "Name of a room",
+   "code": [{"file":"src/museum/config/layout.ts","line":329,"text":"name: string"}],
+   "form": {"control":"text"},
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.open",
+   "area": "rooms",
+   "name": "Open or closed",
+   "words": ["shut","closed for work"],
+   "code": [{"file":"src/museum/config/layout.ts","line":350,"text":"export const ZONES: Zone[] = ["}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.exposure",
+   "area": "rooms",
+   "name": "Exposure of the picture",
+   "code": [{"file":"src/museum/config/lighting.ts","line":15,"text":"exposure: 1.0,"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["room","hour","quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.colour",
+   "area": "rooms",
+   "name": "Colour of the light in a room",
+   "words": ["warm","cold","white balance"],
+   "code": [{"file":"src/museum/config/lighting.ts","line":23,"text":"colorK: 5600,"}],
+   "form": {"control":"slider","min":1800,"max":9000,"step":100,"unit":"K"},
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.arrive",
+   "area": "rooms",
+   "name": "Where one arrives, and looks",
+   "words": ["start","entry point"],
+   "code": [{"file":"src/museum/config/layout.ts","line":333,"text":"spawn: { x: number; z: number; yawDeg: number }"}],
+   "form": {"control":"point"},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.doors",
+   "area": "rooms",
+   "name": "Doors open or closed",
+   "words": ["door"],
+   "code": [{"file":"src/museum/config/layout.ts","line":350,"text":"export const ZONES: Zone[] = ["}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.signs",
+   "area": "rooms",
+   "name": "Signs in a room",
+   "words": ["board","way"],
+   "code": [
+    {
+     "file": "src/museum/amenities/signTextures.ts",
+     "line": 18,
+     "text": "const SERIF = '\"Cormorant Garamond\", \"Cormorant\", Georgia, \"Nirmala UI\", \"Noto Serif Devanagari\", \"Noto Serif Bengali\", serif'"
+    }
+   ],
+   "form": {"control":"text"},
+   "now": "\"Cormorant Garamond\", \"Cormorant\", Georgia, \"Nirmala UI\", \"Noto Serif Devanagari\", \"Noto Serif Bengali\", serif",
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.limits",
+   "area": "rooms",
+   "name": "Where one can walk",
+   "code": [{"file":"src/museum/navigation/collision.ts","line":12,"text":"export interface Collider extends Rect2 {"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It follows from the walls and the works. A work that is moved moves its own limit."},
+   "since": null
+  },
+  {
+   "id": "rooms.slowest",
+   "area": "rooms",
+   "name": "Slowest computer a room is given to",
+   "code": [{"file":"src/museum/navigation/zoneCulling.tsx","line":20,"text":"const MARGIN = 1.6"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"low","label":"Low"},{"value":"medium","label":"Medium"},{"value":"high","label":"High"},{"value":"ultra","label":"Ultra"}]
+   },
+   "now": 1.6,
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.order",
+   "area": "rooms",
+   "name": "Order of the rooms in lists",
+   "code": [
+    {
+     "file": "app/guide/guideData.ts",
+     "line": 20,
+     "text": "export const ROOM_ORDER: ZoneId[] = ['atrium', 'reception', 'passage', 'gallery-a', 'gallery-b', 'gallery-c', 'reveal', 'gallery-d', 'theatre', 'workshop', 'cou"
+    }
+   ],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.building",
+   "area": "rooms",
+   "name": "Shape and size of the rooms",
+   "code": [{"file":"src/museum/config/museum.ts","line":31,"text":"export const MUSEUM = {"}],
+   "form": null,
+   "now": {"says":"its own in each room"},
+   "nowAt": [{"at":"room:reception","value":{"width":10,"length":8,"ceilingHeight":3.8}},{"at":"room:passage","value":{"clearWidth":3.2,"length":18}}],
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.walls",
+   "area": "rooms",
+   "name": "Colour and matter of walls and floors",
+   "words": ["paint","plaster","floor"],
+   "code": [{"file":"src/museum/materials/materials.ts","line":15,"text":"export type MaterialKey ="}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.benches",
+   "area": "rooms",
+   "name": "Benches",
+   "words": ["seat"],
+   "code": [{"file":"src/museum/config/layout.ts","line":402,"text":"export const BENCH_SIZE = { length: 1.8, depth: 0.42, height: 0.44 }"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.ornament",
+   "area": "rooms",
+   "name": "Painted and carved ornament",
+   "code": [{"file":"src/museum/config/decor.ts","line":629,"text":"export const DECOR: DecorGroup[] = ["}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "sky.hourChoice",
+   "area": "sky",
+   "name": "Visitors may choose the hour",
+   "code": [{"file":"src/museum/ui/timeOfDay.ts","line":5,"text":"export const TIME_OPTIONS: { value: TimeOfDay; label: string; note: string }[] = ["}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.hours",
+   "area": "sky",
+   "name": "Which hours there are",
+   "code": [{"file":"src/museum/ui/timeOfDay.ts","line":5,"text":"export const TIME_OPTIONS: { value: TimeOfDay; label: string; note: string }[] = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.home",
+   "area": "sky",
+   "name": "Place whose sun is shown when none is known",
+   "words": ["latitude","Kharagpur","Kolkata"],
+   "code": [{"file":"src/museum/config/lighting.ts","line":14,"text":"export const LIGHTING = {"}],
+   "form": {"control":"pairs"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.sunset",
+   "area": "sky",
+   "name": "Colours of morning and evening",
+   "words": ["dusk","dawn","golden hour"],
+   "code": [{"file":"src/museum/lighting/SkyAndSun.tsx","line":115,"text":"if (u.duskSunDir) u.duskSunDir.value.copy(u.sunPosition.value)"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.dayLength",
+   "area": "sky",
+   "name": "How fast the hour glides to another",
+   "code": [{"file":"src/museum/lighting/NightLights.tsx","line":23,"text":"const EASE_PER_S = 1.6"}],
+   "form": {"control":"slider","min":0,"max":6,"step":0.1,"unit":"s"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.clouds",
+   "area": "sky",
+   "name": "Clouds",
+   "code": [{"file":"src/museum/lighting/nightSky.ts","line":21,"text":"const DECLS = /* glsl */ `"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.stars",
+   "area": "sky",
+   "name": "Stars",
+   "code": [
+    {
+     "file": "src/museum/lighting/nightSky.ts",
+     "line": 140,
+     "text": ".replace('    vec3 p = dir * scale;\\n', '    vec3 p = dir * scale;\\n    // a star never smaller than about a pixel (its energy kept): sub-pixel cores twinkle as"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.moon",
+   "area": "sky",
+   "name": "Size of the moon",
+   "words": ["bigger moon"],
+   "code": [{"file":"src/museum/lighting/nightSky.ts","line":14,"text":"moonDir: { value: THREE.Vector3 }"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.1},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.moonPhase",
+   "area": "sky",
+   "name": "Phase of the moon",
+   "code": [{"file":"src/museum/lighting/nightSky.ts","line":14,"text":"moonDir: { value: THREE.Vector3 }"}],
+   "form": {"control":"choice","options":[{"value":"real","label":"As it is tonight"},{"value":"full","label":"Always full"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.soft",
+   "area": "walking",
+   "name": "Softness of starting, stopping and turning",
+   "words": ["smooth","glide"],
+   "code": [{"file":"src/museum/navigation/VisitorController.tsx","line":265,"text":"const a = 1 - Math.exp(-V.acceleration * dt)"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.turnKeys",
+   "area": "walking",
+   "name": "Speed of turning with keys",
+   "code": [{"file":"src/museum/navigation/VisitorController.tsx","line":19,"text":"const TURN_SPEED = 1.6 // rad/s for arrow-key turning"}],
+   "form": {"control":"slider","min":0.5,"max":3,"step":0.1},
+   "now": 1.6,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.distance",
+   "area": "walking",
+   "name": "Distance kept from walls and works",
+   "code": [
+    {"file":"src/museum/navigation/collision.ts","line":50,"text":"export function resolveCircle(x: number, z: number, radius: number, out = { x: 0, z: 0 }) {"}
+   ],
+   "form": null,
+   "reach": [],
+   "by": {"none":"Narrow doors and ways are measured for this body: another width shuts some of them."},
+   "since": null
+  },
+  {
+   "id": "walking.filmLength",
+   "area": "walking",
+   "name": "Length of the flight at the entrance",
+   "code": [{"file":"src/museum/navigation/ArrivalFlight.tsx","line":25,"text":"export const ARRIVAL_SECONDS = 11"}],
+   "form": {"control":"slider","min":4,"max":30,"step":1,"unit":"s"},
+   "now": 11,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.way",
+   "area": "walking",
+   "name": "How the way to a place is found",
+   "code": [{"file":"src/museum/navigation/way.ts","line":12,"text":"export interface Spot {"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"A safety limit of the engine: finding the way must not hold the picture."},
+   "since": null
+  },
+  {
+   "id": "walking.touch",
+   "area": "walking",
+   "name": "The stick on a telephone",
+   "words": ["joystick","phone"],
+   "code": [{"file":"src/museum/ui/TouchJoystick.tsx","line":7,"text":"const DEADZONE = 0.08"}],
+   "form": {"control":"switch"},
+   "now": 0.08,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.buzz",
+   "area": "walking",
+   "name": "Trembling of the telephone",
+   "words": ["vibration","haptic"],
+   "code": [{"file":"src/museum/utils/buzz.ts","line":9,"text":"export function buzz(kind: keyof typeof TREMOR) {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.headsetTurn",
+   "area": "walking",
+   "name": "Walking and turning in a headset",
+   "code": [{"file":"src/museum/xr/VRRig.tsx","line":30,"text":"const ARC_SPEED = 7.5"}],
+   "form": {"control":"choice","options":[{"value":"steps","label":"In steps"},{"value":"smooth","label":"Smoothly"}]},
+   "now": 7.5,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.startPhone",
+   "area": "quality",
+   "name": "Quality at the start on telephones",
+   "code": [{"file":"src/museum/config/quality.ts","line":197,"text":"const coarse = window.matchMedia?.('(pointer: coarse)').matches"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"auto","label":"Auto"},{"value":"low","label":"Low"},{"value":"medium","label":"Medium"},{"value":"high","label":"High"}]
+   },
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.sharp",
+   "area": "quality",
+   "name": "Sharpness of the picture at each level",
+   "words": ["resolution","pixels","blurry"],
+   "code": [{"file":"src/museum/config/quality.ts","line":48,"text":"export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {"}],
+   "form": {"control":"slider","min":0.5,"max":2,"step":0.05},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.levels",
+   "area": "quality",
+   "name": "What else each level holds",
+   "code": [{"file":"src/museum/config/quality.ts","line":48,"text":"export const QUALITY_PRESETS: Record<QualityTier, QualityPreset> = {"}],
+   "form": null,
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "by": {"none":"Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone."},
+   "since": null
+  },
+  {
+   "id": "quality.grade",
+   "area": "quality",
+   "name": "Tone and contrast of the whole picture",
+   "words": ["contrast","grading","saturation"],
+   "code": [{"file":"src/museum/effects/PostFX.tsx","line":12,"text":"export function PostFX() {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.traced",
+   "area": "quality",
+   "name": "The slow picture that is reckoned ray by ray",
+   "words": ["ray tracing","path tracing"],
+   "code": [{"file":"src/museum/effects/rayTraceStore.ts","line":31,"text":"const KEY = 'museum.raytrace'"}],
+   "form": {"control":"switch"},
+   "now": "museum.raytrace",
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.all",
+   "area": "sound",
+   "name": "Loudness of everything",
+   "words": ["volume"],
+   "code": [{"file":"src/museum/media/audioEngine.ts","line":38,"text":"const MASTER_FADE = 0.35 // setTargetAtTime time constant (s)"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.35,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.wind",
+   "area": "sound",
+   "name": "Wind",
+   "code": [{"file":"src/museum/media/soundscape/outdoor.ts","line":170,"text":"const bed = (level: number, cutoff: number, sway: number) => {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.birds",
+   "area": "sound",
+   "name": "Birds",
+   "code": [
+    {
+     "file": "src/museum/media/soundscape/outdoor.ts",
+     "line": 28,
+     "text": "import { Kit, birdPhrase, burst, hdist, pick, pulse, rand, randInt, safe, tone, type Vec3 } from './synth'"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.crickets",
+   "area": "sound",
+   "name": "Crickets at night",
+   "code": [{"file":"src/museum/media/soundscape/outdoor.ts","line":197,"text":"const crickets = (count: number, level: number, sparse: boolean) => {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.voice",
+   "area": "sound",
+   "name": "Which voice speaks",
+   "code": [{"file":"src/museum/tour/engine.ts","line":101,"text":"function pickVoice(tag: string): SpeechSynthesisVoice | null {"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"any","label":"The device’s own"},
+     {"value":"female","label":"A woman’s, where there is one"},
+     {"value":"male","label":"A man’s, where there is one"}
+    ]
+   },
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.hush",
+   "area": "sound",
+   "name": "How far other sounds fall while somebody speaks",
+   "words": ["ducking","quieter"],
+   "code": [{"file":"src/museum/media/audioEngine.ts","line":39,"text":"const DUCK_DEPTH = 0.72 // ambience reduced by up to 72 % while a film is audible"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.05},
+   "now": 0.72,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.quietHours",
+   "area": "sound",
+   "name": "When it is quiet",
+   "code": [{"file":"src/museum/media/soundscape/outdoor.ts","line":30,"text":"const TODS: readonly TimeOfDay[] = ['morning', 'midday', 'golden', 'dusk', 'night']"}],
+   "form": {"control":"list"},
+   "now": ["morning","midday","golden","dusk","night"],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.light",
+   "area": "walks",
+   "name": "Hour and music at a stop",
+   "code": [{"file":"src/museum/config/tour.ts","line":77,"text":"export const TOUR_STOPS: TourStop[] = ["}],
+   "form": {"control":"choice","options":[{"value":"keep","label":"As it is"}]},
+   "reach": [],
+   "wants": ["exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.more",
+   "area": "walks",
+   "name": "Several walks: for children, for scholars, for a short visit",
+   "words": ["children","school","short"],
+   "code": [{"file":"src/museum/config/tour.ts","line":77,"text":"export const TOUR_STOPS: TourStop[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["exhibition","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.letters",
+   "area": "map",
+   "name": "Size of the names on the map",
+   "code": [{"file":"src/museum/ui/Minimap.tsx","line":254,"text":"<text className=\"ui-map__label\" x={cx} y={cy - 1.75} style={{ fontSize: l.size }}>"}],
+   "form": {"control":"slider","min":0.7,"max":1.6,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.labels",
+   "area": "map",
+   "name": "How a room’s name stands on the map",
+   "code": [
+    {
+     "file": "src/museum/ui/Minimap.tsx",
+     "line": 200,
+     "text": "<button type=\"button\" className=\"ui-icon-btn\" aria-label={t('map.hide')} onClick={() => setMapOpen(false)}>"
+    }
+   ],
+   "form": {"control":"pairs"},
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.colours",
+   "area": "map",
+   "name": "Colours of the map",
+   "code": [{"file":"src/museum/ui/Minimap.tsx","line":49,"text":"return <div className={`ui-fade${on ? ' is-on' : ''}`} aria-hidden=\"true\" />"}],
+   "form": {"control":"colour"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.span",
+   "area": "map",
+   "name": "How much the small map shows",
+   "code": [{"file":"src/museum/ui/Minimap.tsx","line":243,"text":"onKeyDown={(e) => {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.indiaOutline",
+   "area": "map",
+   "name": "Outline of India",
+   "words": ["border"],
+   "code": [{"file":"src/museum/exhibits/indiaGeometry.ts","line":39,"text":"export const INDIA_BOUNDS = {"}],
+   "form": null,
+   "now": {"minLongitude":68.206,"maxLongitude":97.394,"minLatitude":6.756,"maxLatitude":37.082},
+   "reach": [],
+   "by": {"none":"It is the outline of the Survey of India and is never changed."},
+   "since": null
+  },
+  {
+   "id": "home.cards",
+   "area": "home",
+   "name": "Cards of rooms: which, order, picture, words",
+   "words": ["home page","landing"],
+   "code": [{"file":"app/page.tsx","line":40,"text":"const SPACES: { id: string; name: string; line: string; image: string; wide?: boolean }[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.features",
+   "area": "home",
+   "name": "Cards of what one can do",
+   "code": [{"file":"app/page.tsx","line":62,"text":"const FEATURES: Feature[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.hero",
+   "area": "home",
+   "name": "Picture and words at the top",
+   "words": ["banner","headline"],
+   "code": [
+    {
+     "file": "app/landing/HeroMedia.tsx",
+     "line": 10,
+     "text": "export function HeroMedia({ poster, video, alt }: { poster: string | null; video: string | null; alt: string }) {"
+    }
+   ],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.sections",
+   "area": "home",
+   "name": "Sections: which are shown and in what order",
+   "code": [{"file":"app/page.tsx","line":32,"text":"const NAV: NavLink[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.steps",
+   "area": "home",
+   "name": "How to visit, in steps",
+   "code": [{"file":"app/page.tsx","line":118,"text":"const STEPS: { title: string; body: string }[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.news",
+   "area": "home",
+   "name": "Announcements, with dates",
+   "words": ["notice","news","closed"],
+   "code": [{"file":"app/page.tsx","line":151,"text":"export default async function LandingPage({ searchParams }: { searchParams: SearchParams }) {"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.tips",
+   "area": "home",
+   "name": "Tips while the museum loads",
+   "words": ["loading"],
+   "code": [
+    {
+     "file": "src/museum/ui/EntryScreen.tsx",
+     "line": 35,
+     "text": "const TIPS_DESKTOP: DictKey[] = ['entry.tip1', 'entry.tip3', 'entry.tip2', 'entry.tip4', 'entry.tip5', 'entry.tip6']"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": ["entry.tip1","entry.tip3","entry.tip2","entry.tip4","entry.tip5","entry.tip6"],
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.comments",
+   "area": "visitors",
+   "name": "Comments: allowed, held back until read, longest",
+   "words": ["guest book","moderation"],
+   "code": [{"file":"src/museum/ui/Comments.tsx","line":11,"text":"const MAX = 1000"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"at-once","label":"Shown at once"},{"value":"held","label":"Shown after somebody has read them"},{"value":"off","label":"None"}]
+   },
+   "now": 1000,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.badWords",
+   "area": "visitors",
+   "name": "Words that are not let through",
+   "words": ["swear words","filter"],
+   "code": [{"file":"src/museum/live/chatFilter.ts","line":5,"text":"const WORDS = ["}],
+   "form": {"control":"lines"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.answer",
+   "area": "visitors",
+   "name": "Answers to comments",
+   "code": [
+    {
+     "file": "src/server/handlers/comments.ts",
+     "line": 134,
+     "text": "const BULK_VERB: Record<string, string> = { hide: 'Hid', unhide: 'Showed', delete: 'Deleted' }"
+    }
+   ],
+   "form": null,
+   "now": {"hide":"Hid","unhide":"Showed","delete":"Deleted"},
+   "reach": [],
+   "by": {"none":"It is done at each comment, on Visitors, and is not a value of the museum."},
+   "since": null
+  },
+  {
+   "id": "visitors.prints",
+   "area": "visitors",
+   "name": "Prints visitors make and hand in",
+   "code": [{"file":"src/server/handlers/prints.ts","line":27,"text":"const PUBLIC_LIMIT = 24"}],
+   "form": {"control":"switch"},
+   "now": 24,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.live",
+   "area": "visitors",
+   "name": "Visits together",
+   "words": ["live","other visitors","chat"],
+   "code": [{"file":"src/museum/live/config.ts","line":20,"text":"export const LIVE = {"}],
+   "form": {"control":"switch"},
+   "now": {
+    "posHz": 5,
+    "idleMs": 4000,
+    "staleMs": 20000,
+    "maxVisible": 40,
+    "nearM": 14,
+    "farM": 32,
+    "announceMs": 8000,
+    "chatMinIntervalMs": 1500,
+    "chatBurst": 5,
+    "chatWindowMs": 20000,
+    "chatMaxLen": 240,
+    "chatHistory": 80
+   },
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.liveMost",
+   "area": "visitors",
+   "name": "How many visitors one sees",
+   "code": [{"file":"src/museum/live/config.ts","line":28,"text":"maxVisible: 40,"}],
+   "form": {"control":"slider","min":0,"max":100,"step":1},
+   "now": 40,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.school",
+   "area": "visitors",
+   "name": "Opening for schools",
+   "words": ["class","teacher","group"],
+   "code": [{"file":"src/museum/live/session.ts","line":63,"text":"const K_HOST = 'museum.live.host'"}],
+   "form": {"control":"list"},
+   "now": "museum.live.host",
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.guidePage",
+   "area": "visitors",
+   "name": "The museum as a page to read",
+   "code": [
+    {
+     "file": "app/guide/guideData.ts",
+     "line": 20,
+     "text": "export const ROOM_ORDER: ZoneId[] = ['atrium', 'reception', 'passage', 'gallery-a', 'gallery-b', 'gallery-c', 'reveal', 'gallery-d', 'theatre', 'workshop', 'cou"
+    }
+   ],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is made from the rooms and works, so it follows every change by itself."},
+   "since": null
+  },
+  {
+   "id": "visitors.counting",
+   "area": "visitors",
+   "name": "What is counted of a visit, and how long it is kept",
+   "words": ["analytics","privacy","statistics"],
+   "code": [{"file":"src/server/handlers/curatorAnalytics.ts","line":24,"text":"export const DEFAULT_RETENTION_DAYS = 180"}],
+   "form": {"control":"slider","min":7,"max":365,"step":1,"unit":"days"},
+   "now": 180,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.list",
+   "area": "languages",
+   "name": "Languages in the menu",
+   "code": [{"file":"src/museum/i18n/core.ts","line":19,"text":"export const LANGS: { value: Lang; native: string; english: string; bcp47: string }[] = ["}],
+   "form": {"control":"list"},
+   "now": [
+    {"value":"en","native":"English","english":"English","bcp47":"en-IN"},
+    {"value":"hi","native":"हिन्दी","english":"Hindi","bcp47":"hi-IN"},
+    {"value":"bn","native":"বাংলা","english":"Bengali","bcp47":"bn-IN"}
+   ],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.start",
+   "area": "languages",
+   "name": "Language at the start",
+   "code": [{"file":"src/museum/i18n/index.ts","line":18,"text":"const KEY = 'museum.lang'"}],
+   "form": {"control":"choice","options":[{"value":"visitor","label":"The visitor’s own"},{"value":"en","label":"English"}]},
+   "now": "museum.lang",
+   "reach": [],
+   "wants": ["exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.state",
+   "area": "languages",
+   "name": "State of each text: draft, or read by a person",
+   "words": ["translation","proofread"],
+   "code": [{"file":"src/museum/i18n/core.ts","line":19,"text":"export const LANGS: { value: Lang; native: string; english: string; bcp47: string }[] = ["}],
+   "form": {"control":"choice","options":[{"value":"draft","label":"Draft"},{"value":"read","label":"Read by a person"}]},
+   "now": [
+    {"value":"en","native":"English","english":"English","bcp47":"en-IN"},
+    {"value":"hi","native":"हिन्दी","english":"Hindi","bcp47":"hi-IN"},
+    {"value":"bn","native":"বাংলা","english":"Bengali","bcp47":"bn-IN"}
+   ],
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.words",
+   "area": "languages",
+   "name": "Words of the buttons, menus and hints",
+   "words": ["interface","translate","button text"],
+   "code": [{"file":"src/museum/i18n/en.ts","line":5,"text":"export const en = {"}],
+   "form": {"control":"pairs"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.fonts",
+   "area": "languages",
+   "name": "Letters of each script",
+   "words": ["font","typeface"],
+   "code": [
+    {
+     "file": "src/museum/amenities/signTextures.ts",
+     "line": 18,
+     "text": "const SERIF = '\"Cormorant Garamond\", \"Cormorant\", Georgia, \"Nirmala UI\", \"Noto Serif Devanagari\", \"Noto Serif Bengali\", serif'"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"own","label":"As made"}]},
+   "now": "\"Cormorant Garamond\", \"Cormorant\", Georgia, \"Nirmala UI\", \"Noto Serif Devanagari\", \"Noto Serif Bengali\", serif",
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.found",
+   "area": "search",
+   "name": "Found by search engines",
+   "words": ["robots","index"],
+   "code": [{"file":"app/robots.ts","line":6,"text":"export default function robots(): MetadataRoute.Robots {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum","exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.forward",
+   "area": "search",
+   "name": "Old addresses that lead to new ones",
+   "words": ["redirect","address"],
+   "code": [{"file":"app/page.tsx","line":2,"text":"import { redirect } from 'next/navigation'"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.colours",
+   "area": "look",
+   "name": "Colours of the panels",
+   "words": ["background","dark","light"],
+   "code": [{"file":"src/styles.css","line":11,"text":"--accent: #8a5a3b;"}],
+   "form": {"control":"colour"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.fonts",
+   "area": "look",
+   "name": "Letters, from our set",
+   "words": ["font","typeface"],
+   "code": [{"file":"src/styles.css","line":11,"text":"--accent: #8a5a3b;"}],
+   "form": {"control":"choice","options":[{"value":"own","label":"As made"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.corners",
+   "area": "look",
+   "name": "Corners of the panels",
+   "words": ["round","radius"],
+   "code": [{"file":"src/styles.css","line":11,"text":"--accent: #8a5a3b;"}],
+   "form": {"control":"slider","min":0,"max":24,"step":1,"unit":"px"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.logo",
+   "area": "look",
+   "name": "Logo of the museum",
+   "words": ["icon","favicon"],
+   "code": [{"file":"app/layout.tsx","line":20,"text":"icons: { icon: '/favicon.svg', apple: '/brand/icon-512.png' },"}],
+   "form": {"control":"file","accept":"image"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.names",
+   "area": "look",
+   "name": "Names of the museum",
+   "words": ["title"],
+   "code": [{"file":"src/site.ts","line":8,"text":"export const SITE = {"}],
+   "form": {"control":"text"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.address",
+   "area": "look",
+   "name": "Address of the museum",
+   "code": [{"file":"src/site.ts","line":8,"text":"export const SITE = {"}],
+   "form": null,
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "by": {"none":"An address is bought and joined by people."},
+   "since": null,
+   "people": true
+  }
+ ]
+}

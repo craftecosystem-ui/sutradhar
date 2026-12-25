@@ -1,0 +1,3914 @@
+{
+ "schema": 1,
+ "museum": "stone",
+ "commit": "13ab2a26795584afe22dd62cff23ec636b3abaf3",
+ "hours": ["day","gold","night"],
+ "qualities": ["low","medium","high","ultra"],
+ "items": [
+  {
+   "id": "sculptures.title",
+   "area": "works",
+   "name": "Title (sculpture)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":32,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"sculptures","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.text",
+   "area": "works",
+   "name": "Story (sculpture)",
+   "help": "Two or three sentences read best on the wall.",
+   "words": ["label","caption","description"],
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/crafts.ts",
+     "line": 190,
+     "text": "function sourced(id: string, slug: string, position: Vec3, rotationDeg: number, zone: ZoneId, o: { h?: number; finish?: string; title?: Lang3; text?: Lang3; int"
+    }
+   ],
+   "form": {"control":"text","maxLength":1200},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"sculptures","path":"text"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.place",
+   "area": "works",
+   "name": "Place (sculpture)",
+   "words": ["move","position","where"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":169,"text":"place: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"place"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.date",
+   "area": "works",
+   "name": "Date (sculpture)",
+   "code": [
+    {
+     "file": "src/museum/config/spectacleObjects/court.ts",
+     "line": 149,
+     "text": "export function sunPatch(date: Date, minElevationDeg = 8): [number, number] | null {"
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"date"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.material",
+   "area": "works",
+   "name": "Material (sculpture)",
+   "help": "Only stone is shown here.",
+   "code": [{"file":"src/museum/config/artworks.ts","line":40,"text":"material?: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"material"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.confirmed",
+   "area": "works",
+   "name": "These facts are confirmed (sculpture)",
+   "help": "By the lending museum, the scanner, or the workshop.",
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 75,
+     "text": "height: n('height') ?? no('height', 'Set the height it is shown at.'), credit: s('credit'), confirmed: flag('confirmed', false), visible: flag('visible', true),"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"confirmed"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.model",
+   "area": "works",
+   "name": "3D model (sculpture)",
+   "help": "A GLB file with its textures inside, under 60 MB.",
+   "words": ["3D","scan","glb"],
+   "code": [{"file":"src/museum/config/exhibits.ts","line":28,"text":"model?: string"}],
+   "form": {"control":"file","accept":"model"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"model"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.license",
+   "area": "works",
+   "name": "Licence (sculpture)",
+   "words": ["rights","copyright"],
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/crafts.ts",
+     "line": 193,
+     "text": "const credit = e ? { author: e.credit.author, source: e.credit.source, license: e.credit.license, title: e.credit.title, licenseUrl: e.credit.licenseUrl } : und"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"CC0","label":"CC0","help":"Free to use. No credit required, but we give it."},
+     {"value":"CC BY 4.0","label":"CC BY 4.0","help":"Free to use with credit and a link to the original."},
+     {"value":"Workshop","label":"Workshop","help":"Made or lent by the workshop, shown with its permission."}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"license"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.credit",
+   "area": "works",
+   "name": "Credit (sculpture)",
+   "words": ["credit","author"],
+   "code": [{"file":"src/museum/config/grandObjects/crafts.ts","line":208,"text":"credit,"}],
+   "form": {"control":"text","maxLength":240},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"credit"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.source",
+   "area": "works",
+   "name": "Link to the original (sculpture)",
+   "help": "Begins with https://. CC BY needs it.",
+   "words": ["credit","author"],
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/crafts.ts",
+     "line": 193,
+     "text": "const credit = e ? { author: e.credit.author, source: e.credit.source, license: e.credit.license, title: e.credit.title, licenseUrl: e.credit.licenseUrl } : und"
+    }
+   ],
+   "form": {"control":"text","maxLength":500},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"source"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.slot",
+   "area": "works",
+   "name": "Stands at (sculpture)",
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 71,
+     "text": "const slot = v.slot === undefined || v.slot === null ? '' : typeof v.slot === 'string' ? v.slot : no('slot', 'Choose where it stands.')"
+    }
+   ],
+   "form": {"control":"stand"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"slot"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.height",
+   "area": "works",
+   "name": "Height as shown (sculpture)",
+   "words": ["bigger","smaller"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":37,"text":"height: 3.0,"}],
+   "form": {"control":"number","min":0.1,"max":8,"step":0.05,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"height"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.real",
+   "area": "works",
+   "name": "Real height (sculpture)",
+   "help": "Only if the source states it.",
+   "words": ["bigger","smaller"],
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 34,
+     "text": "export const RANGE = { height: [0.1, 8], real: [0.005, 40], turn: [-180, 180], warmth: [1800, 9000], light: [0, 3], polish: [0, 1], mount: [0.02, 1] } as const"
+    }
+   ],
+   "form": {"control":"number","min":0.005,"max":40,"step":0.01,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"real"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.turn",
+   "area": "works",
+   "name": "Turn (sculpture)",
+   "words": ["rotate","face"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 699,
+     "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
+    }
+   ],
+   "form": {"control":"slider","min":-180,"max":180,"step":1,"unit":"°"},
+   "now": 0,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"turn"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.light",
+   "area": "works",
+   "name": "Light (sculpture)",
+   "words": ["brighter","darker","spotlight"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 1300,
+     "text": "for (const q of this.placed.values()) { const z = q.slot.zone, own = q.piece.warmth ? kelvin(q.piece.warmth) : null, k = ((q.piece.light ?? 1) * LAMP[z] * (this.inspect?.piece === q ? 1 + 2.4 * this.i"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":3,"step":0.05},
+   "now": 1,
+   "reach": ["exhibition","work"],
+   "wants": ["hour"],
+   "by": {"record":{"type":"sculptures","path":"light"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.warmth",
+   "area": "works",
+   "name": "Warmth of its light (sculpture)",
+   "words": ["colour temperature","yellow","white"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 1300,
+     "text": "for (const q of this.placed.values()) { const z = q.slot.zone, own = q.piece.warmth ? kelvin(q.piece.warmth) : null, k = ((q.piece.light ?? 1) * LAMP[z] * (this.inspect?.piece === q ? 1 + 2.4 * this.i"
+    }
+   ],
+   "form": {"control":"slider","min":1800,"max":9000,"step":100,"unit":"K"},
+   "now": {"says":"the colour of the lamps in its room"},
+   "reach": ["exhibition","work"],
+   "wants": ["hour"],
+   "by": {"record":{"type":"sculptures","path":"warmth"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.polish",
+   "area": "works",
+   "name": "Polish (sculpture)",
+   "words": ["shiny","matt"],
+   "code": [{"file":"src/stone/engine/engine.ts","line":706,"text":"u.uPolish.value = pc.polish ?? 0.08"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.01},
+   "now": 0.08,
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"polish"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.tint",
+   "area": "works",
+   "name": "Stone colour (sculpture)",
+   "help": "For scans that came without colour.",
+   "words": ["shiny","matt"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 705,
+     "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
+    }
+   ],
+   "form": {"control":"colour"},
+   "now": {"says":"the model’s own colours"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"tint"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.visible",
+   "area": "works",
+   "name": "On show (sculpture)",
+   "help": "Off keeps it in the studio only. Visitors see the change at the next release.",
+   "words": ["hide","show","remove"],
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 75,
+     "text": "height: n('height') ?? no('height', 'Set the height it is shown at.'), credit: s('credit'), confirmed: flag('confirmed', false), visible: flag('visible', true),"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"visible"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.held",
+   "area": "works",
+   "name": "On hold (sculpture)",
+   "help": "For a piece whose material or rights are in doubt. Anybody may put it on hold; only an admin can lift it.",
+   "code": [{"file":"src/stone/content/check.ts","line":82,"text":"if (flag('held', false)) p.held = true"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"held"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.releaseNote",
+   "area": "works",
+   "name": "Why the hold can be lifted (sculpture)",
+   "help": "Who confirmed what it is made of, and how.",
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 32,
+     "text": "export const TEXT_MAX = { title: 120, place: 120, date: 120, material: 120, text: 1200, credit: 240, source: 500, releaseNote: 600 } as const"
+    }
+   ],
+   "form": {"control":"longtext","maxLength":600},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"releaseNote"}},
+   "since": null
+  },
+  {
+   "id": "sculptures.dims",
+   "area": "works",
+   "name": "Measured size of the model (sculpture)",
+   "help": "Width, height and depth in metres, triangles and bytes. Measured by the server from an uploaded file, never typed.",
+   "code": [{"file":"src/stone/content/fit.ts","line":15,"text":"type Sized = Pick<StonePiece, 'model' | 'height' | 'turn'> & { dims?: Dims }"}],
+   "form": {"control":"json"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition","work"],
+   "by": {"record":{"type":"sculptures","path":"dims"}},
+   "since": null
+  },
+  {
+   "id": "film.stops",
+   "area": "walks",
+   "name": "Stops (film)",
+   "help": "Between 2 and 80. The first is at 0 seconds.",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "src/stone/engine/film.ts",
+     "line": 26,
+     "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.t",
+   "area": "walks",
+   "name": "At (film)",
+   "words": ["opening film","arrival","intro","tour","route","guided walk"],
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/crafts.ts",
+     "line": 57,
+     "text": "const study = (t: Lang3): Lang3 => [t[0] + STUDY[0], t[1] + STUDY[1], t[2] + STUDY[2]]"
+    }
+   ],
+   "form": {"control":"number","min":0,"max":1800,"step":0.5,"unit":"s"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].t"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.p",
+   "area": "walks",
+   "name": "Camera (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "src/museum/config/diyas.ts",
+     "line": 78,
+     "text": "pts.forEach((p, i) => out.push({ x: p.x, y: p.y, z: p.z, set, seq: s0 + ((s1 - s0) * i) / Math.max(1, pts.length - 1), scale: p.scale ?? 1 }))"
+    }
+   ],
+   "form": {"control":"point","min":-400,"max":400,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].p"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.l",
+   "area": "walks",
+   "name": "Looks at (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "src/stone/content/film.ts",
+     "line": 5,
+     "text": "{ t: 0, p: [150, 118, 190], l: [0, 6, -20], hour: 'day', say: 'This palace is imagined. The stone carving inside it is real.' },"
+    }
+   ],
+   "form": {"control":"point","min":-400,"max":400,"unit":"m"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].l"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.say",
+   "area": "walks",
+   "name": "Spoken line (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [
+    {
+     "file": "src/stone/content/film.ts",
+     "line": 5,
+     "text": "{ t: 0, p: [150, 118, 190], l: [0, 6, -20], hour: 'day', say: 'This palace is imagined. The stone carving inside it is real.' },"
+    }
+   ],
+   "form": {"control":"text","maxLength":240},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"film","path":"stops[].say"}},
+   "since": null
+  },
+  {
+   "id": "film.stops.hour",
+   "area": "walks",
+   "name": "Hour turns to (film)",
+   "words": ["opening film","arrival","intro"],
+   "code": [{"file":"src/stone/engine/film.ts","line":41,"text":"let hr: Hour = 'day'; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"}],
+   "form": {"control":"choice","options":[{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "by": {"record":{"type":"film","path":"stops[].hour"}},
+   "since": null
+  },
+  {
+   "id": "opening.hour",
+   "area": "home",
+   "name": "The hour a visit begins in (opening hour)",
+   "words": ["time of day","morning","night","welcome","loading page"],
+   "code": [
+    {
+     "file": "src/stone/ui/StoneApp.tsx",
+     "line": 87,
+     "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"local","label":"The visitor’s own"},{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}]
+   },
+   "now": "local",
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"opening","path":"hour"}},
+   "since": null
+  },
+  {
+   "id": "introduction.title",
+   "area": "home",
+   "name": "Title on the first page (introduction)",
+   "help": "In English. Empty: the museum’s name.",
+   "words": ["welcome","loading page"],
+   "code": [
+    {
+     "file": "app/page.tsx",
+     "line": 48,
+     "text": "const ours = lang === 'en' ? texts : undefined, title = w.title ?? (ours?.title || h('site.name')), fresh = works.filter((p) => NEW.has(p.id)).length, value: Partial<Record<string, string>> = lang ==="
+    }
+   ],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"introduction","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "introduction.subtitle",
+   "area": "home",
+   "name": "Line under the title (introduction)",
+   "help": "In English. Empty: the museum’s own line.",
+   "words": ["welcome","loading page"],
+   "code": [{"file":"app/page.tsx","line":62,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
+   "form": {"control":"text"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"introduction","path":"subtitle"}},
+   "since": null
+  },
+  {
+   "id": "introduction.intro",
+   "area": "home",
+   "name": "Introduction of the guide (introduction)",
+   "help": "In English. Empty: the museum’s own.",
+   "words": ["welcome","loading page"],
+   "code": [
+    {
+     "file": "app/guide/page.tsx",
+     "line": 23,
+     "text": "<header><h1>{t('guide.title')}</h1><p className=\"pg-lead\">{(lang === 'en' && texts?.intro) || t('guide.lead')} {t('guide.count', { works: pieces.length, rooms: ZONES.filter((z) => z.id !== 'rim').leng"
+    }
+   ],
+   "form": {"control":"longtext"},
+   "now": {"says":"its own in each"},
+   "reach": ["exhibition"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"introduction","path":"intro"}},
+   "since": null
+  },
+  {
+   "id": "listings.title",
+   "area": "bazaar",
+   "name": "Title (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [{"file":"src/museum/config/amenities.ts","line":32,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "listings.description",
+   "area": "bazaar",
+   "name": "Description (listing in the bazaar)",
+   "help": "Say only what can be seen, or what the workshop has confirmed.",
+   "words": ["products","shop","market"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":43,"text":"description?: string"}],
+   "form": {"control":"longtext","maxLength":2000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"description"}},
+   "since": null
+  },
+  {
+   "id": "listings.category",
+   "area": "bazaar",
+   "name": "Kind (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [{"file":"src/stone/market/rules.ts","line":47,"text":"category: pick('category', v.category, CATEGORIES, 'Choose what kind of thing it is.'),"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"sculpture","label":"Sculpture"},
+     {"value":"vessel","label":"Vessels"},
+     {"value":"architecture","label":"For buildings"},
+     {"value":"inlay","label":"Inlay"},
+     {"value":"gift","label":"Small gifts"},
+     {"value":"commission","label":"Made for you"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"category"}},
+   "since": null
+  },
+  {
+   "id": "listings.piece",
+   "area": "bazaar",
+   "name": "Piece in the collection (listing in the bazaar)",
+   "help": "Gives the 3D model.",
+   "code": [{"file":"src/museum/config/objects.ts","line":235,"text":"'team-piece': true,"}],
+   "form": {"control":"item","to":"sculptures"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"piece"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos",
+   "area": "bazaar",
+   "name": "Photographs (listing in the bazaar)",
+   "help": "At most 8.",
+   "code": [
+    {
+     "file": "src/stone/market/rules.ts",
+     "line": 44,
+     "text": "if (!Array.isArray(photos) || photos.length > LIMITS.photos) return no('photos', `At most ${LIMITS.photos} photographs.`)"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos.src",
+   "area": "bazaar",
+   "name": "Photograph (listing in the bazaar)",
+   "code": [{"file":"src/museum/config/videos.ts","line":20,"text":"src: string"}],
+   "form": {"control":"file","accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos[].src"}},
+   "since": null
+  },
+  {
+   "id": "listings.photos.alt",
+   "area": "bazaar",
+   "name": "What it shows, in words (listing in the bazaar)",
+   "code": [
+    {
+     "file": "src/museum/config/amenities.ts",
+     "line": 40,
+     "text": "alt: 'A pale panel by the entrance with the two partner logos: DC Handicrafts, presenting the exhibition, and IIT Kharagpur, in collaboration.',"
+    }
+   ],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"photos[].alt"}},
+   "since": null
+  },
+  {
+   "id": "listings.price.minor",
+   "area": "bazaar",
+   "name": "Price, in the smallest coin (paise, cents) (listing in the bazaar)",
+   "help": "Leave empty for “Price on request”.",
+   "words": ["cost","money"],
+   "code": [{"file":"src/stone/market/pay.ts","line":11,"text":"export interface Line { id?: string; title: string; qty: number; minor: number }"}],
+   "form": {"control":"number","min":1,"step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"price.minor"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.price.currency",
+   "area": "bazaar",
+   "name": "Currency (listing in the bazaar)",
+   "words": ["cost","money"],
+   "code": [
+    {
+     "file": "src/stone/market/pay.ts",
+     "line": 13,
+     "text": "export interface PublicOrder { ref: string; state: OrderState; currency: Currency; amount: number; lines: Line[]; providers: Provider[]; /** a trial: no money m"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"INR","label":"INR"},{"value":"USD","label":"USD"},{"value":"EUR","label":"EUR"},{"value":"GBP","label":"GBP"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"price.currency"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.guide",
+   "area": "bazaar",
+   "name": "The price is only a guide (listing in the bazaar)",
+   "help": "Visitors see “About”, and nobody can pay it.",
+   "words": ["cost","money"],
+   "code": [
+    {
+     "file": "src/museum/config/spectacleObjects/rooms.ts",
+     "line": 274,
+     "text": "links: [{ label: 'Accessible text guide', href: '/guide', note: 'Every room and item as plain text — printable, screen-reader friendly' }],"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"guide"}},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "listings.availability",
+   "area": "bazaar",
+   "name": "Availability (listing in the bazaar)",
+   "code": [
+    {
+     "file": "src/stone/market/rules.ts",
+     "line": 49,
+     "text": "material: s('material'), size: s('size'), confirmed: v.confirmed === true, availability: pick('availability', v.availability, AVAILABILITY, 'Say whether it can "
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"ask","label":"Ask the workshop"},
+     {"value":"available","label":"Available"},
+     {"value":"order","label":"Made to order"},
+     {"value":"sold","label":"Sold"},
+     {"value":"none","label":"Not for sale"}
+    ]
+   },
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"availability"}},
+   "since": null
+  },
+  {
+   "id": "listings.leadTime",
+   "area": "bazaar",
+   "name": "Lead time (listing in the bazaar)",
+   "help": "For example “About six weeks”.",
+   "words": ["products","shop","market"],
+   "code": [
+    {
+     "file": "src/stone/market/rules.ts",
+     "line": 49,
+     "text": "material: s('material'), size: s('size'), confirmed: v.confirmed === true, availability: pick('availability', v.availability, AVAILABILITY, 'Say whether it can "
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"leadTime"}},
+   "since": null
+  },
+  {
+   "id": "listings.material",
+   "area": "bazaar",
+   "name": "Stone (listing in the bazaar)",
+   "words": ["products","shop","market"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":40,"text":"material?: string"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"material"}},
+   "since": null
+  },
+  {
+   "id": "listings.size",
+   "area": "bazaar",
+   "name": "Size (listing in the bazaar)",
+   "help": "Its real size, not the height it is shown at in the museum.",
+   "words": ["products","shop","market"],
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/crafts.ts",
+     "line": 393,
+     "text": "export function herdFloorPlace(): { position: Vec3; aDeg: number; plinth: string; size: [number, number]; zone: ZoneId } {"
+    }
+   ],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"listings","path":"size"}},
+   "since": null
+  },
+  {
+   "id": "listings.confirmed",
+   "area": "bazaar",
+   "name": "The workshop has confirmed the stone and the size (listing in the bazaar)",
+   "help": "Visitors see them only when this is on.",
+   "code": [
+    {
+     "file": "src/stone/content/check.ts",
+     "line": 75,
+     "text": "height: n('height') ?? no('height', 'Set the height it is shown at.'), credit: s('credit'), confirmed: flag('confirmed', false), visible: flag('visible', true),"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"confirmed"}},
+   "since": null
+  },
+  {
+   "id": "listings.maker",
+   "area": "bazaar",
+   "name": "Maker (listing in the bazaar)",
+   "code": [
+    {
+     "file": "src/museum/config/grandObjects/installations.ts",
+     "line": 544,
+     "text": "description: 'Water pots, cups, lamps and bowls made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms "
+    }
+   ],
+   "form": {"control":"item","to":"makers"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "by": {"record":{"type":"listings","path":"maker"}},
+   "since": null
+  },
+  {
+   "id": "makers.name",
+   "area": "bazaar",
+   "name": "Name (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":90,"text":"name: 'Bankura terracotta',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"name"}},
+   "since": null
+  },
+  {
+   "id": "makers.cluster",
+   "area": "bazaar",
+   "name": "Village or cluster (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":14,"text":"cluster: string"}],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"cluster"}},
+   "since": null
+  },
+  {
+   "id": "makers.craft",
+   "area": "bazaar",
+   "name": "Craft (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/grandObjects/crafts.ts","line":132,"text":"craft: CraftSlug"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"craft"}},
+   "since": null
+  },
+  {
+   "id": "makers.bio",
+   "area": "bazaar",
+   "name": "Their story (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":16,"text":"bio: string"}],
+   "form": {"control":"longtext","maxLength":5000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"bio"}},
+   "since": null
+  },
+  {
+   "id": "makers.portrait",
+   "area": "bazaar",
+   "name": "Portrait (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":18,"text":"portrait: string"}],
+   "form": {"control":"file","maxLength":1000,"accept":"image"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"portrait"}},
+   "since": null
+  },
+  {
+   "id": "makers.contact",
+   "area": "bazaar",
+   "name": "Contact (maker)",
+   "help": "Visitors can see it.",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":19,"text":"contact: string"}],
+   "form": {"control":"text","maxLength":300},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"contact"}},
+   "since": null
+  },
+  {
+   "id": "makers.website",
+   "area": "bazaar",
+   "name": "Website (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [
+    {"file":"src/stone/market/parts.tsx","line":147,"text":"const r = await send({ ...input, website: trap.current?.value ?? '' }); setTyped(BLANK); onDone(r)"}
+   ],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"website"}},
+   "since": null
+  },
+  {
+   "id": "makers.shopUrl",
+   "area": "bazaar",
+   "name": "Where to buy (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":23,"text":"shopUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"shopUrl"}},
+   "since": null
+  },
+  {
+   "id": "makers.commissionUrl",
+   "area": "bazaar",
+   "name": "Where to order a work (maker)",
+   "help": "Begins with https://",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":25,"text":"commissionUrl: string"}],
+   "form": {"control":"text","maxLength":1000},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"commissionUrl"}},
+   "since": null
+  },
+  {
+   "id": "makers.verified",
+   "area": "bazaar",
+   "name": "Details are confirmed (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":26,"text":"verified: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"verified"}},
+   "since": null
+  },
+  {
+   "id": "makers.placeholder",
+   "area": "bazaar",
+   "name": "Stand-in, not shown to visitors (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/config/artworks.ts","line":79,"text":"placeholder?: boolean"}],
+   "form": {"control":"switch"},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"placeholder"}},
+   "since": null
+  },
+  {
+   "id": "makers.sort",
+   "area": "bazaar",
+   "name": "Order in lists (maker)",
+   "words": ["artisans","craftspeople"],
+   "code": [{"file":"src/museum/content/artisans.ts","line":28,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum","work"],
+   "wants": ["lang"],
+   "by": {"record":{"type":"makers","path":"sort"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.title",
+   "area": "home",
+   "name": "Title (exhibition)",
+   "code": [{"file":"src/museum/config/amenities.ts","line":32,"text":"title: 'Partners',"}],
+   "form": {"control":"text","maxLength":120},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"title"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.subtitle",
+   "area": "home",
+   "name": "Subtitle (exhibition)",
+   "code": [
+    {
+     "file": "src/museum/config/infographics.ts",
+     "line": 286,
+     "text": "export const EXHIBITION_TITLE: { kicker: string; title: string; subtitle: string; intro: string; i18n?: ContentI18n<'kicker' | 'title' | 'subtitle' | 'intro'> }"
+    }
+   ],
+   "form": {"control":"text","maxLength":200},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"subtitle"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.slug",
+   "area": "home",
+   "name": "Web address (exhibition)",
+   "help": "2 to 60 small letters, digits and “-”.",
+   "code": [{"file":"src/museum/config/grandObjects/crafts.ts","line":109,"text":"const CRAFT = new Map(CRAFTS.map((c) => [c.slug, c]))"}],
+   "form": {"control":"text","maxLength":60},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"slug"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.status",
+   "area": "home",
+   "name": "Who can visit (exhibition)",
+   "help": "The exhibition people arrive in is always open to everybody.",
+   "code": [{"file":"src/museum/content/exhibition.ts","line":14,"text":"status: 'draft' | 'published'"}],
+   "form": {"control":"choice","options":[{"value":"draft","label":"Only staff"},{"value":"published","label":"Everybody"}]},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"status"}},
+   "since": null
+  },
+  {
+   "id": "exhibitions.sort",
+   "area": "home",
+   "name": "Order in lists (exhibition)",
+   "code": [{"file":"src/museum/content/artisans.ts","line":28,"text":"sort?: number"}],
+   "form": {"control":"number","step":1},
+   "now": {"says":"its own in each"},
+   "reach": ["museum"],
+   "wants": ["exhibition"],
+   "by": {"record":{"type":"exhibitions","path":"sort"}},
+   "since": null
+  },
+  {
+   "id": "works.spoken",
+   "area": "works",
+   "name": "Recording of the text, read aloud",
+   "words": ["voice","audio guide","spoken text"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"file","accept":"audio"},
+   "reach": [],
+   "wants": ["work","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.picture",
+   "area": "works",
+   "name": "Picture of a work",
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"json"},
+   "reach": [],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.height",
+   "area": "works",
+   "name": "Height at which it hangs or stands",
+   "words": ["higher","lower"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"json"},
+   "reach": [],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.stand",
+   "area": "works",
+   "name": "What it stands on or hangs in",
+   "words": ["plinth","frame","podium","table"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"json"},
+   "reach": [],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lamp",
+   "area": "works",
+   "name": "Its lamp: on or off",
+   "words": ["spotlight"],
+   "code": [
+    {
+     "file": "src/stone/engine/alight.ts",
+     "line": 11,
+     "text": "export const DIM: Readonly<Record<string, 1 | 3>> = { nandi: 3, 'amenhotep-lion': 1, 'guardian-lion': 1, 'battle-axe': 1, moai: 1, 'coimbatore-memorial': 1 }"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"nandi":3,"amenhotep-lion":1,"guardian-lion":1,"battle-axe":1,"moai":1,"coimbatore-memorial":1},
+   "reach": [],
+   "wants": ["work","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.lampAngle",
+   "area": "works",
+   "name": "Angle of its lamp",
+   "words": ["beam","cone"],
+   "code": [
+    {
+     "file": "src/stone/engine/alight.ts",
+     "line": 16,
+     "text": "export const DUSK: Partial<Record<ZoneId, { stands: [number, number][]; from: [number, number, number]; strong: number; more: number; always?: boolean; /** one "
+    }
+   ],
+   "form": {"control":"slider","min":5,"max":60,"step":1,"unit":"°"},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {
+     "at": "room:ante",
+     "value": {
+      "stands": [[51.7,-115.7],[51.7,-110.3],[46.2,-127.6]],
+      "from": [50,1.7,-114.5],
+      "strong": 0.8,
+      "more": 1.2,
+      "always": true,
+      "second": {"from":[47,1.8,-127.4],"strong":0.4}
+     }
+    },
+    {"at":"room:quarry","value":{"stands":[[58.45,20.55],[65.05,25.15]],"from":[63.6,3.2,20.2],"strong":1.1,"more":1.25}},
+    {"at":"room:court","value":{"stands":[],"from":[0,0,0],"strong":0,"more":1.7}},
+    {"at":"room:upper","value":{"stands":[],"from":[0,0,0],"strong":0,"more":1.7}}
+   ],
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.labelSide",
+   "area": "works",
+   "name": "Side on which its label stands",
+   "code": [{"file":"src/stone/engine/panels.ts","line":15,"text":"export interface WallWords { lang: Lang; t: (k: string) => string; by: string }"}],
+   "form": {"control":"choice","options":[{"value":"left","label":"Left"},{"value":"right","label":"Right"},{"value":"none","label":"No label"}]},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.labelSize",
+   "area": "works",
+   "name": "Size of its label",
+   "code": [{"file":"src/stone/engine/panels.ts","line":15,"text":"export interface WallWords { lang: Lang; t: (k: string) => string; by: string }"}],
+   "form": {"control":"slider","min":0.7,"max":1.6,"step":0.05},
+   "reach": [],
+   "wants": ["work","room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.press",
+   "area": "works",
+   "name": "What a press on it does",
+   "words": ["click","tap","open"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"panel","label":"Opens its text"},{"value":"closer","label":"Opens it to turn and come closer"},{"value":"none","label":"Nothing"}]
+   },
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.walks",
+   "area": "works",
+   "name": "In which walks it is",
+   "words": ["tour","stop"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"json"},
+   "reach": [],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.dates",
+   "area": "works",
+   "name": "Shown from and until",
+   "words": ["loan","temporary","schedule"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"date"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.order",
+   "area": "works",
+   "name": "Order in lists",
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"number","step":1},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.related",
+   "area": "works",
+   "name": "Works that belong with it",
+   "words": ["see also","similar"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.sale",
+   "area": "works",
+   "name": "For sale or not",
+   "words": ["price","buy","shop"],
+   "code": [
+    {
+     "file": "src/stone/content/types.ts",
+     "line": 11,
+     "text": "export interface Dims { w: number; h: number; d: number; triangles: number; bytes: number; /** the outermost points it rests on, seen from above, x and z, for a"
+    }
+   ],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "works.ahead",
+   "area": "works",
+   "name": "How far ahead works are fetched",
+   "code": [{"file":"src/stone/engine/ahead.ts","line":10,"text":"export const SIGHT = 95"}],
+   "form": null,
+   "now": 95,
+   "reach": [],
+   "by": {"none":"The engine finds it by itself from the speed of the line, so that nothing unfinished is seen."},
+   "since": null
+  },
+  {
+   "id": "rooms.name",
+   "area": "rooms",
+   "name": "Name of a room",
+   "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
+   "form": {"control":"text"},
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.line",
+   "area": "rooms",
+   "name": "The line under its name",
+   "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
+   "form": {"control":"text"},
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.about",
+   "area": "rooms",
+   "name": "What is told about a room",
+   "words": ["description","words"],
+   "code": [{"file":"src/stone/i18n/core.ts","line":30,"text":"const ABOUT: Record<ZoneId, string> = {"}],
+   "form": {"control":"longtext"},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {
+     "at": "room:cleft",
+     "value": "The way in. A winding crack in the rock, eighty-seven metres long and open to the sky, which narrows and turns so that the court stays hidden until the last bend."
+    },
+    {
+     "at": "room:court",
+     "value": "A court in the shape of a star, some eighty metres across, cut down into the mountain from the top. A tower thirty-one metres high stands in the middle, joined to the floor it was carved from, in a moat of the same shape. Fourteen openings lead into the gallery that runs round it."
+    },
+    {
+     "at": "room:sanctum",
+     "value": "The one room inside the tower, a little over seven metres square, reached by a bridge over the moat. It is lit by a few small flames."
+    },
+    {
+     "at": "room:ring",
+     "value": "A gallery cut in a circle round the court, six metres wide and as high, three hundred metres once round. On one side openings look into the court; on the other are the doors to the Hall, the Nave, the Workshop, the Bazaar, the White Gallery and the two moon-shaped courts. Four turning stairs lead up."
+    },
+    {
+     "at": "room:upper",
+     "value": "The same circle eight metres higher, open to the court between low walls. A bridge of stone on two piers crosses from it to a terrace on the tower, where a small stair goes down to the Sanctum. Two more stairs climb to the Rim."
+    },
+    {
+     "at": "room:hall",
+     "value": "A round hall, fifty-four metres across. Sixty-four pillars stand in three rings under a ceiling eleven metres high, which rises to a dome in the middle. Eight shafts let daylight down between them, and eight pierced screens throw their pattern on the floor from the courts on either side. The carving here is from India."
+    },
+    {
+     "at": "room:nave",
+     "value": "A long vaulted room with two rows of columns and a stone stupa at the far end, beside which a door leads out to the Quarry. The floor is polished black stone. In the evening the sun comes in through a round window over the door, crosses the whole length of the room and lights the stupa. The works come from the lands round India, from Gandhara to Java and China."
+    },
+    {
+     "at": "room:marble",
+     "value": "A white gallery bent like a crescent round the court, so that its end is out of sight, lit by a slot in its roof, with stones set in patterns in the floor. It ends in a domed rotunda. The works come from Egypt, western Asia and Europe."
+    },
+    {
+     "at": "room:workshop",
+     "value": "A room south-east of the court, thirty-six metres long, entered from the Ambulatory and lit from openings in its roof, with a second door to the Quarry. Six demonstrations stand along its walls, from splitting a block to setting one stone in another. A dancer stands half freed in the rock of the far wall, and at four stages of the work behind Block to figure. She follows a column base carved in Gujarat in the 11th century; her foot, broken off the original, was made good here."
+    },
+    {
+     "at": "room:bazaar",
+     "value": "The workshop’s twin on the south-west, the same size, with doors to the White Gallery and the Lotus Court. The workshop’s own collection stands here, all but the Durga in the Sanctum. The market desk stands at its far end."
+    },
+    {
+     "at": "room:stepwell",
+     "value": "A well in the shape of a star, sixty metres across, whose five terraces go down to deep water. A broad flight of steps leads down from the south, and small stairs cross on its other faces. A pillared walk runs all round it, with nine cells cut into its wall. A waterfall comes over the cliff on the north side; behind it a turning stair climbs to a ledge above the pool."
+    },
+    {
+     "at": "room:frieze",
+     "value": "A gallery bent round the east side of the Descent, sixty-four metres long, lit by a slot in its roof. Both walls are laid out in flat bays, with sixteen great carved panels. The figures are taken from the scans of works in this museum, and each panel names its source."
+    },
+    {
+     "at": "room:colossus",
+     "value": "A court open to the sky, thirty-four metres by twenty-eight, entered from the Dark Room, with a long pool before the figure. A seated Buddha fifteen metres high fills a niche in its east wall and faces the evening sun. It is a scan of a Gandharan sculpture enlarged; the original scan sits in the Chaitya hall."
+    },
+    {
+     "at": "room:star",
+     "value": "A round room west of the Descent, twenty-four metres across, under a dome carved in rings that close towards an opening at the top. One door leads to the Descent, the other to the Court of the Moon."
+    },
+    {
+     "at": "room:dawn",
+     "value": "A court open to the sky on the east side of the Hall of Pillars, bent round it like a crescent moon, with a pool of the same shape and four trees. Doors lead to the Hall, the Ambulatory, the Dark Room and the Colossus."
+    },
+    {
+     "at": "room:moon",
+     "value": "The same court mirrored on the west side of the Hall, with its own pool. Doors lead to the Hall, the Ambulatory, the Star Chamber and the rotunda of the White Gallery. Along its outer wall a pond at night is carved: lilies that open only after dark, lotuses that have closed, geese on the water. Over them the moon grows from field to field, from the first sickle to the full."
+    },
+    {
+     "at": "room:quarry",
+     "value": "An open yard between the Nave and the Workshop. Blocks of different heights still stand in rows where they were cut round but not taken away, and the rock steps back above them in benches."
+    },
+    {
+     "at": "room:lotus",
+     "value": "A small open court between the Bazaar and the White Gallery, with a pool in the shape of an eight-pointed star, a lotus of stone in the middle of it and two trees."
+    },
+    {
+     "at": "room:cells",
+     "value": "Nine small rooms in a row in the north-west wall of the walk round the Descent, each a little under three metres wide with a low door and a stand for a single work."
+    },
+    {
+     "at": "room:ante",
+     "value": "An eight-sided room between the Gallery of Reliefs and the Court of the Colossus, ten metres across and almost dark, with one small lamp, so that the eyes open before the light of the court."
+    },
+    {
+     "at": "room:rim",
+     "value": "A terrace on the edge of the cliff above the court, forty-three metres up, reached by two turning stairs from the Upper Walk. It looks down on the tower and out over the canyon country."
+    }
+   ],
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.open",
+   "area": "rooms",
+   "name": "Open or closed",
+   "words": ["shut","closed for work"],
+   "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.light",
+   "area": "rooms",
+   "name": "Brightness of a room",
+   "words": ["too dark","too bright","exposure"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 84,
+     "text": "const EXPO: Record<P.ZoneId, [number, number, number]> = { rim: [1.35, 2.0, 14], cleft: [11, 15, 34], court: [2.3, 2.7, 17], ring: [5.5, 6, 15], upper: [6.2, 6."
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:rim","value":[1.35,2,14]},
+    {"at":"room:cleft","value":[11,15,34]},
+    {"at":"room:court","value":[2.3,2.7,17]},
+    {"at":"room:ring","value":[5.5,6,15]},
+    {"at":"room:upper","value":[6.2,6.4,22]},
+    {"at":"room:sanctum","value":[11.5,12,15]},
+    {"at":"room:hall","value":[9.2,9.5,11]},
+    {"at":"room:nave","value":[12.5,11,14]},
+    {"at":"room:marble","value":[7.2,7.2,10]},
+    {"at":"room:workshop","value":[10,10.5,12]},
+    {"at":"room:bazaar","value":[7.6,7.8,9]},
+    {"at":"room:stepwell","value":[1.9,2.5,12]},
+    {"at":"room:frieze","value":[7,7.5,10]},
+    {"at":"room:colossus","value":[2.1,2.7,13]},
+    {"at":"room:star","value":[8.5,8.5,10]},
+    {"at":"room:dawn","value":[2.2,2.9,13]},
+    {"at":"room:moon","value":[2.2,2.6,13]},
+    {"at":"room:quarry","value":[2.1,2.7,13]},
+    {"at":"room:lotus","value":[2.1,2.5,13]},
+    {"at":"room:cells","value":[6,6.5,10]},
+    {"at":"room:ante","value":[13,13,24]}
+   ],
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.exposure",
+   "area": "rooms",
+   "name": "Exposure of the picture",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 84,
+     "text": "const EXPO: Record<P.ZoneId, [number, number, number]> = { rim: [1.35, 2.0, 14], cleft: [11, 15, 34], court: [2.3, 2.7, 17], ring: [5.5, 6, 15], upper: [6.2, 6."
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:rim","value":[1.35,2,14]},
+    {"at":"room:cleft","value":[11,15,34]},
+    {"at":"room:court","value":[2.3,2.7,17]},
+    {"at":"room:ring","value":[5.5,6,15]},
+    {"at":"room:upper","value":[6.2,6.4,22]},
+    {"at":"room:sanctum","value":[11.5,12,15]},
+    {"at":"room:hall","value":[9.2,9.5,11]},
+    {"at":"room:nave","value":[12.5,11,14]},
+    {"at":"room:marble","value":[7.2,7.2,10]},
+    {"at":"room:workshop","value":[10,10.5,12]},
+    {"at":"room:bazaar","value":[7.6,7.8,9]},
+    {"at":"room:stepwell","value":[1.9,2.5,12]},
+    {"at":"room:frieze","value":[7,7.5,10]},
+    {"at":"room:colossus","value":[2.1,2.7,13]},
+    {"at":"room:star","value":[8.5,8.5,10]},
+    {"at":"room:dawn","value":[2.2,2.9,13]},
+    {"at":"room:moon","value":[2.2,2.6,13]},
+    {"at":"room:quarry","value":[2.1,2.7,13]},
+    {"at":"room:lotus","value":[2.1,2.5,13]},
+    {"at":"room:cells","value":[6,6.5,10]},
+    {"at":"room:ante","value":[13,13,24]}
+   ],
+   "reach": [],
+   "wants": ["room","hour","quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.colour",
+   "area": "rooms",
+   "name": "Colour of the light in a room",
+   "words": ["warm","cold","white balance"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 137,
+     "text": "const WHITE: Partial<Record<P.ZoneId, number[]>> = { ring: [0.90, 1, 1.22], upper: [0.86, 1.02, 1.18], hall: [0.84, 1, 1.38], nave: [0.88, 1, 1.30], workshop: ["
+    }
+   ],
+   "form": {"control":"slider","min":1800,"max":9000,"step":100,"unit":"K"},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:ring","value":[0.9,1,1.22]},
+    {"at":"room:upper","value":[0.86,1.02,1.18]},
+    {"at":"room:hall","value":[0.84,1,1.38]},
+    {"at":"room:nave","value":[0.88,1,1.3]},
+    {"at":"room:workshop","value":[0.84,1,1.42]},
+    {"at":"room:bazaar","value":[0.96,1,1.08]},
+    {"at":"room:frieze","value":[0.95,1,1.12]},
+    {"at":"room:star","value":[0.96,1,1.12]},
+    {"at":"room:ante","value":[0.93,1,1.18]},
+    {"at":"room:cells","value":[0.98,1,1.02]},
+    {"at":"room:colossus","value":[1.03,1,0.96]},
+    {"at":"room:marble","value":[1.06,1,0.92]},
+    {"at":"room:cleft","value":[1.06,1,0.93]},
+    {"at":"room:court","value":[1.03,1,0.96]}
+   ],
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.haze",
+   "area": "rooms",
+   "name": "Haze",
+   "words": ["fog","mist","dust"],
+   "code": [{"file":"src/stone/engine/shaders.ts","line":85,"text":"vec3 haze(vec3 c,vec3 w,vec3 eye){vec3 d=w-eye;float L=length(d);"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.lamps",
+   "area": "rooms",
+   "name": "Lamps of a room, by group",
+   "words": ["spotlights","bowls","chandelier"],
+   "code": [{"file":"src/stone/engine/lamps.ts","line":7,"text":"export const LAMP: Record<ZoneId, number> = {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:rim","value":0.22},
+    {"at":"room:cleft","value":0.22},
+    {"at":"room:court","value":0.22},
+    {"at":"room:stepwell","value":0.26},
+    {"at":"room:upper","value":0.34},
+    {"at":"room:ring","value":0.6},
+    {"at":"room:dawn","value":0.45},
+    {"at":"room:moon","value":0.45},
+    {"at":"room:quarry","value":0.55},
+    {"at":"room:lotus","value":0.45},
+    {"at":"room:colossus","value":0.6},
+    {"at":"room:marble","value":0.45},
+    {"at":"room:sanctum","value":1.3},
+    {"at":"room:hall","value":1.2},
+    {"at":"room:nave","value":1.2},
+    {"at":"room:workshop","value":1.2},
+    {"at":"room:bazaar","value":1.1},
+    {"at":"room:frieze","value":1.2},
+    {"at":"room:star","value":1.3},
+    {"at":"room:cells","value":0.7},
+    {"at":"room:ante","value":1.2}
+   ],
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.lampsWarmth",
+   "area": "rooms",
+   "name": "Warmth of the lamps of a room",
+   "code": [{"file":"src/stone/engine/lamps.ts","line":14,"text":"export const WARM: Partial<Record<ZoneId, number>> = { nave: 4300 }"}],
+   "form": {"control":"slider","min":1800,"max":6500,"step":100,"unit":"K"},
+   "now": {"says":"its own in each room"},
+   "nowAt": [{"at":"room:nave","value":4300}],
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.sounds",
+   "area": "rooms",
+   "name": "Loudness of a room’s own sounds",
+   "words": ["ambience","quiet","loud"],
+   "code": [
+    {
+     "file": "src/stone/sound/index.ts",
+     "line": 33,
+     "text": "const SKY: Record<RoomId, number> = { cleft: 1, court: 0.62, ring: 0.16, upper: 0.3, stepwell: 0.7, hall: 0.10, nave: 0.07, marble: 0.05, workshop: 0.06, bazaar"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:cleft","value":1},
+    {"at":"room:court","value":0.62},
+    {"at":"room:ring","value":0.16},
+    {"at":"room:upper","value":0.3},
+    {"at":"room:stepwell","value":0.7},
+    {"at":"room:hall","value":0.1},
+    {"at":"room:nave","value":0.07},
+    {"at":"room:marble","value":0.05},
+    {"at":"room:workshop","value":0.06},
+    {"at":"room:bazaar","value":0.06},
+    {"at":"room:sanctum","value":0.012},
+    {"at":"room:rim","value":1},
+    {"at":"room:frieze","value":0.06},
+    {"at":"room:colossus","value":0.7},
+    {"at":"room:star","value":0.04},
+    {"at":"room:dawn","value":0.7},
+    {"at":"room:moon","value":0.7},
+    {"at":"room:quarry","value":0.75},
+    {"at":"room:lotus","value":0.72},
+    {"at":"room:cells","value":0.05},
+    {"at":"room:ante","value":0.015}
+   ],
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.echo",
+   "area": "rooms",
+   "name": "Echo of a room",
+   "words": ["reverberation","reverb"],
+   "code": [{"file":"src/stone/sound/rooms.ts","line":15,"text":"export const ABSORB = {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"rough":[0.02,0.02,0.03,0.04,0.05,0.05],"polished":[0.01,0.01,0.01,0.02,0.02,0.02],"water":[0.01,0.01,0.01,0.02,0.02,0.03],"open":[1,1,1,1,1,1]},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.arrive",
+   "area": "rooms",
+   "name": "Where one arrives, and looks",
+   "words": ["start","entry point"],
+   "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
+   "form": {"control":"point"},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.doors",
+   "area": "rooms",
+   "name": "Doors open or closed",
+   "words": ["door"],
+   "code": [{"file":"src/stone/world/plan.ts","line":50,"text":"export const ZONES: Zone[] = ["}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.signs",
+   "area": "rooms",
+   "name": "Signs in a room",
+   "words": ["board","way"],
+   "code": [{"file":"src/stone/world/signs.ts","line":11,"text":"export const BOARD = { w: 2 * PLATE, h: 0.28, sunk: 0.008, foot: -1.6 }"}],
+   "form": {"control":"text"},
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.limits",
+   "area": "rooms",
+   "name": "Where one can walk",
+   "code": [{"file":"src/stone/world/collide.ts","line":14,"text":"export const FLOOR = 0.64"}],
+   "form": null,
+   "now": 0.64,
+   "reach": [],
+   "by": {"none":"It follows from the walls and the works. A work that is moved moves its own limit."},
+   "since": null
+  },
+  {
+   "id": "rooms.slowest",
+   "area": "rooms",
+   "name": "Slowest computer a room is given to",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 128,
+     "text": "const INDOOR: P.ZoneId[] = ['nave', 'marble', 'sanctum', 'hall', 'workshop', 'bazaar', 'frieze', 'star', 'cells', 'ante']"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"low","label":"Low"},{"value":"medium","label":"Medium"},{"value":"high","label":"High"},{"value":"ultra","label":"Ultra"}]
+   },
+   "now": ["nave","marble","sanctum","hall","workshop","bazaar","frieze","star","cells","ante"],
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.order",
+   "area": "rooms",
+   "name": "Order of the rooms in lists",
+   "code": [{"file":"app/landing/cards.ts","line":6,"text":"export const ROOM_GROUPS: readonly (readonly (ZoneId | `*${ZoneId}`)[])[] = ["}],
+   "form": {"control":"list"},
+   "now": [
+    ["*cleft","*court","ring","upper","sanctum","rim"],
+    ["*hall","nave","marble","*workshop","*bazaar"],
+    ["*stepwell","*star","*frieze","cells","ante"],
+    ["*colossus","dawn","moon","*quarry","*lotus"]
+   ],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.building",
+   "area": "rooms",
+   "name": "Shape and size of the rooms",
+   "code": [
+    {
+     "file": "src/stone/world/base.ts",
+     "line": 13,
+     "text": "export const COURT = { x: 42, z: 42, zc: C1[1], r: 42, turns: 4, wall: 36, /** the two points without a door: their north-facing sides carry the map of India an"
+    }
+   ],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.walls",
+   "area": "rooms",
+   "name": "Colour and matter of walls and floors",
+   "words": ["paint","plaster","floor"],
+   "code": [{"file":"src/stone/engine/shaders.ts","line":504,"text":"const NOISE = /* glsl */ `"}],
+   "form": null,
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.benches",
+   "area": "rooms",
+   "name": "Benches",
+   "words": ["seat"],
+   "code": [{"file":"src/stone/world/north.ts","line":252,"text":"export const NORTH_BENCHES: Seat[] = ["}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.ornament",
+   "area": "rooms",
+   "name": "Painted and carved ornament",
+   "code": [
+    {
+     "file": "src/stone/world/plan.ts",
+     "line": 47,
+     "text": "export const RELIEFS = ['harihara', 'durga', 'uma-maheshvara', 'shiva', 'pala-vishnu', 'ganesha-arch', 'ravana-kailasa', 'harihara-slab', 'amaravati', 'pala-bud"
+    }
+   ],
+   "form": null,
+   "now": [
+    "harihara",
+    "durga",
+    "uma-maheshvara",
+    "shiva",
+    "pala-vishnu",
+    "ganesha-arch",
+    "ravana-kailasa",
+    "harihara-slab",
+    "amaravati",
+    "pala-buddha",
+    "great-departure",
+    "buddha-earth",
+    "birth-of-buddha",
+    "tang-stele",
+    "yaxchilan-lintel",
+    "rahu"
+   ],
+   "reach": [],
+   "by": {"none":"It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop."},
+   "since": null
+  },
+  {
+   "id": "rooms.decorLamps",
+   "area": "rooms",
+   "name": "Little oil lamps",
+   "words": ["diya","candles","Diwali"],
+   "code": [{"file":"src/stone/world/plan.ts","line":237,"text":"export const WALK_BOWLS: Vec3[] = ["}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["room","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.water",
+   "area": "rooms",
+   "name": "Water: ripples and colour",
+   "words": ["pool","waterfall","tank"],
+   "code": [{"file":"src/stone/engine/water.ts","line":82,"text":"const N = 256, DROPS = 10, BITS = 420, PRINTS = 40, STEP = 1 / 60"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 420,
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "rooms.life",
+   "area": "rooms",
+   "name": "Birds, fish and moving things",
+   "words": ["pigeons","birds"],
+   "code": [{"file":"src/stone/engine/life.ts","line":16,"text":"export const PATCHES: readonly [number, number][] = [[-7, 22], [12, 22], [-20, -14], [20, -14]]"}],
+   "form": {"control":"switch"},
+   "now": [[-7,22],[12,22],[-20,-14],[20,-14]],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.hourChoice",
+   "area": "sky",
+   "name": "Visitors may choose the hour",
+   "code": [
+    {
+     "file": "src/stone/ui/Menus.tsx",
+     "line": 84,
+     "text": "const HOURS: { v: Hour; name: Key }[] = [{ v: 'day', name: 'hour.day' }, { v: 'gold', name: 'hour.gold' }, { v: 'night', name: 'hour.night' }]"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold"},{"v":"night","name":"hour.night"}],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.hours",
+   "area": "sky",
+   "name": "Which hours there are",
+   "code": [
+    {
+     "file": "src/stone/ui/Menus.tsx",
+     "line": 84,
+     "text": "const HOURS: { v: Hour; name: Key }[] = [{ v: 'day', name: 'hour.day' }, { v: 'gold', name: 'hour.gold' }, { v: 'night', name: 'hour.night' }]"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold"},{"v":"night","name":"hour.night"}],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.place",
+   "area": "sky",
+   "name": "The visitor’s own place, by permission",
+   "words": ["location","where I am","sunrise"],
+   "code": [
+    {
+     "file": "src/stone/sky/place.ts",
+     "line": 7,
+     "text": "const Z = `Asia/Kolkata 23 88 Kolkata|Asia/Calcutta 23 88 Kolkata|Asia/Dhaka 24 90|Asia/Kathmandu 28 85|Asia/Katmandu 28 85 Kathmandu|Asia/Thimphu 27 90|Asia/Co"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.home",
+   "area": "sky",
+   "name": "Place whose sun is shown when none is known",
+   "words": ["latitude","Kharagpur","Kolkata"],
+   "code": [{"file":"src/stone/ui/daylight.ts","line":11,"text":"let state: Daylight = { live: true, hours: 12, fixed: null, place: { lat: 23, lon: 88, name: '' } }"}],
+   "form": {"control":"pairs"},
+   "now": {"lat":23,"lon":88,"name":""},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.sun",
+   "area": "sky",
+   "name": "Strength of the sun",
+   "words": ["sunlight"],
+   "code": [{"file":"src/stone/sky/sun.ts","line":13,"text":"export const HOURS: Record<Hour, Light> = {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.sunset",
+   "area": "sky",
+   "name": "Colours of morning and evening",
+   "words": ["dusk","dawn","golden hour"],
+   "code": [{"file":"src/stone/sky/sun.ts","line":13,"text":"export const HOURS: Record<Hour, Light> = {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.clouds",
+   "area": "sky",
+   "name": "Clouds",
+   "code": [{"file":"src/stone/engine/engine.ts","line":1173,"text":"private cloud() {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.moon",
+   "area": "sky",
+   "name": "Size of the moon",
+   "words": ["bigger moon"],
+   "code": [{"file":"src/stone/engine/moon.ts","line":13,"text":"export const MOON = 9"}],
+   "form": {"control":"slider","min":0,"max":3,"step":0.1},
+   "now": 9,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.moonPhase",
+   "area": "sky",
+   "name": "Phase of the moon",
+   "code": [{"file":"src/stone/engine/moon.ts","line":13,"text":"export const MOON = 9"}],
+   "form": {"control":"choice","options":[{"value":"real","label":"As it is tonight"},{"value":"full","label":"Always full"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.night",
+   "area": "sky",
+   "name": "How dark the night is",
+   "code": [{"file":"src/stone/engine/engine.ts","line":139,"text":"const MOONLIT = [0.80, 1, 1.30]"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": [0.8,1,1.3],
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.rain",
+   "area": "sky",
+   "name": "Rain",
+   "words": ["weather","monsoon"],
+   "code": [
+    {
+     "file": "src/stone/engine/rain.ts",
+     "line": 11,
+     "text": "export const rainUniforms = (): U => ({ uRain: { value: 0 }, uTorch: { value: new THREE.Vector4() }, uMapR: { value: null }, uShR: { value: new THREE.Matrix4() "
+    }
+   ],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.rainStrength",
+   "area": "sky",
+   "name": "Strength of the rain",
+   "code": [
+    {
+     "file": "src/stone/engine/rain.ts",
+     "line": 11,
+     "text": "export const rainUniforms = (): U => ({ uRain: { value: 0 }, uTorch: { value: new THREE.Vector4() }, uMapR: { value: null }, uShR: { value: new THREE.Matrix4() "
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.stormChance",
+   "area": "sky",
+   "name": "Chance of a storm in a visit",
+   "words": ["thunderstorm"],
+   "code": [{"file":"src/stone/sound/storm.ts","line":37,"text":"export const RAIN = 0.36"}],
+   "form": {"control":"slider","min":0,"max":100,"step":5,"unit":"%"},
+   "now": 0.36,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.stormLength",
+   "area": "sky",
+   "name": "Length of a storm",
+   "code": [{"file":"src/stone/sound/storm.ts","line":24,"text":"const PACE = [1, 0.93, 1.07, 0.97] as const"}],
+   "form": {"control":"slider","min":1,"max":20,"step":1,"unit":"min"},
+   "now": [1,0.93,1.07,0.97],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.lightning",
+   "area": "sky",
+   "name": "Lightning: how bright and how often",
+   "words": ["flash"],
+   "code": [
+    {
+     "file": "src/stone/sound/storm.ts",
+     "line": 45,
+     "text": "const THROUGH: Partial<Record<RoomId, readonly [gain: number, hertz: number]>> = { ring: [0.74, 1700], upper: [0.8, 2800], hall: [0.6, 460], nave: [0.6, 460], m"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:ring","value":[0.74,1700]},
+    {"at":"room:upper","value":[0.8,2800]},
+    {"at":"room:hall","value":[0.6,460]},
+    {"at":"room:nave","value":[0.6,460]},
+    {"at":"room:marble","value":[0.56,400]},
+    {"at":"room:workshop","value":[0.6,520]},
+    {"at":"room:bazaar","value":[0.62,560]},
+    {"at":"room:frieze","value":[0.58,460]},
+    {"at":"room:star","value":[0.5,320]},
+    {"at":"room:cells","value":[0.85,420]},
+    {"at":"room:ante","value":[0.24,300]},
+    {"at":"room:sanctum","value":[0.62,270]},
+    {"at":"room:cleft","value":[1.25,16000]},
+    {"at":"room:rim","value":[1.2,16000]}
+   ],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sky.wind",
+   "area": "sky",
+   "name": "Wind",
+   "code": [{"file":"src/stone/sound/index.ts","line":34,"text":"const WIND: Record<Hour, number> = { day: 0.75, gold: 1, night: 0.4 }"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"day":0.75,"gold":1,"night":0.4},
+   "reach": [],
+   "wants": ["hour","room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.speed",
+   "area": "walking",
+   "name": "Speed of walking",
+   "code": [
+    {
+     "file": "src/stone/world/body.ts",
+     "line": 121,
+     "text": "const drag = this.wet === 'wade' ? 1 - 0.55 * Math.min(1, this.depth / 1.2) : 1, sp = (a.run ? 5.9 : 3.1) * drag, k = was ? 1 - Math.exp(-h * (len > 0.05 ? 9 : "
+    }
+   ],
+   "form": {"control":"slider","min":0.6,"max":4,"step":0.05,"unit":"m/s"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.run",
+   "area": "walking",
+   "name": "Speed of running",
+   "words": ["fast"],
+   "code": [
+    {
+     "file": "src/stone/engine/visitor.ts",
+     "line": 133,
+     "text": "private level() { const c = this.e.camera, a = c.fov, t0 = performance.now(), run = () => { if (get().phase !== 'inspect') return; const k = Math.min(1, (perfor"
+    }
+   ],
+   "form": {"control":"slider","min":1,"max":8,"step":0.1,"unit":"m/s"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.eyes",
+   "area": "walking",
+   "name": "Height of the eye",
+   "words": ["child","wheelchair","tall"],
+   "code": [{"file":"src/stone/world/plan.ts","line":48,"text":"export const EYE = 1.66"}],
+   "form": {"control":"slider","min":1.1,"max":1.9,"step":0.01,"unit":"m"},
+   "now": 1.66,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.soft",
+   "area": "walking",
+   "name": "Softness of starting, stopping and turning",
+   "words": ["smooth","glide"],
+   "code": [{"file":"src/stone/engine/visitor.ts","line":23,"text":"const LOOK = 0.0032, FINGER = 1.5, FOLLOW = 14, TURN = 1.6, WIDTH = 62"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 14,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.click",
+   "area": "walking",
+   "name": "Click on the floor to walk",
+   "code": [{"file":"src/stone/engine/walkto.ts","line":16,"text":"const ray = new THREE.Raycaster(), face = new V(), DEEP = 90"}],
+   "form": {"control":"switch"},
+   "now": 90,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.ripple",
+   "area": "walking",
+   "name": "Ripple where one clicked",
+   "code": [{"file":"src/stone/engine/walkto.ts","line":72,"text":"const RIPPLE = 1.1"}],
+   "form": {"control":"switch"},
+   "now": 1.1,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.look",
+   "area": "walking",
+   "name": "Speed of looking round",
+   "words": ["mouse","sensitivity","drag"],
+   "code": [{"file":"src/stone/engine/visitor.ts","line":23,"text":"const LOOK = 0.0032, FINGER = 1.5, FOLLOW = 14, TURN = 1.6, WIDTH = 62"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.0032,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.turnKeys",
+   "area": "walking",
+   "name": "Speed of turning with keys",
+   "code": [{"file":"src/stone/engine/visitor.ts","line":23,"text":"const LOOK = 0.0032, FINGER = 1.5, FOLLOW = 14, TURN = 1.6, WIDTH = 62"}],
+   "form": {"control":"slider","min":0.5,"max":3,"step":0.1},
+   "now": 1.6,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.wide",
+   "area": "walking",
+   "name": "Field of view",
+   "words": ["wide angle","lens","zoom"],
+   "code": [{"file":"src/stone/engine/visitor.ts","line":23,"text":"const LOOK = 0.0032, FINGER = 1.5, FOLLOW = 14, TURN = 1.6, WIDTH = 62"}],
+   "form": {"control":"slider","min":45,"max":90,"step":1,"unit":"°"},
+   "now": 62,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.distance",
+   "area": "walking",
+   "name": "Distance kept from walls and works",
+   "code": [{"file":"src/stone/world/body.ts","line":11,"text":"export const TALL = 1.78, WIDE = 0.27, STEP = 0.46"}],
+   "form": null,
+   "now": 0.27,
+   "reach": [],
+   "by": {"none":"Narrow doors and ways are measured for this body: another width shuts some of them."},
+   "since": null
+  },
+  {
+   "id": "walking.jump",
+   "area": "walking",
+   "name": "Jumping",
+   "code": [{"file":"src/stone/world/body.ts","line":14,"text":"const G = 11.5, JUMP = 5.0, FLOAT = EYE - 0.13, STRIDE = 0.78"}],
+   "form": {"control":"switch"},
+   "now": 5,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.swim",
+   "area": "walking",
+   "name": "Swimming and diving",
+   "code": [{"file":"src/stone/world/body.ts","line":14,"text":"const G = 11.5, JUMP = 5.0, FLOAT = EYE - 0.13, STRIDE = 0.78"}],
+   "form": {"control":"switch"},
+   "now": 0.78,
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.views",
+   "area": "walking",
+   "name": "Places to look down from",
+   "words": ["balcony","lookout","from above"],
+   "code": [{"file":"src/stone/aloft/perch.ts","line":9,"text":"export const PERCHES: readonly Perch[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.ride",
+   "area": "walking",
+   "name": "Speed of the ride to a high place",
+   "code": [{"file":"src/stone/aloft/lift.ts","line":7,"text":"let want: Air = { yaw: 0, down: 50, far: 80 }, now: Air = want, touched = false"}],
+   "form": {"control":"slider","min":1,"max":10,"step":0.1,"unit":"m/s"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.way",
+   "area": "walking",
+   "name": "How the way to a place is found",
+   "code": [{"file":"src/stone/world/way.ts","line":15,"text":"const NONE: Post[] = [], G = 0.4, STOREY = 1.2"}],
+   "form": null,
+   "now": 0.4,
+   "reach": [],
+   "by": {"none":"A safety limit of the engine: finding the way must not hold the picture."},
+   "since": null
+  },
+  {
+   "id": "walking.still",
+   "area": "walking",
+   "name": "Less movement",
+   "words": ["reduced motion","dizzy","motion sickness"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.touch",
+   "area": "walking",
+   "name": "The stick on a telephone",
+   "words": ["joystick","phone"],
+   "code": [{"file":"src/stone/engine/pad.ts","line":10,"text":"const LOOK = 2.4"}],
+   "form": {"control":"switch"},
+   "now": 2.4,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.buzz",
+   "area": "walking",
+   "name": "Trembling of the telephone",
+   "words": ["vibration","haptic"],
+   "code": [{"file":"src/stone/engine/buzz.ts","line":3,"text":"export const TREMOR = {"}],
+   "form": {"control":"switch"},
+   "now": {"seal":28,"floor":8,"no":[14,50,14],"work":12,"run":6,"mark":[18,40,18],"splash":22,"climb":12,"land":20},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walking.headsetTurn",
+   "area": "walking",
+   "name": "Walking and turning in a headset",
+   "code": [{"file":"src/stone/xr/rig.ts","line":13,"text":"import { arc, pointedAt, SNAP, standOn, toMuseum, turnBy, type Floor, type V3 } from './aim'"}],
+   "form": {"control":"choice","options":[{"value":"steps","label":"In steps"},{"value":"smooth","label":"Smoothly"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.start",
+   "area": "quality",
+   "name": "Quality at the start",
+   "words": ["slow computer","low","high"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {"control":"json"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.startPhone",
+   "area": "quality",
+   "name": "Quality at the start on telephones",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"auto","label":"Auto"},{"value":"low","label":"Low"},{"value":"medium","label":"Medium"},{"value":"high","label":"High"}]
+   },
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.finest",
+   "area": "quality",
+   "name": "Ultra can be chosen",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.shadows",
+   "area": "quality",
+   "name": "Shadows of the sun",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.mirrors",
+   "area": "quality",
+   "name": "Reflections",
+   "words": ["mirror","water","floor"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.glow",
+   "area": "quality",
+   "name": "Glow of bright things",
+   "words": ["bloom"],
+   "code": [{"file":"src/stone/engine/post.ts","line":9,"text":"const H = `precision highp float;in vec2 v;out vec4 o;`"}],
+   "form": {"control":"switch"},
+   "now": "precision highp float;in vec2 v;out vec4 o;",
+   "reach": [],
+   "wants": ["quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.sharp",
+   "area": "quality",
+   "name": "Sharpness of the picture at each level",
+   "words": ["resolution","pixels","blurry"],
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": {"control":"slider","min":0.5,"max":2,"step":0.05},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["quality"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.levels",
+   "area": "quality",
+   "name": "What else each level holds",
+   "code": [
+    {
+     "file": "src/stone/engine/engine.ts",
+     "line": 76,
+     "text": "const TIERS: Record<Tier, { dpr: number; sun: number; cube: number; mirror: number; near: number; full: number; keep: number; /** looks to a pixel at the edge o"
+    }
+   ],
+   "form": null,
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "by": {"none":"Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone."},
+   "since": null
+  },
+  {
+   "id": "quality.grade",
+   "area": "quality",
+   "name": "Tone and contrast of the whole picture",
+   "words": ["contrast","grading","saturation"],
+   "code": [{"file":"src/stone/engine/post.ts","line":39,"text":"export class Post {"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "quality.pause",
+   "area": "quality",
+   "name": "Rest while nobody moves",
+   "code": [{"file":"src/stone/engine/engine.ts","line":75,"text":"const REST = { low: 0, medium: 1, high: 3 }"}],
+   "form": null,
+   "now": {"low":0,"medium":1,"high":3},
+   "reach": [],
+   "by": {"none":"A safety limit of the engine: it saves the battery and is not seen."},
+   "since": null
+  },
+  {
+   "id": "sound.on",
+   "area": "sound",
+   "name": "Sound at the start",
+   "words": ["mute","silent"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.all",
+   "area": "sound",
+   "name": "Loudness of everything",
+   "words": ["volume"],
+   "code": [{"file":"src/stone/sound/index.ts","line":30,"text":"const USUAL = 0.8"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.8,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.steps",
+   "area": "sound",
+   "name": "Footsteps",
+   "code": [
+    {
+     "file": "src/stone/sound/index.ts",
+     "line": 33,
+     "text": "const SKY: Record<RoomId, number> = { cleft: 1, court: 0.62, ring: 0.16, upper: 0.3, stepwell: 0.7, hall: 0.10, nave: 0.07, marble: 0.05, workshop: 0.06, bazaar"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "reach": [],
+   "wants": ["room"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.water",
+   "area": "sound",
+   "name": "Water",
+   "words": ["waterfall","fountain"],
+   "code": [
+    {
+     "file": "src/stone/sound/recorded.ts",
+     "line": 41,
+     "text": "const LEVEL: Record<string, number> = { deep: 0.12, body: 0.12, spray: 0.1, plunge: 0.12, thread: 0.08, lap: 0.08, flame: 0.07, wind: 0.12, crickets: 0.05, rain"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.12,
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.wind",
+   "area": "sound",
+   "name": "Wind",
+   "code": [
+    {
+     "file": "src/stone/sound/recorded.ts",
+     "line": 41,
+     "text": "const LEVEL: Record<string, number> = { deep: 0.12, body: 0.12, spray: 0.1, plunge: 0.12, thread: 0.08, lap: 0.08, flame: 0.07, wind: 0.12, crickets: 0.05, rain"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.12,
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.birds",
+   "area": "sound",
+   "name": "Birds",
+   "code": [
+    {
+     "file": "src/stone/sound/captions.ts",
+     "line": 13,
+     "text": "const CHIRP: readonly ZoneId[] = ['cleft', 'court', 'stepwell', 'upper', 'dawn', 'moon', 'quarry', 'lotus']"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": ["cleft","court","stepwell","upper","dawn","moon","quarry","lotus"],
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.crickets",
+   "area": "sound",
+   "name": "Crickets at night",
+   "code": [{"file":"src/stone/sound/crickets.ts","line":10,"text":"const RATE = [0.94, 1.03, 0.985] as const"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": [0.94,1.03,0.985],
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.rain",
+   "area": "sound",
+   "name": "Rain",
+   "code": [{"file":"src/stone/sound/storm.ts","line":37,"text":"export const RAIN = 0.36"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 0.36,
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.thunder",
+   "area": "sound",
+   "name": "Thunder",
+   "code": [
+    {
+     "file": "src/stone/sound/storm.ts",
+     "line": 45,
+     "text": "const THROUGH: Partial<Record<RoomId, readonly [gain: number, hertz: number]>> = { ring: [0.74, 1700], upper: [0.8, 2800], hall: [0.6, 460], nave: [0.6, 460], m"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:ring","value":[0.74,1700]},
+    {"at":"room:upper","value":[0.8,2800]},
+    {"at":"room:hall","value":[0.6,460]},
+    {"at":"room:nave","value":[0.6,460]},
+    {"at":"room:marble","value":[0.56,400]},
+    {"at":"room:workshop","value":[0.6,520]},
+    {"at":"room:bazaar","value":[0.62,560]},
+    {"at":"room:frieze","value":[0.58,460]},
+    {"at":"room:star","value":[0.5,320]},
+    {"at":"room:cells","value":[0.85,420]},
+    {"at":"room:ante","value":[0.24,300]},
+    {"at":"room:sanctum","value":[0.62,270]},
+    {"at":"room:cleft","value":[1.25,16000]},
+    {"at":"room:rim","value":[1.2,16000]}
+   ],
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.work",
+   "area": "sound",
+   "name": "Tools and fire of the workshop",
+   "words": ["chisel","kiln","hammer","wheel"],
+   "code": [{"file":"src/stone/sound/synth.ts","line":185,"text":"export const WORK: readonly Work[] = ['chisel', 'saw', 'drill', 'polish', 'split', 'wheel']"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": ["chisel","saw","drill","polish","split","wheel"],
+   "reach": [],
+   "wants": ["museum","hour"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.guide",
+   "area": "sound",
+   "name": "The spoken guide",
+   "words": ["voice","narration"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": false,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.pace",
+   "area": "sound",
+   "name": "Speed of the guide’s voice",
+   "code": [
+    {
+     "file": "src/stone/sound/narration.ts",
+     "line": 24,
+     "text": "private speak(text: string) { const u = new SpeechSynthesisUtterance(text); u.lang = 'en'; u.rate = 0.95; u.onstart = () => this.onSpeak(true); u.onend = u.oner"
+    }
+   ],
+   "form": {"control":"slider","min":0.6,"max":1.4,"step":0.05},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.voice",
+   "area": "sound",
+   "name": "Which voice speaks",
+   "code": [{"file":"src/stone/tour/guide.ts","line":14,"text":"import { talk } from '../ui/voice'"}],
+   "form": {
+    "control": "choice",
+    "options": [
+     {"value":"any","label":"The device’s own"},
+     {"value":"female","label":"A woman’s, where there is one"},
+     {"value":"male","label":"A man’s, where there is one"}
+    ]
+   },
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.captions",
+   "area": "sound",
+   "name": "Words for what is heard",
+   "words": ["captions","subtitles","deaf"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": true,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.captionStay",
+   "area": "sound",
+   "name": "How long a caption stays",
+   "code": [{"file":"src/stone/sound/captions.ts","line":36,"text":"const STAY = 4000, MOST = 3"}],
+   "form": {"control":"slider","min":1000,"max":10000,"step":500,"unit":"ms"},
+   "now": 4000,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.hush",
+   "area": "sound",
+   "name": "How far other sounds fall while somebody speaks",
+   "words": ["ducking","quieter"],
+   "code": [{"file":"src/stone/sound/storm.ts","line":42,"text":"export const HUSH = 0.55"}],
+   "form": {"control":"slider","min":0,"max":1,"step":0.05},
+   "now": 0.55,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "sound.quietHours",
+   "area": "sound",
+   "name": "When it is quiet",
+   "code": [
+    {
+     "file": "src/stone/sound/index.ts",
+     "line": 18,
+     "text": "export interface Listener { x: number; y: number; z: number; /** radians, 0 north, clockwise, as Visitor.yaw */ yaw: number; zone: ZoneId; hour: Hour; /** metre"
+    }
+   ],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.recording",
+   "area": "walks",
+   "name": "Recording at a stop",
+   "code": [{"file":"src/stone/tour/stops.ts","line":13,"text":"export const STOPS: Stop[] = ["}],
+   "form": {"control":"file","accept":"audio"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.more",
+   "area": "walks",
+   "name": "Several walks: for children, for scholars, for a short visit",
+   "words": ["children","school","short"],
+   "code": [{"file":"src/stone/tour/stops.ts","line":13,"text":"export const STOPS: Stop[] = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["exhibition","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.on",
+   "area": "walks",
+   "name": "Offer the guided walk",
+   "code": [{"file":"src/stone/tour/stops.ts","line":13,"text":"export const STOPS: Stop[] = ["}],
+   "form": {"control":"switch"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.makingFilms",
+   "area": "walks",
+   "name": "How a thing is made, step by step",
+   "words": ["making","demonstration"],
+   "code": [{"file":"src/stone/making/words.ts","line":12,"text":"export const SCRIPT: Record<string, Script> = {"}],
+   "form": {"control":"slider","min":20,"max":180,"step":1,"unit":"s"},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.photoPlaces",
+   "area": "walks",
+   "name": "Places for photographs",
+   "words": ["photo spots","frames"],
+   "code": [{"file":"src/stone/world/frames.ts","line":13,"text":"export const FRAMES: readonly Frame[] = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "walks.moments",
+   "area": "walks",
+   "name": "Moments shown in the help",
+   "code": [
+    {
+     "file": "src/stone/world/moments.ts",
+     "line": 6,
+     "text": "export const MOMENTS: readonly { id: MomentId; hour: Hour; /** x, z, compass yaw, pitch and floor; none for the arrival and for a room's own beginning */ at?: R"
+    }
+   ],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.on",
+   "area": "games",
+   "name": "Games and stations: on or off",
+   "words": ["play"],
+   "code": [{"file":"src/stone/games/kit.ts","line":119,"text":"const KEY = 'stone.games.v1'"}],
+   "form": {"control":"switch"},
+   "now": "stone.games.v1",
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.order",
+   "area": "games",
+   "name": "Order of games and stations",
+   "code": [
+    {
+     "file": "src/stone/ui/Todo.tsx",
+     "line": 11,
+     "text": "const KINDS: { kind: Station['kind']; title: 'todo.making' | 'todo.game' | 'todo.market' }[] = [{ kind: 'making', title: 'todo.making' }, { kind: 'game', title:"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": [{"kind":"making","title":"todo.making"},{"kind":"game","title":"todo.game"},{"kind":"market","title":"todo.market"}],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.hunt",
+   "area": "games",
+   "name": "The eye: how many works to find",
+   "words": ["treasure hunt"],
+   "code": [{"file":"src/stone/games/hunt/pick.ts","line":6,"text":"export const FIVE = 5"}],
+   "form": {"control":"slider","min":3,"max":10,"step":1},
+   "now": 5,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.mendHard",
+   "area": "games",
+   "name": "Mending: how exact it must be",
+   "words": ["difficulty","puzzle"],
+   "code": [{"file":"src/stone/games/mend/rules.ts","line":6,"text":"export const CLOSE: Record<Level, number> = { gentle: 0.13, steady: 0.1, patient: 0.075 }"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"gentle":0.13,"steady":0.1,"patient":0.075},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.mendFigures",
+   "area": "games",
+   "name": "Mending: which figures",
+   "code": [
+    {"file":"src/stone/games/mend/Mend.tsx","line":9,"text":"const FIGURES = [['cycladic-figure', 7], ['octavia', 9], ['mourner', 10], ['gudea', 12]] as const"}
+   ],
+   "form": {"control":"list"},
+   "now": [["cycladic-figure",7],["octavia",9],["mourner",10],["gudea",12]],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.inlay",
+   "area": "games",
+   "name": "Inlay: patterns, stones and borders",
+   "code": [{"file":"src/stone/games/inlay/design.ts","line":68,"text":"export const STARTS: { v: 'mughal' | 'florence' | 'rome'; d: Design }[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.carve",
+   "area": "games",
+   "name": "Carving: tools and depth",
+   "words": ["chisel"],
+   "code": [
+    {
+     "file": "src/stone/games/carve/block.ts",
+     "line": 7,
+     "text": "export const LEAVE: Record<Tool, number> = { point: 0.019, claw: 0.0075, flat: 0.0022, abrasive: 0 }"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": {"point":0.019,"claw":0.0075,"flat":0.0022,"abrasive":0},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.atlas",
+   "area": "games",
+   "name": "Where stones come from: how many to place",
+   "words": ["map game"],
+   "code": [{"file":"src/stone/games/atlas/Atlas.tsx","line":9,"text":"const N = 6"}],
+   "form": {"control":"slider","min":3,"max":12,"step":1},
+   "now": 6,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.makings",
+   "area": "games",
+   "name": "Benches of the workshop",
+   "words": ["workshop","stations"],
+   "code": [{"file":"src/stone/making/words.ts","line":12,"text":"export const SCRIPT: Record<string, Script> = {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.texts",
+   "area": "games",
+   "name": "Words in the games",
+   "code": [{"file":"src/stone/i18n/more/games.ts","line":2,"text":"export const games = {"}],
+   "form": {"control":"text"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.trail",
+   "area": "games",
+   "name": "The trail for children",
+   "words": ["children","search"],
+   "code": [
+    {
+     "file": "src/stone/trail/beasts.ts",
+     "line": 8,
+     "text": "export const BEASTS = ['nandi', 'lamassu', 'elephant', 'fish-palette', 'shang-jade', 'serpent-yoke', 'dionysos-base', 'khepri-scarab'] as const"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": ["nandi","lamassu","elephant","fish-palette","shang-jade","serpent-yoke","dionysos-base","khepri-scarab"],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "games.stamps",
+   "area": "games",
+   "name": "Stamps in the passport",
+   "words": ["reward","passport","seal"],
+   "code": [{"file":"src/stone/ui/seals.ts","line":16,"text":"export const MOTIF: Record<string, Motif> = {"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.open",
+   "area": "map",
+   "name": "The map at the start",
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"open","label":"Open"},{"value":"closed","label":"Closed"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.letters",
+   "area": "map",
+   "name": "Size of the names on the map",
+   "code": [{"file":"src/stone/ui/Map.tsx","line":27,"text":"const LETTERS = { whole: 8.6, round: 4.6, full: 5.4 }"}],
+   "form": {"control":"slider","min":0.7,"max":1.6,"step":0.05},
+   "now": {"whole":8.6,"round":4.6,"full":5.4},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.labels",
+   "area": "map",
+   "name": "How a room’s name stands on the map",
+   "code": [
+    {
+     "file": "src/stone/ui/plan2d.ts",
+     "line": 53,
+     "text": "const AT: Partial<Record<ZoneId, [number, number]>> = { cleft: [22, 98], court: [0, -28], sanctum: [0, -4], hall: [0, -83], dawn: [44, -90], moon: [-44, -90], c"
+    }
+   ],
+   "form": {"control":"pairs"},
+   "now": {"says":"its own in each room"},
+   "nowAt": [
+    {"at":"room:cleft","value":[22,98]},
+    {"at":"room:court","value":[0,-28]},
+    {"at":"room:sanctum","value":[0,-4]},
+    {"at":"room:hall","value":[0,-83]},
+    {"at":"room:dawn","value":[44,-90]},
+    {"at":"room:moon","value":[-44,-90]},
+    {"at":"room:cells","value":[-46,-184]},
+    {"at":"room:ante","value":[46,-124]},
+    {"at":"room:nave","value":[80,-20]},
+    {"at":"room:workshop","value":[58,36.7]},
+    {"at":"room:bazaar","value":[-58,36.7]},
+    {"at":"room:stepwell","value":[0,-154]},
+    {"at":"room:rim","value":[21,49.4]}
+   ],
+   "reach": [],
+   "wants": ["room","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.colours",
+   "area": "map",
+   "name": "Colours of the map",
+   "code": [{"file":"src/stone/ui/Map.tsx","line":67,"text":"{ROOMS.map((r) => <path key={r.id} d={r.d} className={`ui-map__floor st-floor--${r.id}`} />)}"}],
+   "form": {"control":"colour"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.span",
+   "area": "map",
+   "name": "How much the small map shows",
+   "code": [{"file":"src/stone/ui/Map.tsx","line":25,"text":"const SPAN = 88"}],
+   "form": {"control":"slider","min":0,"max":2,"step":0.05},
+   "now": 88,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.menu",
+   "area": "map",
+   "name": "Entries of the menu: which, order, names, icons",
+   "words": ["buttons","toolbar","side panel"],
+   "code": [{"file":"src/stone/ui/Panel.tsx","line":35,"text":"export const ENTRIES: Entry[] = ["}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.side",
+   "area": "map",
+   "name": "The side panel",
+   "code": [{"file":"src/stone/ui/column.ts","line":13,"text":"export function useNameBox(ref: RefObject<HTMLElement | null>) {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.india",
+   "area": "map",
+   "name": "Places on the map of India",
+   "words": ["atlas","craft map"],
+   "code": [{"file":"src/stone/world/atlas.ts","line":25,"text":"export const PLACES: Place[] = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.indiaOutline",
+   "area": "map",
+   "name": "Outline of India",
+   "words": ["border"],
+   "code": [{"file":"src/stone/world/indiaGeometry.ts","line":39,"text":"export const INDIA_BOUNDS = {"}],
+   "form": null,
+   "now": {"minLongitude":68.206,"maxLongitude":97.394,"minLatitude":6.756,"maxLatitude":37.082},
+   "reach": [],
+   "by": {"none":"It is the outline of the Survey of India and is never changed."},
+   "since": null
+  },
+  {
+   "id": "map.logos",
+   "area": "map",
+   "name": "Logos",
+   "words": ["partners","sponsors"],
+   "code": [{"file":"src/stone/world/atlas.ts","line":14,"text":"export const PARTNERS = { x: FACES[1].x, w: 2.2, h: 3.67, bottom: 1.6, z: FACES[1].z - 0.3 }"}],
+   "form": {"control":"file","accept":"image"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "map.hints",
+   "area": "map",
+   "name": "Hints and help",
+   "code": [{"file":"src/stone/ui/Help.tsx","line":19,"text":"const DESK: [Key, Key | null, string[]][] = ["}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.cards",
+   "area": "home",
+   "name": "Cards of rooms: which, order, picture, words",
+   "words": ["home page","landing"],
+   "code": [{"file":"app/landing/cards.ts","line":6,"text":"export const ROOM_GROUPS: readonly (readonly (ZoneId | `*${ZoneId}`)[])[] = ["}],
+   "form": {"control":"list"},
+   "now": [
+    ["*cleft","*court","ring","upper","sanctum","rim"],
+    ["*hall","nave","marble","*workshop","*bazaar"],
+    ["*stepwell","*star","*frieze","cells","ante"],
+    ["*colossus","dawn","moon","*quarry","*lotus"]
+   ],
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.features",
+   "area": "home",
+   "name": "Cards of what one can do",
+   "code": [{"file":"app/landing/cards.ts","line":14,"text":"export const FEATURE_GROUPS: readonly (readonly Card[])[] = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.hero",
+   "area": "home",
+   "name": "Picture and words at the top",
+   "words": ["banner","headline"],
+   "code": [{"file":"app/landing/words.ts","line":28,"text":"const en: PageWords = {"}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.sections",
+   "area": "home",
+   "name": "Sections: which are shown and in what order",
+   "code": [{"file":"app/landing/words.ts","line":28,"text":"const en: PageWords = {"}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.steps",
+   "area": "home",
+   "name": "How to visit, in steps",
+   "code": [{"file":"app/landing/words.ts","line":28,"text":"const en: PageWords = {"}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.news",
+   "area": "home",
+   "name": "Announcements, with dates",
+   "words": ["notice","news","closed"],
+   "code": [{"file":"app/page.tsx","line":41,"text":"export default async function Landing({ searchParams }: { searchParams: Search }) {"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.tips",
+   "area": "home",
+   "name": "Tips while the museum loads",
+   "words": ["loading"],
+   "code": [{"file":"src/stone/ui/Threshold.tsx","line":35,"text":"const STEPS: Key[] = ['entry.step.rooms', 'entry.step.light', 'entry.step.ready']"}],
+   "form": {"control":"list"},
+   "now": ["entry.step.rooms","entry.step.light","entry.step.ready"],
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "home.credits",
+   "area": "home",
+   "name": "Page of credits",
+   "code": [{"file":"app/credits/page.tsx","line":41,"text":"export default async function CreditsPage({ searchParams }: Props) {"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is made from the sources and licences of the works; those are set at each work."},
+   "since": null
+  },
+  {
+   "id": "home.privacy",
+   "area": "home",
+   "name": "Page of what the museum keeps",
+   "code": [{"file":"app/privacy/page.tsx","line":11,"text":"export default async function PrivacyPage({ searchParams }: Props) {"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It says what the program does. Words that differ from it would be untrue, so it changes with the program."},
+   "since": null
+  },
+  {
+   "id": "bazaar.order",
+   "area": "bazaar",
+   "name": "Order of the goods",
+   "code": [{"file":"src/stone/market/types.ts","line":19,"text":"export interface Price { minor: number; currency: Currency }"}],
+   "form": {"control":"number","step":1},
+   "reach": [],
+   "wants": ["work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "bazaar.categories",
+   "area": "bazaar",
+   "name": "Kinds of goods",
+   "code": [{"file":"src/stone/market/types.ts","line":16,"text":"export const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP'] as const"}],
+   "form": {"control":"list"},
+   "now": ["INR","USD","EUR","GBP"],
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "bazaar.delivery",
+   "area": "bazaar",
+   "name": "Words on delivery and return",
+   "words": ["shipping","returns"],
+   "code": [{"file":"src/stone/i18n/more/market.ts","line":2,"text":"export const market = {"}],
+   "form": {"control":"longtext"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "bazaar.orders",
+   "area": "bazaar",
+   "name": "What can be ordered: kinds, stones, finishes, sizes",
+   "words": ["commission"],
+   "code": [{"file":"src/stone/market/types.ts","line":62,"text":"export const TALL = { min: 10, max: 300 } as const"}],
+   "form": {"control":"list"},
+   "now": {"min":10,"max":300},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "bazaar.paying",
+   "area": "bazaar",
+   "name": "Paying",
+   "code": [{"file":"src/stone/market/pay.ts","line":15,"text":"export const LINES = { max: 20, title: 120, minor: 1e11 } as const"}],
+   "form": null,
+   "now": {"max":20,"title":120,"minor":100000000000},
+   "reach": [],
+   "by": {"none":"Money is for people: no payment is started or changed from here."},
+   "since": null,
+   "people": true
+  },
+  {
+   "id": "bazaar.on",
+   "area": "bazaar",
+   "name": "The bazaar is open",
+   "code": [{"file":"app/bazaar/page.tsx","line":12,"text":"export default async function BazaarPage({ searchParams }: Props) {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.comments",
+   "area": "visitors",
+   "name": "Comments: allowed, held back until read, longest",
+   "words": ["guest book","moderation"],
+   "code": [{"file":"src/stone/ui/GuestBook.tsx","line":13,"text":"const MAX = 1000"}],
+   "form": {
+    "control": "choice",
+    "options": [{"value":"at-once","label":"Shown at once"},{"value":"held","label":"Shown after somebody has read them"},{"value":"off","label":"None"}]
+   },
+   "now": 1000,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.badWords",
+   "area": "visitors",
+   "name": "Words that are not let through",
+   "words": ["swear words","filter"],
+   "code": [
+    {
+     "file": "src/stone/live-visitors/protocol.ts",
+     "line": 55,
+     "text": "const STEMS = ['fuck', 'shit', 'bitch', 'cunt', 'wank', 'bhenchod', 'madarchod', 'chutiya'], LEET: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5:"
+    }
+   ],
+   "form": {"control":"lines"},
+   "now": ["fuck","shit","bitch","cunt","wank","bhenchod","madarchod","chutiya"],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.answer",
+   "area": "visitors",
+   "name": "Answers to comments",
+   "code": [
+    {
+     "file": "src/server/handlers/comments.ts",
+     "line": 133,
+     "text": "const BULK_VERB: Record<string, string> = { hide: 'Hid', unhide: 'Showed', delete: 'Deleted' }"
+    }
+   ],
+   "form": null,
+   "now": {"hide":"Hid","unhide":"Showed","delete":"Deleted"},
+   "reach": [],
+   "by": {"none":"It is done at each comment, on Visitors, and is not a value of the museum."},
+   "since": null
+  },
+  {
+   "id": "visitors.prints",
+   "area": "visitors",
+   "name": "Prints visitors make and hand in",
+   "code": [{"file":"src/server/handlers/prints.ts","line":30,"text":"const PUBLIC_LIMIT = 24"}],
+   "form": {"control":"switch"},
+   "now": 24,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.enquiries",
+   "area": "visitors",
+   "name": "Enquiries: where they go and what is asked",
+   "code": [{"file":"src/stone/market/types.ts","line":83,"text":"export const ENQUIRY_STATES = ['new', 'answered', 'closed'] as const"}],
+   "form": {"control":"switch"},
+   "now": ["new","answered","closed"],
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.share",
+   "area": "visitors",
+   "name": "Sharing",
+   "words": ["QR","link"],
+   "code": [{"file":"src/stone/ui/Card.tsx","line":12,"text":"const W = 1080, H = 1350, PIC = 1010"}],
+   "form": {"control":"switch"},
+   "now": 1080,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.live",
+   "area": "visitors",
+   "name": "Visits together",
+   "words": ["live","other visitors","chat"],
+   "code": [
+    {
+     "file": "src/stone/live-visitors/protocol.ts",
+     "line": 15,
+     "text": "export const LIVE = { posMs: 200, idleMs: 4000, staleMs: 20_000, announceMs: 8000, lostMs: 24_000, goneMs: 90_000, chatEveryMs: 1500, chatBurst: 5, chatWindowMs"
+    }
+   ],
+   "form": {"control":"switch"},
+   "now": {
+    "posMs": 200,
+    "idleMs": 4000,
+    "staleMs": 20000,
+    "announceMs": 8000,
+    "lostMs": 24000,
+    "goneMs": 90000,
+    "chatEveryMs": 1500,
+    "chatBurst": 5,
+    "chatWindowMs": 20000,
+    "chatLength": 240,
+    "chatKept": 60,
+    "most": 40
+   },
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.liveMost",
+   "area": "visitors",
+   "name": "How many visitors one sees",
+   "code": [
+    {
+     "file": "src/stone/live-visitors/protocol.ts",
+     "line": 15,
+     "text": "export const LIVE = { posMs: 200, idleMs: 4000, staleMs: 20_000, announceMs: 8000, lostMs: 24_000, goneMs: 90_000, chatEveryMs: 1500, chatBurst: 5, chatWindowMs"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":100,"step":1},
+   "now": {
+    "posMs": 200,
+    "idleMs": 4000,
+    "staleMs": 20000,
+    "announceMs": 8000,
+    "lostMs": 24000,
+    "goneMs": 90000,
+    "chatEveryMs": 1500,
+    "chatBurst": 5,
+    "chatWindowMs": 20000,
+    "chatLength": 240,
+    "chatKept": 60,
+    "most": 40
+   },
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.school",
+   "area": "visitors",
+   "name": "Opening for schools",
+   "words": ["class","teacher","group"],
+   "code": [
+    {
+     "file": "src/stone/live-visitors/protocol.ts",
+     "line": 15,
+     "text": "export const LIVE = { posMs: 200, idleMs: 4000, staleMs: 20_000, announceMs: 8000, lostMs: 24_000, goneMs: 90_000, chatEveryMs: 1500, chatBurst: 5, chatWindowMs"
+    }
+   ],
+   "form": {"control":"list"},
+   "now": {
+    "posMs": 200,
+    "idleMs": 4000,
+    "staleMs": 20000,
+    "announceMs": 8000,
+    "lostMs": 24000,
+    "goneMs": 90000,
+    "chatEveryMs": 1500,
+    "chatBurst": 5,
+    "chatWindowMs": 20000,
+    "chatLength": 240,
+    "chatKept": 60,
+    "most": 40
+   },
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.contrast",
+   "area": "visitors",
+   "name": "Strong contrast at the start",
+   "words": ["accessibility","eyes"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.large",
+   "area": "visitors",
+   "name": "Large letters at the start",
+   "words": ["accessibility","text size"],
+   "code": [
+    {
+     "file": "src/stone/ui/prefs.ts",
+     "line": 11,
+     "text": "let prefs: Prefs = { quality: 'auto', still: false, captions: true, heard: false, labels: true, sound: true, voice: false, volume: 0.7, seen: false, sense: 1, b"
+    }
+   ],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.guidePage",
+   "area": "visitors",
+   "name": "The museum as a page to read",
+   "code": [{"file":"app/guide/page.tsx","line":16,"text":"export default async function GuidePage({ searchParams }: { searchParams: Search }) {"}],
+   "form": null,
+   "reach": [],
+   "by": {"none":"It is made from the rooms and works, so it follows every change by itself."},
+   "since": null
+  },
+  {
+   "id": "visitors.counting",
+   "area": "visitors",
+   "name": "What is counted of a visit, and how long it is kept",
+   "words": ["analytics","privacy","statistics"],
+   "code": [{"file":"src/server/handlers/curatorAnalytics.ts","line":24,"text":"export const DEFAULT_RETENTION_DAYS = 180"}],
+   "form": {"control":"slider","min":7,"max":365,"step":1,"unit":"days"},
+   "now": 180,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "visitors.photo",
+   "area": "visitors",
+   "name": "Photographs by visitors",
+   "code": [{"file":"src/stone/ui/Card.tsx","line":12,"text":"const W = 1080, H = 1350, PIC = 1010"}],
+   "form": {"control":"switch"},
+   "now": 1080,
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.list",
+   "area": "languages",
+   "name": "Languages in the menu",
+   "code": [{"file":"src/stone/i18n/languages.ts","line":6,"text":"export const LANGUAGES = ["}],
+   "form": {"control":"list"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.start",
+   "area": "languages",
+   "name": "Language at the start",
+   "code": [{"file":"src/stone/i18n/index.ts","line":12,"text":"let now = HOME, asked: Lang = 'en'"}],
+   "form": {"control":"choice","options":[{"value":"visitor","label":"The visitor’s own"},{"value":"en","label":"English"}]},
+   "now": "en",
+   "reach": [],
+   "wants": ["exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.state",
+   "area": "languages",
+   "name": "State of each text: draft, or read by a person",
+   "words": ["translation","proofread"],
+   "code": [{"file":"src/stone/i18n/languages.ts","line":6,"text":"export const LANGUAGES = ["}],
+   "form": {"control":"choice","options":[{"value":"draft","label":"Draft"},{"value":"read","label":"Read by a person"}]},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.words",
+   "area": "languages",
+   "name": "Words of the buttons, menus and hints",
+   "words": ["interface","translate","button text"],
+   "code": [{"file":"src/stone/i18n/en.ts","line":2,"text":"export const en = {"}],
+   "form": {"control":"pairs"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.fonts",
+   "area": "languages",
+   "name": "Letters of each script",
+   "words": ["font","typeface"],
+   "code": [{"file":"src/stone/i18n/typefaces.ts","line":7,"text":"export const TYPEFACES: readonly Typeface[] = ["}],
+   "form": {"control":"choice","options":[{"value":"own","label":"As made"}]},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "languages.digits",
+   "area": "languages",
+   "name": "Digits of each script",
+   "words": ["numbers","numerals"],
+   "code": [{"file":"src/stone/i18n/core.ts","line":62,"text":"const ZERO: Record<string, number> = { beng: 0x9e6, deva: 0x966, mtei: 0xabf0, olck: 0x1c50 }"}],
+   "form": {"control":"choice","options":[{"value":"latn","label":"0 1 2 3"},{"value":"own","label":"The script’s own"}]},
+   "now": {"beng":2534,"deva":2406,"mtei":44016,"olck":7248},
+   "reach": [],
+   "wants": ["lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.title",
+   "area": "search",
+   "name": "Title for search engines and shared links",
+   "words": ["Google","SEO"],
+   "code": [{"file":"app/layout.tsx","line":22,"text":"export const metadata: Metadata = {"}],
+   "form": {"control":"text","maxLength":70},
+   "reach": [],
+   "wants": ["exhibition","room","work","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.description",
+   "area": "search",
+   "name": "Description for search engines and shared links",
+   "code": [{"file":"app/layout.tsx","line":22,"text":"export const metadata: Metadata = {"}],
+   "form": {"control":"text","maxLength":200},
+   "reach": [],
+   "wants": ["exhibition","room","work","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.picture",
+   "area": "search",
+   "name": "Picture of a shared link",
+   "words": ["preview","WhatsApp"],
+   "code": [{"file":"app/layout.tsx","line":22,"text":"export const metadata: Metadata = {"}],
+   "form": {"control":"file","accept":"image"},
+   "reach": [],
+   "wants": ["exhibition","room","work"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.found",
+   "area": "search",
+   "name": "Found by search engines",
+   "words": ["robots","index"],
+   "code": [{"file":"app/layout.tsx","line":22,"text":"export const metadata: Metadata = {"}],
+   "form": {"control":"switch"},
+   "reach": [],
+   "wants": ["museum","exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "search.forward",
+   "area": "search",
+   "name": "Old addresses that lead to new ones",
+   "words": ["redirect","address"],
+   "code": [{"file":"app/gallery/[slug]/page.tsx","line":18,"text":"export default async function ExhibitionPage({ params, searchParams }: Props) {"}],
+   "form": {"control":"list"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.accent",
+   "area": "look",
+   "name": "Accent colour",
+   "words": ["colour","brand"],
+   "code": [
+    {
+     "file": "src/stone/ui/stone-ui.css",
+     "line": 8,
+     "text": "--rock: #1b1714; --text: var(--ink); --soft: var(--muted); --line: var(--hairline); --lamp: var(--accent); --lamp-2: #74291a; --on: var(--accent-ink);"
+    }
+   ],
+   "form": {"control":"colour"},
+   "reach": [],
+   "wants": ["exhibition"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.colours",
+   "area": "look",
+   "name": "Colours of the panels",
+   "words": ["background","dark","light"],
+   "code": [
+    {
+     "file": "src/stone/ui/stone-ui.css",
+     "line": 8,
+     "text": "--rock: #1b1714; --text: var(--ink); --soft: var(--muted); --line: var(--hairline); --lamp: var(--accent); --lamp-2: #74291a; --on: var(--accent-ink);"
+    }
+   ],
+   "form": {"control":"colour"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.fonts",
+   "area": "look",
+   "name": "Letters, from our set",
+   "words": ["font","typeface"],
+   "code": [
+    {
+     "file": "src/stone/ui/stone-ui.css",
+     "line": 8,
+     "text": "--rock: #1b1714; --text: var(--ink); --soft: var(--muted); --line: var(--hairline); --lamp: var(--accent); --lamp-2: #74291a; --on: var(--accent-ink);"
+    }
+   ],
+   "form": {"control":"choice","options":[{"value":"own","label":"As made"}]},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.corners",
+   "area": "look",
+   "name": "Corners of the panels",
+   "words": ["round","radius"],
+   "code": [
+    {
+     "file": "src/stone/ui/stone-ui.css",
+     "line": 8,
+     "text": "--rock: #1b1714; --text: var(--ink); --soft: var(--muted); --line: var(--hairline); --lamp: var(--accent); --lamp-2: #74291a; --on: var(--accent-ink);"
+    }
+   ],
+   "form": {"control":"slider","min":0,"max":24,"step":1,"unit":"px"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.logo",
+   "area": "look",
+   "name": "Logo of the museum",
+   "words": ["icon","favicon"],
+   "code": [{"file":"app/layout.tsx","line":26,"text":"icons: { icon: '/favicon.svg', apple: '/brand/icon-512.png' },"}],
+   "form": {"control":"file","accept":"image"},
+   "reach": [],
+   "wants": ["museum"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.names",
+   "area": "look",
+   "name": "Names of the museum",
+   "words": ["title"],
+   "code": [{"file":"src/site.ts","line":7,"text":"export const SITE = {"}],
+   "form": {"control":"text"},
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "wants": ["museum","lang"],
+   "by": {"open":true},
+   "since": null
+  },
+  {
+   "id": "look.address",
+   "area": "look",
+   "name": "Address of the museum",
+   "code": [{"file":"src/site.ts","line":7,"text":"export const SITE = {"}],
+   "form": null,
+   "now": {"says":"as the code has it"},
+   "reach": [],
+   "by": {"none":"An address is bought and joined by people."},
+   "since": null,
+   "people": true
+  }
+ ]
+}
