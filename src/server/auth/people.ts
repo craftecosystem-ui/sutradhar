@@ -89,6 +89,8 @@ export async function changing<T>(c: Call, f: (q: Tx) => Promise<T>): Promise<T>
     return out
   })
 }
+/** Is anything there that lets them in, or would: a role of their own, their domain, the museums' list? */
+export const listed = async (q: Q, pattern: string) => !!(await q.one(`SELECT 1 FROM sd_grants WHERE ${boxSql('pattern')} = $1 OR pattern = $2 UNION ALL SELECT 1 FROM access_list WHERE (${boxSql('pattern')} = $1 OR pattern = $2) AND role <> 'master' LIMIT 1`, [boxOf(pattern), pattern.replace(/^.*@/, '@')]))
 /** One role in one museum, or none, for one address or domain. Says what was there before. */
 export async function grantTo(q: Tx, c: Call, pattern: string, museum: string, role: string | null): Promise<string | null> {
   if (!may(c, museum)) return notAllowed('You may not change who has access there.')
@@ -101,8 +103,8 @@ export async function grantTo(q: Tx, c: Call, pattern: string, museum: string, r
   if (role === null) {
     if (!all.length) return notFound('They have no role there that was given here.')
     await q.run(`DELETE FROM sd_grants WHERE ${boxSql('pattern')} = $1 AND museum = $2`, [boxOf(pattern), museum])
-    // nothing is left that lets them in, and nothing that bars them
-    if (p?.state === 'active' && !(await q.one(`SELECT 1 FROM sd_grants WHERE ${boxSql('pattern')} = $1`, [boxOf(pattern)]))) await q.run('DELETE FROM sd_people WHERE box = $1', [p.box])
+    // nothing is left that lets them in, and nothing that bars them. While their domain or the museums' list still does, their end stays
+    if (p?.state === 'active' && !(await listed(q, pattern))) await q.run('DELETE FROM sd_people WHERE box = $1', [p.box])
   } else {
     // a bar is lifted by name, never by adding once more
     if (p?.state === 'refused' || p?.state === 'suspended') return clash(`${p.shown} was ${p.state}. Whoever gives access in every museum can let them in again.`)

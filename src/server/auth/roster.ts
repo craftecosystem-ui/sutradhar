@@ -16,7 +16,7 @@ import { museums } from '../museum/registry'
 import { post } from '../post'
 import { boxSql, EVERY, isFixedOwner, rightsOf, roles } from './access'
 import { endLinks, endOf, makeLink, passwordLink } from './links'
-import { actor, changing, grantTo, may, mine, museumOf, patternOf, people, rightsIn } from './people'
+import { actor, changing, grantTo, listed, may, mine, museumOf, patternOf, people, rightsIn } from './people'
 import { endAccess } from './tokens'
 
 const AT_ONCE = 300, text = (v: unknown, most: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, most) : '')
@@ -100,6 +100,11 @@ async function theirs(q: Q, c: Call, v: unknown): Promise<string> {
   if (r?.everywhere.some((x) => !have.includes(x)) || given.some((g) => list.find((x) => x.id === g.role)?.rights.some((x) => !have.includes(x)))) return notAllowed('They may do more than you may.')
   return pattern
 }
+/** After a bar or an end was lifted: nobody lets somebody back in who may then do more than they may themselves, whatever it comes from. */
+async function within(q: Q, c: Call, pattern: string): Promise<void> {
+  const have = c.who.rights.everywhere, r = await rightsOf(q, { email: isDomain(pattern) ? `x${pattern}` : pattern, verified: true })
+  for (const m of [EVERY, ...(await museums(q)).map((x) => x.id)]) if (r.in(m).rights.some((x) => !have.includes(x))) return notAllowed('They may do more than you may. Ask an owner.')
+}
 /** Everywhere, at the moment it is done: the right may have been taken away while we waited. */
 const still = (c: Call) => { if (!may(c, EVERY)) notAllowed() }
 
@@ -145,14 +150,12 @@ export async function suspend(c: Call): Promise<People> {
       // with no role of their own there is nothing to come back to but their domain or the museums' list
       if (has || (await listed(q, pattern))) await q.run("UPDATE sd_people SET state = 'active', decided_by = $2, decided_at = $3 WHERE box = $1", [box, c.who.person.email, nowIso()])
       else await q.run('DELETE FROM sd_people WHERE box = $1', [box])
+      await within(q, c, pattern)
     }
     await log(q, null, actor(c), 'access', `${on ? 'Suspended' : p?.state === 'refused' ? 'Lifted the refusal of' : 'Brought back'} ${pattern}${note ? `: ${note}` : ''}`, { kind: 'person', id: box })
   })
   return people(c)
 }
-/** Is anything there that lets them in, or would? */
-const listed = async (q: Q, pattern: string) => !!(await q.one(`SELECT 1 FROM sd_grants WHERE ${boxSql('pattern')} = $1 OR pattern = $2 UNION ALL SELECT 1 FROM access_list WHERE (${boxSql('pattern')} = $1 OR pattern = $2) AND role <> 'master' LIMIT 1`, [boxOf(pattern), pattern.replace(/^.*@/, '@')]))
-
 /** Name, note, and the end of a guest's time. */
 export async function change(c: Call): Promise<People> {
   const b = await c.json(), ends = b.ends === undefined ? undefined : endFrom(b.ends)
@@ -166,6 +169,7 @@ export async function change(c: Call): Promise<People> {
     if (ends !== undefined) {
       if (ends && (await q.one(`SELECT 1 FROM sd_grants WHERE ${boxSql('pattern')} = $1 AND museum = $2 AND role = 'owner'`, [box, EVERY]))) return bad('An owner of every museum has no end date.', 'ends')
       await q.run('UPDATE sd_people SET ends = $2 WHERE box = $1', [box, ends]); said.push(ends ? `access until ${ends.slice(0, 10)}` : 'no end date')
+      await within(q, c, pattern)
     }
     if (b.name !== undefined) { await q.run('UPDATE sd_people SET name = $2 WHERE box = $1', [box, text(b.name, 60) || null]); said.push('name') }
     if (b.note !== undefined) { await q.run('UPDATE sd_people SET note = $2 WHERE box = $1', [box, text(b.note, 300)]); said.push('note') }
@@ -180,6 +184,7 @@ export async function remove(c: Call): Promise<People> {
     const pattern = await theirs(q, c, c.url.searchParams.get('pattern')), box = boxOf(pattern)
     const n = (await q.run(`DELETE FROM sd_grants WHERE ${boxSql('pattern')} = $1`, [box])) + (await q.run('DELETE FROM sd_people WHERE box = $1', [box]))
     if (!n) return notFound('Nothing was given to them here.')
+    await within(q, c, pattern)
     await endLinks(q, pattern); await endAccess(q, isDomain(pattern) ? pattern : box)
     await log(q, null, actor(c), 'access', `Took ${pattern} off the list`, { kind: 'person', id: box })
   })

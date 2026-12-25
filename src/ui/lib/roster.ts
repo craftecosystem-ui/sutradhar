@@ -44,7 +44,7 @@ export function readList(text: string, roles: readonly Pick<Role, 'id' | 'name'>
       out.push(...found.map((f) => ({ pattern: f.toLowerCase() })))
       continue
     }
-    const one: Line = { pattern: found[0].toLowerCase() }
+    const one: Line = { pattern: (found[0] ?? line).toLowerCase() }
     for (const c of cells(line)) {
       const rest = c.replace(HAS, '').replace(/[<>()"]/g, '').trim(), role = roles.find((r) => [r.id, r.name.toLowerCase()].includes(rest.toLowerCase()))
       if (role) one.role = role.id

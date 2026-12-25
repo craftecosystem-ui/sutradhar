@@ -17,7 +17,7 @@ export function Password({ label, value, onText, fresh, about, wrong, note, name
               {seen ? 'Hide' : 'Show'}
             </button>
           </span>
-          {s ? <span className="strength" data-level={s.level} aria-hidden="true"><i /><i /><i /></span> : null}
+          {s ? <span className="door-strength" data-level={s.level} aria-hidden="true"><i /><i /><i /></span> : null}
         </>
       )}
     </Field>
