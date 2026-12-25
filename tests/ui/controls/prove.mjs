@@ -177,7 +177,7 @@ await part('days by keyboard', async () => {
 await part('a day that cannot be read is never sent as the one before', async () => {
   await open(); const words = () => page.evaluate(() => document.body.innerText), into = async (t) => { const e = await focus('Access until', 'input'); await e.evaluate((x) => x.select()); await page.keyboard.type(t) }
   for (const [button, sent] of [['Give access', 'Given until'], ['Keep it', 'Kept until']]) {
-    for (const bad of ['31/2/2027', '1/12/2026']) { await into(bad); await (await named(button, 'button')).click(); await wait(100); must(!(await words()).includes(sent), `${button} with ${bad} sends nothing`); must((await here()).startsWith('Access until'), 'and the focus is in the field: ' + await here()) }
+    for (const bad of ['31/2/2027', '1/12/2026']) { await into(bad); for (let i = 0; i < 2; i++) { await (await named(button, 'button')).click(); await wait(100) } /* the first press may only bring out the reason, which moves the button */ must(!(await words()).includes(sent), `${button} with ${bad} sends nothing`); must((await here()).startsWith('Access until'), 'and the focus is in the field: ' + await here()) }
   }
   await into('31/2/2027'); await key('Enter'); await wait(100); must(!(await words()).includes('Given until'), 'nor does Enter'); await shot('unread')
   await into('31 dec 2026'); await key('Enter'); await wait(100); must((await words()).includes('Given until 2026-12-31'), 'what can be read is sent by Enter')
@@ -196,7 +196,7 @@ await part('colour', async () => {
   await c.focus(); await c.evaluate((e) => e.select()); await page.keyboard.type('#1d3a8a'); await key('Tab')
   await page.focus('.colourbox > .colourdot'); await key('Enter'); await wait(150); must(await inside(), 'whole'); await shot('colour'); await rules('open')
   await page.focus('.shades'); const was = await said(c); await key('ArrowRight', 'ArrowUp'); must((await said(c)) !== was, 'the arrows change it'); await page.focus('.hue'); const w2 = await said(c); await key('ArrowRight', 'ArrowRight'); must((await said(c)) !== w2, 'the hue too')
-  const box = await (await page.$('.shades')).boundingBox(); await page.mouse.click(box.x + 2, box.y + box.height - 2); await key('Tab'); const dark = await said(c); must(parseInt(dark.slice(1, 3), 16) < 12, 'the corner is dark: ' + dark)
+  const box = await (await page.$('.shades')).boundingBox(); await page.mouse.click(box.x + 5, box.y + box.height - 4); await key('Tab'); const dark = await said(c); must(parseInt(dark.slice(1, 3), 16) < 12, 'the corner is dark: ' + dark)
   await (await named('Madder', '.colourdots button')).click(); must((await said(c)) === '#a3312b', 'one of its own: ' + await said(c)); await key('Escape'); await wait(60); must(await floats() === 0 && (await page.evaluate(() => document.activeElement.className)) === 'colourdot', 'Escape, and back')
 })
 await part('words, files, cards, two pictures', async () => {
