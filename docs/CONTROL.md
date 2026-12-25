@@ -1850,32 +1850,32 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `home.tips` | Tips while the museum loads | all | museum, exhibition, lang |  | yes | src/stone/ui/Threshold.tsx:73 |
 | `home.credits` | Page of credits | as built |  |  | It is made from the sources and licences of the works; those are set at each work. | app/credits/page.tsx:44 |
 | `home.privacy` | Page of what the museum keeps | as built |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | app/privacy/page.tsx:11 |
-| `front.nav.…` | 6 texts: “The mountain” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.enter` | Enter the mountain | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.watch` | Watch the film | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.tour` | Take the guided tour | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.textGuide` | Accessible text guide | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.skip` | Skip to content | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.menuOpen` | Open menu | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.menuClose` | Close menu | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.sections` | Sections | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.language` | Language | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.top` | Back to top | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.kicker` | A virtual museum of stone | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.sub` | A palace with nothing built in it. Somebody took the rest of the mou… | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.scroll` | Scroll | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.heroAlt` | Evening over the carved mountain: a red sandstone tower stands in a … | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.facts.…` | 5 texts: “Sculptures” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.about.…` | 7 texts: “The mountain” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.spaces.…` | 8 texts: “Explore the rooms” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.rooms.…` | 21 texts: “You come in through a crack in the rock. It turns, and turns again, …” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.exp.…` | 13 texts: “The experience” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.features.…` | 58 texts: “The whole mountain at evening” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.visit.…` | 12 texts: “Plan your visit” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.access.…` | 10 texts: “Accessibility & languages” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.close.…` | 4 texts: “Presented by” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.foot.…` | 8 texts: “A virtual museum of stone, presented by DC Handicrafts and IIT Khara…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:69 |
-| `front.picture.…` | 50 texts: “Picture: The Cleft” and so on | as in the museum | museum, exhibition |  | yes | src/stone/sutradhar/pages.ts:69 |
+| `front.nav.…` | 6 texts: “The mountain” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.enter` | Enter the mountain | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.watch` | Watch the film | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.tour` | Take the guided tour | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.textGuide` | Accessible text guide | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.skip` | Skip to content | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.menuOpen` | Open menu | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.menuClose` | Close menu | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.sections` | Sections | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.language` | Language | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.top` | Back to top | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.kicker` | A virtual museum of stone | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.sub` | A palace with nothing built in it. Somebody took the rest of the mou… | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.scroll` | Scroll | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.heroAlt` | Evening over the carved mountain: a red sandstone tower stands in a … | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.facts.…` | 5 texts: “Sculptures” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.about.…` | 7 texts: “The mountain” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.spaces.…` | 8 texts: “Explore the rooms” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.rooms.…` | 21 texts: “You come in through a crack in the rock. It turns, and turns again, …” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.exp.…` | 13 texts: “The experience” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.features.…` | 58 texts: “The whole mountain at evening” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.visit.…` | 12 texts: “Plan your visit” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.access.…` | 10 texts: “Accessibility & languages” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.close.…` | 4 texts: “Presented by” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.foot.…` | 8 texts: “A virtual museum of stone, presented by DC Handicrafts and IIT Khara…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/sutradhar/pages.ts:62 |
+| `front.picture.…` | 50 texts: “Picture: The Cleft” and so on | as in the museum | museum, exhibition |  | yes | src/stone/sutradhar/pages.ts:62 |
 
 ### Bazaar
 
@@ -2042,13 +2042,13 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `words.form.…` | 40 texts: “Write to the workshop” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
 | `words.thanks.…` | 5 texts: “Thank you. The workshop has it.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
 | `words.pay.…` | 33 texts: “Payment” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.page.…` | 9 texts: “Skip to the page” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.missing.…` | 4 texts: “Page not found” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.stopped.…` | 2 texts: “The museum stopped” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.maker.…` | 16 texts: “Maker not found” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.label.…` | 11 texts: “Label for {title}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.credits.…` | 27 texts: “Who scanned the sculpture, photographed the stone and the sky, and s…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
-| `words.privacy.…` | 15 texts: “What the museum keeps” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
+| `words.page.…` | 9 texts: “Skip to the page” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:4 |
+| `words.missing.…` | 4 texts: “Page not found” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:14 |
+| `words.stopped.…` | 2 texts: “The museum stopped” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:18 |
+| `words.maker.…` | 16 texts: “Maker not found” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:24 |
+| `words.label.…` | 11 texts: “Label for {title}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:41 |
+| `words.credits.…` | 27 texts: “Who scanned the sculpture, photographed the stone and the sky, and s…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:53 |
+| `words.privacy.…` | 15 texts: “What the museum keeps” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/more/pages.ts:81 |
 
 ### Search engines and sharing
 
