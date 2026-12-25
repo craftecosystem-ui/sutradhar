@@ -92,7 +92,7 @@ async function back(c: Call): Promise<ChangesAnswer> {
   for (const k of kept) {
     const t = m.manifest?.types.find((x) => x.id === k.type) ?? (k.type === VALUE ? valuesOfMuseum(m) : null)
     if (!t) continue // the museum no longer has this kind of record
-    const now = new Map((await readAll(c.db, m, t, k.exhibition)).map((s) => [s.id, s])), then = new Map(k.items.map((i) => [i.id, gone && !isValue(t) ? gone.strip(i, { type: t.id, exhibition: k.exhibition, id: i.id }, true) : i]))
+    const now = new Map((await readAll(c.db, m, t, k.exhibition)).map((s) => [s.id, s])), then = new Map(k.items.map((i) => [i.id, gone && !isValue(t) ? gone.strip(i, { type: t.id, exhibition: k.exhibition, id: i.id }, true, now.get(i.id)?.item) : i]))
     const add = (id: string, op: Edit['op'], value: Edit['value']) => { const s = now.get(id) ?? { id, item: null, stamp: 'new', at: null, by: null, sort: 0 }; edits.push({ t, id, ex: k.exhibition, path: '', op, value, base: baseOf(s, waits.filter((x) => x.type === t.id && x.item === id && x.exhibition === k.exhibition)), at: edits.length }) }
     if (isValue(t)) for (const [id, s] of now) if (rowsOf(id, s.item).length && !then.has(id)) then.set(id, { id })
     for (const [id, i] of then) { if (isValue(t) && !t.lines.has(id)) continue; const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }

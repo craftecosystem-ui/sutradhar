@@ -30,8 +30,8 @@ test('a museum that can only be looked at: an owner drafts, and nothing of the m
     const draft = await change(me, m, TYPE[m], 'a1', 'title', 'Only a draft'); assert.equal(draft.status, 200, JSON.stringify(draft.body))
     assert.equal((await ask('POST', `/museums/${m}/check`, me, { ids: ids(draft) })).status, 200)
     const was = await shared(), kept = files.all.size
-    const shut = ROUTES.filter((r) => r.path.startsWith('/museums/:m/') && (r.files || ['content', 'files', 'visitors'].includes(r.writes ?? '')))
-    assert.ok(shut.length > 10)
+    const shut = ROUTES.filter((r) => r.path.startsWith('/museums/:m/') && !r.locked && (r.files || ['content', 'files', 'visitors'].includes(r.writes ?? '')))
+    assert.ok(shut.length > 10); assert.deepEqual(ROUTES.filter((r) => r.locked).map((r) => `${r.method} ${r.path}`), ['POST /museums/:m/stories/off'], 'the one that passes: consent.test.ts')
     for (const r of shut) {
       const a = await ask(r.method, r.path.replace(':m', m).replace(/:\w+/g, 'a1'), me, r.method === 'GET' ? undefined : { ids: ids(draft), name: 'pot.jpg', size: 5 })
       assert.deepEqual([r.path, a.status, a.body.error, a.body.message], [r.path, 409, 'look_only', card.lookOnly])
