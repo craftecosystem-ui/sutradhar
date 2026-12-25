@@ -169,7 +169,7 @@ export function Head({ me, museum, slug, onFind, onAgent, agent, onKeys }: { me:
   return (
     <header className="head-bar">
       {/* through a museum's door "/" is that museum; the list is asked for by name */}
-      <Link href={museum ? href(museum, 'today') : to('/') + '?all=1'} className="mark" aria-label="Sutradhar">
+      <Link href={museum ? href(museum, 'today') : to('/') + '?all=1'} className="brand" aria-label="Sutradhar">
         <Logo />
         <span>Sutradhar</span>
       </Link>

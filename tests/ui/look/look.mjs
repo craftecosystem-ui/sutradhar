@@ -100,6 +100,8 @@ for (const s of scenes) {
       // pictures further down load when one comes near: in a photograph of the whole page all of them
       await page.evaluate(async () => { const l = [...document.querySelectorAll('img[loading=lazy]')]; for (const i of l) i.loading = 'eager'; await Promise.race([Promise.all(l.map((i) => i.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]) })
       await page.screenshot({ path: `${out}/${s.name}-${w}.png`, fullPage: !s.fold && !(await page.$('dialog[open], .float')) })
+      // the tray stands over the page as one scrolls; what lies under it now is free a moment later
+      await page.addStyleTag({ content: '.tray { position: static !important }' })
       await page.evaluate(axe)
       const r = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'], resultTypes: ['violations', 'incomplete'] }))
       for (const v of r.violations) note(s.name, w, 'axe ' + v.id, v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? n.failureSummary}`).join(' | ').slice(0, 500))

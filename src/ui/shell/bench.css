@@ -9,9 +9,9 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 /* ---- the bar above */
 .head-bar { position: sticky; top: 0; z-index: 45; display: flex; align-items: center; gap: 8px; height: var(--head); padding: 0 12px 0 0; background: #1a1f4d var(--band); color: #fff; }
 .head-bar :focus-visible { outline-color: #fff; outline-offset: 1px; }
-.head-bar .mark { display: flex; align-items: center; gap: 10px; height: 100%; padding-inline: calc((4.75rem - 28px) / 2) 8px; color: #fff; font-size: var(--t3); font-weight: 650; letter-spacing: -0.01em; text-decoration: none; }
-.head-bar .mark:focus-visible { outline-offset: -4px; }
-.head-bar .mark svg { width: 28px; height: 28px; }
+.head-bar .brand { display: flex; align-items: center; gap: 10px; height: 100%; padding-inline: calc((4.75rem - 28px) / 2) 8px; color: #fff; font-size: var(--t3); font-weight: 650; letter-spacing: -0.01em; text-decoration: none; }
+.head-bar .brand:focus-visible { outline-offset: -4px; }
+.head-bar .brand svg { width: 28px; height: 28px; }
 .head-bar :is(.switcher, .hb, .seek) { display: inline-flex; align-items: center; gap: 8px; min-height: var(--h); border: 0; border-radius: var(--r2); background: transparent; color: #fff; font-size: var(--t2); font-weight: 560; cursor: pointer; transition: background-color var(--quick); }
 .head-bar .switcher { min-width: 0; max-width: 300px; padding: 3px 8px 3px 4px; }
 .head-bar .switcher .pic { flex: none; width: 40px; height: 28px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.18); }
@@ -199,7 +199,7 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .tray-face:hover { background: var(--over); }
 .tray-face b { font-weight: 640; }
 .tray-say { color: var(--mute); }
-.tray-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--hs); padding: 2px 10px; border-radius: 99px; background: var(--tint); color: var(--accent); font-size: var(--t1); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.tray-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--h); padding: 2px 12px; border-radius: 99px; background: var(--tint); color: var(--accent); font-size: var(--t1); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .tray-state { min-width: 0; padding-inline: 8px; overflow: hidden; color: var(--mute); font-size: var(--t1); text-overflow: ellipsis; white-space: nowrap; }
 .tray-state.good { color: var(--green); font-weight: 560; }
 .tray-state.bad { color: var(--red); font-weight: 560; white-space: normal; }
@@ -242,9 +242,9 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 @media (max-width: 760px) {
   :root:root { --rail: 0px; --foot: calc(3.75rem + env(safe-area-inset-bottom)); }
   .head-bar { padding-inline: 6px 8px; gap: 2px; }
-  .head-bar .mark { padding-inline: 6px 4px; min-width: 40px; }
+  .head-bar .brand { padding-inline: 6px 4px; min-width: 40px; }
   /* the words stay for who hears the page */
-  .head-bar .mark span, .head-bar .hb span, .head-bar .seek span, .btn.new .wide, .tray-bar .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .head-bar .brand span, .head-bar .hb span, .head-bar .seek span, .btn.new .wide, .tray-bar .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .head-bar .site { display: none; }
   .head-bar .switcher { flex: 0 1 auto; margin-inline-end: auto; }
   .head-bar .seek { flex: none; justify-content: center; margin: 0; width: var(--h); padding: 0; background: none; box-shadow: none; }
@@ -299,7 +299,7 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .waits a { display: flex; align-items: flex-start; gap: 12px; min-height: 76px; padding: 14px 12px 14px 16px; border-radius: var(--r3); background: var(--soft); color: var(--ink); line-height: 1.35; text-decoration: none; transition: background-color var(--quick); }
 .waits a:hover { background: var(--over); }
 .waits b { font-size: var(--t4); font-weight: 640; line-height: 1; }
-.waits .words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.waits .says { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .waits .t { font-weight: 560; }
 .waits .icon { margin-top: 1px; color: var(--mute); }
 .waits a[data-waits] .icon:first-child { color: var(--accent); }
@@ -354,3 +354,4 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .board article .cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .board article:hover { background: var(--soft); }
 .board article :is(.btn, a) { position: relative; z-index: 1; }
+.also { gap: 8px; }

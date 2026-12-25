@@ -96,7 +96,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
                 <li>
                   <Icon name="museum" size={18} />
                   <span className="grow">Other things in this museum <span className="s num">{far.length.toLocaleString('en-IN')}</span></span>
-                  <Link className="btn small" href={href(museum, 'checks') + '?do=run'} aria-label="See the other things in this museum">See them</Link>
+                  <Link className="btn small" href={href(museum, 'checks') + '?do=run'} aria-label="See them: other things in this museum">See them</Link>
                 </li>
               ) : null}
             </ul>

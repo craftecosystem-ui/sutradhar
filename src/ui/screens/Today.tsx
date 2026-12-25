@@ -31,7 +31,7 @@ function Card({ icon, to, n, what, small }: { icon: IconName; to: string; /** Le
     <li>
       <Link href={to} data-waits={n ? true : undefined}>
         <Icon name={icon} />
-        <span className="words">
+        <span className="says">
           <span className="t">{n ? <b className="num">{n.toLocaleString('en-IN')}</b> : null} {what}</span>
           {small ? <span className="s">{small}</span> : null}
         </span>
@@ -123,9 +123,13 @@ function Inside({ m }: { m: MuseumCard }) {
         <Card icon="review" to={href(m.id, 'review')} n={m.counts.points} what={m.counts.points ? (m.counts.points === 1 ? 'mark to answer' : 'marks to answer') : 'No mark is open'} small="Walk through the museum and point at what is wrong" />
         {man && first ? <Missing m={m} man={man} t={first} /> : null}
         <Checked m={m} />
-        {asks ? <Card icon="person" to={to('/people')} n={asks} what={asks === 1 ? 'person asks for access' : 'people ask for access'} /> : null}
-        {more.map(([n, what, slug]) => <Card key={slug} icon={PICTURE[slug]} to={href(m.id, slug)} n={n} what={what} />)}
       </ul>
+      {asks || more.length ? (
+        <div className="line also">
+          {asks ? <Link className="btn" href={to('/people')}><Icon name="person" size={18} />{asks} {asks === 1 ? 'person asks for access' : 'people ask for access'}</Link> : null}
+          {more.map(([n, what, slug]) => <Link key={slug} className="btn" href={href(m.id, slug)}><Icon name={PICTURE[slug]} size={18} />{n.toLocaleString('en-IN')} {what}</Link>)}
+        </div>
+      ) : null}
       {man && first?.picturePath ? <Works m={m} man={man} t={first} /> : null}
       <div className="today-cols">
         {mine.length ? (

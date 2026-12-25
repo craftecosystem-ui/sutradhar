@@ -123,7 +123,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return (
       <>
         <header className="head-bar">
-          <Link href={to('/')} className="mark">
+          <Link href={to('/')} className="brand">
             <Logo />
             <span>Sutradhar</span>
           </Link>
