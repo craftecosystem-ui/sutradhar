@@ -34,6 +34,11 @@
 
 /* fields */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* fields with buttons beside them: words that come under a field do not move the button away from the mouse that is pressing it */
+@media (min-width: 700px) {
+  .line.end:has(> .field > :is(.note, .wrong)) { align-items: flex-start; }
+  .line.end:has(> .field > :is(.note, .wrong)) > :not(.field, :has(.name)) { margin-block-start: calc(1.4 * var(--t1) + 6px); }
+}
 .field > .name, .name { font-weight: 560; font-size: var(--t1); line-height: 1.4; }
 .field .must { color: var(--mute); font-weight: 400; }
 .field .note { font-size: var(--t1); color: var(--mute); overflow-wrap: anywhere; }
