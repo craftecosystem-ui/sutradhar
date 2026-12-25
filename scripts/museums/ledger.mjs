@@ -2,6 +2,7 @@
  * The ledger: everything in a museum that somebody could want to change, one line each, read from the museum's own code.
  *
  *   npx tsx scripts/museums/ledger.mjs <path to the repository> --ref <commit> [--apart]   writes museums/<id>/control.json
+ *     after a release of that museum also: --released <commit that visitors have>. Then what that commit reads is offered.
  *   npx tsx scripts/museums/ledger.mjs --table                                              writes docs/CONTROL.md from what is there
  *
  * Three sources, in this order:
@@ -35,9 +36,11 @@ const MUSEUMS = {
   metal: { family: 'm', own: 'src/metal', live: false, at: 'outbox/9/museum/', take: ['outbox/9/museum'], hours: ['day', 'gold', 'night'] },
 }
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
+/** Where a museum's own texts stand. */
+const TEXTS = /(i18n\/en|config\/home)\.ts$/
 /** A kind of record → where on the owner's list it belongs. */
 const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', visit: 'visitors', ease: 'visitors',
-  rooms: 'rooms', sky: 'sky', walks: 'walks', games: 'games', map: 'map', home: 'home', bazaar: 'bazaar', visitors: 'visitors', languages: 'languages', look: 'look' }
+  rooms: 'rooms', sky: 'sky', walks: 'walks', games: 'games', map: 'map', home: 'home', front: 'home', words: 'languages', bazaar: 'bazaar', visitors: 'visitors', languages: 'languages', look: 'look' }
 const git = (repo, ...a) => execFileSync('git', ['-C', repo, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
 /** The code of one commit: lines, and every named value at the top of a file. */
@@ -105,12 +108,12 @@ function codeOf(root, at) {
 }
 
 /** What the museum declares: { SETTINGS, REACH }. */
-async function settingsOf(root, dir, tmp) {
+async function settingsOf(root, dir, tmp, name = 'settings') {
   const entry = join(root, dir, 'sutradhar/settings.ts')
   if (!existsSync(entry)) return { SETTINGS: {}, REACH: {} }
   const r = await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'neutral', logLevel: 'silent' })
-  writeFileSync(join(tmp, 'settings.mjs'), r.outputFiles[0].text)
-  return import(pathToFileURL(join(tmp, 'settings.mjs')).href)
+  writeFileSync(join(tmp, `${name}.mjs`), r.outputFiles[0].text)
+  return import(pathToFileURL(join(tmp, `${name}.mjs`)).href)
 }
 const formOf = (f) => ({
   number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
@@ -130,7 +133,8 @@ const meet = (form, now) => {
 const plain = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 const short = (v) => (v === undefined ? undefined : JSON.stringify(v).length <= 240 ? v : { says: 'as the code has it' })
 
-export async function ledger(path, { ref = 'HEAD' } = {}) {
+/** `released`: the commit visitors have now. What it declares can be changed from then on; without it, what could before still can. */
+export async function ledger(path, { ref = 'HEAD', released } = {}) {
   const repo = resolve(path), commit = git(repo, 'rev-parse', `${ref}^{commit}`)
   const id = Object.entries(MUSEUMS).map(([, m]) => { try { return /\bid: '([a-z-]+)'/.exec(git(repo, 'show', `${commit}:${m.at}src/site.ts`))?.[1] } catch { return null } }).find((x) => x && MUSEUMS[x])
   if (!id) throw new Error(`${repo} is not one of the museums known here.`)
@@ -163,10 +167,28 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
     }
     // 2. what the museum declares
     const declared = await settingsOf(root, m.own, tmp)
+    const file = join(OUT, id, 'control.json'), before = new Map(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).items.filter((l) => l.by.value && l.since).map((l) => [l.id, l]) : [])
+    let live = null, since = null
+    if (released) {
+      since = git(repo, 'rev-parse', `${released}^{commit}`)
+      mkdirSync(join(tmp, 'live'))
+      git(repo, 'archive', '--format=tar', '-o', join(tmp, 'live.tar'), since, ...m.take)
+      execFileSync('tar', ['-xf', '../live.tar'], { cwd: join(tmp, 'live') })
+      live = await settingsOf(join(tmp, 'live'), m.own, tmp, 'live-settings')
+    }
+    const reachOf = (d, g, k) => [...(d.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(d.REACH?.[`${g}.${k}`] ?? [])]
     for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {
-      const read = code.files.filter((x) => !x.endsWith('sutradhar/settings.ts')).flatMap((x) => { const i = code.lines(x).findIndex((l) => [`setting('${g}', '${k}'`, `settingIn(rows, '${g}', '${k}'`].some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`))); return i < 0 ? [] : [code.evidence(x, i + 1)] })
+      const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`]
+      const where = (says) => code.files.filter((x) => !x.endsWith('sutradhar/settings.ts')).flatMap((x) => { const i = code.lines(x).findIndex((l) => says(l, x)); return i < 0 ? [] : [code.evidence(x, i + 1)] })
+      let read = where((l) => asks.some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`)))
+      // a group whose names are made of what there is: the line of the text itself, and the one line that asks by name
+      if (!read.length) { const by = where((l) => named.some((x) => l.includes(x))); if (by.length) read = [...where((l, x) => TEXTS.test(x) && (l.trimStart().startsWith(`'${k}':`) || l.trimStart().startsWith(`${k}: '`))), ...by] }
       if (!read.length) { wrong.push(`${g}.${k}: the museum declares it and reads it nowhere`); continue }
-      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, form: plain(formOf(f)), now: f.says ? { says: f.says } : f.built, reach: [...(declared.ONLY?.has(`${g}.${k}`) ? [] : ['museum', 'exhibition']), ...(declared.REACH?.[`${g}.${k}`] ?? [])], by: { value: true }, since: null }))
+      add(plain({ id: `${g}.${k}`, area: AREA[g], name: f.label, help: f.help, code: read, now: f.says ? { says: f.says } : f.built, by: { value: true }, ...(() => {
+        // limits and reach are those of the version visitors have: a wider one would do nothing there
+        const has = live?.SETTINGS[g]?.fields[k], was = before.get(`${g}.${k}`)
+        return has ? { form: plain(formOf(has)), reach: reachOf(live, g, k), since } : was && !live ? { form: was.form, reach: was.reach, since: was.since } : { form: plain(formOf(f)), reach: reachOf(declared, g, k), since: null }
+      })() }))
     }
     // 3. what is asked for
     for (const thing of THINGS) {
@@ -174,7 +196,7 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
       // a setting with the thing's own id is the thing
       const has = items.filter((l) => l.id === thing.id || thing.met?.test(l.id))
       const found = spec ? code.at(spec) : null
-      if (spec && !found) { wrong.push(`${thing.id}: ${spec} is not there`); continue }
+      if (spec && !found && !has.length) { wrong.push(`${thing.id}: ${spec} is not there`); continue }
       if (found?.name) behind.add(found.name)
       if (has.length) {
         for (const l of has) {
@@ -195,7 +217,7 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
       }))
     }
     // and every other named value
-    const file = join(OUT, id, 'apart.json'), known = new Set(existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).flatMap((x) => x.names) : [])
+    const aside = join(OUT, id, 'apart.json'), known = new Set(existsSync(aside) ? JSON.parse(readFileSync(aside, 'utf8')).flatMap((x) => x.names) : [])
     const rest = code.named().filter((n) => !behind.has(n.name)), sorted = new Map()
     for (const n of rest) {
       const why = APART.find(([f, name]) => f.test(`/${n.name.split('#')[0]}`) && name.test(n.name.split('#')[1]))?.[2]
@@ -209,11 +231,11 @@ export async function ledger(path, { ref = 'HEAD' } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2), r = args.indexOf('--ref'), ref = r >= 0 ? args.splice(r, 2)[1] : undefined, sort = args.includes('--apart')
+  const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : undefined }, ref = take('--ref'), released = take('--released'), sort = args.includes('--apart')
   const path = args.find((a) => !a.startsWith('--'))
   if (path) {
-    let made = await ledger(path, { ref })
-    if (sort) { writeFileSync(join(OUT, made.id, 'apart.json'), `${print(made.apart)}\n`); made = await ledger(path, { ref }) }
+    let made = await ledger(path, { ref, released })
+    if (sort) { writeFileSync(join(OUT, made.id, 'apart.json'), `${print(made.apart)}\n`); made = await ledger(path, { ref, released }) }
     writeFileSync(join(OUT, made.id, 'control.json'), `${print(JSON.parse(JSON.stringify(made.control)))}\n`)
     const n = (f) => made.control.items.filter(f).length
     console.log(`${made.id} at ${made.control.commit.slice(0, 7)}: ${n(() => true)} lines; ${n((l) => 'record' in l.by)} in records, ${n((l) => 'value' in l.by)} as values, ${n((l) => 'none' in l.by)} with a reason, ${n((l) => 'open' in l.by)} open; ${made.apart.flatMap((a) => a.names).length} named values set apart`)

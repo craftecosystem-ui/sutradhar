@@ -4,8 +4,8 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 
 | Museum | Read at | Lines | Can be changed today | After its release | Not, with the reason | Open: no control and no reason | Of those that can: some reach still wanted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| clay | 8742a8b | 523 | 372 | 45 | 16 | 90 | 32 |
-| hand-block | 511d2ae | 337 | 205 | 46 | 13 | 73 | 24 |
+| clay | 22ed445 | 521 | 372 | 45 | 16 | 88 | 32 |
+| hand-block | d80cd5d | 336 | 205 | 46 | 13 | 72 | 24 |
 | metal | 683ea27 | 173 | 0 | 0 | 15 | 158 | 0 |
 | stone | 13ab2a2 | 242 | 0 | 64 | 19 | 159 | 32 |
 
@@ -20,9 +20,9 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 | Sky and weather | 10 of 29 | 9 of 18 | 9 of 9 | 16 of 16 |
 | Walking and camera | 8 of 17 | 6 of 15 | 16 of 18 | 17 of 19 |
 | Quality | 2 of 8 | 3 of 9 | 7 of 8 | 7 of 9 |
-| Sound | 12 of 18 | 7 of 13 | 13 of 13 | 17 of 17 |
+| Sound | 11 of 17 | 6 of 12 | 13 of 13 | 17 of 17 |
 | Walks and films | 5 of 18 | 2 of 15 | 11 of 11 | 6 of 12 |
-| Games, stations, workshop | 3 of 3 | 0 of 0 | 4 of 4 | 12 of 12 |
+| Games, stations, workshop | 2 of 2 | 0 of 0 | 4 of 4 | 12 of 12 |
 | Map and menu | 5 of 6 | 4 of 5 | 9 of 10 | 10 of 11 |
 | Home page and door | 7 of 20 | 7 of 19 | 9 of 11 | 7 of 18 |
 | Bazaar | 0 of 12 | 0 of 12 | 11 of 12 | 5 of 34 |
@@ -33,7 +33,7 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 
 ## How a line is changed
 
-A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: not on a released screen yet, because no released museum reads one.
+A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: on Behaviour, or on Look; the same route; the tool `propose_controls`; tests/server/controls.test.ts. It is offered once the museum that reads it is released.
 
 ## clay
 
@@ -493,7 +493,6 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.voice` | Which voice speaks |  |  | lang | OPEN | src/museum/tour/engine.ts:126 |
 | `sound.captionStay` | How long a caption stays | 4000 |  | museum | OPEN | src/museum/spectacle/captions.ts:27 |
 | `sound.hush` | How far other sounds fall while somebody speaks | 0.72 |  | museum | OPEN | src/museum/media/audioEngine.ts:39 |
-| `sound.quietHours` | When it is quiet | ["morning","midday","golden","dusk","night"] |  | museum | OPEN | src/museum/media/soundscape/outdoor.ts:30 |
 
 ### Walks and films
 
@@ -524,7 +523,6 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | --- | --- | --- | --- | --- | --- | --- |
 | `games.on` | Games and stations: on or off | false |  | museum | OPEN | src/museum/config/museum.ts:231 |
 | `games.stamps` | Stamps in the passport | as the code has it |  | museum | OPEN | src/museum/trail/passport.ts:39 |
-| `games.strike` | Bells one can strike | 2.2 |  | museum | OPEN | src/museum/media/soundscape/craft.ts:394 |
 
 ### Map and menu
 
@@ -915,7 +913,6 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.crickets` | Crickets at night |  |  | museum, hour | OPEN | src/museum/media/soundscape/outdoor.ts:197 |
 | `sound.voice` | Which voice speaks |  |  | lang | OPEN | src/museum/tour/engine.ts:101 |
 | `sound.hush` | How far other sounds fall while somebody speaks | 0.72 |  | museum | OPEN | src/museum/media/audioEngine.ts:39 |
-| `sound.quietHours` | When it is quiet | ["morning","midday","golden","dusk","night"] |  | museum | OPEN | src/museum/media/soundscape/outdoor.ts:30 |
 
 ### Walks and films
 

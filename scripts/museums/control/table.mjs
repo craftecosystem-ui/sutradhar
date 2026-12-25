@@ -9,10 +9,10 @@ const at = (p) => new URL(`../../../${p}`, import.meta.url)
 export const museums = () => readdirSync(at('museums')).filter((d) => existsSync(at(`museums/${d}/control.json`)))
 export const controlOf = (id) => JSON.parse(readFileSync(at(`museums/${id}/control.json`), 'utf8'))
 /** Screen, route, tool and test of a line that can be changed today; null of any other. */
-export const wayOf = (l) => (!offered(l) || !('record' in l.by) ? null : {
+export const wayOf = (l) => (!offered(l) ? null : 'record' in l.by ? {
   screen: ['exhibitions', 'introduction', 'welcome'].includes(l.by.record.type) ? 'Settings' : l.by.record.type === 'tour' || l.by.record.type === 'film' ? 'Walks and films' : 'Content',
   route: 'POST /museums/:m/changes', tool: l.people ? null : 'propose_changes', test: 'tests/museums/gates.test.ts',
-})
+} : { screen: l.area === 'look' ? 'Look' : 'Behaviour', route: 'POST /museums/:m/changes', tool: l.people ? null : 'propose_controls', test: 'tests/server/controls.test.ts' })
 const NAMES = { works: 'Works', rooms: 'Rooms', sky: 'Sky and weather', walking: 'Walking and camera', quality: 'Quality', sound: 'Sound', walks: 'Walks and films', games: 'Games, stations, workshop', map: 'Map and menu', home: 'Home page and door', bazaar: 'Bazaar', visitors: 'Visitors', languages: 'Languages', search: 'Search engines and sharing', look: 'Look' }
 const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ')
 const row = (...c) => `| ${c.map(cell).join(' | ')} |`
@@ -26,7 +26,7 @@ export function table() {
   for (const c of all) out.push(row(c.museum, c.commit.slice(0, 7), c.items.length, n(c, offered), n(c, (l) => settable(l) && !offered(l)), n(c, (l) => 'none' in l.by), n(c, isOpen), n(c, (l) => settable(l) && l.wants?.length)))
   out.push('', 'A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.', '', '## Open lines by area', '', row('Area', ...all.map((c) => c.museum)), row('---', ...all.map(() => '---')))
   for (const a of AREAS) out.push(row(NAMES[a], ...all.map((c) => { const of = c.items.filter((l) => l.area === a); return `${of.filter(isOpen).length} of ${of.length}` })))
-  out.push('', '## How a line is changed', '', 'A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: not on a released screen yet, because no released museum reads one.')
+  out.push('', '## How a line is changed', '', 'A field of a record: on Content, on Settings or on Walks and films; `POST /museums/:m/changes`; the tool `propose_changes`; tests/museums/gates.test.ts. A value: on Behaviour, or on Look; the same route; the tool `propose_controls`; tests/server/controls.test.ts. It is offered once the museum that reads it is released.')
   for (const c of all) {
     out.push('', `## ${c.museum}`)
     for (const a of AREAS) {

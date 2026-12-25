@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "clay",
- "commit": "8742a8b99272e543533f2583c3e493112732c4d8",
+ "commit": "22ed445b2a33d84567a712f1f87a6a400799921d",
  "hours": ["morning","midday","golden","dusk","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -6193,18 +6193,6 @@
    "since": null
   },
   {
-   "id": "sound.quietHours",
-   "area": "sound",
-   "name": "When it is quiet",
-   "code": [{"file":"src/museum/media/soundscape/outdoor.ts","line":30,"text":"const TODS: readonly TimeOfDay[] = ['morning', 'midday', 'golden', 'dusk', 'night']"}],
-   "form": {"control":"list"},
-   "now": ["morning","midday","golden","dusk","night"],
-   "reach": [],
-   "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "walks.light",
    "area": "walks",
    "name": "Hour and music at a stop",
@@ -6283,18 +6271,6 @@
    "code": [{"file":"src/museum/trail/passport.ts","line":39,"text":"const ALL_STAMPS: readonly StampDef[] = ["}],
    "form": {"control":"list"},
    "now": {"says":"as the code has it"},
-   "reach": [],
-   "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "games.strike",
-   "area": "games",
-   "name": "Bells one can strike",
-   "code": [{"file":"src/museum/media/soundscape/craft.ts","line":394,"text":"const BELL_RESET = 2.2"}],
-   "form": {"control":"switch"},
-   "now": 2.2,
    "reach": [],
    "wants": ["museum"],
    "by": {"open":true},

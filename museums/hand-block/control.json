@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "hand-block",
- "commit": "511d2ae1d79c77737ee26234a13c28a040c61835",
+ "commit": "d80cd5da8ceb92eea39d8dbfcf02b444f6c3dcc5",
  "hours": ["morning","midday","golden","dusk","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -3893,18 +3893,6 @@
    "code": [{"file":"src/museum/media/audioEngine.ts","line":39,"text":"const DUCK_DEPTH = 0.72 // ambience reduced by up to 72 % while a film is audible"}],
    "form": {"control":"slider","min":0,"max":1,"step":0.01},
    "now": 0.72,
-   "reach": [],
-   "wants": ["museum"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
-   "id": "sound.quietHours",
-   "area": "sound",
-   "name": "When it is quiet",
-   "code": [{"file":"src/museum/media/soundscape/outdoor.ts","line":30,"text":"const TODS: readonly TimeOfDay[] = ['morning', 'midday', 'golden', 'dusk', 'night']"}],
-   "form": {"control":"list"},
-   "now": ["morning","midday","golden","dusk","night"],
    "reach": [],
    "wants": ["museum"],
    "by": {"open":true},
