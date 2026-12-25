@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
-| metal | 683ea27 | 206 | 0 | 59 | 16 | 131 | 29 |
+| metal | 683ea27 | 205 | 0 | 59 | 16 | 130 | 29 |
 | stone | 65f092c | 1787 | 0 | 1757 | 27 | 3 | 58 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -21,7 +21,7 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 | Walking and camera | 8 of 17 | 6 of 15 | 15 of 17 | 0 of 18 |
 | Quality | 2 of 8 | 3 of 9 | 7 of 8 | 0 of 10 |
 | Sound | 11 of 17 | 6 of 12 | 13 of 13 | 0 of 17 |
-| Walks and films | 4 of 24 | 2 of 15 | 5 of 11 | 0 of 19 |
+| Walks and films | 4 of 24 | 2 of 15 | 4 of 10 | 0 of 19 |
 | Games, stations, workshop | 2 of 2 | 0 of 0 | 3 of 3 | 0 of 12 |
 | Map and menu | 5 of 6 | 4 of 5 | 9 of 10 | 0 of 11 |
 | Home page and door | 7 of 20 | 7 of 19 | 7 of 17 | 0 of 231 |
@@ -1190,7 +1190,6 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `film.stops.l` | Looks at (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/server/handlers/deepzoom.ts:185 |
 | `film.stops.say` | Spoken line (film) | its own in each | exhibition | lang | after its release | outbox/9/museum/src/admin/pages/stone/FilmEditor.tsx:43 |
 | `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | after its release | outbox/9/museum/src/metal/engine/film.ts:27 |
-| `walks.recording` | Recording at a stop |  |  | lang | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.more` | Several walks: for children, for scholars, for a short visit |  |  | exhibition, lang | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.on` | Offer the guided walk |  |  | museum | OPEN | outbox/9/museum/src/metal/tour/stops.ts:12 |
 | `walks.photoPlaces` | Places for photographs | as the code has it |  | museum | OPEN | outbox/9/museum/src/metal/world/frames.ts:8 |

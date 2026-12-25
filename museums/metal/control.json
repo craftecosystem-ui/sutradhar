@@ -2611,17 +2611,6 @@
    "since": null
   },
   {
-   "id": "walks.recording",
-   "area": "walks",
-   "name": "Recording at a stop",
-   "code": [{"file":"outbox/9/museum/src/metal/tour/stops.ts","line":12,"text":"export const STOPS: Stop[] = ["}],
-   "form": {"control":"file","accept":"audio"},
-   "reach": [],
-   "wants": ["lang"],
-   "by": {"open":true},
-   "since": null
-  },
-  {
    "id": "walks.more",
    "area": "walks",
    "name": "Several walks: for children, for scholars, for a short visit",

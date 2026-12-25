@@ -1433,7 +1433,8 @@
      {"value":"cells","label":"The Nine Cells"},
      {"value":"ante","label":"The Dark Room"},
      {"value":"rim","label":"The Rim"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"as one walks"},
    "reach": ["museum","exhibition"],
@@ -1662,7 +1663,7 @@
      "text": "export const hoursOffered = (): readonly Hour[] => { if (!setting('sky', 'hourChoice')) return []; const l = setting('sky', 'hours'); return l.length ? HOURS.fi"
     }
    ],
-   "form": {"control":"list","options":[{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}]},
+   "form": {"control":"list","options":[{"value":"day","label":"Day"},{"value":"gold","label":"Evening"},{"value":"night","label":"Night"}],"whole":true},
    "now": {"says":"all three"},
    "reach": ["museum","exhibition"],
    "by": {"value":true},
@@ -2817,7 +2818,8 @@
      {"value":"dive","label":"The dive from the ledge"},
      {"value":"colossus","label":"Evening before the Colossus"},
      {"value":"rim","label":"The Rim at sunset"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -2857,7 +2859,8 @@
      {"value":"lotus","label":"The stone lotus"},
      {"value":"colossus","label":"The Colossus"},
      {"value":"rim","label":"From the Rim"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -2925,7 +2928,8 @@
      {"value":"game-mend","label":"Mend"},
      {"value":"game-inlay","label":"The Inlay Table"},
      {"value":"game-atlas","label":"Where in the World"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -2958,7 +2962,8 @@
      {"value":"making-lathe","label":"The turned vessel"},
      {"value":"making-inlay","label":"Stone set in stone"},
      {"value":"making-gold","label":"Gold set in stone"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3015,7 +3020,8 @@
      {"value":"octavia","label":"Octavia, 9 pieces"},
      {"value":"mourner","label":"Mourner, 10 pieces"},
      {"value":"gudea","label":"Gudea, 12 pieces"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3033,7 +3039,7 @@
      "text": "<fieldset className=\"gm-set\"><legend>{g('inlay.start')}</legend><div className=\"gm-choice\">{chosen(STARTS, setting('games', 'inlay'), (s) => s.v).map((s) => <bu"
     }
    ],
-   "form": {"control":"list","options":[{"value":"mughal","label":"Mughal"},{"value":"florence","label":"Florence"},{"value":"rome","label":"Rome"}]},
+   "form": {"control":"list","options":[{"value":"mughal","label":"Mughal"},{"value":"florence","label":"Florence"},{"value":"rome","label":"Rome"}],"whole":true},
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
    "by": {"value":true},
@@ -3162,7 +3168,8 @@
      {"value":"game-inlay","label":"The Inlay Table"},
      {"value":"game-atlas","label":"Where in the World"},
      {"value":"market-desk","label":"The Bazaar"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3309,7 +3316,8 @@
      {"value":"account","label":"Account"},
      {"value":"headset","label":"Headset"},
      {"value":"exhibitions","label":"Other exhibitions"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3512,7 +3520,8 @@
      {"value":"access","label":"For everyone"},
      {"value":"partners","label":"Partners"},
      {"value":"closing","label":"The end"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all, as made"},
    "reach": ["museum","exhibition"],
@@ -3555,7 +3564,8 @@
      {"value":"cells","label":"The Nine Cells"},
      {"value":"ante","label":"The Dark Room"},
      {"value":"rim","label":"The Rim"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all, in their groups"},
    "reach": ["museum","exhibition"],
@@ -3604,7 +3614,8 @@
      {"value":"lamp","label":"The lamp"},
      {"value":"views","label":"Good views"},
      {"value":"photo","label":"Photographs"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all, in their groups"},
    "reach": ["museum","exhibition"],
@@ -3635,7 +3646,8 @@
      {"value":"6","label":"Twelve masons’ marks"},
      {"value":"7","label":"Any work opens near by"},
      {"value":"8","label":"The Mason’s Eye"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3707,7 +3719,8 @@
      {"value":"inlay","label":"Inlay"},
      {"value":"gift","label":"Gifts"},
      {"value":"commission","label":"Made to order"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3742,7 +3755,8 @@
      {"value":"panel","label":"A carved panel"},
      {"value":"tablet","label":"A tablet with writing"},
      {"value":"other","label":"Something else"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3773,7 +3787,8 @@
      {"value":"granite","label":"Granite"},
      {"value":"soapstone","label":"Soapstone"},
      {"value":"advise","label":"Please advise me"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -3803,7 +3818,8 @@
      {"value":"smooth","label":"Rubbed smooth"},
      {"value":"polished","label":"Polished"},
      {"value":"advise","label":"Please advise me"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
@@ -4139,7 +4155,8 @@
      {"value":"ta","label":"Tamil"},
      {"value":"te","label":"Telugu"},
      {"value":"ur","label":"Urdu"}
-    ]
+    ],
+    "whole": true
    },
    "now": {"says":"all"},
    "reach": ["museum","exhibition"],
