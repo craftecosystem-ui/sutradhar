@@ -4,6 +4,7 @@
  *
  * Times are ISO strings in UTC. A list that can be long is a `Page`: give `next` back as `?cursor=` for the rest.
  */
+import type { Area, Form, Reach } from './control'
 import type { Item, Language, Manifest, ManifestInput, Problem, Room, Stand } from './manifest'
 
 export type { Item, Manifest, Problem }
@@ -458,6 +459,48 @@ export interface Value {
   updatedBy: string | null
 }
 export interface ValueBody { value: Json; base: string }
+
+/**
+ * GET /museums/:m/controls?area&reach&q&at&set=1&offered=1: the museum's ledger (control.ts) with what holds at `at`, a scope as in reach.ts
+ * ("museum", "room:hall;hour:night"). To change a line, send `edit` with `base` to /changes: { ...edit, op: 'set', value, base }; with op
+ * 'unset' the inherited value holds again. For another place give its scope as `path` (type "value").
+ */
+export interface Controls { at: string; says: string; hours: string[]; qualities: string[]; items: ControlLine[] }
+export interface ControlLine {
+  id: string
+  area: Area
+  name: string
+  help: string | null
+  form: Form | null
+  /** What the museum really reads it by, and what was asked for beyond that. */
+  reach: Reach[]
+  wants: Reach[]
+  /** Where it lies: a field of a record, a value of its own; "none": it cannot be set, `why` says the reason; "open": not made yet. */
+  by: 'record' | 'value' | 'none' | 'open'
+  why: string | null
+  /** A released version of the museum reads it. */
+  offered: boolean
+  /** Whoever asks may change it. */
+  can: boolean
+  /** Kept for people: no agent does it. */
+  people: boolean
+  /** What visitors get at `at`; null with `says` where it is not one value. */
+  value: Json
+  says: string | null
+  /** The scope it is set for, "record", or "museum itself": nobody has set it. */
+  from: string
+  /** When it is set exactly here: what holds once that is taken away. */
+  inherited: { value: Json; says: string | null; from: string } | null
+  /** Everywhere it is set; "*" is for all museums. */
+  set: { scope: string; says: string; value: Json }[]
+  /** What would hold here with the drafts; null: the same. */
+  draft: { value: Json } | null
+  /** Drafts and proposals that wait on this line. */
+  waiting: number
+  base: string | null
+  /** null: it cannot be changed, or it is of a work and `at` names none. */
+  edit: { type: string; id: string; path: string } | null
+}
 
 /**
  * "Mark as read and right" on Languages: a person has read the words of a record in a language. It holds until those
@@ -934,6 +977,7 @@ export interface Api {
   'GET /museums/:m/bin': { items: BinItem[] }
   'POST /museums/:m/bin/:id/restore': { ok: true }
   'POST /museums/:m/bin/:id/gone': { ok: true }
+  'GET /museums/:m/controls': Controls
   'GET /museums/:m/values': { items: Value[] }
   'GET /museums/:m/values/:scope/:key': Value
   'PUT /museums/:m/values/:scope/:key': Value

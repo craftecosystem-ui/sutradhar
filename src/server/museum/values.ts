@@ -6,6 +6,7 @@ import type { Json, Reading, Readings, Value } from '@/shared/types'
 import type { Call } from '../api/call'
 import { json, stampAfter, type Q } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
+import { valuesOfMuseum } from './controls'
 import { apply, byRecord, keyOf, openChanges } from './drafts'
 import { log } from './log'
 import { getAt, stable, stepsOf } from './paths'
@@ -22,17 +23,19 @@ const taken = (c: Call, key: string) => c.museum.manifest?.types.some((t) => t.s
 export async function list(c: Call): Promise<{ items: Value[] }> {
   return { items: (await c.db.query<Row>(`SELECT * FROM sd_values WHERE ${SEE} ORDER BY scope, key`, [c.museum.id])).filter((r) => !taken(c, r.key)).map(toValue) }
 }
-function place(c: Call): [museum: string, scope: string, key: string] {
+function place(c: Call, writing = false): [museum: string, scope: string, key: string] {
   const { scope, key } = c.params
   if (scope !== '*' && scope !== 'museum' && !(scope.startsWith('room:') && c.museum.manifest?.rooms.some((r) => `room:${r.id}` === scope))) return bad('A value is for “museum”, for “room:<id>” or for “*”.', 'scope')
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_./-]{0,119}$/.test(key)) return bad('That is not a name for a value.', 'key')
+  // the museum reads these: they go out with a publication, like everything visitors see
+  if (writing && valuesOfMuseum(c.museum)?.lines.has(key)) return bad('The museum reads this. Change it with a draft, and publish it.', 'key')
   if (taken(c, key)) return bad('This is a record of the museum. Change it on Content.', 'key')
   return [scope === '*' ? '*' : c.museum.id, scope, key]
 }
 const at = (c: Pick<Call, 'db'>, p: string[]) => c.db.one<Row>('SELECT * FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', p)
 export async function one(c: Call): Promise<Value> { const r = await at(c, place(c)); return r ? toValue(r) : notFound('Nothing is set there.') }
 export async function put(c: Call): Promise<Value> {
-  const p = place(c), b = await c.json()
+  const p = place(c, true), b = await c.json()
   if (p[0] === '*' && !c.who.rights.everywhere.includes('settings')) return notAllowed('That is for every museum.')
   if (b.value === undefined) return bad('Send { value, base }.', 'value')
   if (JSON.stringify(b.value).length > 256 * 1024) return bad('That is too long.', 'value')

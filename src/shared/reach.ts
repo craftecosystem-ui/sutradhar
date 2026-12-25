@@ -13,6 +13,14 @@ export interface Row { scope: string; key: string; json: unknown }
 const ID = '[A-Za-z0-9][A-Za-z0-9_.-]{0,99}'
 const SCOPE = new RegExp(`^(?:(\\*)|(museum)|exhibition:(${ID})|room:(${ID})|work:(${ID}/${ID}))(?:;lang:(${ID}))?(?:;hour:(${ID}))?(?:;quality:(${ID}))?$`)
 
+export const isScope = (scope: string) => SCOPE.test(scope)
+/** The place a scope names, with its conditions; null: it cannot be read. */
+export function readScope(scope: string): At | null {
+  const m = SCOPE.exec(scope)
+  if (!m) return null
+  const [, , , exhibition, room, work, lang, hour, quality] = m, cut = work?.indexOf('/')
+  return { ...(exhibition ? { exhibition } : {}), ...(room ? { room } : {}), ...(work ? { work: { type: work.slice(0, cut), id: work.slice(cut! + 1) } } : {}), ...(lang ? { lang } : {}), ...(hour ? { hour } : {}), ...(quality ? { quality } : {}) }
+}
 /** How near a scope is to where one stands; -1: it does not hold there. */
 export function nearness(scope: string, at: At): number {
   const m = SCOPE.exec(scope)

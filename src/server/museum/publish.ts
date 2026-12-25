@@ -14,6 +14,7 @@ import { json, nowIso, type Db, type Q, type Tx } from '../db'
 import { config } from '../config'
 import { bad, clash, HttpError, notAllowed, notFound } from '../errors'
 import { changesBy, readIds } from './changes'
+import { askValues, isValue } from './controls'
 import { copyBefore } from './copies'
 import { apply, byRecord, conflictOf, isStale, lockMuseum, openChanges, type ChangeRow } from './drafts'
 import { actorOf, log, type Actor } from './log'
@@ -44,7 +45,7 @@ const targetsOf = (m: MuseumInfo, rows: ChangeRow[]): Target[] => [...byRecord(r
  * a moment for all of it, `all` waits as long as it takes, `known` asks only what has been said of this content before. What
  * goes out always had all of it: `whole` is false otherwise. */
 async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin: boolean, asked: string | null, look: Look, by: string): Promise<Plan> {
-  const gate = await gateFor(m), ex = await exhibitionFor(q, m, targets, asked), sorted = [...targets].sort((a, b) => (`${a.type.id}/${a.id}` < `${b.type.id}/${b.id}` ? -1 : 1))
+  const gate = targets.length && targets.every((t) => isValue(t.type)) ? null : await gateFor(m), ex = await exhibitionFor(q, m, targets, asked), sorted = [...targets].sort((a, b) => (`${a.type.id}/${a.id}` < `${b.type.id}/${b.id}` ? -1 : 1))
   if (tx) { if (hasReleases(m)) await lockReleases(tx, ex); for (const t of sorted) await lockRecord(tx, t.type, t.exhibition, t.id) }
   const p: Plan = { writes: [], problems: [], conflicts: [], exhibition: ex, digest: '', adminOnly: false, whole: true }
   const live = hasReleases(m) ? (await onShow(q, m, ex)).content : null
@@ -65,6 +66,7 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next, raw, op, title, changes: t.changes.map((c) => c.id) })
   }
   await files(q, m, p)
+  p.problems.push(...(await askValues(q, m, p.writes)))
   p.problems.push(...(await askRules(q, m, by, sorted.flatMap((t) => { const w = t.to === undefined && p.writes.find((x) => x.type === t.type && x.id === t.id && x.exhibition === t.exhibition); return w ? [{ ...w, makers: t.changes.map((c) => c.by_email) }] : [] }))))
   if (gate && !p.problems.some((x) => x.level === 'block')) p.problems.push(...(await whole(q, m, gate, p, look)))
   p.digest = createHash('sha256').update(stable([m.id, p.writes.map((w) => [w.type.id, w.exhibition, w.id, w.stored.stamp, w.raw, w.changes])])).digest('hex').slice(0, 32)

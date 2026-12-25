@@ -1,6 +1,7 @@
 /** Places in a record: "title", "placement.at", "stops[2].view.x". And the manifest's pattern of one: "stops[].view.x", "i18n.{lang}.title", "metadata.*". */
 import 'server-only'
 import type { ContentType, Field, Item, Manifest } from '@/shared/manifest'
+import { isScope } from '@/shared/reach'
 import type { Json } from '@/shared/types'
 
 type Step = string | number
@@ -10,6 +11,8 @@ const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor'])
 /** null: not a path. */
 export function stepsOf(path: string): Step[] | null {
   if (!path || path.length > 300) return null
+  // a value's fields are the scopes it is set for; the ids in them may have a point
+  if (isScope(path)) return [path]
   const out: Step[] = []
   for (const part of path.split('.')) {
     const m = /^([^[\]]+)((?:\[\d{1,4}\])*)$/.exec(part)
@@ -58,7 +61,7 @@ export const stable = (v: unknown): string => JSON.stringify(v, (_k, x: unknown)
 export const same = (a: unknown, b: unknown) => stable(a) === stable(b)
 
 /** One is the other, or holds it. */
-export const overlap = (a: string, b: string) => { const s = (x: string) => (x === '' ? [] : x.split(/\.|(?=\[)/)), p = s(a), q = s(b); return p.every((x, i) => i >= q.length || x === q[i]) }
+export const overlap = (a: string, b: string) => { const s = (x: string) => (x === '' ? [] : isScope(x) ? [x] : x.split(/\.|(?=\[)/)), p = s(a), q = s(b); return p.every((x, i) => i >= q.length || x === q[i]) }
 
 const patterns = new Map<string, RegExp>()
 function pattern(path: string): RegExp {
@@ -89,7 +92,7 @@ export const labelOf = (type: ContentType, path: string): string => {
 }
 
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
-export const titleOf = (type: ContentType, item: Item | null | undefined, id: string): string => text(item && getAt(item, type.titlePath ?? 'title')) ?? (type.many ? id : type.name)
+export const titleOf = (type: ContentType, item: Item | null | undefined, id: string): string => ('lines' in type ? (type.lines as ReadonlyMap<string, { name: string }>).get(id)?.name : text(item && getAt(item, type.titlePath ?? 'title'))) ?? (type.many ? id : type.name)
 export function roomOf(m: Manifest, type: ContentType, item: Item | null): { room: string | null; stand: string | null } {
   const stand = type.standPath && item ? text(getAt(item, type.standPath)) : null
   return { stand, room: m.stands.find((s) => s.id === stand)?.room ?? (type.roomPath && item ? text(getAt(item, type.roomPath)) : null) }

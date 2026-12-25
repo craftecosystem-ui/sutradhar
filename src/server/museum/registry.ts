@@ -42,6 +42,8 @@ export const MUSEUM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 let folder: string | undefined
 /** Tests point at their own. */
 export const setMuseums = (dir: string | undefined) => { folder = dir; files.clear(); gates.clear() }
+/** A file of a museum’s folder, there or not. */
+export const fileOf = (id: string, name: string) => path.join(home(), id, name)
 const home = () => folder ?? path.join(/* turbopackIgnore: true */ process.cwd(), 'museums')
 
 const files = new Map<string, { at: number; manifest: Manifest | null; why: string | null }>()

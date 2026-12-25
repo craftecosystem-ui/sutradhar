@@ -11,6 +11,7 @@ import type { Call, Route } from '../api/call'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, notFound } from '../errors'
 import { keep, mayEdit, type Edit } from './changes'
+import { isValue, rowsOf, VALUE, valuesOfMuseum } from './controls'
 import { baseOf, lockMuseum, openChanges } from './drafts'
 import { toBin } from './bin'
 import { actorOf, log } from './log'
@@ -29,6 +30,9 @@ const planOf = async (q: Q, m: string): Promise<CopyPlan> => ({ ...PLAN, ...(awa
 async function everything(q: Q, m: MuseumInfo): Promise<Kept[]> {
   const all = m.from === 'here' ? [] : (await q.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY id', [m.id])).map((x) => x.id), out: Kept[] = []
   for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all : [null]) out.push({ type: t.id, exhibition: ex, items: (await readAll(q, m, t, ex)).flatMap((s) => (s.item ? [{ ...s.item, id: s.id }] : [])) })
+  // of the ledger only what is set: a line without a value holds what the museum itself says
+  const v = valuesOfMuseum(m)
+  if (v) out.push({ type: v.id, exhibition: null, items: (await readAll(q, m, v, null)).flatMap((s) => (rowsOf(s.id, s.item).length ? [s.item!] : [])) })
   return out
 }
 /** null: nothing changed since the last one. */
@@ -84,15 +88,16 @@ async function back(c: Call): Promise<ChangesAnswer> {
   const waits = await openChanges(c.db, m.id)
   if (waits.some((x) => x.state === 'draft')) return clash('There are changes that wait. Publish them or take them back first, so that the two are not mixed.')
   for (const k of kept) {
-    const t = m.manifest?.types.find((x) => x.id === k.type)
+    const t = m.manifest?.types.find((x) => x.id === k.type) ?? (k.type === VALUE ? valuesOfMuseum(m) : null)
     if (!t) continue // the museum no longer has this kind of record
     const now = new Map((await readAll(c.db, m, t, k.exhibition)).map((s) => [s.id, s])), then = new Map(k.items.map((i) => [i.id, i]))
     const add = (id: string, op: Edit['op'], value: Edit['value']) => { const s = now.get(id) ?? { id, item: null, stamp: 'new', at: null, by: null, sort: 0 }; edits.push({ t, id, ex: k.exhibition, path: '', op, value, base: baseOf(s, waits.filter((x) => x.type === t.id && x.item === id && x.exhibition === k.exhibition)), at: edits.length }) }
-    for (const [id, i] of then) { const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }
-    if (t.many) for (const [id, s] of now) if (s.item && !then.has(id)) add(id, 'delete', null)
+    if (isValue(t)) for (const [id, s] of now) if (rowsOf(id, s.item).length && !then.has(id)) then.set(id, { id })
+    for (const [id, i] of then) { if (isValue(t) && !t.lines.has(id)) continue; const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }
+    if (t.many && !isValue(t)) for (const [id, s] of now) if (s.item && !then.has(id)) add(id, 'delete', null)
   }
   if (!edits.length) return clash('Everything is as it was then.')
-  for (const e of edits) mayEdit(c, e.t, '', e.op)
+  for (const e of edits) mayEdit(c, e.t, '', e.op, e.id)
   return c.db.tx(async (q) => { await lockMuseum(q, m.id); return keep(q, c, edits, { proposed: false, why: `Back to ${at.slice(0, 16).replace('T', ' ')}`, job: null }) })
 }
 async function remove(c: Call) {

@@ -1,0 +1,74 @@
+/** Everything that can be changed in a museum, line by line: what holds at a place, where it comes from, what would hold without it. */
+import 'server-only'
+import { AREAS, offered, REACHES, type Line } from '@/shared/control'
+import type { ContentType, Item } from '@/shared/manifest'
+import { isScope, nearest, readScope, type At, type Row } from '@/shared/reach'
+import type { ControlLine, Controls, Json } from '@/shared/types'
+import type { Call } from '../api/call'
+import type { Route } from '../api/call'
+import { bad, notReady } from '../errors'
+import { ownValue, rightsFor, rowsOf, sayScope, VALUE, valuesOfMuseum, type ValueType } from './controls'
+import { apply, baseOf, byRecord, keyOf, openChanges } from './drafts'
+import { getAt } from './paths'
+import { placeIn } from './records'
+import { readAll, readOne, type Stored } from './stores'
+
+const plain = (v: unknown): { value: Json; says: string | null } =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) && typeof (v as { says?: unknown }).says === 'string' ? { value: null, says: (v as { says: string }).says } : { value: (v ?? null) as Json, says: null }
+
+/** GET /museums/:m/controls?area&reach&q&at&set=1&offered=1. `at`: a scope, for what holds there; left out: the whole museum. */
+export async function controls(c: Call): Promise<Controls> {
+  const m = c.museum, t: ValueType = valuesOfMuseum(m) ?? notReady('What can be changed in this museum has not been listed yet.'), p = c.url.searchParams
+  const area = p.get('area'), reach = p.get('reach'), scope = p.get('at') || 'museum', words = (p.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+  if (area && !(AREAS as readonly string[]).includes(area)) return bad(`An area is one of ${AREAS.join(', ')}.`, 'area')
+  if (reach && !(REACHES as readonly string[]).includes(reach)) return bad(`A reach is one of ${REACHES.join(', ')}.`, 'reach')
+  const at: At = (isScope(scope) && !scope.startsWith('*') && readScope(scope)) || bad('“at” is a place like “museum” or “room:<id>;hour:<id>”.', 'at')
+  const [stored, all, open] = await Promise.all([
+    readAll(c.db, m, t, null), c.db.query<Row>("SELECT scope, key, json FROM sd_values WHERE museum = '*' AND starts_with(scope, '*')"), openChanges(c.db, m.id).then(byRecord),
+  ])
+  const own = new Map(stored.map((s) => [s.id, s])), records = new Map<string, Promise<{ type: ContentType; id: string; ex: string | null; s: Stored } | null>>()
+  const record = (type: string, id: string | undefined) => {
+    const k = `${type}|${id ?? ''}`
+    if (!records.has(k)) records.set(k, (async () => {
+      const r = m.manifest!.types.find((x) => x.id === type)
+      if (!r || (r.many && !id)) return null
+      const ex = await placeIn(c.db, m, r, at.exhibition), rid = r.many ? id! : r.id
+      return { type: r, id: rid, ex, s: await readOne(c.db, m, r, ex, rid) }
+    })())
+    return records.get(k)!
+  }
+  const one = async (l: Line): Promise<ControlLine> => {
+    const by = 'record' in l.by ? 'record' : 'value' in l.by ? 'value' : 'none' in l.by ? 'none' : 'open'
+    const mine = plain(ownValue(l, at)), can = offered(l) && !!l.form && rightsFor(l, scope).some((r) => c.access.rights.includes(r)) && !(c.who.agent && l.people)
+    const line: ControlLine = {
+      id: l.id, area: l.area, name: l.name, help: l.help ?? null, form: l.form, reach: l.reach, wants: l.wants ?? [], by, why: 'none' in l.by ? l.by.none : by !== 'open' && !offered(l) ? 'This museum does not read it yet.' : null,
+      offered: offered(l), can, people: l.people === true, value: mine.value, says: mine.says, from: 'museum itself', inherited: null, set: [], draft: null, waiting: 0, base: null, edit: null,
+    }
+    if ('record' in l.by) {
+      const r = await record(l.by.record.type, l.by.record.id ?? (at.work?.type === l.by.record.type ? at.work.id : undefined))
+      if (!r) return { ...line, says: line.says ?? 'Of each work its own: say which.' }
+      const path = at.lang && l.form?.translations ? l.form.translations.path.replace('{lang}', at.lang) : l.by.record.path, waits = open.get(keyOf(r.type.id, r.ex, r.id)) ?? []
+      const v = r.s.item ? getAt(r.s.item, path) : undefined, d = at_(apply(r.type, r.id, r.s.item, waits.filter((x) => x.state === 'draft')), path), here = waits.filter((x) => x.path === path)
+      return { ...line, ...(v === undefined ? {} : { value: v, says: null, from: 'record' }), inherited: v === undefined ? null : { ...mine, from: 'museum itself' }, draft: here.some((x) => x.state === 'draft') ? { value: d ?? null } : null, waiting: here.length, base: baseOf(r.s, waits), edit: { type: r.type.id, id: r.id, path } }
+    }
+    if (by !== 'value') return line
+    const s = own.get(l.id)!, waits = open.get(keyOf(VALUE, null, l.id)) ?? [], rows = [...rowsOf(l.id, s.item), ...all.filter((x) => x.key === l.id)], now = nearest(rows, l.id, at), under = nearest(rows.filter((x) => x.scope !== scope), l.id, at)
+    const drafted = waits.some((x) => x.state === 'draft') ? nearest([...rowsOf(l.id, apply(t, l.id, s.item, waits.filter((x) => x.state === 'draft')) as Item), ...all.filter((x) => x.key === l.id)], l.id, at) : undefined
+    const holds = now ? { value: now.json as Json, says: null } : mine, then = !waits.some((x) => x.state === 'draft') ? null : drafted ? { value: drafted.json as Json } : { value: mine.value }
+    return {
+      ...line, ...holds, from: now?.scope ?? 'museum itself', inherited: now?.scope === scope ? (under ? { value: under.json as Json, says: null, from: under.scope } : { ...mine, from: 'museum itself' }) : null,
+      set: rows.map((r) => ({ scope: r.scope, says: sayScope(m, r.scope), value: r.json as Json })), draft: then && JSON.stringify(then.value) !== JSON.stringify(holds.value) ? then : null, waiting: waits.length, base: baseOf(s, waits), edit: { type: VALUE, id: l.id, path: scope },
+    }
+  }
+  const items: ControlLine[] = []
+  for (const l of t.lines.values()) {
+    if ((area && l.area !== area) || (reach && !(l.reach as string[]).includes(reach)) || (p.get('offered') === '1' && !offered(l))) continue
+    const text = [l.id, l.name, l.help, ...(l.words ?? [])].join(' ').toLowerCase()
+    if (!words.every((w) => text.includes(w))) continue
+    const x = await one(l)
+    if (p.get('set') !== '1' || x.set.length || x.from === 'record') items.push(x)
+  }
+  return { at: scope, says: sayScope(m, scope), hours: t.ledger.hours, qualities: t.ledger.qualities, items }
+}
+const at_ = (item: Item | null, path: string) => (item ? getAt(item, path) : undefined)
+export const everythingRoutes: Route[] = [{ method: 'GET', path: '/museums/:m/controls', for: 'read', agents: 'read', writes: null, run: controls }]

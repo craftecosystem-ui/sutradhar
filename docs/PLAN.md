@@ -53,7 +53,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_roles` | role, rights (json); seeded: owner, editor, curator, translator, viewer |
 | `sd_changes` | id, museum, exhibition, collection, item, field path, before, after, op, state (proposed, draft, published, refused, undone), batch, base stamp, by person, by agent, job, at |
 | `sd_batches` | a publication: number, note, by, planned for, at, what it held; put back = a new number |
-| `sd_values` | settings, rules, pages and types that have no place in the shared tables: museum, scope (`museum`, `room:<id>`, `*`; also `files`: notes on a file, `readings`: "read and right"), key, json |
+| `sd_values` | values of the ledger (key = the line's id, scope as in `src/shared/reach.ts`), settings, rules, pages and types that have no place in the shared tables: museum, scope (`museum`, `room:<id>`, `*`; also `files`: notes on a file, `readings`: "read and right"), key, json |
 | `sd_points` | walk and review: museum, room, verdict, kind, words, who mends, place, look, hour, quality, picture, state, job |
 | `sd_walks` | rooms walked, by whom, verdict |
 | `sd_jobs` | agent jobs: request, where, agent, state, steps, limits, cost |
@@ -95,7 +95,7 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`
 `POST /museums/:m/check` · `POST /museums/:m/publish` `{ ids, note, at?, digest }` · `GET /museums/:m/batches` · `POST /museums/:m/batches/:n/back`
-`GET|PUT /museums/:m/values/:scope/:key` · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures`. The screen Checks asks `/check` without `ids`; `{ quick: true }` leaves out what takes seconds, publishing never does.
+`GET /museums/:m/controls` (the ledger, `museums/<id>/control.json`, with what holds at a scope and where it comes from; a line is changed with `/changes`, type `value`, path = scope, and `sd_values` is written only by publishing) · `GET|PUT /museums/:m/values/:scope/:key` (only what no museum reads) · `GET|POST|PATCH /museums/:m/points` · `/walks` · `/tasks` · `/jobs` · `/files` · `/figures`. The screen Checks asks `/check` without `ids`; `{ quick: true }` leaves out what takes seconds, publishing never does.
 `GET|POST|PATCH|DELETE /people` · `POST /people/add|decide|suspend|link` · `PATCH|DELETE /people/person` · `GET /people/history` · `GET|PATCH /roles` · `GET /search?q` · `GET /log`
 `POST /agent` is the connector (MCP over streamable HTTP, versions 2026-07-28 and the older ones with `initialize`; OAuth 2.1 with PKCE, a program named by its
 metadata address or by registration, sign-in by Google). `/oauth/authorize` → the screen `/connect/<id>` (`GET|POST /sutradhar/api/connect/:id`) → `/oauth/token`. Its tools call the same API with the same token, so the same rules hold. Public and read-only: `GET /v1/museums/:id` (a museum that is live; content only of one made here).

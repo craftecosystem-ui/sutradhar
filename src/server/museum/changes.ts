@@ -1,10 +1,13 @@
 /** Edits. Nothing here touches a table of the museums: a change waits in `sd_changes` until somebody publishes it. */
 import 'server-only'
+import type { Line } from '@/shared/control'
 import type { ContentType } from '@/shared/manifest'
+import { isScope, readScope } from '@/shared/reach'
 import type { Change, ChangeOp, ChangesAnswer, Conflict, Json, Page, Right } from '@/shared/types'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Tx } from '../db'
 import { bad, HttpError, notAllowed, notFound } from '../errors'
+import { isValue, lineFor, personOnly, rightsFor, VALUE, valuesOfMuseum, wrongScope, wrongValue } from './controls'
 import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
 import { log } from './log'
 import { measure, measures } from './measure'
@@ -17,22 +20,40 @@ const OPS: readonly ChangeOp[] = ['set', 'unset', 'create', 'delete', 'restore']
 const MOST = 500
 
 /** The right a change needs. Words in another language need only `words`. */
-export function rightFor(c: Pick<Call, 'museum'>, t: ContentType, path: string, op: ChangeOp): Right[] {
+export function rightFor(c: Pick<Call, 'museum'>, t: ContentType, path: string, op: ChangeOp, id = ''): Right[] {
+  if (isValue(t)) { const l = t.lines.get(id); return l ? rightsFor(l, path) : [] }
   if (t.store.table === 'market_listings') return ['shop']
   if (t.settingsOnly || (t.store.table === 'exhibitions' && t.store.column === '*')) return ['settings']
   if (path && typesOf(c.museum).settings.some((s) => s.type === t.id && s.path === path)) return ['settings']
   return (op === 'set' || op === 'unset') && placeOf(t, path)?.translation ? ['words', 'works'] : ['works']
 }
-export function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp) {
-  if (!rightFor(c, t, path, op).some((r) => c.access.rights.includes(r))) notAllowed('Your role does not include changing this.')
+export function mayEdit(c: Call, t: ContentType, path: string, op: ChangeOp, id = '') {
+  if (!rightFor(c, t, path, op, id).some((r) => c.access.rights.includes(r))) notAllowed('Your role does not include changing this.')
+  if (c.who.agent && isValue(t) && t.lines.get(id)?.people) personOnly()
   // a price is money, and taking a record away is for a person
   if (c.who.agent && (op === 'delete' || t.store.table === 'market_listings')) throw new HttpError(403, 'person_only', 'Only a person may do this: publishing, deleting for good, money, and who has access.')
 }
 
 export interface Edit { t: ContentType; id: string; ex: string | null; path: string; op: ChangeOp; value: Json; base: string; at: number }
 async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
-  const e = v as Record<string, unknown> | null, at = `edits[${i}]`
+  let e = v as Record<string, unknown> | null
+  const at = `edits[${i}]`
   if (typeof e !== 'object' || e === null) return bad('An edit cannot be read.', at)
+  if (e.type === VALUE) {
+    const t = typeIn(c.museum, VALUE)
+    if (isValue(t)) {
+      const l = lineFor(t, e.id, c.museum.name)
+      if (c.who.agent && l.people) personOnly()
+      if ('value' in l.by) return readValue(c, t, l, e, i)
+      // it lies in a record: that is what is changed
+      const r = (l.by as { record: { type: string; path: string; id?: string } }).record, work = readScope(String(e.path ?? ''))?.work
+      if (!r.id && typeIn(c.museum, r.type).many && work?.type !== r.type) return bad(`Say of which: “work:${r.type}/<id>”.`, `${at}.path`)
+      const lang = readScope(String(e.path ?? ''))?.lang, wrong = (e.op ?? 'set') === 'set' ? await wrongValue(c.db, c.museum, l, e.value) : null
+      if (lang && !l.form?.translations?.languages.includes(lang)) return bad(`“${l.name}” is not kept in this language.`, `${at}.path`)
+      if (wrong) return bad(wrong, `${at}.value`)
+      e = { ...e, type: r.type, id: r.id ?? work?.id, path: lang ? l.form!.translations!.path.replace('{lang}', lang) : r.path }
+    }
+  }
   const t = typeIn(c.museum, String(e.type ?? '')), op = (e.op ?? 'set') as ChangeOp
   if (!OPS.includes(op)) return bad(`“op” is one of ${OPS.join(', ')}.`, `${at}.op`)
   if (typeof e.base !== 'string' || !e.base) return bad('Say which version you started from.', `${at}.base`)
@@ -59,6 +80,18 @@ async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
   if (JSON.stringify(value).length > 512 * 1024) return bad('That is too long.', path || at)
   mayEdit(c, t, path, op)
   return { t, id, ex, path, op, value, base: e.base, at: i }
+}
+
+async function readValue(c: Call, t: ContentType & Parameters<typeof wrongScope>[2], l: Line, e: Record<string, unknown>, i: number): Promise<Edit> {
+  const at = `edits[${i}]`, op = (e.op ?? 'set') as ChangeOp, path = typeof e.path === 'string' ? e.path : ''
+  if (op !== 'set' && op !== 'unset') return bad('A value is set, or unset to go back to the inherited one.', `${at}.op`)
+  if (typeof e.base !== 'string' || !e.base) return bad('Say which version you started from.', `${at}.base`)
+  mayEdit(c, t, path, op, l.id)
+  // one that was set when the museum still had that room can always go
+  const no = op === 'unset' ? (isScope(path) ? null : 'Say where it is set.') : await wrongScope(c.db, c.museum, t, l, path)
+  if (no) return bad(no, `${at}.path`)
+  if (op === 'set') { const wrong = e.value === undefined || e.value === null ? 'To take a value away, send op "unset".' : await wrongValue(c.db, c.museum, l, e.value); if (wrong) return bad(wrong, `${at}.value`) }
+  return { t, id: l.id, ex: null, path, op, value: (op === 'set' ? e.value : null) as Json, base: e.base, at: i }
 }
 
 /** With a new model goes its size, as the server measures it. */
@@ -160,7 +193,7 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
   if (Number(p.get('cursor'))) and('id < ?', Number(p.get('cursor')))
   const rows = await c.db.query<ChangeRow>(`SELECT * FROM sd_changes WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), stale = new Map<string, boolean>()
   for (const x of page) if (x.state === 'draft' || x.state === 'proposed') {
-    const t = typesOf(c.museum).types.find((y) => y.id === x.type)
+    const t = typesOf(c.museum).types.find((y) => y.id === x.type) ?? (x.type === VALUE ? valuesOfMuseum(c.museum) : null)
     stale.set(String(x.id), !t || isStale(await readOne(c.db, c.museum, t, x.exhibition, x.item), x))
   }
   return { items: page.map((x) => toChange(c.museum, x, stale.get(String(x.id)) ?? false)), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
@@ -177,7 +210,7 @@ export async function decide(c: Call): Promise<ChangesAnswer> {
     for (const x of rows) {
       if (x.state !== 'proposed') throw new HttpError(409, 'conflict', `“${x.title}” has been decided already.`)
       const t = typeIn(c.museum, x.type)
-      mayEdit(c, t, x.path, x.op)
+      mayEdit(c, t, x.path, x.op, x.item)
       const s = await readOne(q, c.museum, t, x.exhibition, x.item), open = await openChanges(q, c.museum.id, { type: x.type, exhibition: x.exhibition, id: x.item })
       if (b.take) {
         // the record was saved since, but not in this place: the proposal still says the same

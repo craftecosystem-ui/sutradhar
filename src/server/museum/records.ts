@@ -5,6 +5,7 @@ import type { FieldValue, Json, RecordAnswer, RecordRow, RecordState, Records, T
 import type { Call } from '../api/call'
 import { bad, notFound, notReady } from '../errors'
 import { apply, baseOf, byRecord, conflictOf, isStale, keyOf, openChanges, toChange, type ChangeRow } from './drafts'
+import { isValue } from './controls'
 import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
 import { gateOf, type MuseumInfo } from './registry'
 import { fromRelease, hasReleases, onShow, partOf } from './release'
@@ -80,7 +81,8 @@ function valuesOf(manifest: Manifest, t: ContentType, stored: Item | null, draft
 
 /** What the museum's check says of one record by itself, as a problem and not as an error. */
 export function tryClean(gate: Gate | null, t: ContentType, item: Item, stored: Item | null, writer: { restoring?: boolean; admin?: boolean } = {}): { item: Item | null; problem: Problem | null; adminOnly: boolean } {
-  if (!gate) return { item, problem: null, adminOnly: false }
+  // a value is asked about by askValues: the museum's gate knows only its records
+  if (!gate || isValue(t)) return { item, problem: null, adminOnly: false }
   try { return { item: gate.normalise(t.id, item, stored, writer), problem: null, adminOnly: false } } catch (e) {
     const r = refusalOf(e)
     if (!r) throw e

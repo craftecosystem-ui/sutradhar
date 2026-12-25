@@ -10,7 +10,9 @@ import { createHash } from 'node:crypto'
 import type { ContentType, Item, Manifest } from '@/shared/manifest'
 import { json, nowIso, stampAfter, type Param, type Q, type Tx } from '../db'
 import { bad, clash, notFound } from '../errors'
+import { isScope } from '@/shared/reach'
 import { inBin, outOfBin, toBin } from './bin'
+import { isValue, rowsOf, VALUE, valuesOfMuseum, type ValueType } from './controls'
 import { studioLog, type Actor } from './log'
 import { same, stable, titleOf } from './paths'
 import type { MuseumInfo } from './registry'
@@ -42,7 +44,7 @@ export async function exhibitionOf(q: Q, museum: string, idOrSlug?: string | nul
 }
 export const typesOf = (m: MuseumInfo): Manifest => m.manifest ?? bad(m.why ?? 'This museum has no description yet.')
 export function typeIn(m: MuseumInfo, id: string): ContentType {
-  return typesOf(m).types.find((t) => t.id === id) ?? notFound(`${m.name} has no kind of record called “${id}”.`)
+  return typesOf(m).types.find((t) => t.id === id) ?? (id === VALUE ? valuesOfMuseum(m) : null) ?? notFound(`${m.name} has no kind of record called “${id}”.`)
 }
 
 const FLAGS = new Set(['verified', 'placeholder', 'is_default', 'archived'])
@@ -67,7 +69,24 @@ export async function readOne(q: Q, museum: MuseumInfo, t: ContentType, ex: stri
   return (await read(q, museum, t, ex, t.many ? id : t.id, lock))[0] ?? none(t.many ? id : t.id)
 }
 
+/** Every line of the ledger is there, with a value of its own or without. */
+async function readValues(q: Q, m: MuseumInfo, t: ValueType, id: string | null, lock: boolean): Promise<Stored[]> {
+  const rows = (await q.query<{ scope: string; key: string; json: unknown; updated_at: string; updated_by: string | null }>(`SELECT scope, key, json, updated_at, updated_by FROM sd_values WHERE museum = $1${id === null ? '' : ' AND key = $2'} ORDER BY updated_at, scope${lock ? ' FOR UPDATE' : ''}`, [m.id, ...(id === null ? [] : [id])])).filter((r) => isScope(r.scope) && t.lines.has(r.key))
+  const by = Map.groupBy(rows, (r) => r.key)
+  return (id === null ? [...t.lines.keys()] : t.lines.has(id) ? [id] : []).map((x) => {
+    const own = by.get(x) ?? [], last = own.at(-1), item: Item = { id: x, ...Object.fromEntries(own.map((r) => [r.scope, r.json])) }
+    return { id: x, item, stamp: hash(item), at: last?.updated_at ?? null, by: last?.updated_by ?? null, sort: 0 }
+  })
+}
+async function writeValue(q: Tx, m: MuseumInfo, w: Write, actor: Actor): Promise<string> {
+  const next: Item = w.next ?? { id: w.id }, at = stampAfter(w.stored.at), now = rowsOf(w.id, next)
+  for (const r of rowsOf(w.id, w.stored.item)) if (!now.some((x) => x.scope === r.scope)) await q.run('DELETE FROM sd_values WHERE museum = $1 AND scope = $2 AND key = $3', [m.id, r.scope, w.id])
+  for (const r of now) if (!same(r.json, w.stored.item?.[r.scope])) await q.run('INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at', [m.id, r.scope, w.id, json(r.json), actor.email, at])
+  return (await readValues(q, m, w.type as ValueType, w.id, false))[0]?.stamp ?? NEW
+}
+
 async function read(q: Q, museum: MuseumInfo, t: ContentType, ex: string | null, id: string | null, lock: boolean): Promise<Stored[]> {
+  if (isValue(t)) return readValues(q, museum, t, id, lock)
   const s = t.store, site = museum.id, forUpdate = lock ? ' FOR UPDATE' : ''
   if (s.table === 'content_items') {
     const row = t.many ? id : (s.id ?? t.id), is = mine(typesOf(museum), t)
@@ -119,6 +138,7 @@ const REVISIONS_KEPT = 100, LISTING_REVISIONS_KEPT = 50
 /** Writes one record as the museum itself would. Returns its new stamp. `next` has been through the museum's gate. */
 export async function write(q: Tx, museum: MuseumInfo, w: Write, actor: Actor, via: { batch: number }): Promise<string> {
   const s = w.type.store
+  if (isValue(w.type)) return writeValue(q, museum, w, actor)
   if (s.table === 'content_items') return writeItem(q, museum, w, s, actor, via)
   if (s.table === 'exhibitions') return s.column === '*' ? writeExhibition(q, museum, w, s.columns, actor) : writeText(q, museum, w, s, actor)
   if (s.table === 'artisans') return writeMaker(q, museum, w, s.columns, actor)
