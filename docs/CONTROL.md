@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 3f57cbf | 527 | 424 | 0 | 16 | 87 | 32 |
 | hand-block | b07bb46 | 336 | 251 | 0 | 13 | 72 | 24 |
-| metal | e54cb36 | 880 | 0 | 844 | 36 | 0 | 60 |
+| metal | dc036df | 880 | 0 | 844 | 33 | 3 | 60 |
 | stone | 65f092c | 1787 | 0 | 1757 | 27 | 3 | 58 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -17,14 +17,14 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 | --- | --- | --- | --- | --- |
 | Works | 12 of 343 | 10 of 183 | 0 of 37 | 0 of 37 |
 | Rooms | 7 of 13 | 6 of 12 | 0 of 20 | 0 of 26 |
-| Sky and weather | 10 of 29 | 9 of 18 | 0 of 8 | 3 of 15 |
+| Sky and weather | 10 of 29 | 9 of 18 | 2 of 8 | 3 of 15 |
 | Walking and camera | 8 of 17 | 6 of 15 | 0 of 17 | 0 of 18 |
 | Quality | 2 of 8 | 3 of 9 | 0 of 9 | 0 of 10 |
 | Sound | 11 of 17 | 6 of 12 | 0 of 13 | 0 of 17 |
 | Walks and films | 4 of 24 | 2 of 15 | 0 of 16 | 0 of 19 |
 | Games, stations, workshop | 2 of 2 | 0 of 0 | 0 of 4 | 0 of 12 |
 | Map and menu | 5 of 6 | 4 of 5 | 0 of 10 | 0 of 11 |
-| Home page and door | 7 of 20 | 7 of 19 | 0 of 19 | 0 of 231 |
+| Home page and door | 7 of 20 | 7 of 19 | 1 of 19 | 0 of 231 |
 | Bazaar | 0 of 12 | 0 of 12 | 0 of 37 | 0 of 36 |
 | Visitors | 7 of 20 | 7 of 20 | 0 of 18 | 0 of 18 |
 | Languages | 5 of 5 | 5 of 5 | 0 of 658 | 0 of 1323 |
@@ -1126,8 +1126,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.wind` | Speed of the clouds below | 1 | museum, exhibition | hour, room | after its release | outbox/9/museum/src/metal/sutradhar/light.ts:64 |
 | `sky.hourChoice` | Visitors may choose the hour | [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold |  |  | The light of this building is drawn beforehand for one evening, so there is no other hour to choose. More hours need a new drawing by the workshop. | outbox/9/museum/src/metal/ui/Menus.tsx:78 |
 | `sky.hours` | Which hours there are | [{"v":"day","name":"hour.day"},{"v":"gold","name":"hour.gold |  |  | The light of this building is drawn beforehand for one evening. More hours need a new drawing by the workshop. | outbox/9/museum/src/metal/ui/Menus.tsx:78 |
-| `sky.place` | The visitor’s own place, by permission | as the code has it |  |  | It is always the same evening here, so the visitor’s place would change nothing. It can be asked for once more hours are drawn. | outbox/9/museum/src/metal/sky/place.ts:2 |
-| `sky.home` | Place whose sun is shown when none is known | {"lat":23,"lon":88,"name":""} |  |  | It is always the same evening here, so no place’s sun is shown. It can be set once more hours are drawn. | outbox/9/museum/src/metal/ui/daylight.ts:10 |
+| `sky.place` | The visitor’s own place, by permission | as the code has it |  | museum | OPEN | outbox/9/museum/src/metal/sky/place.ts:2 |
+| `sky.home` | Place whose sun is shown when none is known | {"lat":23,"lon":88,"name":""} |  | museum | OPEN | outbox/9/museum/src/metal/ui/daylight.ts:10 |
 
 ### Walking and camera
 
@@ -1180,7 +1180,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.captions` | What is heard is written, from the start | false | museum, exhibition |  | after its release | outbox/9/museum/src/metal/ui/prefs.ts:18 |
 | `sound.captionStay` | How long such a line stays | 4 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/sound/captions.ts:24 |
 | `sound.hush` | How far everything falls while somebody speaks | 1 | museum, exhibition |  | after its release | outbox/9/museum/src/metal/sound/index.ts:221 |
-| `sound.work` | Tools and fire of the workshop | ["stroke","wind","links","small","hum","wall","bell","cymbal |  |  | No workshop with tools or fire is in this museum, so there is no such sound to set. | outbox/9/museum/src/metal/sound/captions.ts:6 |
+| `sound.work` | Tools and fire of the workshop | ["stroke","wind","links","small","hum","wall","bell","cymbal |  |  | Nobody works with tools here, so there is no such sound. Flames are among the sounds of a room, under “Loudness of a room’s own sounds”. | outbox/9/museum/src/metal/sound/captions.ts:6 |
 | `sound.quietHours` | When it is quiet |  |  |  | It is always the same evening here, so there is no other hour that could be quieter. The loudness of each room can be set. | outbox/9/museum/src/metal/sound/index.ts:13 |
 
 ### Walks and films
@@ -1247,7 +1247,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `home.picture` | Picture of the home page | the great bell at dusk | museum, exhibition | lang | after its release | outbox/9/museum/src/metal/sutradhar/pages.ts:34 |
 | `home.sections` | What stands on the page, and in what order | all, as made | museum, exhibition |  | after its release | outbox/9/museum/src/metal/sutradhar/pages.ts:34 |
 | `home.tips` | Tips while the museum loads | all | museum, exhibition | lang | after its release | outbox/9/museum/src/metal/ui/Threshold.tsx:62 |
-| `home.cards` | Cards of rooms: which, order, picture, words |  |  |  | The home page is one view of the bell, without cards. The rooms are listed on the page to read, in the order set under Rooms. | outbox/9/museum/app/page.tsx:18 |
+| `home.cards` | Cards of rooms: which, order, picture, words |  |  | museum, lang | OPEN | outbox/9/museum/app/page.tsx:18 |
 | `home.steps` | How to visit, in steps |  |  |  | The home page has no steps. How to visit is told on the page to read, and those words can be changed under Words. | outbox/9/museum/app/page.tsx:18 |
 | `home.credits` | Page of credits |  |  |  | It is made from the sources and licences of the works; those are set at each work. | outbox/9/museum/app/credits/page.tsx:22 |
 | `home.privacy` | Page of what the museum keeps |  |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | outbox/9/museum/app/privacy/page.tsx:6 |

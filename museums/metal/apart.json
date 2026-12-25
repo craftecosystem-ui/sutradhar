@@ -320,7 +320,7 @@
    "src/metal/content/types.ts#LICENSES",
    "src/metal/i18n/en.ts#FILM",
    "src/metal/i18n/labels.ts#BODY",
-   "src/metal/i18n/staff.ts#OPEN_IN_SUTRADHAR",
+   "src/metal/i18n/staff.ts#OPEN",
    "src/museum/content/artisans.ts#SEED_ARTISAN_LINKS",
    "src/museum/content/content.ts#BUNDLED_WINS_PREFIX",
    "src/museum/content/content.ts#LAYOUT_EPOCH",

@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "museum": "metal",
- "commit": "e54cb361946058fc370afffb554700d70acf3dfe",
+ "commit": "dc036df55ce349eea2d871b3c2fabd02610048f3",
  "hours": ["day","gold","night"],
  "qualities": ["low","medium","high","ultra"],
  "items": [
@@ -16625,10 +16625,11 @@
      "text": "const Z = `Asia/Kolkata 23 88 Kolkata|Asia/Calcutta 23 88 Kolkata|Asia/Dhaka 24 90|Asia/Kathmandu 28 85|Asia/Katmandu 28 85 Kathmandu|Asia/Thimphu 27 90|Asia/Co"
     }
    ],
-   "form": null,
+   "form": {"control":"switch"},
    "now": {"says":"as the code has it"},
    "reach": [],
-   "by": {"none":"It is always the same evening here, so the visitor’s place would change nothing. It can be asked for once more hours are drawn."},
+   "wants": ["museum"],
+   "by": {"open":true},
    "since": null
   },
   {
@@ -16643,10 +16644,11 @@
      "text": "let state: Daylight = { live: true, hours: 12, fixed: null, place: { lat: 23, lon: 88, name: '' } }"
     }
    ],
-   "form": null,
+   "form": {"control":"pairs"},
    "now": {"lat":23,"lon":88,"name":""},
    "reach": [],
-   "by": {"none":"It is always the same evening here, so no place’s sun is shown. It can be set once more hours are drawn."},
+   "wants": ["museum"],
+   "by": {"open":true},
    "since": null
   },
   {
@@ -16738,7 +16740,7 @@
    "form": null,
    "now": ["stroke","wind","links","small","hum","wall","bell","cymbals","rise","fall","flame","steps","still","great","land","find"],
    "reach": [],
-   "by": {"none":"No workshop with tools or fire is in this museum, so there is no such sound to set."},
+   "by": {"none":"Nobody works with tools here, so there is no such sound. Flames are among the sounds of a room, under “Loudness of a room’s own sounds”."},
    "since": null
   },
   {
@@ -16810,9 +16812,10 @@
    "name": "Cards of rooms: which, order, picture, words",
    "words": ["home page","landing"],
    "code": [{"file":"outbox/9/museum/app/page.tsx","line":18,"text":"export default async function LandingPage({ searchParams }: Props) {"}],
-   "form": null,
+   "form": {"control":"list"},
    "reach": [],
-   "by": {"none":"The home page is one view of the bell, without cards. The rooms are listed on the page to read, in the order set under Rooms."},
+   "wants": ["museum","lang"],
+   "by": {"open":true},
    "since": null
   },
   {
