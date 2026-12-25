@@ -18,7 +18,7 @@ const DAY = "to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')", SINCE = 
 interface Row { json: Partial<Kept>; updated_by: string | null; updated_at: string }
 const rowOf = (q: Q, m: string) => q.one<Row>("SELECT json, updated_by, updated_at FROM sd_values WHERE museum = $1 AND scope = 'agent' AND key = 'limits'", [m])
 const kept = async (q: Q, m: string): Promise<Kept> => ({ ...NONE, ...(await rowOf(q, m))?.json })
-const moneyToday = async (q: Q, m: string) => Number((await q.one<{ n: number | string }>(`SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend WHERE museum = $1 AND what = 'agent' AND ${SINCE}`, [m]))!.n)
+const moneyToday = async (q: Q, m: string) => Number((await q.one<{ n: number | string }>(`SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend WHERE museum = $1 AND what IN ('agent', 'pictures') AND ${SINCE}`, [m]))!.n)
 const actsToday = async (q: Q, m: string) => Number((await q.one<{ n: number }>(`SELECT n FROM sd_acts WHERE museum = $1 AND day = ${DAY}`, [m]))?.n ?? 0)
 
 /** By the key of its token, which only the server gives, not by a name any program can take. */
@@ -30,6 +30,8 @@ export async function dayIsPaid(q: Q, m: string): Promise<string | null> {
   const { money } = await kept(q, m)
   return money !== null && (await moneyToday(q, m)) >= money ? `The ₹${money} that this museum’s own agent may cost in a day are used up. It can go on tomorrow, or when an owner allows more.` : null
 }
+/** Why nothing more may be written today; null: it may. Asked before something is paid for. */
+export async function dayHasRoom(q: Q, m: string): Promise<string | null> { const { acts } = await kept(q, m); return acts !== null && (await actsToday(q, m)) >= acts ? `The ${acts} acts that this museum’s own agent may do in a day are done. It can go on tomorrow, or when an owner allows more.` : null }
 /** Before it writes. In the transaction of what it writes, where there is one: what does not come to pass is not counted. */
 export async function countActs(q: Q, m: string, n: number): Promise<void> {
   const { acts } = await kept(q, m)

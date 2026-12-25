@@ -330,4 +330,10 @@ create table if not exists sd_links_seen (
   check_id text not null references sd_link_checks(id) on delete cascade, museum text not null, url text not null, places jsonb not null, found text, code integer, said text, leads_to text, at timestamptz, primary key (check_id, url));
 alter table sd_links_seen enable row level security`,
   },
+  {
+    // what the museum's own agent is saying at this moment: only for the eye
+    name: '021_says',
+    sql: `create table if not exists sd_says (job text primary key, museum text not null, text text not null, at timestamptz not null default now());
+alter table sd_says enable row level security`,
+  },
 ]
