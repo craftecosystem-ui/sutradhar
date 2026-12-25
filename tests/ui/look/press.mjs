@@ -22,9 +22,9 @@ const MOST = 260, MINUTES = 8, DEEP = 3
 const ONE = JSON.parse(fs.readFileSync('museums/hand-block/content.json', 'utf8')).artworks[0]
 const M = (m, ...s) => s.map((x) => `/m/${m}/${x}`)
 const EVERY = ['/', '/new', '/account', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'plan', 'films', 'files', 'behaviour', 'look', 'languages', 'everything', 'review', 'agents', 'stories', 'tasks', 'checks', 'publishing', 'visitors', 'settings', 'types', 'people', 'connections', 'system'), ...M('clay', 'behaviour', 'settings', 'content'), ...M('stone', 'plan', 'films', 'content'), ...M('made-here', 'types', 'plan', 'languages', 'content', 'settings', 'look', 'behaviour', 'films')]
-/** Content opens on the kind somebody last used, and pressing a kind is using it: the address names the first one, so that the same controls are there again. */
+/** Content opens on the kind somebody last used, and pressing a kind is using it: the address names the first one, so that the same controls are there again. The museum made here is a copy of hand block. */
 const FIRST = Object.fromEntries(['hand-block', 'clay', 'stone'].map((m) => [m, JSON.parse(fs.readFileSync(`museums/${m}/manifest.json`, 'utf8')).types.find((t) => !t.settingsOnly).id]))
-const address = (route) => { const m = /^\/m\/([^/]+)\/content$/.exec(route)?.[1]; return ROOT + (route === '/' ? '?all=1' : m && FIRST[m] ? `${route}?type=${FIRST[m]}` : route) }
+const address = (route) => { const m = /^\/m\/([^/]+)\/content$/.exec(route)?.[1]; return ROOT + (route === '/' ? '?all=1' : m ? `${route}?type=${FIRST[m] ?? FIRST['hand-block']}` : route) }
 /** ROLE: one role only. CORE=1: only the screens judged first. */
 const CORE = ['/', ...M('hand-block', 'today', 'content', 'edit/artworks/' + ONE.id, 'publishing', 'people')]
 /** HALF=1: hand block's screens and the common ones; HALF=2: the other museums'. For who may press the most, 1 is divided: 1a and 1b. */
