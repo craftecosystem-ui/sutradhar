@@ -259,6 +259,8 @@ export interface RecordRow {
   picture: string | null
   room: string | null
   stand: string | null
+  /** Others of its kind have the same name: it is the third of ten, by their ids, whatever one looks for. */
+  twin?: { at: number; of: number }
   state: RecordState
   /** Give back with an edit. */
   base: string

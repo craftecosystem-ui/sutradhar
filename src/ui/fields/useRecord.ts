@@ -28,7 +28,7 @@ export function useRecord(museum: string, m: Manifest, t: ContentType, id: strin
     const s = seen(f, item, rec.values.find((v) => v.path === f.path), edits)
     const mine = may(me, museum, needs(m, t, f.path))
     return {
-      field: f, museum, manifest: m, record: item, exhibition, value: s.value, readOnly: !mine,
+      field: f, museum, manifest: m, record: item, exhibition, id: { type: t.id, id }, value: s.value, readOnly: !mine,
       wrong: s.edit?.state === 'refused' ? s.edit.message : s.edit?.state === 'conflict' ? 'Somebody else changed this meanwhile. Open the record to choose.' : rec.problems.find((p) => p.field?.split('[')[0] === f.path && p.level === 'block')?.message,
       source: { ...s.source, onBack: mine ? () => keep({ type: t.id, id, path: f.path, op: 'unset', base: rec.base, ...where }) : undefined },
       onValue: (v) => keep({ type: t.id, id, path: f.path, base: rec.base, ...where, ...editOf(v) }),

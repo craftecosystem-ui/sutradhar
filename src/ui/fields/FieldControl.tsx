@@ -23,7 +23,9 @@ import { useGet } from '../lib/useGet'
 import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
 import { wallFor } from '../lib/wall'
 import { FileField } from './FileField'
+import { OnPlanPoint } from './OnPlanPoint'
 import { OnWall } from './OnWall'
+import { pointOf } from '../lib/planpoint'
 
 export interface FieldProps {
   field: F
@@ -37,6 +39,10 @@ export interface FieldProps {
   wrong?: string
   readOnly?: boolean
   exhibition?: string | null
+  /** What is written here is in this language. */
+  lang?: { id: string; dir: 'ltr' | 'rtl' }
+  /** Of a whole record, not of an entry in a list: which one it is. */
+  id?: { type: string; id: string }
 }
 
 export function FieldControl(p: FieldProps) {
@@ -53,6 +59,7 @@ export function FieldControl(p: FieldProps) {
   )
   const text = { label: f.label, note: f.staffOnly || f.readOnly || f.help || p.source?.from ? note : undefined, wrong: p.wrong, must: f.required && !asText(value) }
 
+  const script = p.lang ? { lang: p.lang.id, dir: p.lang.dir } : {}
   switch (f.control) {
     case 'number':
     case 'slider': {
@@ -61,7 +68,7 @@ export function FieldControl(p: FieldProps) {
       return on ? <div className="stack tight">{box}<OnWall museum={museum} m={manifest} t={on.t} wall={on.wall} record={p.record} exhibition={p.exhibition} readOnly={readOnly} onValue={onValue} /></div> : box
     }
     case 'longtext':
-      return <LongField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+      return <LongField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
     case 'switch':
       return (
         <div>
@@ -90,8 +97,10 @@ export function FieldControl(p: FieldProps) {
       const kind = (k: string) => manifest.standKinds.find((s) => s.id === k)?.name ?? k
       return <Combobox {...text} note={onStands(manifest) ? <>{text.note} To change places with the work on another stand, use Rooms and plan.</> : text.note} disabled={readOnly} value={asText(value)} none={f.required ? undefined : 'No stand'} options={manifest.stands.filter((s) => !s.reserved || s.id === value).map((s) => ({ value: s.id, label: s.name ?? s.id, more: `${roomName(manifest, s.room)}, ${kind(s.kind)}` }))} onPick={(v) => onValue(v || undefined)} />
     }
-    case 'point':
-      return <PointField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />
+    case 'point': {
+      const box = <PointField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />, on = pointOf(value), roomPath = p.id && manifest.types.find((t) => t.id === p.id!.type)?.roomPath
+      return p.id && on && roomPath ? <div className="stack tight">{box}<OnPlanPoint museum={museum} m={manifest} type={p.id.type} id={p.id.id} field={f.path} room={asText(at(p.record, roomPath)) || null} value={on} label={f.label} readOnly={readOnly} onValue={onValue} /></div> : box
+    }
     case 'lines':
       return <LongField {...text} note={<>One on each line. {text.note}</>} value={Array.isArray(value) ? value.map(asText).join('\n') : ''} readOnly={readOnly} onText={(v) => onValue(v ? v.split('\n') : undefined)} />
     case 'pairs':
@@ -105,7 +114,7 @@ export function FieldControl(p: FieldProps) {
       const link = /^https?:\/\/\S+$/.test(asText(value).trim()) ? safeUrl(value, 'link') : undefined
       return (
         <div>
-          <TextField {...text} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+          <TextField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
           {link ? <a className="openlink" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open in a new tab: ${f.label}`}>Open in a new tab</a> : null}
         </div>
       )

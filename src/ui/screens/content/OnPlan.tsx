@@ -38,7 +38,7 @@ export function OnPlan({ museum, m, type, rows, next, more, open, onOpen }: { mu
           {here.map((r) => (
             <li key={`${r.exhibition ?? ''}/${r.id}`} data-key={`${r.exhibition ?? ''}/${r.id}`}>
               <a href={recordHref(museum, r.type, r.id, r.exhibition)} aria-current={r === open ? 'true' : undefined} onClick={(e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); onOpen(r) }}>
-                <b>{r.title || r.id}</b>
+                <b>{r.title || r.id}{r.twin ? <span className="s num"> {r.twin.at} of {r.twin.of}</span> : null}</b>
                 <span className="s">{m.stands.find((s) => s.id === r.stand)?.name ?? roomName(m, r.room)}</span>
               </a>
             </li>

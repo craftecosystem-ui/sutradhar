@@ -29,7 +29,7 @@ const text = () => page.evaluate(() => document.body.innerText)
 await page.evaluateOnNewDocument(() => {
   window.__seen = () => {
     const box = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document, floats = [...document.querySelectorAll('.float')]
-    const all = [...box.querySelectorAll('a[href], button, input, textarea, select, summary, [role=tab], [role=option], [role^=menuitem], [role=combobox], [role=slider], [contenteditable=true]'), ...floats.flatMap((f) => [...f.querySelectorAll('button, [role=option], [role^=menuitem], [role=gridcell]')])]
+    const all = [...box.querySelectorAll('a[href], button, input, textarea, select, summary, [role=tab], [role=option], [role^=menuitem], [role=combobox], [role=slider], [role=application], [contenteditable=true]'), ...floats.flatMap((f) => [...f.querySelectorAll('button, [role=option], [role^=menuitem], [role=gridcell]')])]
     const words = (e) => { const by = e.getAttribute('aria-labelledby'); return (e.getAttribute('aria-label') ?? (by ? by.split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ') : null) ?? (e.labels?.length ? [...e.labels].map((l) => l.textContent).join(' ') : null) ?? (e.textContent.trim() || e.getAttribute('placeholder') || e.title || '')).replace(/\s+/g, ' ').trim() }
     return [...new Set(all)].filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]') && e.getClientRects().length).map((e) => ({ e, name: words(e), kind: e.getAttribute('role') ?? (e.type && e.tagName === 'INPUT' ? e.type : e.tagName.toLowerCase()), off: e.disabled || e.getAttribute('aria-disabled') === 'true' }))
   }

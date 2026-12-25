@@ -37,7 +37,7 @@ export const DAYS = [
   } },
   { name: '03-lamp', from: '/m/clay/today', before: (k) => clear(k, 'clay'), walk: async (k) => {
     await k.press('Museum', 'a'); await k.type('Find:', 'Lantern'); await k.wait(1500); if (await k.is('in Objects', 'button')) await k.press('in Objects', 'button'); else if (!(await k.is('Lantern', 'a'))) { await k.wrong('the search says there is no Lantern: it looks only among artworks'); await k.press('Kind'); await k.press('Objects', 'option') }
-    if (!(await k.is('Lantern', 'a'))) await k.type('Find:', 'Lantern'); await k.press('Lantern', 'a', 1); await k.press('Place'); await k.snap('its place'); await k.type('Across (m)', '2.6')
+    if (!(await k.is('Lantern', 'a'))) await k.type('Find:', 'Lantern'); await k.press('Lantern', 'a', 1); await k.press('Place'); await k.snap('its place'); if (await k.is('Where it stands, on the plan')) { const was = JSON.stringify(await drafts(k, 'clay')); await k.press('Where it stands, on the plan'); if (k.KEYS) await k.key('ArrowRight'); await k.wait(1200); await k.snap('it stands elsewhere'); k.must(JSON.stringify(await drafts(k, 'clay')) !== was, 'the plan did not move it') } else await k.type('Across (m)', '2.6')
     k.must((await drafts(k, 'clay')).length > 0, 'the lamp has not moved')
   } },
   { name: '04-tomorrow', before: async (k) => { await clear(k); await change(k, works[0].id, 'title', works[0].title + ', renamed') }, walk: async (k) => {

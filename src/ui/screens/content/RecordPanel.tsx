@@ -2,7 +2,7 @@
 /** A record beside its list: seen, read and changed without leaving. The arrows go to the next one; the whole editor is one press away. */
 import Link from 'next/link'
 import { useId, useState, type ReactNode } from 'react'
-import { GROUPS, type ContentType, type Field, type Manifest } from '../../../shared/manifest'
+import { type Language, GROUPS, type ContentType, type Field, type Manifest } from '../../../shared/manifest'
 import type { Version } from '../../../shared/types'
 import { Refused } from '../../controls/State'
 import { FieldControl } from '../../fields/FieldControl'
@@ -23,6 +23,7 @@ import { when } from '../../lib/when'
 import { setAgent, useAgent } from '../../shell/agent'
 import { Icon } from '../../controls/icons'
 import { useToast } from '../../controls/Toast'
+import { inOther, PickBeside, Two, useBeside } from '../../fields/Beside'
 import { FilePicker } from '../../fields/FilePicker'
 import { SidePanel, useNarrow } from '../../controls/SidePanel'
 import { useSide } from '../../shell/side'
@@ -41,7 +42,7 @@ export function firstFields(t: ContentType, item: unknown): Field[] {
   const early = [...all.filter((f) => f.path === t.titlePath), ...all.filter((f) => f.required && f.path !== t.picturePath), ...all.filter((f) => f.group === 'Words' && f.control === 'longtext').slice(0, 1), ...all.filter((f) => f.group === 'Label' && !credit(f) && f.path !== t.picturePath && ['text', 'longtext', 'choice', 'number', 'room', 'item'].includes(f.control))]
   return [...new Set(early)].slice(0, FIRST)
 }
-export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
+export function RecordPanel({ museum, m, t, id, exhibition, place, twin, onStep, onClose, onChanged }: { museum: string; m: Manifest; t: ContentType; id: string; exhibition: string | null; /** Its place in the list: "3 of 41". */ place?: { at: number; of: number }; twin?: { at: number; of: number }; onStep?: (by: 1 | -1) => void; onClose: () => void; onChanged: () => void }) {
   const r = useRecord(museum, m, t, id, exhibition)
   const title = r.rec ? r.title : ''
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
@@ -59,7 +60,7 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, onStep, onClo
       onStep={onStep && place ? onStep : undefined}
       acts={<Link href={whole} className="btn quiet small"><Icon name="expand" size={16} />Open whole</Link>}
     >
-      {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
+      {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} twin={twin} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
     </SidePanel>
   )
 }
@@ -70,7 +71,7 @@ const Bones = () => (
     {[0, 1, 2].map((i) => <span key={i} className="bone" style={{ height: 56 }} />)}
   </div>
 )
-function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; m: Manifest; t: ContentType; r: OneRecord; id: string; exhibition: string | null; onChanged: () => void }) {
+function Body({ museum, m, t, r, id, exhibition, twin, onChanged }: { twin?: { at: number; of: number }; museum: string; m: Manifest; t: ContentType; r: OneRecord; id: string; exhibition: string | null; onChanged: () => void }) {
   const me = useMe()
   const rec = r.rec!
   // the first fields stay the same while one types, though a choice may bring others
@@ -78,6 +79,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
   const [old, setOld] = useState(false)
   const [picks, setPicks] = useState(false)
+  const beside = useBeside(museum, m, t)
   const toast = useToast()
   const all = t.fields.filter((f) => plain(f) && applies(f, r.item))
   const writes = may(me, museum, needs(m, t))
@@ -86,14 +88,15 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
   const stand = t.standPath ? m.stands.find((s) => s.id === at(r.item, t.standPath as string)) : undefined
   const room = stand?.room ?? (t.roomPath ? String(at(r.item, t.roomPath) ?? '') : '')
   const clash = r.edits.some((e) => e.state === 'conflict') || rec.conflicts.length > 0
-  const one = (f: Field) => {
+  const one = (f: Field) => { const o = inOther(f, beside.lang); return <Two key={f.path} other={o ? field(o, beside.lang) : null}>{field(f)}</Two> }
+  const field = (f: Field, lang?: Language) => {
     const p = r.of(f)
     if (!p) return null
     const edit = r.edits.find((e) => e.path === f.path)
     const said = edit?.state === 'refused' || edit?.state === 'conflict' ? '' : edit ? 'Saving' : touched.has(f.path) ? 'Saved' : ''
     return (
       <div key={f.path} className="kept-field">
-        <FieldControl {...p} onValue={(v) => { setTouched((s) => new Set(s).add(f.path)); p.onValue(v) }} />
+        <FieldControl {...p} lang={lang} onValue={(v) => { setTouched((s) => new Set(s).add(f.path)); p.onValue(v) }} />
         <span className={'kept' + (said === 'Saved' ? ' done' : '')} role="status">{said === 'Saved' ? <Icon name="save" size={14} /> : null}{said}</span>
       </div>
     )
@@ -102,7 +105,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
     <div className="side-body">
       {pic && change && !change.readOnly ? <button type="button" className="side-pic" aria-label="Change the picture" onClick={() => setPicks(true)}><img src={pic} alt="" /><span className="btn small"><Icon name="picture" size={18} />Change</span></button> : pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
       <div>
-        <h3 className="big">{r.title}</h3>
+        <h3 className="big">{r.title}{twin ? <span className="s num"> {twin.at} of {twin.of}</span> : null}</h3>
         <div className="line under">
           <StateChip state={rec.state} always />
           {room ? <span className="s">{roomName(m, room)}{stand ? `, ${stand.name ?? 'stand ' + stand.id}` : ''}</span> : null}
@@ -134,6 +137,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
           })}
         </section>
       ) : null}
+      {writes || may(me, museum, 'words') ? <PickBeside {...beside} /> : null}
       <div className="side-fields">{all.filter((f) => first.includes(f.path)).sort((a, b) => first.indexOf(a.path) - first.indexOf(b.path)).map(one)}</div>
       <div className="folds">
         {GROUPS.map((g) => {

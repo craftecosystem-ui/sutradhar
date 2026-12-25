@@ -42,6 +42,7 @@ export async function listRecords(c: Call): Promise<Records> {
     const place = t.of === 'exhibition' ? ex : null, stored = await readAll(c.db, m, t, place), have = new Set(stored.map((s) => s.id))
     // made here and not published yet
     for (const [k, l] of open) if (l[0].type === t.id && l[0].exhibition === place && !have.has(l[0].item) && k && l.some((x) => x.state === 'draft')) stored.push({ id: l[0].item, item: null, stamp: 'new', at: null, by: null, sort: 1e9 })
+    const all: RecordRow[] = []
     for (const s of stored) {
       const l = open.get(keyOf(t.id, place, s.id)) ?? [], draft = apply(t, s.id, s.item, l.filter((x) => x.state === 'draft')), item = draft ?? s.item
       if (!item) continue
@@ -49,9 +50,11 @@ export async function listRecords(c: Call): Promise<Records> {
         type: t.id, id: s.id, exhibition: place, title: titleOf(t, item, s.id), picture: t.picturePath ? ((getAt(item, t.picturePath) as string | undefined) ?? null) : null, room: at.room, stand: at.stand,
         state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by,
       }
-      if ((q && !`${row.title} ${row.id} ${JSON.stringify(item)}`.toLowerCase().includes(q)) || (room && row.room !== room) || (state && row.state !== state)) continue
-      rows.push(row)
+      all.push(row)
     }
+    // before anything is left out, so that a number stays with its work
+    for (const same of Map.groupBy(all, (r) => r.title).values()) if (same.length > 1) [...same].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })).forEach((r, i) => { r.twin = { at: i + 1, of: same.length } })
+    rows.push(...all.filter((r) => !((q && !`${r.title} ${r.id} ${JSON.stringify(r.item)}`.toLowerCase().includes(q)) || (room && r.room !== room) || (state && r.state !== state))))
   }
   const empty = p.get('empty'), sort = p.get('sort'), down = p.get('down') === '1' ? -1 : 1
   const kept = empty ? rows.filter((r) => { const v = stepsOf(empty) ? getAt(r.item, empty) : bad('That is not a field.', 'empty'); return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) }) : rows

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { named, sayValue } from '../../src/ui/lib/lines'
+import { fullest } from '../../src/ui/lib/fullest'
+import { roomAt, steps } from '../../src/ui/lib/planpoint'
 import { tomorrow } from '../../src/ui/lib/when'
 import { firstFields } from '../../src/ui/screens/content/RecordPanel'
 import { upTo } from '../../src/ui/screens/everything/Lines'
@@ -33,4 +35,17 @@ test('the first fields of a work: its title, what must be there, then the text b
   const f = (path: string, group: string, control = 'text', more = {}) => ({ path, group, control, label: path, ...more })
   const t = { titlePath: 'title', picturePath: 'image', fields: [f('credit', 'Label', 'text', { label: 'Credit: who' }), f('year', 'Label'), f('title', 'Label'), f('image', 'Media', 'file', { required: true }), f('slug', 'Rules', 'text', { required: true }), f('description', 'Words', 'longtext'), f('context', 'Words', 'longtext')] } as unknown as Parameters<typeof firstFields>[0]
   assert.deepEqual(firstFields(t, {}).map((x) => x.path), ['title', 'slug', 'description', 'year'])
+})
+
+test('the content opens on the kind with most in it; the first one when as many, or when nothing is known', () => {
+  const k = (id: string) => ({ id }) as unknown as Parameters<typeof fullest>[0][number]['t']
+  assert.equal(fullest([{ t: k('artworks'), n: 1 }, { t: k('objects'), n: 300 }])?.id, 'objects')
+  assert.equal(fullest([{ t: k('artworks'), n: 4 }, { t: k('objects'), n: 4 }])?.id, 'artworks')
+  assert.equal(fullest([{ t: k('artworks'), n: null }, { t: k('objects'), n: null }])?.id, 'artworks')
+  assert.equal(fullest([]), undefined)
+})
+test('a place on the plan: in which room it lies, and how the arrows move it', () => {
+  const rooms = [{ id: 'a', level: 'g', outline: [[[0, 0], [4, 0], [4, 4], [0, 4]]] }, { id: 'b', level: 'g', outline: [[[4, 0], [8, 0], [8, 4], [4, 4]]] }, { id: 'up', level: 'u', outline: [[[0, 0], [9, 0], [9, 9], [0, 9]]] }] as unknown as Parameters<typeof roomAt>[0]
+  assert.equal(roomAt(rooms, 'g', [1, 0, 1])?.id, 'a'); assert.equal(roomAt(rooms, 'g', [5, 0, 1])?.id, 'b'); assert.equal(roomAt(rooms, 'g', [5, 0, 7]), undefined); assert.equal(roomAt(rooms, 'u', [5, 0, 7])?.id, 'up')
+  assert.deepEqual(steps('ArrowRight', false, [1, 2, 3]), [1.1, 2, 3]); assert.deepEqual(steps('ArrowUp', true, [1, 2, 3]), [1, 2, 2]); assert.equal(steps('Enter', false, [1, 2, 3]), null)
 })
