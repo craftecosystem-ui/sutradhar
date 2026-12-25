@@ -5,7 +5,7 @@ import type { Db } from '../../src/server/db'
 import { ROUTES } from '../../src/server/api/routes'
 import { setClaude } from '../../src/server/agent/own'
 import { setSpeech } from '../../src/server/agent/speech'
-import { doWhatIsDue } from '../../src/server/museum/clock'
+import { goOnWithMakes } from '../../src/server/agent/make'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
 import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, settled, versionOf } from './museums'
@@ -128,7 +128,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
     setSpeech(async () => new Response(new Uint8Array([0xff, 0xfb, 0x90, 0, ...new Uint8Array(413)])))
     const j = await go('POST', '/museums/:m/make', {}, { kind: 'guide', records: [{ type: 'tour', id: 'tour' }], langs: ['en'], path: 'stops[0].text', most: 50 })
     // what is done after the answer moves nobody else either
-    const was = await photograph(db); await doWhatIsDue(db); for (let i = 0; i < 200 && !(await db.one("SELECT 1 FROM sd_jobs WHERE id = $1 AND state = 'proposed'", [j.body.id])); i++) await new Promise((r) => setTimeout(r, 25))
+    const was = await photograph(db); await goOnWithMakes(db); for (let i = 0; i < 200 && !(await db.one("SELECT 1 FROM sd_jobs WHERE id = $1 AND state = 'proposed'", [j.body.id])); i++) await new Promise((r) => setTimeout(r, 25))
     const now = await photograph(db); for (const x of REAL) if (x !== m) assert.deepEqual(now[x], was[x], x)
     assert.ok(await db.one("SELECT 1 FROM sd_jobs WHERE id = $1 AND state = 'proposed'", [j.body.id]))
   }
