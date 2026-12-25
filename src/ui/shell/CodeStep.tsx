@@ -1,21 +1,19 @@
 'use client'
 /** The second step of signing in: a code from the authenticator app, or a recovery code. */
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import type { Me } from '../../shared/types'
+import { CodeField } from '../controls/CodeField'
 import { TextField } from '../controls/Field'
 import { api, ApiError, words } from '../lib/api'
 
-export function CodeInput({ value, onText, wrong, label = 'Code from your authenticator app' }: { value: string; onText: (v: string) => void; wrong?: string; label?: string }) {
-  return <TextField label={label} name="one-time-code" autoComplete="one-time-code" inputMode="numeric" autoCorrect="off" spellCheck={false} maxLength={9} value={value} onText={onText} wrong={wrong} />
-}
 /** `onBack`: with why, when it took too long. */
 export function CodeStep({ onIn, onBack }: { onIn: (me: Me) => void; onBack: (why: string) => void }) {
   const [lost, setLost] = useState(false)
   const [code, setCode] = useState('')
   const [wrong, setWrong] = useState('')
   const [busy, setBusy] = useState(false)
-  const send = async (e: FormEvent) => {
-    e.preventDefault()
+  const send = async (code: string) => {
+    if (busy) return
     setBusy(true)
     setWrong('')
     try {
@@ -28,9 +26,9 @@ export function CodeStep({ onIn, onBack }: { onIn: (me: Me) => void; onBack: (wh
     }
   }
   return (
-    <form className="stack" onSubmit={(e) => void send(e)}>
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); void send(code) }}>
       <p role="status">{lost ? 'One of the ten codes you kept when you turned the second step on. Each works once.' : 'One more step. Open the authenticator app on your phone and write the six digits it shows for Sutradhar.'}</p>
-      {lost ? <TextField key="lost" label="Recovery code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus maxLength={20} value={code} onText={setCode} wrong={wrong} /> : <CodeInput key="app" value={code} onText={setCode} wrong={wrong} />}
+      {lost ? <TextField key="lost" label="Recovery code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus maxLength={20} value={code} onText={setCode} wrong={wrong} /> : <CodeField key="app" label="Code from your authenticator app" name="one-time-code" autoFocus value={code} onText={setCode} onFull={(v) => void send(v)} wrong={wrong} />}
       <div className="line">
         <button type="submit" className="btn main" disabled={busy || !code.trim()}>
           {busy ? 'One moment' : 'Come in'}

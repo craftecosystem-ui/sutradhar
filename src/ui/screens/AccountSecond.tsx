@@ -3,6 +3,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { encode } from 'uqr'
 import type { SecondStart, Ways } from '../../shared/types'
+import { CodeField } from '../controls/CodeField'
 import { TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
@@ -10,7 +11,6 @@ import { api, words } from '../lib/api'
 import { useMe } from '../lib/me'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf } from '../lib/when'
-import { CodeInput } from '../shell/CodeStep'
 
 /** Black on white in every look: a camera reads nothing else for sure. */
 function Qr({ text }: { text: string }) {
@@ -112,7 +112,7 @@ export function AccountSecond() {
             On this phone itself: <a href={start.link}>open it in the app</a>.
           </p>
           <p>2. Write the six digits the app shows now.</p>
-          <CodeInput label="Code from the app" value={code} onText={setCode} wrong={wrong} />
+          <CodeField label="Code from the app" value={code} onText={setCode} wrong={wrong} />
           {buttons('Turn it on')}
         </form>
       ) : (
