@@ -11,7 +11,7 @@ import { isValue, lineFor, personOnly, rightsFor, VALUE, valuesOfMuseum, wrongSc
 import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
 import { log } from './log'
 import { measure, measures } from './measure'
-import { getAt, overlap, placeOf, RECORD_ID, same, setAt, titleOf } from './paths'
+import { getAt, stepsOf, overlap, placeOf, RECORD_ID, same, setAt, titleOf } from './paths'
 import { atVersion, gateFor, placeIn, tryClean } from './records'
 import { readOne, typeIn, typesOf } from './stores'
 
@@ -46,12 +46,14 @@ async function readEdit(c: Call, v: unknown, i: number): Promise<Edit> {
       if (c.who.agent && l.people) personOnly()
       if ('value' in l.by) return readValue(c, t, l, e, i)
       // it lies in a record: that is what is changed
-      const r = (l.by as { record: { type: string; path: string; id?: string } }).record, work = readScope(String(e.path ?? ''))?.work
-      if (!r.id && typeIn(c.museum, r.type).many && work?.type !== r.type) return bad(`Say of which: “work:${r.type}/<id>”.`, `${at}.path`)
-      const lang = readScope(String(e.path ?? ''))?.lang, wrong = (e.op ?? 'set') === 'set' ? await wrongValue(c.db, c.museum, l, e.value) : null
+      const r = (l.by as { record: { type: string; path: string; id?: string } }).record, where = readScope(String(e.path ?? '')), of = typeIn(c.museum, r.type), row = of.store.table === 'exhibitions' && of.store.column === '*'
+      if (!stepsOf(r.path)) return bad(`“${l.name}” is in every entry of a list: change it in its record.`, `${at}.id`)
+      const work = r.id ?? (row ? where?.exhibition : where?.work?.type === r.type ? where.work.id : undefined)
+      if (!work && of.many) return bad(row ? 'Say of which: “exhibition:<id>”.' : `Say of which: “work:${r.type}/<id>”.`, `${at}.path`)
+      const lang = where?.lang, wrong = (e.op ?? 'set') === 'set' ? await wrongValue(c.db, c.museum, l, e.value) : null
       if (lang && !l.form?.translations?.languages.includes(lang)) return bad(`“${l.name}” is not kept in this language.`, `${at}.path`)
       if (wrong) return bad(wrong, `${at}.value`)
-      e = { ...e, type: r.type, id: r.id ?? work?.id, path: lang ? l.form!.translations!.path.replace('{lang}', lang) : r.path }
+      e = { ...e, type: r.type, id: work, ...(where?.exhibition && !row ? { exhibition: where.exhibition } : {}), path: lang ? l.form!.translations!.path.replace('{lang}', lang) : r.path }
     }
   }
   const t = typeIn(c.museum, String(e.type ?? '')), op = (e.op ?? 'set') as ChangeOp

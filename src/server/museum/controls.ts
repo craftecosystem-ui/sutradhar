@@ -87,6 +87,8 @@ const isText = (v: unknown): v is string => typeof v === 'string'
 export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Promise<string | null> {
   const f = l.form!, man = m.manifest!, name = `“${l.name}”`, unit = f.unit ? ` ${f.unit}` : ''
   if (JSON.stringify(v ?? null).length > 64 * 1024) return `${name} is too long.`
+  // what the museum itself says is always allowed again, between two steps or not
+  if (v !== undefined && [l.now, ...(l.nowAt ?? []).map((x) => x.value)].some((x) => x !== undefined && same(x, v))) return null
   switch (f.control) {
     case 'text': case 'longtext':
       if (!isText(v)) return `${name} is a text.`
@@ -110,8 +112,6 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
     case 'lines': return Array.isArray(v) && v.every(isText) ? null : `${name} is a list of texts.`
     case 'pairs': return typeof v === 'object' && v !== null && !Array.isArray(v) && Object.values(v).every(isText) ? null : `${name} is names with a text each.`
     case 'file': {
-      // what the museum itself brings may be chosen again
-      if ([l.now, ...(l.nowAt ?? []).map((x) => x.value)].some((x) => x === v)) return null
       const have = isText(v) ? await q.query<{ folder: string; stored_name: string }>(`SELECT folder, stored_name FROM media WHERE site = $1${f.accept ? ' AND mime LIKE $2' : ''}`, [m.id, ...(f.accept ? [files[f.accept]] : [])]) : []
       return have.some((h) => (v as string).endsWith(`/${h.folder}/${h.stored_name}`)) ? null : `Choose ${name} from this museum’s own files.`
     }

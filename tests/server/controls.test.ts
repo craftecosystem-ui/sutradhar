@@ -21,8 +21,11 @@ const ledger = {
     line('light.strength', { name: 'Strength of the light', words: ['brightness'], form: num(), reach: all, nowAt: [{ at: 'museum;hour:night', value: 0.5 }] }),
     line('walk.speed', { name: 'Walking', area: 'walking', form: num({ max: 9 }), now: 2 }),
     line('walk.run', { name: 'Running', area: 'walking', form: num({ max: 9, notBelow: 'walk.speed' }), now: 4 }),
+    line('walk.sway', { form: num(), now: 0.15 }),
     line('look.colour', { name: 'Colour', area: 'look', form: { control: 'colour' }, now: '#ffffff' }),
     line('works.title', { name: 'Name of a work', area: 'works', form: { control: 'text', maxLength: 20 }, now: { says: 'its own' }, reach: ['work'], by: { record: { type: 'artwork', path: 'title' } } }),
+    line('stops.text', { name: 'Words of a stop', area: 'walks', form: { control: 'text' }, now: { says: 'each its own' }, by: { record: { type: 'tour', path: 'stops[].text' } } }),
+    line('exhibition.subtitle', { name: 'Subtitle', area: 'home', form: { control: 'text' }, now: '', by: { record: { type: 'exhibition', path: 'subtitle' } } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
     line('sky.future', { form: num(), since: null }),
     line('sky.baked', { form: null, reach: [], since: null, by: { none: 'It needs a new bake.' } }),
@@ -82,6 +85,8 @@ test('limits, steps, places and what the museum does not read are refused, with 
     ['light.strength', 'room:cellar', 1, /no room/], ['light.strength', 'museum;hour:noon', 1, /day, night/], ['light.strength', 'museum;quality:mid', 1, /low, high/], ['light.strength', 'museum;lang:hi', 1, /no language/], ['light.strength', 'work:artwork/none', 1, /no such work/], ['light.strength', '*', 1, /where it is to hold/], ['light.strength', 'room:hall;quality:low;hour:day', 1, /in this order/],
     ['walk.speed', 'room:hall', 1, /only by museum/], ['look.colour', 'museum', 'red', /colour/], ['sky.future', 'museum', 1, /not read by this museum yet/], ['sky.baked', 'museum', 1, /new bake/], ['no.such', 'museum', 1, /nothing called/],
   ] as const) { const r = await set(id === 'no.such' ? 'walk.run' : id, at, v), s = id === 'no.such' ? await ask('POST', `${M}/changes`, me, { edits: [{ type: V, id, path: at, value: v, base: 'x' }] }) : r; assert.equal(s.status, 400, `${id} ${at}`); assert.match(s.body.message, words) }
+  // its own value lies between two steps, and may be chosen again
+  const own = await set('walk.sway', 'museum', 0.15); assert.equal(own.status, 200); await ask('DELETE', `${M}/changes/${own.body.changes[0].id}`, me)
   await ask('DELETE', `${M}/changes/${(await ask('GET', `${M}/changes`, me)).body.items[0]?.id}`, me)
   assert.equal((await ask('PUT', `${M}/values/museum/light.strength`, me, { value: 9, base: 'new' })).status, 400, 'no way round drafts')
 })
@@ -98,6 +103,15 @@ test('a line that lies in a record changes that record, by the ledger’s limits
   assert.match((await send('x'.repeat(21))).body.message, /20 letters/)
   const r = await send('A new name'); assert.equal(r.body.changes[0].type, 'artwork'); await out(r)
   assert.equal((await db.one<{ t: string }>("SELECT json->>'title' AS t FROM content_items WHERE exhibition_id = $1 AND id = 'a1'", [HOME.clay]))!.t, 'A new name')
+})
+
+test('a line of every entry of a list is shown and says where to change it; one of an exhibition finds its row', async () => {
+  const s = await look('stops.text'); assert.deepEqual([s.edit, s.can, s.says], [null, false, 'each its own'])
+  assert.match((await ask('POST', `${M}/changes`, me, { edits: [{ type: V, id: 'stops.text', path: 'museum', value: 'x', base: 'x' }] })).body.message, /in its record/)
+  const x = await look('exhibition.subtitle'); assert.deepEqual([x.value, x.edit], ['Second', { type: 'exhibition', id: HOME.clay, path: 'subtitle' }])
+  assert.match((await ask('POST', `${M}/changes`, me, { edits: [{ type: V, id: 'exhibition.subtitle', path: 'museum', value: 'x', base: x.base }] })).body.message, /exhibition:<id>/)
+  await out(await ask('POST', `${M}/changes`, me, { edits: [{ ...x.edit, value: 'Third', base: x.base }] })); assert.equal((await look('exhibition.subtitle')).value, 'Third')
+  assert.equal((await look('works.title', 'work:artwork/none')).edit, null, 'a work that is not there')
 })
 
 test('an agent proposes a value, a person takes it; money stays a person’s; somebody else’s save is a conflict', async () => {

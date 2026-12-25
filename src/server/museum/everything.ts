@@ -9,10 +9,12 @@ import type { Route } from '../api/call'
 import { bad, notReady } from '../errors'
 import { ownValue, rightsFor, rowsOf, sayScope, VALUE, valuesOfMuseum, type ValueType } from './controls'
 import { apply, baseOf, byRecord, keyOf, openChanges } from './drafts'
-import { getAt } from './paths'
+import { getAt, placeOf, stepsOf } from './paths'
 import { placeIn } from './records'
-import { readAll, readOne, type Stored } from './stores'
+import { exhibitionOf, readAll, readOne, type Stored } from './stores'
 
+/** The exhibition's own row: which one is said by the place. */
+export const isRow = (t: ContentType) => t.store.table === 'exhibitions' && t.store.column === '*'
 const plain = (v: unknown): { value: Json; says: string | null } =>
   typeof v === 'object' && v !== null && !Array.isArray(v) && typeof (v as { says?: unknown }).says === 'string' ? { value: null, says: (v as { says: string }).says } : { value: (v ?? null) as Json, says: null }
 
@@ -31,7 +33,9 @@ export async function controls(c: Call): Promise<Controls> {
     const k = `${type}|${id ?? ''}`
     if (!records.has(k)) records.set(k, (async () => {
       const r = m.manifest!.types.find((x) => x.id === type)
-      if (!r || (r.many && !id)) return null
+      if (!r) return null
+      if (r.many && !id && isRow(r)) id = at.exhibition ?? (await exhibitionOf(c.db, m.id)).id
+      if (r.many && !id) return null
       const ex = await placeIn(c.db, m, r, at.exhibition), rid = r.many ? id! : r.id
       return { type: r, id: rid, ex, s: await readOne(c.db, m, r, ex, rid) }
     })())
@@ -45,11 +49,13 @@ export async function controls(c: Call): Promise<Controls> {
       offered: offered(l), can, people: l.people === true, value: mine.value, says: mine.says, from: 'museum itself', inherited: null, set: [], draft: null, waiting: 0, base: null, edit: null,
     }
     if ('record' in l.by) {
+      // one field of every entry of a list: which entry, only the record can say
+      if (!stepsOf(l.by.record.path)) return { ...line, says: line.says ?? 'In every entry of a list: change it in its record.', can: false }
       const r = await record(l.by.record.type, l.by.record.id ?? (at.work?.type === l.by.record.type ? at.work.id : undefined))
       if (!r) return { ...line, says: line.says ?? 'Of each work its own: say which.' }
       const path = at.lang && l.form?.translations ? l.form.translations.path.replace('{lang}', at.lang) : l.by.record.path, waits = open.get(keyOf(r.type.id, r.ex, r.id)) ?? []
       const v = r.s.item ? getAt(r.s.item, path) : undefined, d = at_(apply(r.type, r.id, r.s.item, waits.filter((x) => x.state === 'draft')), path), here = waits.filter((x) => x.path === path)
-      return { ...line, ...(v === undefined ? {} : { value: v, says: null, from: 'record' }), inherited: v === undefined ? null : { ...mine, from: 'museum itself' }, draft: here.some((x) => x.state === 'draft') ? { value: d ?? null } : null, waiting: here.length, base: baseOf(r.s, waits), edit: { type: r.type.id, id: r.id, path } }
+      return { ...line, ...(v === undefined ? {} : { value: v, says: null, from: 'record' }), inherited: v === undefined ? null : { ...mine, from: 'museum itself' }, draft: here.some((x) => x.state === 'draft') ? { value: d ?? null } : null, waiting: here.length, base: baseOf(r.s, waits), ...(!r.s.item && r.type.many ? { says: 'There is no such record.', edit: null } : placeOf(r.type, path)?.field.readOnly ? { can: false } : { edit: { type: r.type.id, id: r.id, path } }) }
     }
     if (by !== 'value') return line
     const s = own.get(l.id)!, waits = open.get(keyOf(VALUE, null, l.id)) ?? [], rows = [...rowsOf(l.id, s.item), ...all.filter((x) => x.key === l.id)], now = nearest(rows, l.id, at), under = nearest(rows.filter((x) => x.scope !== scope), l.id, at)
