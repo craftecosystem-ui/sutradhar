@@ -2,7 +2,7 @@
 import { Icon } from '../controls/icons'
 import { useState } from 'react'
 import type { AgentScope, Connection } from '../../shared/types'
-import { Sure } from '../controls/Dialog'
+import { Dialog, Sure } from '../controls/Dialog'
 import { TextField } from '../controls/Field'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
@@ -24,7 +24,7 @@ const HOW: How[] = [
     name: 'Claude',
     steps: [
       'Press “Open Claude”. It shows the form for a new connector with the address filled in. Or copy the address, open Customize, then Connectors in Claude, and add a custom connector',
-      'See that the address is the one below, and confirm',
+      'See that the address is the one above, and confirm',
       'Press “Connect” beside Sutradhar, and sign in with Google as you do here',
       'Choose what it may do, and press “Connect”',
       'Begin a new conversation and ask: “Which museums can you see in Sutradhar?”',
@@ -53,38 +53,11 @@ export function Connections() {
   // of Sutradhar itself: a museum's site forwards the pages, not the agents
   const address = got.data?.address ?? ''
   const [ask, setAsk] = useState<Connection | null>(null)
+  const [how, setHow] = useState<How | null>(null)
   return (
     <>
-      <Title>Connect your agent</Title>
+      <Title right={HOW.map((h) => <button key={h.name} type="button" className="btn" disabled={!address} onClick={() => setHow(h)}><Icon name="plus" size={18} />Connect {h.name}</button>)}>Connections</Title>
       {got.data && !address ? <p role="alert" className="panel">The server does not know its own address yet (SUTRADHAR_ADDRESS). Until it does, no agent can be connected.</p> : null}
-      <div className="cards">
-        {HOW.map((h) => (
-          <section key={h.name} className="stack" aria-labelledby={'c-' + h.name}>
-            <h2 id={'c-' + h.name}>{h.name}</h2>
-            <ol>
-              {h.steps.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-            <div className="line end">
-              <TextField className="grow" label={'Address for ' + h.name} readOnly value={address} />
-              <button type="button" className="btn" disabled={!address} aria-label={'Copy the address for ' + h.name} onClick={() => void navigator.clipboard.writeText(address).then(() => toast('The address is copied.'), () => toast('The browser did not allow it. Mark the address and copy it.'))}>
-                <Icon name="copy" size={18} />
-                Copy
-              </button>
-            </div>
-            {h.open && address ? (
-              <p>
-                <a className="btn" href={h.open(address)} target="_blank" rel="noreferrer">
-                  Open {h.name}
-                  <Icon name="out" size={18} />
-                </a>
-              </p>
-            ) : null}
-            <p className="mute">{h.note}</p>
-          </section>
-        ))}
-      </div>
       <section aria-labelledby="on" className="stack">
         <h2 id="on">Connected to you</h2>
         <Loaded got={got}>
@@ -108,25 +81,31 @@ export function Connections() {
                 ))}
               </div>
             ) : (
-              <p>No agent is connected. It appears here as soon as it has signed in.</p>
+              <p>No agent is connected to you. It appears here as soon as it has signed in.</p>
             )
           }}
         </Loaded>
       </section>
-      <div className="cards">
-        <section aria-labelledby="may" className="stack">
-          <h2 id="may">What agents may do for you</h2>
-          <p>You choose it when the agent signs in: read the museum, propose changes, or write into your draft without asking. To change it, disconnect the agent and connect it again.</p>
-          <p>
-            <b>Always left to a person:</b> publishing, deleting for good, money, and who has access.
-          </p>
-        </section>
-        <HelpersPart museum={museum} address={address} />
-      </div>
+      <HelpersPart museum={museum} address={address} />
       <Services museum={museum} />
       <Services museum={null} />
       <Held museum={null} />
       {me.everywhere.includes('people') ? <div><StopAll museum={null} /></div> : null}
+      {how ? (
+        <Dialog title={`Connect ${how.name}`} wide onClose={() => setHow(null)} foot={how.open ? <a className="btn main" href={how.open(address)} target="_blank" rel="noreferrer">Open {how.name}<Icon name="out" size={18} /></a> : null}>
+          <div className="line end">
+            <TextField className="grow" label={'Address for ' + how.name} readOnly value={address} />
+            <button type="button" className="btn" aria-label={'Copy the address for ' + how.name} onClick={() => void navigator.clipboard.writeText(address).then(() => toast('The address is copied.'), () => toast({ text: 'The browser did not allow it. Mark the address and copy it.', bad: true }))}>
+              <Icon name="copy" size={18} />
+              Copy
+            </button>
+          </div>
+          <ol>{how.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+          <p>When it signs in you choose what it may do: read the museum, propose changes, or write into your draft without asking. To change that later, disconnect it and connect it again.</p>
+          <p><b>Always left to a person:</b> publishing, deleting for good, money, and who has access.</p>
+          <p className="mute">{how.note}</p>
+        </Dialog>
+      ) : null}
       {ask ? (
         <Sure title={`Disconnect ${ask.client}?`} yes="Disconnect" danger onClose={() => setAsk(null)} onYes={async () => { await api(path(['connections', ask.id]), { method: 'DELETE' }); refresh('/connections'); toast(`${ask.client} is disconnected.`) }}>
           <p>It can do nothing here from now on. What it proposed stays.</p>
