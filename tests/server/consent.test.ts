@@ -184,7 +184,9 @@ test('under the lock: the one press passes, takes nothing else along, says so in
   const wait = await ask('POST', `${S}/changes`, me, { edits: [{ type, id: b, path, value: 'A new value', base: await base(me, 'stone', type, b) }] }); assert.equal(wait.status, 200); const [rowA, rowB] = [await row(a), await row(b)]
   process.env.SUTRADHAR_LOOK_ONLY = 'stone, metal'
   try {
-    assert.equal((await ask('DELETE', `${S}/stories/${id}/consent`, me)).status, 200); assert.equal((await ask<MuseumCard>('GET', S, me)).body.takeOff, 1); assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 409, 'not before the press'); const before = await photograph(db)
+    assert.equal((await ask('DELETE', `${S}/stories/${id}/consent`, me)).status, 200); assert.equal((await ask<MuseumCard>('GET', S, me)).body.takeOff, 1); assert.equal((await ask('POST', `${S}/stories/${id}/confirm`, me)).status, 409, 'not before the press'); assert.deepEqual((await ask<StoriesOff>('GET', `${S}/stories/off`, me)).body.items.find((x) => x.story === id)!.stood, [])
+    // when an agent was last here is written down once a minute: not while the two pictures are compared, however slow the machine
+    await db.run("UPDATE sd_tokens SET last_used = now() + interval '1 hour'"); const before = await photograph(db)
     for (const x of [{ ids: [wait.body.changes[0].id] }, { type, id: a, path, value: 'Something new' }, { places: [{ type, id: b, path }] }, { note: 'x' }]) assert.equal((await ask('POST', `${S}/stories/off`, me, x)).status, 400, JSON.stringify(x))
     assert.equal((await agent('POST', `${S}/stories/off`)).status, 403); assert.equal((await publish(me, 'stone', [wait.body.changes[0].id])).body.error, 'look_only'); assert.deepEqual(await photograph(db), before)
     const r = await ask('POST', `${S}/stories/off`, me); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.match(r.body.look, /please look there whether the words are gone/); await settled(me, 'stone', { ...r, status: 202, body: r.body.batches[0] })
@@ -196,6 +198,7 @@ test('under the lock: the one press passes, takes nothing else along, says so in
     // it does not close by itself: a person looks at the site and says so, and Sutradhar's own look stands beside that
     const card = async () => (await ask<MuseumCard>('GET', S, me)).body.takeOff, it = async () => (await ask<StoriesOff>('GET', `${S}/stories/off`, me)).body.items.find((x) => x.story === id), look = async () => (await ask('POST', `${S}/stories/${id}/look`, me)).body
     assert.deepEqual([(await it())!.confirm, (await it())!.look, (await it())!.places, await card()], [true, null, [], 1])
+    assert.deepEqual((await it())!.stood.map((x) => [x.type, x.id, x.exhibition, x.path]), [[type, a, EXS, path]]); assert.ok((await it())!.stood[0].title && !has(await it(), T))
     let asked: string[] = [], site: unknown = was; setReader(async (u) => { asked.push(u); if (site instanceof Error) throw site; return site })
     await doWhatIsDue(db); const found = (await it())!.look!; assert.equal(asked.length, 1); assert.match(asked[0], /^https:\/\/[^/]+\/api\/stone\/content\?exhibition=stone-mountain$/)
     assert.equal(found.state, 'found'); assert.deepEqual(found.found, [{ url: asked[0], path: `pieces[${was.pieces.findIndex((x) => x.id === a)}].${path}` }]); assert.ok(!has(found, T)); assert.equal(await card(), 1)
