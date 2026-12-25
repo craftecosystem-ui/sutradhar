@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { Me } from '../../shared/types'
+import type { Me, Named } from '../../shared/types'
 import { useFloat } from '../controls/float'
 import { api } from '../lib/api'
 import { to } from '../lib/base'
@@ -13,7 +13,9 @@ import { mayAnywhere, useOutbox } from '../lib/me'
 import { STATE, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl } from '../lib/safeUrl'
-import { forget } from '../lib/useGet'
+import { placeOf } from '../lib/remarks'
+import { forget, useGet } from '../lib/useGet'
+import { when } from '../lib/when'
 import { Icon } from '../controls/icons'
 import { Logo } from './Logo'
 import { setTheme, useTheme, type Theme } from './theme'
@@ -123,8 +125,9 @@ function You({ me, museum, onKeys }: { me: Me; museum: string | null; onKeys: ()
       setWrong(e instanceof Error ? e.message : 'This did not work.')
     }
   }
+  const named = useGet<Named>('/me/named').data, n = named?.unread ?? 0
   return (
-    <Drop label={'You: ' + name} className="you" width={288} atEnd face={<span aria-hidden="true">{[...name.replace(/@.*/, '')][0]?.toUpperCase()}</span>}>
+    <Drop label={`You: ${name}${n ? `, ${n} ${n === 1 ? 'remark' : 'remarks'} for you` : ''}`} className="you" width={288} atEnd face={<><span aria-hidden="true">{[...name.replace(/@.*/, '')][0]?.toUpperCase()}</span>{n ? <b className="num" aria-hidden="true">{n > 99 ? '99+' : n}</b> : null}</>}>
       {(hide) => (
         <>
           <div className="who">
@@ -139,6 +142,12 @@ function You({ me, museum, onKeys }: { me: Me; museum: string | null; onKeys: ()
               </button>
             ))}
           </div>
+          {(named?.items ?? []).filter((x) => !x.read).slice(0, 5).map((x) => (
+            <Link key={x.id} href={placeOf(x)} prefetch={false} className="menurow place" onClick={hide}>
+              <Icon name="person" />
+              <span className="grow"><span className="t">{x.title}</span><span className="s">A remark for you, {when(x.at)}</span></span>
+            </Link>
+          ))}
           <Link href={to('/account')} className="menurow" onClick={hide}>
             <Icon name="person" />
             Your account

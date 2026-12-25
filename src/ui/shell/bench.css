@@ -25,6 +25,8 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .head-bar kbd { flex: none; font: inherit; font-size: var(--t1); opacity: 0.9; }
 .head-bar .hb { text-decoration: none; }
 .head-bar .you { flex: none; display: grid; place-items: center; width: var(--h); height: var(--h); padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.head-bar .you { position: relative; }
+.head-bar .you .num { position: absolute; inset-block-start: -3px; inset-inline-end: -5px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #1c2470; color: #fff; box-shadow: 0 0 0 1.5px #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .head-bar .you span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #1c2470; font-size: var(--t2); font-weight: 700; }
 .drop .in { flex: none; margin-bottom: 4px; }
 .drop .list { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
@@ -487,3 +489,9 @@ span.thumb { background-size: cover; background-position: center; }
 .jobplan > [data-done] { color: var(--mute); }
 .jobsaid > li { display: flex; flex-direction: column; gap: 2px; max-width: 70ch; overflow-wrap: anywhere; white-space: pre-wrap; }
 .jobsaid > [data-by="person"] { align-self: flex-end; padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: var(--tint); }
+/* what people write to one another */
+.remarks > ol { display: flex; flex-direction: column; gap: 14px; }
+.remarks > ol > li { display: flex; gap: 10px; align-items: flex-start; }
+.remarks > ol p { margin: 2px 0; white-space: pre-line; }
+.folds > .remarks { padding: 14px 0; border-top: 1px solid var(--line); }
+dialog .remarks { padding-top: 14px; border-top: 1px solid var(--line); }

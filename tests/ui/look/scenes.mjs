@@ -397,6 +397,31 @@ export const scenes = [
       await k.fill('Say more', 'Only two of them'); await k.click('Say it'); await k.wait(400); must((await last()).body.text === 'Only two of them', 'it was not said'); await k.has('Only two of them')
       await k.click('Take back all'); await k.click('Take it back', 'dialog button'); await k.wait(500); must((await last()).u === '/undo', 'nothing was taken back'); await k.has('It went out with publication 4')
   } },
+  // people write to one another on a record; whom it concerns is named, and one's own can be deleted
+  { name: 'remarks', museum: 'hand-block', route: '/me/named', at: M + '/content?open=%2F' + ONE.id, before: async (k) => {
+    const on = `${A}/remarks?kind=record&type=artworks&id=${ONE.id}`
+    for (const r of (await k.api('GET', on)).body.items) await k.api('DELETE', `${A}/remarks/${r.id}`)
+    const r = await k.api('POST', on, { text: 'The date on the label is the year of the block, not of the cloth. Please look.', people: ['asha@example.org'] }); must(r.status === 201, 'no remark was kept: ' + JSON.stringify(r))
+  }, act: async (k) => { await k.has('the year of the block'); await k.page.evaluate(() => document.querySelector('.remarks').scrollIntoView({ block: 'center' })) }, test: async (k) => {
+      const on = `${A}/remarks?kind=record&type=artworks&id=${ONE.id}`, all = async () => (await k.api('GET', on)).body.items
+      await k.fill('Write a remark', 'Done, @asha@example.org.'); await k.click('Write it'); await k.wait(700); await k.quiet(); let l = await all(); must(l.length === 2 && l[1].people[0]?.address === 'asha@example.org', 'the second is not there, or names nobody: ' + JSON.stringify(l))
+      await k.fill('Write a remark', 'For a stranger'); await k.fill('Who should know', 'nobody@example.net'); await k.click('Write it'); await k.wait(700); await k.quiet(); await k.has('cannot see this museum'); must((await all()).length === 2, 'it was kept all the same')
+      await k.page.reload({ waitUntil: 'load' }); await k.quiet(); must(await k.page.evaluate(() => [...document.querySelectorAll('.remarks textarea')].some((x) => x.value === 'For a stranger')), 'what was not sent is lost after a reload'); await k.fill('Write a remark', '')
+      await k.click('Delete the remark', '.remarks button'); await k.click('Delete it', 'dialog button'); await k.wait(700); must((await all()).length === 1, 'it is still there')
+  } },
+  // who is named sees it at once: the answer is played, for one's own remarks never stand here
+  { name: 'remarks-named', museum: 'hand-block', route: '/me/named', at: M, before: (k) => k.play(() => {
+    const real = window.fetch, at = '2026-12-25T05:00:00.000Z', one = (id, kind, type, id_of, title, read) => ({ id, museum: 'hand-block', kind, type, id_of, exhibition: null, title, by: 'asha@example.org', at, read }); window.asked = []
+    let items = [one('r1', 'record', 'artworks', 'x', 'Mihrab Arches', false), one('r2', 'task', null, 't', 'Photograph the indigo cloths again', false), one('r3', 'point', null, 'p', 'The lamp over this cloth is too weak', true)]
+    window.fetch = async (...a) => {
+      if (!/\/me\/named$/.test(String(a[0]?.url ?? a[0]))) return real(...a)
+      if (a[1]?.method === 'PATCH') { const { read } = JSON.parse(a[1].body); window.asked.push(read); items = items.map((x) => ({ ...x, read: x.read || read === 'all' || read.includes(x.id) })) }
+      return new Response(JSON.stringify({ items, unread: items.filter((x) => !x.read).length }), { status: 200, headers: { 'content-type': 'application/json' } })
+    }
+  }), act: async (k) => { await k.has('Remarks for you'); must(await k.page.evaluate(() => document.querySelector('.you .num')?.textContent === '2'), 'the head does not say how many'); await k.page.evaluate(() => [...document.querySelectorAll('h2')].find((x) => x.textContent === 'Remarks for you').scrollIntoView({ block: 'center' })) }, test: async (k) => {
+      await k.click('You:'); await k.wait(200); await k.has('A remark for you'); await k.page.screenshot({ path: k.out + '/remarks-named-menu-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
+      await k.click('All of them are read'); await k.wait(400); must((await askedLast(k)).join() === 'r1,r2', 'they were not marked'); must(await k.page.evaluate(() => !document.querySelector('.you .num')), 'the number stays')
+  } },
   // the same talk beside a page: what a machine made says so in the panel and on the record; a refusal opens the talk
   { name: 'agents-panel', museum: 'hand-block', route: A + '/jobs', at: M + '/content?open=%2F' + ONE.id, before: (k) => k.play(MACHINE), act: async (k, w) => {
     await k.has(BY_MACHINE); await (w > 480 ? k.click('Agent', '.head-bar button') : k.click('Ask the agent', '.sheet button')); await k.wait(400)

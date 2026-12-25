@@ -32,6 +32,7 @@ import { applies, at, say } from '../lib/value'
 import { Icon } from '../controls/icons'
 import { GuidePart, spoken } from './guide/GuidePart'
 import { History } from './editor-parts'
+import { Remarks } from './Remarks'
 import { RoomPlan } from './RoomPlan'
 
 export function Editor() {
@@ -198,6 +199,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
               ))}
             </section>
           ) : null}
+          <div className="inner"><Remarks museum={museum} on={{ kind: 'record', id: rec.id, type: t.id, exhibition }} /></div>
         </main>
       </div>
       {waiting.length && !later ? (

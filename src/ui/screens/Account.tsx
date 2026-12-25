@@ -18,7 +18,7 @@ import { Title } from '../shell/Title'
 import { to } from '../lib/base'
 import { useDoor } from '../lib/door'
 
-const MAIL: [keyof Prefs['emails'], string][] = [['waiting', 'Something waits for my yes'], ['agent', 'An agent has finished'], ['visitor', 'A visitor writes or orders'], ['trouble', 'A museum becomes slow or breaks'], ['published', 'Anything is published']]
+const MAIL: [keyof Prefs['emails'], string][] = [['waiting', 'Something waits for my yes'], ['agent', 'An agent has finished'], ['visitor', 'A visitor writes or orders'], ['trouble', 'A museum becomes slow or breaks'], ['published', 'Anything is published'], ['named', 'Somebody names me in a remark']]
 const COMFORT: ['largerText' | 'contrast' | 'still' | 'shortcuts', string][] = [['largerText', 'Larger text'], ['contrast', 'Stronger contrast'], ['still', 'No movement'], ['shortcuts', 'Shortcuts on the keyboard']]
 
 export function Account() {

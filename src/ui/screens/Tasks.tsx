@@ -18,6 +18,7 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf } from '../lib/when'
 import { Title } from '../shell/Title'
+import { Remarks } from './Remarks'
 import { RulesPart } from './RulesPart'
 
 
@@ -87,7 +88,7 @@ export function Tasks() {
         )}
       </Loaded>
       <RulesPart museum={museum} />
-      {open ? <Edit key={open === 'new' ? 'new' : open.id} task={open === 'new' ? null : open} onClose={() => setOpen(null)} onSave={(b) => send(open === 'new' ? null : open, b)} onDelete={async () => { if (open !== 'new') { await api(path(['museums', museum, 'tasks', open.id]), { method: 'DELETE' }); refresh(key); refresh('/museums') } }} /> : null}
+      {open ? <Edit key={open === 'new' ? 'new' : open.id} museum={museum} task={open === 'new' ? null : open} onClose={() => setOpen(null)} onSave={(b) => send(open === 'new' ? null : open, b)} onDelete={async () => { if (open !== 'new') { await api(path(['museums', museum, 'tasks', open.id]), { method: 'DELETE' }); refresh(key); refresh('/museums') } }} /> : null}
     </>
   )
 }
@@ -99,7 +100,7 @@ function LinkTo({ museum, link }: { museum: string; link: NonNullable<Task['link
     </div>
   )
 }
-function Edit({ task, onSave, onDelete, onClose }: { task: Task | null; onSave: (b: TaskBody) => Promise<void>; onDelete: () => Promise<void>; onClose: () => void }) {
+function Edit({ museum, task, onSave, onDelete, onClose }: { museum: string; task: Task | null; onSave: (b: TaskBody) => Promise<void>; onDelete: () => Promise<void>; onClose: () => void }) {
   const [title, setTitle] = useState(task?.title ?? '')
   const [who, setWho] = useState(task?.who ?? '')
   const [due, setDue] = useState(task?.due?.slice(0, 10) ?? '')
@@ -131,6 +132,7 @@ function Edit({ task, onSave, onDelete, onClose }: { task: Task | null; onSave: 
       <div role="alert" className="bad bold">
         {wrong}
       </div>
+      {task ? <Remarks museum={museum} on={{ kind: 'task', id: task.id }} /> : null}
     </Dialog>
   )
 }

@@ -11,6 +11,7 @@ import { useSayAbout } from '../../lib/about'
 import { path } from '../../lib/api'
 import { needs } from '../../lib/fields'
 import { sayMade } from '../../lib/made'
+import { Remarks } from '../Remarks'
 import { may, useMe } from '../../lib/me'
 import { recordHref, roomName } from '../../lib/museum'
 import { href } from '../../lib/pages'
@@ -129,6 +130,7 @@ function Body({ museum, m, t, r, id, exhibition, onChanged }: { museum: string; 
           return rest.length ? <Fold key={g} name={g === 'Label' && first.length ? 'More of the label' : g} keep={`${t.id}:${g}`} more={named(rest)}><div className="side-fields">{rest.map(one)}</div></Fold> : null
         })}
         {spoken(t) && m.source ? <Fold name="Spoken guide" keep={`${t.id}:guide`}><GuidePart museum={museum} m={m} type={t.id} id={id} exhibition={exhibition} /></Fold> : null}
+        <Remarks key={id} museum={museum} on={{ kind: 'record', id, type: t.id, exhibition }} />
         <Fold name="History" keep={`${t.id}:history`} more={rec.updatedAt ? when(rec.updatedAt) : undefined}>
           <Few museum={museum} type={t.id} id={id} exhibition={exhibition} />
           <button type="button" className="btn small" onClick={() => setOld(true)}>All versions</button>

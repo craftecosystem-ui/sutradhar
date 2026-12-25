@@ -1,7 +1,7 @@
 'use client'
 /** Where a day in the museum begins: what waits, what one was at, what others did. */
 import Link from 'next/link'
-import type { Batches, MuseumCard, Prepared, Records } from '../../shared/types'
+import type { Batches, MuseumCard, Named, Prepared, Records } from '../../shared/types'
 import { smallPictureOf, typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import { Loaded } from '../controls/State'
 import { may, useDrafts, useMe } from '../lib/me'
@@ -9,8 +9,9 @@ import { needs } from '../lib/fields'
 import { kinds, STATE, useManifest, useMuseumId, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
-import { path } from '../lib/api'
-import { useGet } from '../lib/useGet'
+import { api, path } from '../lib/api'
+import { know, refresh, useGet } from '../lib/useGet'
+import { placeOf } from '../lib/remarks'
 import { lastCheck } from '../lib/lastCheck'
 import { inLanguage } from '../lib/value'
 import { count, dayOf, when } from '../lib/when'
@@ -92,6 +93,28 @@ function Works({ m, man, t }: { m: MuseumCard; man: Manifest; t: ContentType }) 
     </section>
   )
 }
+/** Remarks in which somebody names me. */
+function YouNamed({ museum }: { museum: string }) {
+  const got = useGet<Named>('/me/named').data
+  const here = (got?.items ?? []).filter((n) => n.museum === museum).sort((a, b) => Number(a.read) - Number(b.read) || b.at.localeCompare(a.at)), waits = here.filter((n) => !n.read)
+  if (!here.length) return null
+  return (
+    <section aria-label="Remarks for you" className="few">
+      <h2>Remarks for you</h2>
+      <ul>
+        {here.slice(0, 5).map((n) => (
+          <li key={n.id}>
+            <Link prefetch={false} href={placeOf(n)}>
+              <span className="t">{n.title}{n.read ? null : <span className="badge">New</span>}</span>
+              <span className="s">{n.by}, {when(n.at)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {waits.length > 1 ? <button type="button" className="btn small" onClick={() => void api<Named>('/me/named', { method: 'PATCH', body: { read: waits.map((n) => n.id) } }).then((n) => know('/me/named', n), () => refresh('/me/named'))}>All of them are read</button> : null}
+    </section>
+  )
+}
 function Inside({ m }: { m: MuseumCard }) {
   const me = useMe()
   const man = useManifest(m.id).data
@@ -149,6 +172,7 @@ function Inside({ m }: { m: MuseumCard }) {
             </ul>
           </section>
         ) : null}
+        <YouNamed museum={m.id} />
         <Yes museum={m.id} quiet />
         <Latest museum={m.id} />
         <Who museum={m.id} quiet />

@@ -26,6 +26,7 @@ import { usePreview } from '../lib/preview'
 import { walkUrl, type Seen } from '../lib/walk'
 import { madeHere } from '../lib/shape'
 import { refresh, useGet } from '../lib/useGet'
+import { Remarks } from './Remarks'
 import { useLarge } from '../lib/useLarge'
 import { usePages } from '../lib/usePages'
 import { when } from '../lib/when'
@@ -434,6 +435,7 @@ function Given({ museum, p, open, onChanged }: { museum: string; p: Point; open:
             </Link>
           ) : null}
         </div>
+        {shown ? <Remarks museum={museum} on={{ kind: 'point', id: p.id }} /> : null}
       </div>
     </details>
   )
