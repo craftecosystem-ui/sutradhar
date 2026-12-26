@@ -304,10 +304,12 @@ function Picture({ museum, m, t, item, old, setOld, hasSeen, exhibition }: { mus
   const pic = t.picturePath ? cssUrl(at(item, t.picturePath), m.address) : undefined
   const stand = t.standPath ? m.stands.find((s) => s.id === at(item, t.standPath as string)) : undefined
   const room = m.rooms.find((r) => r.id === (stand?.room ?? (t.roomPath ? at(item, t.roomPath) : undefined)))
-  const [want, setWant] = useState<'picture' | 'plan' | 'museum' | null>(useSearchParams().get('see') === 'museum' ? 'museum' : null)
+  const [chosen, setWant] = useState<'picture' | 'plan' | 'museum' | null>(useSearchParams().get('see') === 'museum' ? 'museum' : null)
   const door = useDoor()
   const [turn, setTurn] = useState(0)
   const token = usePreview(museum, exhibition, turn)
+  // without the signed word it would be the museum of the visitors, called the one with the drafts
+  const want = chosen === 'museum' && token === null ? null : chosen
   const link = m.links.find((l) => l.opens === t.id) ?? (room ? m.links.find((l) => l.opens === 'room') : undefined)
   const place = link ? { opens: link.opens, id: link.opens === 'room' ? (room?.id ?? '') : String(item.id ?? ''), exhibition } : null
   const origin = useOrigin()
