@@ -377,7 +377,7 @@ export const scenes = [
     await k.page.focus('.sidepanel h2'); await k.page.keyboard.press('ArrowDown'); await k.wait(600); must(!decodeURIComponent(k.page.url()).endsWith('/' + ONE.id), 'the arrow does not go to the next')
     await k.page.keyboard.press('Escape'); await k.wait(300); must(!(await k.page.$('.sidepanel')), 'Escape does not close it')
   } },
-  { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: dark },
+  { name: 'content-open-dark', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, before: async (k) => { await clear(k); await draft(k) }, act: dark, test: clear },
   { name: 'content-tray', museum: 'hand-block', at: M + '/content?type=artworks', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, act: async (k) => { await k.page.click('.tray-face'); await k.click('Check', '.tray button') } },
   { name: 'content-tray-dark', museum: 'hand-block', at: M + '/content?type=artworks', fold: true, before: async (k) => { await see(k, 'pictures'); await clear(k); await draft(k) }, act: async (k) => { await dark(k); await k.page.click('.tray-face') } },
   { name: 'content-agent', museum: 'hand-block', at: M + '/content?open=%2F' + ONE.id, fold: true, act: async (k, w) => (w > 480 ? k.click('Agent', '.head-bar button') : k.click('Ask the agent', '.sheet button')) },
