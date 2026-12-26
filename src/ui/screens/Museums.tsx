@@ -13,6 +13,7 @@ import { recordHref, STATE, useManifest, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
+import { useNarrow } from '../controls/SidePanel'
 import { inLanguage } from '../lib/value'
 import { count, when } from '../lib/when'
 import { lastMuseum, rememberMuseum } from '../shell/last'
@@ -31,6 +32,8 @@ export function Museums() {
     if (on) rememberMuseum(on)
   }, [on])
   const makes = me.everywhere.includes('people')
+  const phone = useNarrow()
+  const all = got.data?.items ?? [], last = on ?? lastMuseum(all.map((m) => m.id)), chosen = all.find((m) => m.id === last) ?? all[0]
   return (
     <main id="page" className="page" tabIndex={-1}>
       <div className="cols">
@@ -43,6 +46,13 @@ export function Museums() {
               </Link>
             ) : null}
           </div>
+          {/* the chosen one lies below the list on a telephone: its name and the way in stand above it */}
+          {phone && chosen ? (
+            <div className="line" style={{ flexWrap: 'nowrap' }}>
+              <h2 className="grow wrap" aria-live="polite">{chosen.name}</h2>
+              <Link href={href(chosen.id, 'today')} className="btn main">Open</Link>
+            </div>
+          ) : null}
           <div className="filters"><Seek label="Find a museum" hint="Name, craft or state" value={q} onText={setQ} /></div>
           <Loaded got={got} what="Reading the museums">
             {({ items }) => {
@@ -81,7 +91,7 @@ export function Museums() {
             }}
           </Loaded>
         </section>
-        {got.data?.items.length ? <Chosen m={got.data.items.find((m) => m.id === (on ?? lastMuseum(got.data?.items.map((x) => x.id) ?? []))) ?? got.data.items[0]} /> : null}
+        {chosen ? <Chosen m={chosen} phone={phone} /> : null}
       </div>
     </main>
   )
@@ -96,7 +106,7 @@ export function jobsOf(c: MuseumCard['counts']): [number, string, string][] {
     [c.tasks, c.tasks === 1 ? 'task open' : 'tasks open', 'tasks'],
   ]
 }
-function Chosen({ m }: { m: MuseumCard }) {
+function Chosen({ m, phone }: { m: MuseumCard; phone: boolean }) {
   const address = safeUrl(m.address, 'link')
   const jobs = jobsOf(m.counts)
   return (
@@ -109,9 +119,9 @@ function Chosen({ m }: { m: MuseumCard }) {
           <h2 style={{ fontSize: '2rem', lineHeight: 1.15 }}>{m.name}</h2>
           <div className="mute wrap">{address ? <a className="outside" href={address} target="_blank" rel="noreferrer">{address.replace(/^https?:\/\/|\/$/g, '')}<Icon name="out" size={16} /></a> : 'No address yet'}</div>
         </div>
-        <Link href={href(m.id, 'today')} className="btn main">
+        {phone ? null : <Link href={href(m.id, 'today')} className="btn main">
           Open
-        </Link>
+        </Link>}
         <Link href={href(m.id, 'review')} className="btn">
           Walk and review
         </Link>

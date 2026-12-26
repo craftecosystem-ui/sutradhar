@@ -32,7 +32,8 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   const r = await good(page, 'GET', `${A}/records/${M.type}/${encodeURIComponent(other.id)}`)
   await good(page, 'POST', `${A}/changes`, { edits: [{ type: M.type, id: other.id, path: 'title', value: theirs, base: r.base }] })
   assert.ok((await visitors()).includes(few), 'the visitors do not read the old words before')
-  await does('stone opened', async () => { await go(page, `${OFFICE}/sutradhar/`); await click(page, 'The Carved Mountain').catch(() => undefined); await click(page, 'Open') })
+  await does('stone opened', async () => { await go(page, `${OFFICE}/sutradhar/`); await click(page, 'The Carved Mountain').catch(() => undefined); await wait(800)
+    assert.ok(await page.evaluate(() => { const b = [...document.querySelectorAll('#page a')].filter((a) => a.textContent.trim() === 'Open'), r = b[0]?.getBoundingClientRect(); return b.length === 1 && r.bottom < innerHeight * 0.75 && !!r.width }), 'the way into the museum is not in sight'); await seen('museum chosen'); await click(page, 'Open') })
   await does('its words searched', async () => { await click(page, 'Search'); await wait(500); await page.keyboard.type(few); await wait(2500) })
   await does('found', async () => { await page.keyboard.press('Enter'); await wait(4000); if (!(await story())) throw new Error('what was searched is not on the screen') }, false)
   // the other way: through the list
@@ -45,6 +46,7 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   await does('looked at in the museum', async () => {
     await click(page, 'See it in the museum', 4000).catch(async () => { bad.push(`${name}: nothing beside the text leads to the museum`); await click(page, 'Open whole'); await wait(4000); await seen('whole editor'); await click(page, 'In the museum', 30_000) })
     const frame = await untilTrue('the museum in its frame', 60_000, () => inner(page))
+    assert.ok(await story(), 'the text is not beside the museum')
     await says(frame, 'Drafts. Visitors do not see this yet.', 120_000); await frame.evaluate(() => { window.__paint = true }); await says(frame, fresh, 150_000); await wait(15_000)
     const lies = await frame.evaluate((w) => { const e = [...document.querySelectorAll('p, span, div')].filter((x) => x.textContent.includes(w)).at(-1), b = e.getBoundingClientRect(), at = document.elementFromPoint(b.x + b.width / 2, b.y + 8); return { box: [b.x, b.y, b.width, b.height].map(Math.round), window: [innerWidth, innerHeight], free: !!at && (e.contains(at) || at.contains(e)) } }, fresh)
     console.log('the words in the museum', JSON.stringify(lies)); assert.ok(lies.free, 'the new words are there and cannot be seen')
@@ -59,7 +61,7 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
   })
   await does('published', async () => {
     await page.evaluate(() => scrollTo(0, 0)); await click(page, 'Publish now'); await untilTrue('it is on show', 150_000, async () => { const t = await text(page); if (t.includes('Press again')) await click(page, 'Publish now').catch(() => undefined); return /Publication \d+ is on show now/.test(t) })
-    const v = await visitors(); assert.ok(v.includes(fresh), 'visitors do not read the new words'); assert.ok(!v.includes(theirs), 'a colleague’s change went out too')
+    const v = await visitors(); assert.ok(v.includes(fresh), 'visitors do not read the new words'); assert.ok(!v.includes(theirs), 'a colleague’s change went out too'); await says(page, '1 change still waits')
   })
   await does('undone', async () => {
     // at the desk from the word that says it is out, on the telephone later, from the list

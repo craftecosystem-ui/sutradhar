@@ -204,7 +204,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
           </>
         }
       >
-        {changes.length ? `${count(on.length, 'change')} to publish` : 'Publishing'}
+        {on.length ? `${count(on.length, 'change')} to publish` : changes.length ? `${count(changes.length, 'change')} still ${changes.length === 1 ? 'waits' : 'wait'}` : 'Publishing'}
       </Title>
       <LookOnly museum={museum} />
       <Ahead museum={museum} onOff={again} />
@@ -224,6 +224,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
       />
       {!publishes && !held && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
       {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
+      {changes.length && !on.length ? <p className="mute">Nothing is ticked. Tick what shall go out.</p> : null}
       {only && on.length && on.length < changes.length ? <p className="mute">Only what was changed in “{on[0].title || on[0].item}” is ticked. {count(changes.length - on.length, 'other change')} {changes.length - on.length === 1 ? 'stays' : 'stay'} a draft.</p> : null}
       <div role="alert" className="bad bold">
         {wrong}

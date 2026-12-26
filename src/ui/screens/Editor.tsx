@@ -72,11 +72,12 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const top = t.fields.filter((f) => !f.path.includes('[]') && !f.path.includes('*') && f.path !== 'id')
   const groups = GROUPS.filter((g) => top.some((f) => f.group === g))
   // led here by what was found in one field: its part is open, and the field has the focus
-  const asked = useSearchParams().get('field')
+  const url = useSearchParams(), asked = url.get('field'), sees = url.get('see') === 'museum'
   const [group, setGroup] = useState<Group>(() => top.find((f) => f.path === asked)?.group ?? groups[0] ?? 'Label')
   useEffect(() => {
-    if (asked) document.querySelector<HTMLElement>(`[data-path="${CSS.escape(asked)}"] :is(input, textarea, button)`)?.focus()
-  }, [asked])
+    // who came to see it in the museum is left there
+    if (asked && !sees) document.querySelector<HTMLElement>(`[data-path="${CSS.escape(asked)}"] :is(input, textarea, button)`)?.focus()
+  }, [asked, sees])
   const beside = useBeside(museum, m, t)
   const [old, setOld] = useState(false)
   const [open, setOpen] = useState<'history' | 'undo' | 'away' | null>(null)

@@ -48,7 +48,9 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, 
   const title = r.rec ? r.title : ''
   useSayAbout(r.rec ? { museum, type: t.id, id, title, exhibition } : null)
   const whole = recordHref(museum, t.id, id, exhibition)
-  const changed = !!r.rec && (r.edits.length > 0 || r.rec.changes.some((c) => c.state === 'draft'))
+  const drafts = r.rec?.changes.filter((c) => c.state === 'draft') ?? [], changed = !!r.rec && r.edits.length + drafts.length > 0
+  // the part of the editor in which the last change was made is open beside the museum
+  const field = r.edits.at(-1)?.path || drafts.reduce((a, c) => (c.id > a.id ? c : a), { id: 0, path: '' }).path
   const into = useSide()
   const phone = useNarrow()
   const [agent] = useAgent()
@@ -61,7 +63,7 @@ export function RecordPanel({ museum, m, t, id, exhibition, place, twin, alone, 
       onClose={onClose}
       onStep={onStep && place ? onStep : undefined}
       acts={<Link href={whole} className="btn quiet small"><Icon name="expand" size={16} />Open whole</Link>}
-      foot={changed ? <>{m.address && m.links.some((l) => l.opens === t.id || (l.opens === 'room' && (t.standPath || t.roomPath))) ? <Link className="btn" href={whole + (whole.includes('?') ? '&' : '?') + 'see=museum'}>See it in the museum</Link> : null}<PublishThis museum={museum} type={t.id} id={id} exhibition={exhibition} main={phone} /></> : undefined}
+      foot={changed ? <>{m.address && m.links.some((l) => l.opens === t.id || (l.opens === 'room' && (t.standPath || t.roomPath))) ? <Link className="btn" href={whole + (whole.includes('?') ? '&' : '?') + 'see=museum' + (field ? '&field=' + encodeURIComponent(field) : '')}>See it in the museum</Link> : null}<PublishThis museum={museum} type={t.id} id={id} exhibition={exhibition} main={phone} /></> : undefined}
     >
       {r.rec ? <Body key={`${exhibition}/${id}`} museum={museum} m={m} t={t} r={r} id={id} exhibition={exhibition} twin={twin} alone={alone} onChanged={onChanged} /> : r.got.error ? <Refused error={r.got.error} again={r.got.again} /> : <Bones />}
     </SidePanel>
