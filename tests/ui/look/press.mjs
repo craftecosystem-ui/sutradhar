@@ -71,7 +71,9 @@ const list = () => page.evaluate(() => {
   const seen = {}
   document.querySelectorAll('[data-press]').forEach((e) => e.removeAttribute('data-press'))
   return [...top.querySelectorAll('button, a[href], summary, [role=tab], [role=option], [role=menuitem], input[type=checkbox], input[type=radio], select')].filter((e) => e.getClientRects().length && e.checkVisibility() && !e.closest('.skip, .hide, .toasts, [inert]')).map((e) => {
-    const name = (e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90) || '(no name)'
+    const name = (e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90)
+      // the number goes on with every publication; the button is the same one
+      .replace(/^(Undo|Put back) Publication \d+.*/, '$1 publication') || '(no name)'
     const kind = e.getAttribute('role') ?? (e.type === 'checkbox' || e.type === 'radio' ? e.type : e.tagName.toLowerCase())
     const n = (seen[kind + name] = (seen[kind + name] ?? 0) + 1)
     const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
@@ -178,7 +180,7 @@ async function screen(route, shellToo, role) {
   const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”' || q.key === 'button “Show more”'
   // what uses up the page comes last
   // (an "Undo" that stands there only just after its act is pressed while it is there; the tray's stays)
-  const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
+  const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse|undo publication/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
   const gone = []
   let latest = ''
   while (queue.length) {
