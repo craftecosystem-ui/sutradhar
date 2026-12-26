@@ -68,7 +68,10 @@ for (const [name, viewport] of [['desk', { width: 1440, height: 900 }], ['phone'
     await untilTrue('visitors read the old words again', 150_000, async () => { const v = await visitors(); return v.includes(few) && !v.includes(fresh) })
     await wait(2000)
   })
-  await does('earlier publications', async () => { await says(page, 'Undone. Visitors see again'); await page.evaluate(() => document.getElementById('old').scrollIntoView()) })
+  await does('earlier publications', async () => { await says(page, 'Undone. Visitors see again');
+    const l = await page.evaluate(() => ({ first: document.querySelector('#old ~ .line')?.textContent ?? '', words: document.querySelectorAll('.toast').length })), now = (await api(page, 'GET', `${A}/batches`)).body.items[0].number
+    assert.ok(l.first.startsWith(`Publication ${now} On show now`), `the list still says ${l.first}`); assert.equal(l.words, 1, 'an older word stands beside the newer one')
+    await page.evaluate(() => document.getElementById('old').scrollIntoView()) })
   // so that the next one begins where this one did
   if (!(await visitors()).includes(few)) { const l = (await api(page, 'GET', `${A}/batches`)).body.items.filter((b) => b.state === 'published'); const b = await api(page, 'POST', `${A}/batches/${l[1]?.number ?? 0}/back`, {}); console.log('tidied', b.status, JSON.stringify(b.body).slice(0, 200)); await wait(20_000) }
   const left = (await good(page, 'GET', `${A}/changes?state=draft`)).items; console.log('waits', left.map((c) => c.title + ': ' + c.label).join('; '))

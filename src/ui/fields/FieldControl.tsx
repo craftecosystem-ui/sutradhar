@@ -114,7 +114,12 @@ export function FieldControl(p: FieldProps) {
       const link = /^https?:\/\/\S+$/.test(asText(value).trim()) ? safeUrl(value, 'link') : undefined
       return (
         <div>
-          <TextField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+          {f.group === 'Words' && (f.maxLength ?? 0) >= 400 ? (
+            // several sentences, which its museum sets as one line: seen whole, and a new line becomes a space
+            <LongField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={(v) => onValue(v.replace(/\s*\n\s*/g, ' '))} />
+          ) : (
+            <TextField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+          )}
           {link ? <a className="openlink" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open in a new tab: ${f.label}`}>Open in a new tab</a> : null}
         </div>
       )

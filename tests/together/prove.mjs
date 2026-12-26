@@ -127,7 +127,8 @@ await prove('a draft in the museum’s room, by a signed link; visitors see the 
   assert.ok(!(await visitor()).includes(TITLE), 'visitors see the draft')
   return { work: work.id }
 })
-await prove('how fast a room runs, from a visitor; nothing from one who asks not to be tracked', async () => {
+if (M.unmeasured) console.log('NOT TRIED: how fast a room runs:', M.unmeasured)
+else await prove('how fast a room runs, from a visitor; nothing from one who asks not to be tracked', async () => {
   const visit = async (quiet) => {
     const v = await open(await browser.createBrowserContext()), sent = []
     v.on('request', (r) => { if (r.url().includes('/pace')) sent.push({ url: r.url(), body: r.postData() }) })

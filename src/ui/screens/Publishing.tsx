@@ -53,20 +53,24 @@ async function readAll(museum: string): Promise<Change[]> {
   } while (cursor)
   return out
 }
+/** What the words about publications are about: only the newest of them stands. */
+const OUT = 'publication'
 export function Publishing() {
+  // an undone publication changes the list below, though no draft did
+  const [undone, setUndone] = useState(0)
   const museum = useMuseumId()
   const manifest = useManifest(museum)
   const l = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   return (
     <>
-      {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
+      {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} onUndone={() => setUndone((n) => n + 1)} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} onUndone={() => setUndone((n) => n + 1)} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
       <Planned museum={museum} />
-      <Past museum={museum} />
+      <Past museum={museum} undone={undone} />
     </>
   )
 }
 /** More than one page of changes: publishing must know all of them, not only those in sight. */
-function All({ museum, m, first, again }: { museum: string; m: Manifest | undefined; first: Page<Change>; again: () => void }) {
+function All({ museum, m, first, again, onUndone }: { onUndone: () => void; museum: string; m: Manifest | undefined; first: Page<Change>; again: () => void }) {
   const [all, setAll] = useState<{ of: Page<Change>; list: Change[] } | null>(null)
   const [wrong, setWrong] = useState<ApiError | null>(null)
   useEffect(() => {
@@ -79,10 +83,10 @@ function All({ museum, m, first, again }: { museum: string; m: Manifest | undefi
       gone = true
     }
   }, [museum, first])
-  return all ? <Inside museum={museum} m={m} changes={all.list} again={again} /> : wrong ? <Refused error={wrong} again={again} /> : <Wait what="Reading all changes" />
+  return all ? <Inside museum={museum} m={m} changes={all.list} again={again} onUndone={onUndone} /> : wrong ? <Refused error={wrong} again={again} /> : <Wait what="Reading all changes" />
 }
 
-function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | undefined; changes: Change[]; again: () => void }) {
+function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void; museum: string; m: Manifest | undefined; changes: Change[]; again: () => void }) {
   const me = useMe()
   const toast = useToast()
   const { box, state } = useOutbox(museum)
@@ -152,7 +156,7 @@ function Inside({ museum, m, changes, again }: { museum: string; m: Manifest | u
       if (ready && !end.bad) await endPrepared(museum, ready, 'done').catch(() => undefined)
       setReady(null)
       if (end.bad) setWrong(end.text)
-      else if (b.state === 'published') toast({ text: end.text, undo: () => void undoPublication(museum, b.number).then((x) => { toast(sayUndone(b.number, x)); refresh('/museums'); again() }, (e: unknown) => toast({ text: words(e), bad: true })) })
+      else if (b.state === 'published') toast({ text: end.text, about: OUT, undo: () => void undoPublication(museum, b.number).then((x) => { toast({ text: sayUndone(b.number, x), about: OUT }); refresh('/museums'); onUndone() }, (e: unknown) => toast({ text: words(e), bad: true })) })
       else toast(b.state === 'planned' && !b.checking ? `Planned for ${when(b.plannedFor)}.` : end.text)
       again()
     })
@@ -351,7 +355,7 @@ function Ahead({ museum, onOff }: { museum: string; onOff: () => void }) {
     </ul>
   ) : null
 }
-function Past({ museum }: { museum: string }) {
+function Past({ museum, undone }: { museum: string; undone: number }) {
   const held = useLookOnly(museum)
   const me = useMe()
   const toast = useToast()
@@ -361,14 +365,14 @@ function Past({ museum }: { museum: string }) {
   const drafts = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   // what is planned stands at the top of the page, until it goes out or is called off
   const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
-  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), [turn, drafts.data?.items.length ?? 0, ahead].join('/'))
+  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), [turn, undone, drafts.data?.items.length ?? 0, ahead].join('/'))
   const past = l.data?.filter((b) => b.state !== 'planned' || b.checking)
   const does = async (f: () => Promise<Batch>, text: (b: Batch) => string) => {
     const b = await settled(museum, await f())
     refresh('/museums')
     setTurn((n) => n + 1)
-    if (b.checking || b.state === 'failed') toast(outcome(b))
-    else toast(text(b))
+    if (b.checking || b.state === 'failed') toast({ ...outcome(b), about: OUT })
+    else toast({ text: text(b), about: OUT })
   }
   const name = (b: Batch) => `Publication ${b.number}${b.note ? ': ' + b.note : ''}`
   const more = (b: Batch) => [b.checking ? 'Being checked, goes out by itself' : b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, count(b.records.length, 'record'), b.restored ? `brought back ${b.restored}` : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')

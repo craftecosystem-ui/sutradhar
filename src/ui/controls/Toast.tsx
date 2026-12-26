@@ -9,6 +9,8 @@ export interface Say {
   text: string
   bad?: boolean
   undo?: () => void
+  /** What it is about: a newer word about the same takes the place of the older one, whose “Undo” would no longer hold. */
+  about?: string
 }
 const Ctx = createContext<(s: Say | string) => void>(() => undefined)
 export const useToast = () => use(Ctx)
@@ -51,7 +53,7 @@ function One({ say, onGone }: { say: Say; onGone: () => void }) {
 let n = 0
 export function Toasts({ children }: { children: ReactNode }) {
   const [all, setAll] = useState<(Say & { id: number })[]>([])
-  const say = useCallback((s: Say | string) => setAll((a) => [...a.slice(-2), { ...(typeof s === 'string' ? { text: s } : s), id: ++n }]), [])
+  const say = useCallback((s: Say | string) => setAll((a) => [...a.filter((x) => typeof s === 'string' || !s.about || x.about !== s.about).slice(-2), { ...(typeof s === 'string' ? { text: s } : s), id: ++n }]), [])
   const gone = useMemo(() => new Map(all.map((s) => [s.id, () => setAll((a) => a.filter((x) => x.id !== s.id))])), [all])
   const box = useRef<HTMLDivElement>(null)
   // where no button lies; looked at again when the page has moved, and left alone while it is free
