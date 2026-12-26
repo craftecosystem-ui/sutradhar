@@ -7,7 +7,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | clay | 7bcc62f | 1542 | 1523 | 0 | 19 | 0 | 21 |
 | hand-block | 6ff23bf | 1125 | 1108 | 0 | 17 | 0 | 11 |
 | metal | 45a4138 | 880 | 0 | 844 | 33 | 3 | 60 |
-| stone | 5aa4cc9 | 1809 | 1779 | 0 | 30 | 0 | 0 |
+| stone | 5aa1f2c | 1809 | 1779 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -1626,11 +1626,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.slot` | Stands at (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:72 |
 | `sculptures.height` | Height as shown (sculpture) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:37 |
 | `sculptures.real` | Real height (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:35 |
-| `sculptures.turn` | Turn (sculpture) | 0 | exhibition, work |  | yes | src/stone/engine/engine.ts:845 |
-| `sculptures.light` | Light (sculpture) | 1 | exhibition, work |  | yes | src/stone/engine/engine.ts:1702 |
-| `sculptures.warmth` | Warmth of its light (sculpture) | the colour of the lamps in its room | exhibition, work |  | yes | src/stone/engine/engine.ts:1702 |
-| `sculptures.polish` | Polish (sculpture) | 0.08 | exhibition, work |  | yes | src/stone/engine/engine.ts:852 |
-| `sculptures.tint` | Stone colour (sculpture) | the model’s own colours | exhibition, work |  | yes | src/stone/engine/engine.ts:851 |
+| `sculptures.turn` | Turn (sculpture) | 0 | exhibition, work |  | yes | src/stone/engine/engine.ts:951 |
+| `sculptures.light` | Light (sculpture) | 1 | exhibition, work |  | yes | src/stone/engine/engine.ts:1852 |
+| `sculptures.warmth` | Warmth of its light (sculpture) | the colour of the lamps in its room | exhibition, work |  | yes | src/stone/engine/engine.ts:1852 |
+| `sculptures.polish` | Polish (sculpture) | 0.08 | exhibition, work |  | yes | src/stone/engine/engine.ts:958 |
+| `sculptures.tint` | Stone colour (sculpture) | the model’s own colours | exhibition, work |  | yes | src/stone/engine/engine.ts:957 |
 | `sculptures.visible` | On show (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:76 |
 | `sculptures.held` | On hold (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:83 |
 | `sculptures.releaseNote` | Why the hold can be lifted (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:33 |
@@ -1691,7 +1691,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | yes | src/stone/sutradhar/light.ts:75 |
 | `sky.sunset` | Colour of the evening sun | 1 | museum, exhibition |  | yes | src/stone/sutradhar/light.ts:75 |
 | `sky.night` | Light of the night | 1 | museum, exhibition |  | yes | src/stone/sutradhar/light.ts:75 |
-| `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | src/stone/engine/engine.ts:642 |
+| `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | src/stone/engine/engine.ts:692 |
 | `sky.moonPhase` | Phase of the moon | made | museum, exhibition |  | yes | src/stone/engine/moon.ts:43 |
 | `sky.clouds` | Clouds | 0 | museum, exhibition, hour |  | yes | src/stone/sutradhar/light.ts:76 |
 | `sky.rain` | Visitors may choose rain | true | museum, exhibition |  | yes | src/stone/sutradhar/pages.ts:44 |
@@ -1710,19 +1710,19 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `walking.speed` | Speed of walking | 3.1 | museum, exhibition |  | yes | src/stone/world/body.ts:122 |
-| `walking.run` | Speed of running | 5.9 | museum, exhibition |  | yes | src/stone/world/body.ts:122 |
-| `walking.eyes` | Height of the eyes | 1.66 | museum, exhibition |  | yes | src/stone/engine/engine.ts:336 |
-| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:281 |
-| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:148 |
+| `walking.speed` | Speed of walking | 3.1 | museum, exhibition |  | yes | src/stone/world/body.ts:127 |
+| `walking.run` | Speed of running | 5.9 | museum, exhibition |  | yes | src/stone/world/body.ts:127 |
+| `walking.eyes` | Height of the eyes | 1.66 | museum, exhibition |  | yes | src/stone/engine/engine.ts:358 |
+| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:293 |
+| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:149 |
 | `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/stone/engine/walkto.ts:102 |
-| `walking.look` | Speed of looking round | 1 | museum, exhibition |  | yes | src/stone/engine/pad.ts:23 |
-| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:258 |
-| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:295 |
-| `walking.jump` | Jumping | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:259 |
-| `walking.swim` | Swimming and diving | true | museum, exhibition, room |  | yes | src/stone/engine/visitor.ts:275 |
+| `walking.look` | Speed of looking round | 1 | museum, exhibition |  | yes | src/stone/engine/pad.ts:24 |
+| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:260 |
+| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:307 |
+| `walking.jump` | Jumping | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:261 |
+| `walking.swim` | Swimming and diving | true | museum, exhibition, room |  | yes | src/stone/engine/visitor.ts:287 |
 | `walking.ride` | Speed of the rise to a high place | 1 | museum, exhibition |  | yes | src/stone/aloft/lift.ts:20 |
-| `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
+| `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | yes | src/stone/ui/Help.tsx:43 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | yes | src/stone/engine/buzz.ts:8 |
 | `walking.headsetTurn` | Turning in a headset | steps | museum, exhibition |  | yes | src/stone/xr/rig.ts:80 |
@@ -1733,22 +1733,22 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `quality.start` | Quality at the start | auto | museum, exhibition |  | yes | src/stone/ui/prefs.ts:48 |
-| `quality.startPhone` | Quality at the start on telephones | auto | museum, exhibition |  | yes | src/stone/ui/prefs.ts:48 |
+| `quality.start` | Quality at the start | auto | museum, exhibition |  | yes | src/stone/ui/prefs.ts:49 |
+| `quality.startPhone` | Quality at the start on telephones | auto | museum, exhibition |  | yes | src/stone/ui/prefs.ts:49 |
 | `quality.finest` | Ultra can be chosen | true | museum, exhibition |  | yes | src/stone/ui/Menus.tsx:43 |
 | `quality.mirrors` | Mirrors in the water | true | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:87 |
-| `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | src/stone/engine/post.ts:81 |
+| `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | src/stone/engine/post.ts:84 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:87 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:91 |
-| `quality.shadows` | Shadows of the sun | as built |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:88 |
-| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/stone/engine/engine.ts:88 |
-| `quality.pause` | Rest while nobody moves | as built |  |  | A safety limit of the engine: it saves the battery and is not seen. | src/stone/engine/engine.ts:87 |
+| `quality.shadows` | Shadows of the sun | as built |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:98 |
+| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | src/stone/engine/engine.ts:98 |
+| `quality.pause` | Rest while nobody moves | as built |  |  | A safety limit of the engine: it saves the battery and is not seen. | src/stone/engine/engine.ts:97 |
 
 ### Sound
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sound.on` | Sound is on when one enters | true | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
+| `sound.on` | Sound is on when one enters | true | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `sound.all` | Loudness of everything | 1 | museum, exhibition |  | yes | src/stone/sound/index.ts:333 |
 | `sound.steps` | Footsteps | 1 | museum, exhibition, room |  | yes | src/stone/sound/index.ts:309 |
 | `sound.water` | Falling and lapping water | 1 | museum, exhibition, hour |  | yes | src/stone/sound/captions.ts:23 |
@@ -1758,10 +1758,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.rain` | Rain | 1 | museum, exhibition, hour |  | yes | src/stone/sound/captions.ts:21 |
 | `sound.thunder` | Thunder | 1 | museum, exhibition, hour |  | yes | src/stone/sound/captions.ts:22 |
 | `sound.work` | Tools of the workshop | 1 | museum, exhibition, hour |  | yes | src/stone/sound/index.ts:330 |
-| `sound.guide` | The film and the guided walk begin with a voice | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
+| `sound.guide` | The film and the guided walk begin with a voice | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `sound.pace` | Speed of the voice | 1 | museum, exhibition, lang |  | yes | src/stone/sound/narration.ts:26 |
 | `sound.voice` | Which voice speaks | any | museum, exhibition, lang |  | yes | src/stone/sound/voices.ts:8 |
-| `sound.captions` | What is heard is written, from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
+| `sound.captions` | What is heard is written, from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `sound.captionStay` | How long such a line stays | 4 | museum, exhibition |  | yes | src/stone/sound/captions.ts:53 |
 | `sound.hush` | How far rain, thunder and crickets fall while a story is read | 1 | museum, exhibition |  | yes | src/stone/sound/index.ts:207 |
 | `sound.quietHours` | Hours without the rooms’ own sounds | none | museum, exhibition |  | yes | src/stone/sound/captions.ts:19 |
@@ -1813,7 +1813,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `map.open` | Map at the start | wide | museum, exhibition |  | yes | src/stone/ui/prefs.ts:43 |
+| `map.open` | Map at the start | wide | museum, exhibition |  | yes | src/stone/ui/prefs.ts:44 |
 | `map.letters` | Size of the names on the map | 1 | museum, exhibition |  | yes | src/stone/ui/Map.tsx:29 |
 | `map.label` | Short name of a room on the map | its own short name | room, lang |  | yes | src/stone/ui/Map.tsx:66 |
 | `map.colours` | Colour of the rooms on the map | as made | museum, exhibition |  | yes | src/stone/sutradhar/look.ts:9 |
@@ -1941,9 +1941,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `visitors.live` | Visits together | true | museum, exhibition |  | yes | src/server/handlers/live.ts:88 |
 | `visitors.liveMost` | How many visitors one sees | 40 | museum, exhibition |  | yes | src/stone/live-visitors/lights.ts:34 |
 | `visitors.school` | Visits led by a guide of the museum | true | museum, exhibition |  | yes | src/server/handlers/live.ts:88 |
-| `visitors.contrast` | Strong contrast from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
-| `visitors.large` | Larger letters from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
-| `visitors.labels` | Name of the work one stands at | true | museum, exhibition |  | yes | src/stone/ui/prefs.ts:20 |
+| `visitors.contrast` | Strong contrast from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
+| `visitors.large` | Larger letters from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
+| `visitors.labels` | Name of the work one stands at | true | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `visitors.counting` | Visits are counted | true | museum, exhibition |  | yes | src/server/handlers/analytics.ts:116 |
 | `visitors.countingDays` | Days for which counts are kept | 0 | museum, exhibition |  | yes | src/server/handlers/curatorAnalytics.ts:320 |
 | `visitors.answer` | Answers to comments | as built |  |  | It is done at each comment, on Visitors, and is not a value of the museum. | src/server/handlers/comments.ts:140 |
@@ -1955,7 +1955,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `languages.list` | Languages in the menu, and their order | all | museum, exhibition |  | yes | src/stone/i18n/core.ts:165 |
-| `languages.start` | Language at the start | en | museum, exhibition |  | yes | src/stone/ui/prefs.ts:16 |
+| `languages.start` | Language at the start | en | museum, exhibition |  | yes | src/stone/ui/prefs.ts:17 |
 | `languages.state` | State of the texts | made | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:160 |
 | `languages.digits` | Figures | own | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:159 |
 | `words.door.…` | 7 texts: “One mountain. Nothing in it was built; everything was taken away.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:4 |

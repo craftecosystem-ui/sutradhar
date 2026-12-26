@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
   "ref": "main",
-  "commit": "5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0",
-  "digest": "05e998a084d28ccda2a6a82d055d59e1d562b665f4e252c80fd9d2d6947e43c5"
+  "commit": "5aa1f2c09d536b4221802e7b04a03cb923280b76",
+  "digest": "7a2d6d21befdb0c4d39a56259c9760fb89055475f429175dd8675620ab12c5f1"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -99,7 +99,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 845,
+        "line": 951,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
        }
       ]
@@ -120,7 +120,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1702,
+        "line": 1852,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -141,7 +141,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1702,
+        "line": 1852,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -155,7 +155,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":852,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
+     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":958,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
     },
     {
      "path": "tint",
@@ -169,7 +169,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 851,
+        "line": 957,
         "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
        }
       ]
@@ -2612,7 +2612,7 @@
    "floor": 0,
    "outline": [[[49,-118],[52.536,-116.536],[54,-113],[52.536,-109.464],[49,-108],[45.464,-109.464],[44,-113],[45.464,-116.536]]],
    "height": 5,
-   "arrive": {"x":49,"z":-115,"yaw":30}
+   "arrive": {"x":46.4,"z":-113,"yaw":60}
   },
   {
    "id": "rim",
@@ -4252,7 +4252,7 @@
      "text": "An eight-sided room between the Gallery of Reliefs and the Court of the Colossus, ten metres across and almost dark, with one small lamp, so that the eyes open before the light of the court.",
      "room": "ante",
      "stays": 19.615,
-     "stand": {"x":49,"z":-115,"yaw":30,"pitch":0}
+     "stand": {"x":46.4,"z":-113,"yaw":60,"pitch":0}
     },
     {
      "id": "stop-32",
@@ -4362,7 +4362,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 169,
+     "line": 175,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -4373,7 +4373,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 169,
+     "line": 175,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]

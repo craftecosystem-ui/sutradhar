@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 5aa1f2c09d536b4221802e7b04a03cb923280b76. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -1315,7 +1315,7 @@ var ZONES = [
   { id: "quarry", name: "The Quarry", line: "Blocks that were cut and never fetched", arrive: [94.4, 5.4, 215], floor: 0 },
   { id: "lotus", name: "The Lotus Court", line: "A star of water, and one flower of stone", arrive: stood(inWing("bazaar", 78.5, 13.6), 325), floor: 0 },
   { id: "cells", name: "The Nine Cells", line: "Nine small rooms, each for one thing", arrive: stood(polar([0, -154], 43.2, 300), 300), floor: 0 },
-  { id: "ante", name: "The Dark Room", line: "Wait here until you can see", arrive: [49, -115, 30], floor: 0 },
+  { id: "ante", name: "The Dark Room", line: "Wait here until you can see", arrive: [46.4, -113, 60], floor: 0 },
   { id: "rim", name: "The Rim", line: "The whole mountain, and the country it was cut from", arrive: [13.1, 35.94, 340], floor: 43 }
 ];
 var cleftX = (z) => {
@@ -3515,7 +3515,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "5aa4cc9b1ce803c365737ea6b6e96bcfc337f3f0" }),
+    about: Object.freeze({ museum: "stone", commit: "5aa1f2c09d536b4221802e7b04a03cb923280b76" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
