@@ -17,5 +17,5 @@ test('what is found opens with an address its screen really reads', () => {
 test('a record found by the words of one of its fields opens at that field', () => {
   const h = { kind: 'record' as const, museum: 'stone', type: 'sculptures', id: 'durga' }
   assert.ok(hitHref(h).endsWith('/edit/sculptures/durga')); assert.ok(hitHref({ ...h, field: 'text' }).endsWith('/edit/sculptures/durga?field=text'))
-  assert.ok(fs.readFileSync('src/ui/screens/Editor.tsx', 'utf8').includes("useSearchParams().get('field')"))
+  assert.ok(fs.readFileSync('src/ui/screens/Editor.tsx', 'utf8').includes("url.get('field')"))
 })
