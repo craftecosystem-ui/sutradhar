@@ -39,7 +39,7 @@ One Vercel project, one shared database, the museums' own bucket. Nothing deploy
 2. Its address must be an allowed origin of the Google client.
 3. Its address goes into `SUTRADHAR_DOORS`; deploy Sutradhar again.
 4. Then the museum's own four settings, then the museum's release. `SUTRADHAR_PREVIEW_SECRET` is carried over from the store where `settings.mjs` keeps it, straight into the museum's project, without being shown.
-5. Take it out of `SUTRADHAR_LOOK_ONLY`, deploy again. Publish one small change, see it in the museum, put it back, see that too.
+5. Take it out of `SUTRADHAR_LOOK_ONLY`, deploy again. When no museum waits any more, say `SUTRADHAR_LOOK_ONLY=none`: the script takes no empty value, and no museum is called so. Publish one small change, see it in the museum, put it back, see that too.
 
 What is published is in the live museum at once. In stone, works, film, opening hour and introduction go out as a numbered release; settings go out by themselves and make no release.
 
@@ -66,7 +66,7 @@ Only who is on the roster: an owner by the settings, an address or whole domain 
 
 | What | How |
 |---|---|
-| All writing, at once | `SUTRADHAR_LOOK_ONLY` set to `*` and, beside it, to the names of the museums that wait for their release (`*, metal`), deploy again. Signing in still writes |
+| All writing, at once | `SUTRADHAR_LOOK_ONLY` set to `*`, and beside it the names of museums that wait for their release, if there are any; deploy again. Signing in still writes |
 | The site | Vercel's instant rollback, or take the address away. The museums do not need Sutradhar and go on |
 | The site, to a version from before `012_helpers` | First `node scripts/deploy/with-live.mjs narrow`, which only counts, then the same with `end`: it ends the helpers and the connections kept to less, which an older version would let do all their person may. Then roll back at once, and run it once more: until then people could make new ones. Those people connect again |
 | The site, to a version from before `011_second_step` | It lets everybody in without the second step |

@@ -273,7 +273,6 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 
 | What | How it stands | What it needs |
 |---|---|---|
-| Metal | Its kinds of works, 118 works, stands, walks and own checks are here, made from the code it is being built with. It has no address yet, so it can only be looked at and drafted in (`SUTRADHAR_LOOK_ONLY`). It is being built anew. Its ledger was read at a later commit than its manifest, and 3 lines are open, two of the sky and one of the home page: both wait until its new engine is in the public repository | The museum's release with its patch (docs/MUSEUM-SIDE.md), then `scripts/museums` and the ledger once more at the released commit |
 | "No room became slower" | Built on both sides: stone, clay and hand block measure one visit in ten and send it. The rule can be chosen in a museum as soon as measurements have come from it; until then it cannot be chosen | Visits, and a look at the first numbers |
 | Agents with a museum's own key | Proved with stand-ins for Anthropic, OpenAI and Google. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
 | The connector in a real program | Proved with the protocol's official client, old and new, never with a real Claude or ChatGPT. The same for helpers: no real program has ever worked as one | The owner’s own sign-in: Settings, Connections, "Connect Claude" |
