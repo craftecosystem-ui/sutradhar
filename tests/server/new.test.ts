@@ -75,7 +75,7 @@ test('its records: edit, its own checks, publish, history, trash, put back; the 
   assert.deepEqual([w.status, w.body.name, w.body.content.bowl[0].title, w.body.content.bowl[0].notes], [200, 'The Bowl', 'A better bowl', undefined])
   assert.equal(w.body.content.bowl[0].i18n.hi.title, 'कटोरा')
   assert.equal((await ask('GET', '/v1/museums/clay', null)).body.content, null)
-  assert.equal((await ask('GET', '/v1/museums/metal', null)).status, 404)
+  assert.equal((await ask('GET', '/v1/museums/metal', null)).body.content, null, 'metal is live too, and reads its own')
   // a kind with records in it stays
   const m = (await ask('GET', '/museums/wood/manifest', me)).body
   assert.equal((await ask('PATCH', '/museums/wood', me, { manifest: { ...m, types: [] }, was: m })).status, 409)
