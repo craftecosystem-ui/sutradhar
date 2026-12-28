@@ -1,10 +1,11 @@
 {
  "schema": 1,
  "id": "metal",
- "name": "The Great Bell, a museum of metal",
+ "name": "The Great Bell",
  "names": {"short":"The Great Bell","full":"The Great Bell, a museum of metal"},
  "craft": "Metal",
  "state": "live",
+ "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
   "ref": "1209cb4dba843eb6b0aa0a0359d9ab0a9daa2229",

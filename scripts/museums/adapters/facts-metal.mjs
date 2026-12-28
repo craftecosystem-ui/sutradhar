@@ -126,7 +126,7 @@ export default function facts({ at }) {
   )
   const floors = PLAN.floors, levels = Object.entries({ ...Object.fromEntries(PLAN.rooms.map((r) => [r.level, r.y])), ...floors }).filter(([id]) => id in floors || rooms.some((r) => r.level === id))
   return {
-    name: SITE.name, names: { short: SITE.shortName, full: SITE.name }, craft: 'Metal', state: 'live',
+    name: SITE.defaultExhibitionTitle, names: { short: SITE.shortName, full: SITE.name }, craft: 'Metal', state: 'live', address: 'https://great-bell.vercel.app',
     publishing: { mode: 'release', releases: { collection: 'stone-releases', live: { collection: 'stone-state', id: 'live' }, kept: 60 } },
     languages: LANGS.map(({ id, name, native, dir, draft }) => ({ id, name, native, dir, shown: true, ...(draft ? { draft } : {}) })),
     exhibitions: [{ id: SITE.defaultExhibitionId, slug: SITE.defaultExhibitionId, title: SITE.defaultExhibitionTitle, subtitle: SITE.defaultExhibitionSubtitle, isDefault: true }],
