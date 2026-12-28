@@ -4214,6 +4214,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4225,6 +4226,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4236,6 +4238,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4247,6 +4250,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4258,6 +4262,7 @@
    "kind": "plinth",
    "radius": 0.5,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4280,6 +4285,7 @@
    "kind": "plinth",
    "radius": 0.5,
    "tallest": 3.5,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -4357,6 +4363,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4368,6 +4375,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4379,6 +4387,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4390,6 +4399,7 @@
    "kind": "plinth",
    "radius": 0.12,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -4401,6 +4411,7 @@
    "kind": "plinth",
    "radius": 0.5,
    "tallest": 3.5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -5178,6 +5189,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 3.9,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -6022,7 +6034,18 @@
    "fits": ["sculptures"]
   },
   {"id":"sky-west-1","name":"The Hours 1","room":"hours","at":[-5.317,47.35,-11.753],"yaw":315,"kind":"plinth","radius":0.5,"tallest":7.6,"fits":["sculptures"]},
-  {"id":"sky-west-2","name":"The Hours 2","room":"hours","at":[-9.315,47.35,-8.924],"yaw":315,"kind":"plinth","radius":0.5,"tallest":7.6,"fits":["sculptures"]},
+  {
+   "id": "sky-west-2",
+   "name": "The Hours 2",
+   "room": "hours",
+   "at": [-9.315,47.35,-8.924],
+   "yaw": 315,
+   "kind": "plinth",
+   "radius": 0.5,
+   "tallest": 7.6,
+   "holds": 2,
+   "fits": ["sculptures"]
+  },
   {"id":"sky-west-3","name":"The Hours 3","room":"hours","at":[-11.97,47.35,-4.809],"yaw":285,"kind":"plinth","radius":0.5,"tallest":7.6,"fits":["sculptures"]},
   {"id":"sky-west-4","name":"The Hours 4","room":"hours","at":[-12.9,47.35,0],"yaw":270,"kind":"plinth","radius":0.5,"tallest":7.6,"fits":["sculptures"]},
   {"id":"sky-west-5","name":"The Hours 5","room":"hours","at":[-11.97,47.35,4.809],"yaw":255,"kind":"plinth","radius":0.5,"tallest":7.6,"fits":["sculptures"]},
@@ -6680,6 +6703,7 @@
    "kind": "plinth",
    "radius": 0.34,
    "tallest": 1.932,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -8049,6 +8073,7 @@
    "kind": "plinth",
    "radius": 0.32,
    "tallest": 12.4,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -8928,6 +8953,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
+   "holds": 5,
    "fits": ["sculptures"]
   },
   {
@@ -8950,6 +8976,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -8994,6 +9021,7 @@
    "kind": "plinth",
    "radius": 0.25,
    "tallest": 6.6,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {
@@ -9074,14 +9102,58 @@
    "tallest": 6.6,
    "fits": ["sculptures"]
   },
-  {"id":"hold-hand-31","name":"The Hold 31","room":"hold","at":[27.911,0.95,-50.043],"yaw":255,"kind":"plinth","radius":0.4,"tallest":6.6,"fits":["sculptures"]},
+  {
+   "id": "hold-hand-31",
+   "name": "The Hold 31",
+   "room": "hold",
+   "at": [27.911,0.95,-50.043],
+   "yaw": 255,
+   "kind": "plinth",
+   "radius": 0.4,
+   "tallest": 6.6,
+   "holds": 5,
+   "fits": ["sculptures"]
+  },
   {"id":"hold-hand-32","name":"The Hold 32","room":"hold","at":[20.172,0.95,-47.711],"yaw":45,"kind":"plinth","radius":0.3,"tallest":6.6,"fits":["sculptures"]},
-  {"id":"hold-hand-33","name":"The Hold 33","room":"hold","at":[22.562,0.95,-47.128],"yaw":15,"kind":"plinth","radius":0.35,"tallest":6.6,"fits":["sculptures"]},
-  {"id":"hold-hand-34","name":"The Hold 34","room":"hold","at":[24.835,0.95,-46.424],"yaw":15,"kind":"plinth","radius":0.35,"tallest":6.6,"fits":["sculptures"]},
+  {
+   "id": "hold-hand-33",
+   "name": "The Hold 33",
+   "room": "hold",
+   "at": [22.562,0.95,-47.128],
+   "yaw": 15,
+   "kind": "plinth",
+   "radius": 0.35,
+   "tallest": 6.6,
+   "holds": 6,
+   "fits": ["sculptures"]
+  },
+  {
+   "id": "hold-hand-34",
+   "name": "The Hold 34",
+   "room": "hold",
+   "at": [24.835,0.95,-46.424],
+   "yaw": 15,
+   "kind": "plinth",
+   "radius": 0.35,
+   "tallest": 6.6,
+   "holds": 3,
+   "fits": ["sculptures"]
+  },
   {"id":"hold-hand-35","name":"The Hold 35","room":"hold","at":[26.856,0.95,-46.04],"yaw":15,"kind":"plinth","radius":0.35,"tallest":6.6,"fits":["sculptures"]},
   {"id":"hold-hand-36","name":"The Hold 36","room":"hold","at":[28.575,0.95,-45.702],"yaw":15,"kind":"plinth","radius":0.3,"tallest":6.6,"fits":["sculptures"]},
   {"id":"hold-hand-37","name":"The Hold 37","room":"hold","at":[24.124,0.95,-57.06],"yaw":180,"kind":"plinth","radius":0.4,"tallest":6.6,"fits":["sculptures"]},
-  {"id":"hold-hand-38","name":"The Hold 38","room":"hold","at":[26.799,0.95,-55.354],"yaw":210,"kind":"plinth","radius":0.4,"tallest":6.6,"fits":["sculptures"]},
+  {
+   "id": "hold-hand-38",
+   "name": "The Hold 38",
+   "room": "hold",
+   "at": [26.799,0.95,-55.354],
+   "yaw": 210,
+   "kind": "plinth",
+   "radius": 0.4,
+   "tallest": 6.6,
+   "holds": 4,
+   "fits": ["sculptures"]
+  },
   {
    "id": "hold-hand-39",
    "name": "The Hold 39",
@@ -9091,9 +9163,21 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
+   "holds": 5,
    "fits": ["sculptures"]
   },
-  {"id":"hold-hand-40","name":"The Hold 40","room":"hold","at":[31.764,0.95,-50.902],"yaw":225,"kind":"plinth","radius":0.3,"tallest":6.6,"fits":["sculptures"]},
+  {
+   "id": "hold-hand-40",
+   "name": "The Hold 40",
+   "room": "hold",
+   "at": [31.764,0.95,-50.902],
+   "yaw": 225,
+   "kind": "plinth",
+   "radius": 0.3,
+   "tallest": 6.6,
+   "holds": 2,
+   "fits": ["sculptures"]
+  },
   {
    "id": "hold-hand-41",
    "name": "The Hold 41",
@@ -9103,6 +9187,7 @@
    "kind": "plinth",
    "radius": 0.25,
    "tallest": 6.6,
+   "holds": 2,
    "fits": ["sculptures"]
   },
   {

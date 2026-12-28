@@ -5,6 +5,7 @@ import { entryName, inEntry } from '../../src/ui/lib/entries'
 import { fieldAt, needs, once } from '../../src/ui/lib/fields'
 import { headings, holder } from '../../src/ui/lib/settings'
 import { gaps } from '../../src/ui/lib/gaps'
+import { moves } from '../../src/ui/lib/stands'
 import { troubles } from '../../src/ui/lib/troubles'
 import { stay, tonight } from '../../src/ui/lib/when'
 
@@ -19,6 +20,15 @@ test('the plan names a stand that is not there and two works on one stand, not m
   assert.deepEqual(troubles(m, [r('1', 'a'), r('2', 'w'), r('3', 'w'), r('4', null)]), [])
   assert.deepEqual(troubles(m, [r('1', 'a'), r('2', 'a'), r('3', 'gone')]).map((t) => t.stand), ['a', 'gone'])
   assert.deepEqual(troubles(m, [r('1', 'a'), r('2', 'a', 'leaving')]), [])
+})
+test('in a case works stand together as long as there is room, and only then', () => {
+  const m = man({ stands: [{ id: 'a', fits: ['t'] }, { id: 'c', name: 'Case', holds: 2, fits: ['t'] }], types: [type('t', [], { standPath: 'slot' })] }), r = (id: string, stand: string) => ({ id, title: id, stand, state: 'live', type: 't', base: 'b' }) as never
+  assert.deepEqual(troubles(m, [r('1', 'c'), r('2', 'c')]), [])
+  assert.match(troubles(m, [r('1', 'c'), r('2', 'c'), r('3', 'c')])[0].text, /has room for 2/)
+  const to = (stand: number, here: never[]) => moves(m, r('9', 'a'), m.stands[stand], here)
+  assert.deepEqual((to(1, [r('1', 'c')]) as { id: string }[]).map((e) => e.id), ['9'])
+  assert.match(String(to(1, [r('1', 'c'), r('2', 'c')])), /on another stand first/)
+  assert.equal(moves(m, r('1', 'c'), m.stands[0], [r('9', 'a')]).length, 2)
 })
 test('settings stand under their headings, and a heading without one is not there', () => {
   const m = man({ settings: [{ id: 's', heading: 'Light and hours', label: 'The hour a visit begins in', path: 'hour', type: 'opening' }] })

@@ -279,7 +279,7 @@ function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean;
       {!s.reserved && types.length && t && may(me, museum, needs(m, t, t.standPath)) ? (
         <>
           {types.length > 1 ? <SelectField label="What to put here" value={type} options={types.map((x) => ({ value: x.id, label: x.name }))} onPick={setType} /> : null}
-          <ItemField key={type} label={`Put here: ${t.name.toLowerCase()}`} museum={museum} type={type} value="" disabled={busy} onPick={(id) => id && void put(id)} note={here.length && !s.wall ? 'The two works change places. Both moves are published together.' : undefined} />
+          <ItemField key={type} label={`Put here: ${t.name.toLowerCase()}`} museum={museum} type={type} value="" disabled={busy} onPick={(id) => id && void put(id)} note={s.holds ? `This stand has room for ${s.holds} works. Each must also fit beside the others: the museum checks it when you publish.` : here.length && !s.wall ? 'The two works change places. Both moves are published together.' : undefined} />
         </>
       ) : null}
       <Facts rows={[['Room', roomName(m, s.room)], ['Across', num(s.at[0]) + ' m'], ['Along', num(s.at[2]) + ' m'], ['Height', num(s.at[1]) + ' m'], ['Turned', num(s.yaw ?? 0) + '°'], ['Kind of stand', m.standKinds.find((k) => k.id === s.kind)?.name ?? s.kind], ...(s.tallest ? ([['Tallest work', num(s.tallest) + ' m']] as [string, string][]) : [])]} />

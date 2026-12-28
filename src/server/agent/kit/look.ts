@@ -67,7 +67,7 @@ export const LOOK: Tool[] = [
       return {
         museum: m.id, room: { id: r.id, name: r.name, ...(r.line ? { line: r.line } : {}), level: r.level, floor: r.floor, outline: r.outline, ...(r.height ? { height: r.height } : {}), ...(r.outdoors ? { outdoors: true } : {}) },
         doors: m.doors.filter((d) => d.between.includes(r.id)).map((d) => ({ to: d.between[0] === r.id ? d.between[1] : d.between[0], at: d.at, ...(d.width ? { width: d.width } : {}), ...(d.kind ? { kind: d.kind } : {}) })),
-        stands: stands.map((s) => ({ id: s.id, ...(s.name ? { name: s.name } : {}), kind: m.standKinds.find((k) => k.id === s.kind)?.name ?? s.kind, at: s.at, yaw: s.yaw, ...(s.radius ? { radius: s.radius } : {}), ...(s.tallest ? { tallest: s.tallest } : {}), ...(s.wall ? { wall: s.wall } : {}), fits: s.fits, ...(s.reserved ? { reserved: s.reserved } : {}), records: all.filter((x) => x.stand === s.id).map(brief) })),
+        stands: stands.map((s) => ({ id: s.id, ...(s.name ? { name: s.name } : {}), kind: m.standKinds.find((k) => k.id === s.kind)?.name ?? s.kind, at: s.at, yaw: s.yaw, ...(s.radius ? { radius: s.radius } : {}), ...(s.tallest ? { tallest: s.tallest } : {}), ...(s.holds ? { holds: s.holds } : {}), ...(s.wall ? { wall: s.wall } : {}), fits: s.fits, ...(s.reserved ? { reserved: s.reserved } : {}), records: all.filter((x) => x.stand === s.id).map(brief) })),
         elsewhere: all.filter((x) => !x.stand || !known.has(x.stand)).map(brief),
       }
     } },

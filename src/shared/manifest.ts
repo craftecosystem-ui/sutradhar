@@ -209,6 +209,8 @@ export const Stand = z.strictObject({
   radius: z.number().positive().optional(),
   /** Metres free from its foot to the stone or ceiling, less what the museum keeps clear. */
   tallest: z.number().positive().optional(),
+  /** How many works have room on it together, where it is more than one: a glass case, an open table. */
+  holds: z.number().int().min(2).optional(),
   /** A wall: works hang along it. `min`..`max` are the values of the field `along` (world x, world z or metres along the wall). */
   wall: z.strictObject({ axis: z.enum(['x', 'z', 'along']), min: z.number(), max: z.number(), from: Point2, to: Point2, height: z.number().positive() }).optional(),
   /** Types whose records can be put here. */

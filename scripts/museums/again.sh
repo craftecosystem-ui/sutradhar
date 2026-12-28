@@ -13,4 +13,5 @@ run scripts/museums/ledger.mjs --table
 git diff --stat -- "museums/$id" docs/CONTROL.md
 git diff -U0 -- "museums/$id/apart.json" | grep '^+ ' || echo 'no value that nobody has looked at'
 run --conditions=react-server --test "tests/museums/*.test.ts"
+run --test tests/ui/headings.test.ts tests/ui/real.test.ts
 echo "museums/$id is made from $commit"

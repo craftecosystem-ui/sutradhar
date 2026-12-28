@@ -7,7 +7,7 @@
 import { ENGLISH, LANGS } from '../src/metal/i18n/core'
 import { FILM_MAX, normalizePiece, RANGE, TEXT_MAX } from '../src/metal/content/check'
 import { FILM_STOPS } from '../src/metal/content/film'
-import { ceilingAt } from '../src/metal/content/fit'
+import { ceilingAt, hasPlace } from '../src/metal/content/fit'
 import { bundledContent, bundledPieces, missingModels } from '../src/metal/content/seed'
 import { LICENSES } from '../src/metal/content/types'
 import { AVAILABILITY, CATEGORIES, CURRENCIES, LIMITS } from '../src/metal/market/types'
@@ -105,7 +105,9 @@ export default function facts({ at }) {
     .filter((d) => { const k = JSON.stringify(d); return !seen.has(k) && seen.add(k) })
   const count = {}
   const great = SLOTS.filter((s) => / /.test(s.id)) // the beds of the great machines: they belong to the room, and no work goes there
-  const stands = SLOTS.filter((s) => !great.includes(s)).map((s) => { const free = ceilingAt(s) - s.y - 0.05; return { id: s.id, name: `${NAMES[s.zone]} ${(count[s.zone] = (count[s.zone] ?? 0) + 1)}`, room: s.zone, at: [s.x, s.y, s.z].map(mm), yaw: ((Math.round(s.yaw * 10) / 10) % 360 + 360) % 360, kind: s.stand, radius: mm(s.r), ...(Number.isFinite(free) && free > 0 ? { tallest: mm(Math.min(free, RANGE.height[1])) } : {}), fits: ['sculptures'] } })
+  /** How many works have room on a stand by the museum's own rule, and never fewer than it was built with. */
+  const holds = (slot) => { let n = 1; while (n < 20 && hasPlace(slot, Array(n).fill({ slot }))) n++; n = Math.max(n, own.filter((p) => p.slot === slot).length); return n > 1 ? { holds: n } : {} }
+  const stands = SLOTS.filter((s) => !great.includes(s)).map((s) => { const free = ceilingAt(s) - s.y - 0.05; return { id: s.id, name: `${NAMES[s.zone]} ${(count[s.zone] = (count[s.zone] ?? 0) + 1)}`, room: s.zone, at: [s.x, s.y, s.z].map(mm), yaw: ((Math.round(s.yaw * 10) / 10) % 360 + 360) % 360, kind: s.stand, radius: mm(s.r), ...(Number.isFinite(free) && free > 0 ? { tallest: mm(Math.min(free, RANGE.height[1])) } : {}), ...holds(s.id), fits: ['sculptures'] } })
   const tongue = { t: (k) => ENGLISH.text[k], room: (z) => ENGLISH.rooms[z] }
   const walk = placesFor(own.filter((p) => p.visible && !p.held)).map((p) => {
     const w = wordsAt(p, tongue), [x, z, yaw, pitch] = p.pose
