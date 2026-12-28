@@ -33,9 +33,9 @@ One Vercel project, one shared database, the museums' own bucket. Nothing deploy
 
 ## Opening a museum
 
-`SUTRADHAR_LOOK_ONLY` names the museums that can only be looked at and drafted in. Stone, clay and hand block are open since 25 December 2026; only metal waits for its release.
+`SUTRADHAR_LOOK_ONLY` names the museums that can only be looked at and drafted in. Stone, clay and hand block are open since 25 December 2026, metal since its release.
 
-1. **Is what we have what visitors have?** `source.commit` in `museums/<id>/manifest.json` must be the commit of its live site: our copy of its checks is made from it. Look again before every opening. If not, make the museum's files anew (`scripts/museums/make.mjs`, then the ledger as [MUSEUM-SIDE.md](MUSEUM-SIDE.md) says).
+1. **Is what we have what visitors have?** `source.commit` in `museums/<id>/manifest.json` must be the commit of its live site: our copy of its checks is made from it. Look again before every opening. If not, make the museum's files anew (`bash scripts/museums/again.sh <museum> <its repository> <the live commit>`).
 2. Its address must be an allowed origin of the Google client.
 3. Its address goes into `SUTRADHAR_DOORS`; deploy Sutradhar again.
 4. Then the museum's own four settings, then the museum's release. `SUTRADHAR_PREVIEW_SECRET` is carried over from the store where `settings.mjs` keeps it, straight into the museum's project, without being shown.

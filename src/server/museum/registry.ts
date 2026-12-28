@@ -35,7 +35,7 @@ export const KNOWN: Record<string, Pick<MuseumInfo, 'name' | 'craft' | 'state' |
   stone: { name: 'The Carved Mountain', craft: 'Stone', state: 'live', sort: 0 },
   clay: { name: 'Clay Traditions', craft: 'Clay', state: 'live', sort: 1 },
   'hand-block': { name: 'Hand Block Printing', craft: 'Textiles', state: 'live', sort: 2 },
-  metal: { name: 'The Great Bell', craft: 'Metal', state: 'building', sort: 3 },
+  metal: { name: 'The Great Bell', craft: 'Metal', state: 'live', sort: 3 },
 }
 export const MUSEUM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 

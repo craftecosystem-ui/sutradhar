@@ -114,3 +114,13 @@ test('two invented visitors come only when asked for, and one who was erased sta
     assert.deepEqual([await count('comments'), await count('market_enquiries')], [1, 0]); await prepareLocal(db); assert.equal(await count('comments'), 1)
   } finally { env.NODE_ENV = 'test'; delete env.SUTRADHAR_LOCAL_VISITOR }
 })
+
+test('metal: opening hour, film and a setting go out together with all its works as they are built, and come back', async () => {
+  const m = 'metal', own = ownContent(m), stops = own.film[0].stops as { say?: string }[], ids = (r: { status: number; body: { changes: { id: number }[] } }) => { assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.changes.map((x) => x.id) }
+  const seen = async () => { const rows = await db.query<{ id: string; json: { release?: number; content?: { pieces: unknown[]; opening: string; film: { say?: string }[] } } }>("SELECT ci.id, ci.json FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE e.site = 'metal' AND ci.collection IN ('stone-state', 'stone-releases')"), n = rows.find((r) => r.id === 'live')!.json.release!, c = rows.find((r) => r.id === `r${String(n).padStart(6, '0')}`)!.json.content!
+    return [c.pieces.length, c.opening, c.film[1].say, (await db.one<{ json: string }>("SELECT json FROM sd_values WHERE museum = 'metal' AND key = 'map.view'"))?.json] }
+  assert.equal((await publish(me, m, ids(await change(me, m, 'sculptures', own.sculptures[2].id, 'title', 'Another name')))).status, 200); const was = await seen(); assert.deepEqual(was.slice(0, 2), [own.sculptures.length, 'gold'])
+  const p = await publish(me, m, [...ids(await change(me, m, 'opening', 'opening', 'hour', 'night')), ...ids(await change(me, m, 'film', 'film', 'stops', stops.map((s, i) => (i === 1 ? { ...s, say: 'Another sentence.' } : s)))), ...ids(await change(me, m, 'value', 'map.view', 'museum', 'plan'))])
+  assert.equal(p.status, 200, JSON.stringify(p.body).slice(0, 500)); assert.deepEqual(await seen(), [own.sculptures.length, 'night', 'Another sentence.', 'plan'])
+  const back = await settled(me, m, await ask('POST', `/museums/${m}/batches/${p.body.number - 1}/back`, me)); assert.equal(back.status, 200, JSON.stringify(back.body)); assert.deepEqual(await seen(), was)
+})

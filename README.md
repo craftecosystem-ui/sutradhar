@@ -139,9 +139,9 @@ flowchart LR
 | The Carved Mountain (stone) | [carved-mountain](https://carved-mountain.vercel.app) | 21 | 201 | 23 | 1,779 of 1,809 |
 | Clay Traditions | [clay-traditions](https://clay-traditions.vercel.app) | 17 | 63 | 23 | 1,523 of 1,542 |
 | Hand Block Printing | [hand-block-museum](https://hand-block-museum.vercel.app) | 13 | 47 | 23 | 1,108 of 1,125 |
-| The Great Bell (metal) | being built | 35 | 143 | 3 | after its release: 844 of 880 |
+| The Great Bell (metal) | [great-bell](https://great-bell.vercel.app) | 36 | 631 | 23 | 1,134 of 1,174 |
 
-Counted on 26 December 2026 in `museums/<id>/manifest.json` and `control.json`. The 23 languages are English and
+Counted on 29 December 2026 in `museums/<id>/manifest.json` and `control.json`. The 23 languages are English and
 the 22 scheduled languages of India. The lines that cannot be changed have their reason in [CONTROL.md](docs/CONTROL.md).
 
 ## <img src="docs/readme-kit/assets/icons/layers.svg" width="32" align="top" alt="">&nbsp; Built with
@@ -220,11 +220,11 @@ A push deploys nothing. A release is made by hand, its database migrations first
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-kit/assets/timeline-dark.svg">
-  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open; metal and the first real agent next">
+  <img src="docs/readme-kit/assets/timeline-light.svg" width="100%" alt="Sutradhar so far: planned on 24 December 2026, live on 25 December with hand block, clay and stone open, on 29 December with metal; the first real agent next">
 </picture>
 
 Live at [sutradhar-museums.vercel.app](https://sutradhar-museums.vercel.app) since 25 December 2026, for the people on its
-list. Stone, clay and hand block are open: what is published there is in the live museum at once. Only metal can be looked at and drafted in until its own release. An owner can close any museum in the same way.
+list. All four museums are open: what is published there is in the live museum at once. An owner can close any museum to publishing.
 
 Not proved yet: no real Claude or ChatGPT has been connected, and no real key of a company has been used for the
 museum's own agent, translations or voices. All of these were tested against stand-ins. The whole list of what is

@@ -2,7 +2,7 @@
 
 What a museum's own program does for Sutradhar, and what Sutradhar has to send. All of it is off until it is configured. Written for whoever builds the other end.
 
-Stone, clay and hand block have all of this in the release that is live (`source.commit` in `museums/<id>/manifest.json`). Metal has it as a patch.
+All four museums have all of this in the release that is live (`source.commit` in `museums/<id>/manifest.json`).
 
 | Setting, in the museum | When it is read | What it turns on |
 | --- | --- | --- |
@@ -61,9 +61,12 @@ A museum reads, with `SUTRADHAR_VALUES=1`, one row for each line of the ledger (
 - Released on 25 December 2026; `museums/stone` is made from that commit. Its own check keeps `mount` and `grey`, and the spoken lines of its film have lasting names.
 - Works and tours that were saved in a museum's own studio before that release stay without these fields until they are saved again from the build's version.
 
-## Metal, when it is taken over
+## Metal
 
-Metal has its own patch (`hooks.patch`, kept outside this repository, with a README that says how to take it), made against the museum's code of 25 December 2026. It holds the way to Sutradhar, what the server reads, and every line that can be set. Take nothing of this from stone. After it is in, read the ledger again at the new commit (`scripts/museums/ledger.mjs`). Check that metal's own check keeps every field of a work (`tests/unit/metal-records.test.ts` in the patch). Its settings are the first three above, in the same four places as its other settings; no real address in the repository.
+- Its code lies in `museum/` of its repository. `bash scripts/museums/again.sh metal <its repository> <the live commit>` makes its files here anew, reads the ledger and runs the tests that go with them.
+- **Its exhibition `metal-bell` is made by the museum itself**, with all works as they are built, at the first request that needs the database: `https://<metal>/api/stone/content` answers 200 then. Until that request there is no row. The walk opens with what is built; here the lists are empty, every setting can be seen and drafted, and publishing says that there is no exhibition yet.
+- The hour a visit begins in is `gold` until somebody sets another. The first publication keeps it.
+- Its beds of the great machines are not among the stands: their names hold spaces. What else is left out, and why, stands in `leftOver` of the manifest.
 
 ## Proof
 

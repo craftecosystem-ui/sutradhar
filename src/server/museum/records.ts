@@ -11,11 +11,13 @@ import { holdOf } from './holds'
 import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
 import { gateOf, type MuseumInfo } from './registry'
 import { fromRelease, hasReleases, onShow, partOf } from './release'
-import { exhibitionOf, readAll, readOne, typeIn, typesOf, type Stored } from './stores'
+import { exhibitionOf, firstExhibition, readAll, readOne, typeIn, typesOf, type Stored } from './stores'
 import type { Q } from '../db'
 
 /** The exhibition a type's records belong to: its id, or null for a type of the whole museum. */
 export const placeIn = async (q: Q, m: MuseumInfo, t: ContentType, asked?: string | null) => (t.of === 'exhibition' ? (await exhibitionOf(q, m.id, asked)).id : null)
+/** The same for whoever only looks: a museum that has not made its exhibition yet (it does so at its first request) has nothing, and that is no error. */
+export const placeSeen = async (q: Q, m: MuseumInfo, t: ContentType, asked?: string | null) => (t.of !== 'exhibition' ? null : asked ? (await exhibitionOf(q, m.id, asked)).id : firstExhibition(q, m.id))
 export async function gateFor(m: MuseumInfo): Promise<Gate | null> {
   const g = gateOf(m)
   if (!g && m.from === 'file') return notReady('This museum’s own checks are not here, so nothing can be written.')
@@ -37,7 +39,7 @@ export async function listRecords(c: Call): Promise<Records> {
   const m = c.museum, p = c.url.searchParams, manifest = typesOf(m), only = p.get('type'), q = (p.get('q') ?? '').trim().toLowerCase(), room = p.get('room'), state = p.get('state')
   const types = only ? [typeIn(m, only)] : manifest.types.filter((t) => !t.settingsOnly)
   const open = byRecord(await openChanges(c.db, m.id)), rows: RecordRow[] = []
-  const ex = types.some((t) => t.of === 'exhibition') ? (await exhibitionOf(c.db, m.id, p.get('exhibition'))).id : null, seen = await seenBy(c.db, m, ex)
+  const inOne = types.find((t) => t.of === 'exhibition'), ex = inOne ? await placeSeen(c.db, m, inOne, p.get('exhibition')) : null, seen = await seenBy(c.db, m, ex)
   for (const t of types) {
     const place = t.of === 'exhibition' ? ex : null, stored = await readAll(c.db, m, t, place), have = new Set(stored.map((s) => s.id))
     // made here and not published yet
@@ -152,7 +154,7 @@ export async function trash(c: Call): Promise<{ items: TrashItem[] }> {
     const s = t.store
     if (s.table === 'exhibitions') continue // they lie in the bin, with all that was in them
     if (s.table === 'content_items') {
-      const ex = await placeIn(c.db, m, t, c.url.searchParams.get('exhibition'))
+      const ex = await placeSeen(c.db, m, t, c.url.searchParams.get('exhibition'))
       const rows = await c.db.query<{ id: number; item_id: string; json: Item | null; by: string | null; at: string }>(
         `SELECT r.id, r.item_id, r.json, r.actor_email AS by, r.created_at AS at FROM content_revisions r
          WHERE r.site = $1 AND r.exhibition_id = $2 AND r.collection = $3 AND r.op = 'delete'

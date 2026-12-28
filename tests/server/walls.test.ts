@@ -129,7 +129,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('DELETE', '/museums/:m/invites/:id', { id: inv.body.invite.id }); await go('DELETE', '/museums/:m/tell-words/:lang', { lang: 'hi' })
   await go('POST', '/v1/museums/:id/pace', { id: m }, { room, tier: 'high', ms: 16.7 }, { status: 204 })
   assert.equal((await ask('GET', `/museums/${m}/pace`, me)).body.rooms[0].now, 17)
-  // the ledger: values under a name, and many at once (metal reads none yet: all are left out, and named)
+  // the ledger: values under a name, and many at once (one that does not fit is left out, and named)
   const line = (await ask('GET', `/museums/${m}/controls`, me)).body.items[0].id
   await go('PUT', '/museums/:m/presets/:id', { id: 'try' }, { name: 'Try', values: { [line]: 'x' } })
   await go('POST', '/museums/:m/controls/fill', {}, { preset: { id: 'try' }, to: ['museum'] })

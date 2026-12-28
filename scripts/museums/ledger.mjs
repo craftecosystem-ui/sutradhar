@@ -33,7 +33,7 @@ const MUSEUMS = {
   clay: { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
   'hand-block': { family: 'p', own: 'src/museum', live: true, at: '', take: ['src', 'app'], hours: ['morning', 'midday', 'golden', 'dusk', 'night'] },
   stone: { family: 'm', own: 'src/stone', live: true, at: '', take: ['src', 'app'], hours: ['day', 'gold', 'night'] },
-  metal: { family: 'm', own: 'src/metal', live: false, at: 'outbox/9/museum/', take: ['outbox/9/museum'], hours: ['day', 'gold', 'night'] },
+  metal: { family: 'm', own: 'src/metal', live: true, at: 'museum/', take: ['museum/src', 'museum/app'], hours: ['day', 'gold', 'night'] },
 }
 const QUALITIES = ['low', 'medium', 'high', 'ultra']
 /** Where a museum's own texts stand. */

@@ -3,9 +3,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const IIT = path.resolve(import.meta.dirname, '../../..')
-/** museum → its folder beside this one. */
-export const FOLDERS = { stone: 'virtual-walkthrough-stone', clay: 'virtual-walkthrough-clay', 'hand-block': 'virtual-walkthrough' }
-export const fileOf = (museum) => path.join(IIT, FOLDERS[museum], '.env.local')
+/** museum → its folder beside this one; the first that has settings. */
+export const FOLDERS = { stone: ['virtual-walkthrough-stone'], clay: ['virtual-walkthrough-clay'], 'hand-block': ['virtual-walkthrough'], metal: ['virtual-walkthrough-metal/museum', 'metal-site/museum'] }
+export const fileOf = (museum) => { const all = FOLDERS[museum].map((d) => path.join(IIT, d, '.env.local')); return all.find((f) => fs.existsSync(f)) ?? all[0] }
 const parse = (text) => Object.fromEntries(text.split(/\r?\n/).filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).trim().replace(/^(["'])(.*)\1$/, '$2')] }))
 const kept = new Map()
 /**

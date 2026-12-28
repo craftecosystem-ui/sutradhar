@@ -82,7 +82,7 @@ export async function compose(q: Q, m: MuseumInfo, ex: string, over: Overlay[], 
     const x: Exhibition = await exhibitionOf(q, m.id, ex), v = (o ? o.next : (x.exhibition_text as Item | null)) as Partial<Snapshot['texts']> | null
     return { title: v?.title || x.title, subtitle: v?.subtitle || x.subtitle, intro: v?.intro ?? '' }
   }
-  return { pieces: now, film: await single('film', 'stops', () => bundledFilm(m)), opening: await single('opening', 'hour', () => 'local'), texts: await texts() }
+  return { pieces: now, film: await single('film', 'stops', () => bundledFilm(m)), opening: await single('opening', 'hour', () => (ownRecords(m)?.opening?.[0]?.hour as Json | undefined) ?? 'local'), texts: await texts() }
 }
 /** For the gate: type id → records. */
 export function asContent(m: MuseumInfo, s: Snapshot): Record<string, Item[]> {

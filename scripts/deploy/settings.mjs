@@ -22,7 +22,7 @@ import { live } from './values.mjs'
 
 const PATH = '/iit/sutradhar/', REGION = 'ap-south-1', PROJECT = 'sutradhar', LOOK_ONLY = '*, stone, metal'
 const SHARED = ['DATABASE_URL', 'DATABASE_SSL', 'DATABASE_CA_CERT', 'DIRECT_DATABASE_URL', 'MASTER_ADMIN_EMAILS', 'GOOGLE_CLIENT_ID', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'S3_ENDPOINT']
-const STORES = ['stone', 'clay', 'hand-block'].flatMap((m) => ['S3_BUCKET', 'S3_PREFIX', 'S3_PUBLIC_BASE_URL'].map((n) => ({ name: `${n}_${m.toUpperCase().replace('-', '_')}`, from: m, of: n })))
+const STORES = ['stone', 'clay', 'hand-block', 'metal'].flatMap((m) => ['S3_BUCKET', 'S3_PREFIX', 'S3_PUBLIC_BASE_URL'].map((n) => ({ name: `${n}_${m.toUpperCase().replace('-', '_')}`, from: m, of: n })))
 const MADE = ['SUTRADHAR_SEAL', 'CRON_SECRET', 'SUTRADHAR_PREVIEW_SECRET'], SAID = ['SUTRADHAR_ADDRESS', 'SUTRADHAR_LOOK_ONLY', 'SUTRADHAR_DOORS', 'SUTRADHAR_MAIL_FROM', 'SUTRADHAR_MAIL_REGION', 'SUTRADHAR_OPENAI_CHALLENGE']
 /** Need not be there. */
 const MAY_LACK = /^(SUTRADHAR_DOORS|SUTRADHAR_MAIL_FROM|SUTRADHAR_MAIL_REGION|SUTRADHAR_OPENAI_CHALLENGE|DATABASE_SSL|DATABASE_CA_CERT|S3_ENDPOINT|S3_PREFIX_.*)$/
@@ -68,7 +68,7 @@ if (check) {
     if (no.length && !free) lacks++
     console.log(`${no.length ? (free ? 'empty   ' : 'missing ') : 'ok      '} ${x.name}${from?.as ? ` (${x.from}: ${from.as})` : ''}${no.length ? `: ${free ? (x.name === 'SUTRADHAR_DOORS' ? 'nobody can work here from a museum’s own address' : x.name === 'SUTRADHAR_OPENAI_CHALLENGE' ? 'needed only while ChatGPT’s directory proves the address' : x.said ? 'without a sender no e-mail goes out; without a region AWS_REGION is used' : 'the museum itself has none; right only if it runs without it') : no.join(', ')}` : ''}`)
   }
-  for (const m of ['clay', 'hand-block']) for (const n of ['S3_BUCKET', 'S3_PUBLIC_BASE_URL']) { const a = live('stone', n).value, b = live(m, n).value; if (a && b) console.log(`${a === b ? 'ok      ' : 'LOOK    '} ${m} and stone have ${a === b ? 'the same' : 'another'} ${n} (the museums' docs say: the same)`) }
+  for (const m of ['clay', 'hand-block', 'metal']) for (const n of ['S3_BUCKET', 'S3_PUBLIC_BASE_URL']) { const a = live('stone', n).value, b = live(m, n).value; if (a && b) console.log(`${a === b ? 'ok      ' : 'LOOK    '} ${m} and stone have ${a === b ? 'the same' : 'another'} ${n} (the museums' docs say: the same)`) }
   process.exit(lacks ? 1 : 0)
 }
 

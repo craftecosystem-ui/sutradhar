@@ -9,9 +9,9 @@ This file is the contract between the parts. Change it first, then the code.
 
 | | Counted in the code | Where |
 |---|---|---|
-| Museums | 4: stone, clay and hand block released with Sutradhar and open; only metal, which is being built, can be looked at and drafted in and no more | `museums/<id>/manifest.json` |
-| Languages of the museums | 23 in stone, clay and hand block (English and the 22 scheduled languages of India); 3 in metal (English, Hindi, Bengali) | the same |
-| Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125; metal 844 of 880 after its release | `docs/CONTROL.md` |
+| Museums | 4, all released with Sutradhar and open | `museums/<id>/manifest.json` |
+| Languages of the museums | 23 in each (English and the 22 scheduled languages of India) | the same |
+| Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125, metal 1,134 of 1,174 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 66: 44 read, 14 propose, 8 write drafts. The museum's own agent has 48 of them. 4 skills | `src/server/agent/kit` |
 | Routes of the API | 222. Agents may never use 157, read with 45, propose with 12, write drafts with 8 | `src/server/api/routes.ts` |
@@ -220,7 +220,7 @@ Without the bin: what a visitor or a maker takes back or asks to be erased, comm
 
 ### Three small additions to a museum
 
-Old studios stay. These make the rest work, and are released in stone, clay and hand block; metal has them as a patch (docs/MUSEUM-SIDE.md):
+Old studios stay. These make the rest work, and are released in all four museums (docs/MUSEUM-SIDE.md):
 reading `sd_values` it declares; `?preview=<signed>` for drafts; `?review` (picture, place and look sent to Sutradhar's window by `postMessage`, exact origin only).
 
 ## Where everything is on the screen
@@ -289,7 +289,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
 | Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
 | Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
-| Lines of the ledger, `docs/CONTROL.md`, that cannot be changed | 19 in clay, 17 in hand block, 30 in stone, 33 in metal, each with its reason there. Some lines still want a further reach (a room, an hour, a language): 21 in clay, 11 in hand block, 60 in metal | Whoever wants one of them; after each release of a museum `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
+| Lines of the ledger, `docs/CONTROL.md`, that cannot be changed | 19 in clay, 17 in hand block, 30 in stone, 40 in metal, each with its reason there. Some lines still want a further reach (a room, an hour, a language): 21 in clay, 11 in hand block, 14 in metal | Whoever wants one of them; after each release of a museum `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
 | Checks: contrast, buttons without a name | Hidden | A browser in the museums' own checks |

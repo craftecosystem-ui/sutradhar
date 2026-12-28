@@ -11,8 +11,8 @@ import { holds, ownValue, rightsFor, rowsOf, sayScope, VALUE, valuesOfMuseum, ty
 import { apply, baseOf, byRecord, keyOf, openChanges } from './drafts'
 import { manyRoutes } from './many'
 import { getAt, placeOf, stepsOf } from './paths'
-import { placeIn } from './records'
-import { exhibitionOf, readAll, readOne, type Stored } from './stores'
+import { placeSeen } from './records'
+import { firstExhibition, readAll, readOne, type Stored } from './stores'
 
 /** The exhibition's own row: which one is said by the place. */
 export const isRow = (t: ContentType) => t.store.table === 'exhibitions' && t.store.column === '*'
@@ -41,9 +41,9 @@ export async function linesAt(c: Pick<Call, 'db' | 'who' | 'museum' | 'access'>,
     if (!records.has(k)) records.set(k, (async () => {
       const r = m.manifest!.types.find((x) => x.id === type)
       if (!r) return null
-      if (r.many && !id && isRow(r)) id = at.exhibition ?? (await exhibitionOf(c.db, m.id)).id
+      if (r.many && !id && isRow(r)) id = at.exhibition ?? (await firstExhibition(c.db, m.id)) ?? undefined
       if (r.many && !id) return null
-      const ex = await placeIn(c.db, m, r, at.exhibition), rid = r.many ? id! : r.id
+      const ex = await placeSeen(c.db, m, r, at.exhibition), rid = r.many ? id! : r.id
       return { type: r, id: rid, ex, s: await readOne(c.db, m, r, ex, rid) }
     })())
     return records.get(k)!

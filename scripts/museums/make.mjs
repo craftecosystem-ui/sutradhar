@@ -31,12 +31,12 @@ const MUSEUMS = {
   'hand-block': { ref: 'main', take: ['src', 'app'], gate: true },
   clay: { ref: 'main', take: ['src', 'app'], gate: true },
   stone: { ref: 'main', take: ['src', 'app'], gate: true },
-  metal: { ref: 'rooms/9', at: 'outbox/9/museum/', take: ['src', 'app'], gate: true },
+  metal: { ref: 'main', at: 'museum/', take: ['src', 'app'], gate: true },
 }
 /** A gate must answer the same in a browser and on a server, so its code finds neither page nor address. */
 const NOWHERE = ['window', 'document', 'location', 'navigator', 'localStorage', 'sessionStorage', 'fetch']
 /** Where the file that says which museum it is may be. */
-const SITES = ['src/site.ts', 'outbox/9/museum/src/site.ts']
+const SITES = ['src/site.ts', 'museum/src/site.ts']
 
 const git = (repo, ...args) => execFileSync('git', ['-C', repo, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', ...args], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const tryGit = (repo, ...args) => { try { return git(repo, ...args) } catch { return null } }

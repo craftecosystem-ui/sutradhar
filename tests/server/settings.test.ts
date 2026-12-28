@@ -13,10 +13,10 @@ test('settings: everything arrives, the seal and the word are made once, and no 
     fs.cpSync('scripts/deploy', path.join(at, 'scripts/deploy'), { recursive: true }); fs.mkdirSync(path.join(at, '.vercel')); fs.mkdirSync(bin)
     fs.writeFileSync(path.join(at, '.vercel/project.json'), '{"projectName":"sutradhar"}'); fs.writeFileSync(held, '{"aws":{},"vercel":{}}')
     const secret = (m: string, n: string) => `VALUE-${m}-${n}`
-    const put = (dir: string, m: string, names: string[]) => { fs.mkdirSync(path.join(top, dir)); fs.writeFileSync(path.join(top, dir, '.env.local'), names.map((n) => `${n}="${secret(m, n)}"`).join('\n')) }
+    const put = (dir: string, m: string, names: string[]) => { fs.mkdirSync(path.join(top, dir), { recursive: true }); fs.writeFileSync(path.join(top, dir, '.env.local'), names.map((n) => `${n}="${secret(m, n)}"`).join('\n')) }
     const S3 = ['S3_BUCKET', 'S3_PREFIX', 'S3_PUBLIC_BASE_URL']
     put('virtual-walkthrough-stone', 'stone', ['DATABASE_URL', 'DIRECT_DATABASE_URL', 'MASTER_ADMIN_EMAILS', 'GOOGLE_CLIENT_ID', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', ...S3].map((n) => `LIVE_${n}`))
-    put('virtual-walkthrough-clay', 'clay', S3.map((n) => `REMOTE_${n}`)); put('virtual-walkthrough', 'cloth', S3)
+    put('virtual-walkthrough-clay', 'clay', S3.map((n) => `REMOTE_${n}`)); put('virtual-walkthrough', 'cloth', S3); put('virtual-walkthrough-metal/museum', 'metal', S3.map((n) => `LIVE_${n}`))
     const stub = (name: string, code: string) => fs.writeFileSync(path.join(bin, name), `#!${process.execPath}\nconst fs = require('fs'), a = process.argv.slice(2), H = ${JSON.stringify(held)}, h = JSON.parse(fs.readFileSync(H)), save = () => fs.writeFileSync(H, JSON.stringify(h)), after = (k) => a[a.indexOf(k) + 1]\n${code}`, { mode: 0o755 })
     stub('aws', `if (a[1] === 'get-parameters-by-path') console.log(JSON.stringify(Object.keys(h.aws)))
 else if (a[1] === 'get-parameter') console.log(h.aws[after('--name')])
@@ -30,7 +30,7 @@ else { h.vercel[a[2]] = fs.readFileSync(0, 'utf8'); save() }`)
     const before = run('--check'); assert.equal(before.status, 1); quiet(before.said); assert.deepEqual(now(), { aws: {}, vercel: {} }, 'a check changes nothing')
     const first = run('SUTRADHAR_ADDRESS=https://sutradhar.example.org'); assert.equal(first.status, 0, first.said); quiet(first.said)
     const h = now(), P = '/iit/sutradhar/'
-    assert.equal(h.vercel.DATABASE_URL, secret('stone', 'LIVE_DATABASE_URL')); assert.equal(h.vercel.S3_PREFIX_CLAY, secret('clay', 'REMOTE_S3_PREFIX')); assert.equal(h.vercel.S3_BUCKET_HAND_BLOCK, secret('cloth', 'S3_BUCKET'))
+    assert.equal(h.vercel.DATABASE_URL, secret('stone', 'LIVE_DATABASE_URL')); assert.equal(h.vercel.S3_PREFIX_CLAY, secret('clay', 'REMOTE_S3_PREFIX')); assert.equal(h.vercel.S3_BUCKET_HAND_BLOCK, secret('cloth', 'S3_BUCKET')); assert.equal(h.vercel.S3_PREFIX_METAL, secret('metal', 'LIVE_S3_PREFIX'))
     assert.equal(h.vercel.SUTRADHAR_LOOK_ONLY, '*, stone, metal'); assert.equal(h.vercel.SUTRADHAR_ADDRESS, 'https://sutradhar.example.org')
     assert.ok(h.aws[`${P}DIRECT_DATABASE_URL`]); assert.equal(h.vercel.DIRECT_DATABASE_URL, undefined, 'the site never gets the direct address')
     assert.ok(h.vercel.SUTRADHAR_SEAL.length >= 32); assert.notEqual(h.vercel.SUTRADHAR_SEAL, h.vercel.CRON_SECRET)
