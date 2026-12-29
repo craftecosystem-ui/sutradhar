@@ -56,9 +56,13 @@ async function fillIn(c: Asker, b: Record<string, unknown>, everywhere = false):
     for (const [id, value] of values) {
       const l = now.get(id), no = (why: string) => skipped.push({ id, at, why })
       if (!l) { no(`${c.museum.name} has nothing called “${id}” to change.`); continue }
-      // one value for many museums: where it is so already there is nothing to publish
-      if ((copied || (everywhere && value !== null)) && same(seen(l), value) && l.says === null) continue
-      try { edits.push(await readEdit(c, { ...(l.edit ?? { type: 'value', id, path: at }), op: value === null ? 'unset' : 'set', value, base: l.base ?? 'none' }, edits.length)) }
+      const so = l.says === null && same(seen(l), value)
+      if (copied && so) continue
+      try {
+        const e = await readEdit(c, { ...(l.edit ?? { type: 'value', id, path: at }), op: value === null ? 'unset' : 'set', value, base: l.base ?? 'none' }, edits.length)
+        // one value for many museums: where it may be set and is so already, there is nothing to publish
+        if (!(everywhere && so && value !== null)) edits.push(e)
+      }
       catch (e) { if (!(e instanceof HttpError) || e.status >= 500) throw e; no(e.message) }
     }
   }

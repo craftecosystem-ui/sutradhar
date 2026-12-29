@@ -90,6 +90,19 @@ const letters = () => page.evaluate(() => {
   }
   return found.slice(0, 3).join('; ')
 })
+// a word of a table that is broken in its middle, and a chosen tab that is cut at the edge of its line
+const broken = () => page.evaluate(() => {
+  const found = []
+  for (const td of document.querySelectorAll('td, tbody th')) {
+    const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT)
+    for (let n; (n = w.nextNode()); ) {
+      if (n.parentElement.closest('.hide, .wrap, .clip, code') || !n.parentElement.checkVisibility()) continue
+      for (const m of n.data.matchAll(/[\p{L}\p{M}\p{N}@._]{4,}/gu)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) found.push('broken: ' + m[0]) }
+    }
+  }
+  for (const e of document.querySelectorAll('.pages [aria-current], [role=tab][aria-selected=true]')) { const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); if (a.width && (a.left < b.left - 1 || a.right > b.right + 1)) found.push('cut: ' + e.textContent) }
+  return found.slice(0, 4).join('; ')
+})
 // at the end of a page nothing lies under the tray; what a box of its own hides does not count
 const under = () => page.evaluate(async () => {
   const tray = document.querySelector('.tray'); if (!tray || document.querySelector('dialog[open], .float')) return []
@@ -147,6 +160,7 @@ for (const s of scenes) {
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
       const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin)
       const cut = await cutHints(); if (cut) note(s.name, w, 'a hint is cut', cut)
+      const halves = await broken(); if (halves) note(s.name, w, 'a word is broken or cut', halves)
       for (const t of await small(w)) note(s.name, w, 'small target', t)
       for (const t of said.filter((t) => !/status of 4(0[0-9]|10)|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }

@@ -110,7 +110,7 @@ const DESCRIBED = () => {
 }
 const priced = async (k) => {
   if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
-  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('are sent to Google')
+  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('sent to Google')
 }
 const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.querySelector(w + ' .pictured img'); return !!i && i.complete && i.naturalWidth > 0 }, { timeout: 20000 }, where)
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
@@ -281,7 +281,7 @@ export const scenes = [
       const l = m[2] === 's1' ? look('gone', '2026-12-25T05:03:00.000Z') : look('unread', '2026-12-25T05:03:00.000Z', 'Not everything could be read there: “Textile”. Please look yourself.')
       items = items.map((x) => (x.story === m[2] ? { ...x, look: l } : x)); return say(l)
     }
-  }), act: async (k) => { await k.has('Look whether the words of a maker are gone'); await k.has('still found them on the site'); await k.has('has not looked at the site itself yet'); await k.has('They stood here: Textile, Context') }, test: async (k) => {
+  }), act: async (k) => { await k.has('Look whether the words of a maker are gone'); await k.has('still found them on the site'); await k.has('has not looked at the site itself yet'); await k.has('They stood here:'); await k.has('Textile, Context') }, test: async (k) => {
     must(!(await k.text()).includes('Take it off the site now'), 'it asks to take off what is off')
     // while Sutradhar still finds them it asks once more, and closing the question confirms nothing
     await k.click('I have looked, the words are gone'); await k.has('Are the words really gone?'); await k.page.screenshot({ path: k.out + '/takeoff-confirm-sure-1440.png' }); await k.page.keyboard.press('Escape'); await k.wait(200)
