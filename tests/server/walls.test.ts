@@ -262,6 +262,9 @@ for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: its own records thr
     assert.equal((await ask('GET', `/museums/${m}/readings?type=${type}&id=${rec.id}`, me)).body.items[0].holds, false, 'the mark falls away')
     await go('DELETE', '/museums/:m/readings/:type/:id/:lang', p)
   }
+  // back to what the build brings: only where there are releases
+  await go('POST', '/museums/:m/build/back', {}, {}, m === 'stone' ? {} : { status: 409 })
+  if (m === 'stone') { assert.equal((await stored(rec.id)).title, title); assert.equal((await stored(last.id)).title, last.title) }
 })
 
 test('every kind of record of every museum goes through: what its build brings is accepted and written back as it is', async () => {
@@ -334,7 +337,7 @@ test('the key for all museums, and its limit: no row of any museum moves', async
 test('nothing that writes has been left out', () => {
   const content = /changes|publish|batches|readings|cron|back$/, own = /^\/(auth|me|roles|connect|connections|museums$|people\/)/ // of nobody's museum, or of a new one: ground, people, roster, agents, new
   for (const r of ROUTES) if (r.writes && !own.test(r.path)) {
-    const k = `${r.method} ${r.path}`, want = /^\/(services|stop)/.test(r.path) ? ['*'] : /readings|make$/.test(r.path) ? ['clay', 'hand-block'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
+    const k = `${r.method} ${r.path}`, want = /^\/(services|stop)/.test(r.path) ? ['*'] : /readings|make$/.test(r.path) ? ['clay', 'hand-block'] : /build\/back$/.test(r.path) ? ['stone'] : content.test(r.path) ? ['clay', 'hand-block', 'stone'] : [...REAL]
     // at least there: metal publishes too, where a maker's story goes to its site
     assert.deepEqual(want.filter((m) => !used.get(k)?.has(m)), [], k)
   }
