@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 process.chdir(path.join(path.dirname(fileURLToPath(import.meta.url)), '..'))
 const PORT = Number(process.env.PORT) || 3400, DOOR = PORT + 1, DATA = '.data/local', OWNER = 'owner@example.org'
 const stop = (m) => { console.error(`\n${m}\n`); process.exit(1) }
-if (Number(process.versions.node.split('.')[0]) < 24) stop(`This needs Node 24; here is ${process.version}.`)
+if (Number(process.versions.node.split('.')[0]) < 26) stop(`This needs Node 26; here is ${process.version}.`)
 if (!fs.existsSync('node_modules/next')) stop('Type `npm ci` first.')
 
 /** Next reads .env.local by itself, but not over what is set here. */

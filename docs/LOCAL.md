@@ -1,6 +1,6 @@
 # On your own computer
 
-You need Node 24 and this folder. In a terminal, in this folder:
+You need Node 26 and this folder. In a terminal, in this folder:
 
 ```bash
 npm ci

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci
       - name: types
@@ -27,8 +27,6 @@ jobs:
       - name: lint
         if: ${{ !cancelled() }}
         run: npm run lint
-      # Node itself fell over twice in a file that uses PGlite (runs 51649998671 and 51663212364, Node v24.24.0, "Check failed:
-      # jit_page.has_value()."). The cause is known and kept away in src/server/db/local.ts. If it comes again, that was not enough.
       - name: tests
         if: ${{ !cancelled() }}
         run: npm test
@@ -53,7 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       - run: npm ci
       # a store like Amazon's, of this machine only: whether it holds to what we sign

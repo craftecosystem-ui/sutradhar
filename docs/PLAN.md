@@ -37,7 +37,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 ## Stack
 
-Next.js 16.5 (App Router), React 19, TypeScript 7 for the types (6 for the build and the rules of writing), plain CSS with tokens, `pg`, `jose`, `zod`. Node 24. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
+Next.js 16.5 (App Router), React 19, TypeScript 7 for the types (6 for the build and the rules of writing), plain CSS with tokens, `pg`, `jose`, `zod`. Node 26. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
 Read `node_modules/next/dist/docs/` before writing Next code. No visual framework. Font: Hanken Grotesk and Noto, self-hosted.
 
 ## Shape

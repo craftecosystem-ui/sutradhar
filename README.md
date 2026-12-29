@@ -169,7 +169,7 @@ the 22 scheduled languages of India. The lines that cannot be changed have their
 
 ## <img src="docs/readme-kit/assets/icons/terminal.svg" width="32" align="top" alt="">&nbsp; Quick start
 
-You need Node 24. No account, no key and no `.env.local`.
+You need Node 26. No account, no key and no `.env.local`.
 
 ```bash
 git clone https://github.com/craftecosystem-ui/sutradhar.git
