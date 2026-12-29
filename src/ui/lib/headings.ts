@@ -22,7 +22,7 @@ const FRONT: readonly (readonly [string, string])[] = [
 /** The same for the words of the museum: in the order in which a visitor meets them. */
 const WORDS: readonly (readonly [string, string])[] = [
   ['Name of the museum', 'site'],
-  ['Entrance and loading', 'entry door land arrival partners'],
+  ['Entrance and loading', 'entry door gate land arrival partners'],
   ['Choice of language', 'lang language'],
   ['Buttons and menus', 'hud bar page sheet missing'],
   ['Settings', 'more quality torch'],
