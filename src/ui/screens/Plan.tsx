@@ -17,6 +17,7 @@ import { Sure } from '../controls/Dialog'
 import { Thumb } from '../controls/Thumb'
 import { useToast } from '../controls/Toast'
 import { ItemField } from '../fields/FieldControl'
+import { sayClash } from '../lib/clash'
 import { api, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { needs } from '../lib/fields'
@@ -251,7 +252,7 @@ function OneStand({ own, museum, m, s, here, types, onChanged }: { own: boolean;
       const list = moves(m, r, s, here)
       if (typeof list === 'string') throw new Error(list)
       const o = await change(museum, list, { whole: true })
-      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? (o.conflicts.length ? 'Somebody else changed this meanwhile. Try again.' : 'It is there already.'))
+      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? (o.conflicts.length ? sayClash(o.conflicts) + '. Try again.' : 'It is there already.'))
       toast({ text: list.length > 1 ? `“${r.title}” and “${here[0].title || here[0].id}” change places when you publish.` : `“${r.title}” goes to ${s.name ?? s.id} when you publish.`, undo: () => void takeBack(museum, o.kept).then(onChanged, (e: unknown) => toast({ text: words(e), bad: true })) })
       onChanged()
     } catch (e) {

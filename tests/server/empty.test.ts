@@ -38,5 +38,5 @@ test('the first publication of a work leaves the hour a visit begins in as the m
   const c = await change(me, 'metal', 'sculptures', work.id, 'title', 'Another name'); assert.equal(c.status, 200, JSON.stringify(c.body))
   const p = await publish(me, 'metal', c.body.changes.map((x: { id: number }) => x.id)); assert.equal(p.status, 200, JSON.stringify(p.body))
   const r = await db.one<{ json: { content: { opening: string; pieces: { title: string }[] } } }>("SELECT json FROM content_items WHERE exhibition_id = 'metal-bell' AND id = 'r000001'")
-  assert.deepEqual([r!.json.content.opening, r!.json.content.pieces.map((x) => x.title)], [ownContent('metal').opening[0].hour, ['Another name']]); assert.notEqual(r!.json.content.opening, 'local')
+  assert.deepEqual([r!.json.content.opening, r!.json.content.pieces.length, r!.json.content.pieces[0].title], [ownContent('metal').opening[0].hour, ownContent('metal').sculptures.length, 'Another name']); assert.notEqual(r!.json.content.opening, 'local')
 })

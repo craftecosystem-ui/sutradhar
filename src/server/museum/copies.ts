@@ -30,6 +30,8 @@ const planOf = async (q: Q, m: string): Promise<CopyPlan> => ({ ...PLAN, ...(awa
 
 async function everything(q: Q, m: MuseumInfo): Promise<Kept[]> {
   const all = m.from === 'here' ? [] : (await q.query<{ id: string }>('SELECT id FROM exhibitions WHERE site = $1 ORDER BY id', [m.id])).map((x) => x.id), out: Kept[] = []
+  // before a museum's first request it has no exhibition row, and shows its build all the same
+  if (!all.length && m.from === 'file') all.push(...m.manifest!.exhibitions.filter((e) => e.isDefault).map((e) => e.id))
   for (const t of m.manifest?.types ?? []) for (const ex of t.of === 'exhibition' ? all : [null]) out.push({ type: t.id, exhibition: ex, items: (await readAll(q, m, t, ex)).flatMap((s) => (s.item ? [{ ...s.item, id: s.id }] : [])) })
   // of the ledger only what is set: a line without a value holds what the museum itself says
   const v = valuesOfMuseum(m)
@@ -47,10 +49,20 @@ export async function copyBefore(q: Q, m: MuseumInfo, by: string) { if ((await p
 /** For the scheduler: those that are due, and the old ones away. The newest three stay, however old. */
 export async function copiesDue(db: Db): Promise<number> {
   let n = 0
-  for (const m of await museums(db)) if (m.manifest) {
+  for (const m of await museums(db)) if (m.manifest) try { n += await copyDue(db, m) } catch (e) {
+    // one museum that fails holds up no other, and its own System page says so
+    const why = String((e as { code?: string }).code ?? (e as Error).message).slice(0, 200)
+    console.error(`[sutradhar] no safety copy of ${m.id}:`, why)
+    await db.run("INSERT INTO sd_values (museum, scope, key, json, updated_at) VALUES ($1, 'copies', 'failed', $2, $3) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at", [m.id, json({ at: nowIso(), why }), nowIso()]).catch(() => null)
+  }
+  return n
+}
+async function copyDue(db: Db, m: MuseumInfo): Promise<number> {
+  let n = 0
+  {
     const p = await planOf(db, m.id), last = await db.one<{ at: string }>("SELECT at FROM sd_values, LATERAL (SELECT (json->>'at')::timestamptz AS at) x WHERE museum = $1 AND scope = 'copies' AND key = 'last'", [m.id])
-    if (last && Date.now() - Date.parse(last.at) < HOURS[p.every] * 3600_000 - 300_000) continue
-    if (p.every === 'off') continue
+    if (last && Date.now() - Date.parse(last.at) < HOURS[p.every] * 3600_000 - 300_000) return 0
+    if (p.every === 'off') return 0
     if (await makeCopy(db, m, 'clock', null)) n++
     await db.run("INSERT INTO sd_values (museum, scope, key, json, updated_at) VALUES ($1, 'copies', 'last', $2, $3) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at", [m.id, json({ at: nowIso() }), nowIso()])
     await db.run("DELETE FROM sd_copies WHERE museum = $1 AND why <> 'hand' AND at < $2 AND id NOT IN (SELECT id FROM sd_copies WHERE museum = $1 ORDER BY at DESC, id LIMIT " + ALWAYS_KEPT + ')', [m.id, new Date(Date.now() - p.keep * DAY).toISOString()])
@@ -58,8 +70,17 @@ export async function copiesDue(db: Db): Promise<number> {
   return n
 }
 
+/** Nights (or hours, or weeks) that went by without the clock having looked. An unchanged museum has been looked at, and needs no second copy. */
+async function missing(q: Q, m: string, plan: CopyPlan): Promise<Copies['missing']> {
+  const at = async (key: string) => (await q.one<{ json: { at: string; why?: string } }>("SELECT json FROM sd_values WHERE museum = $1 AND scope = 'copies' AND key = $2", [m, key]))?.json, last = await at('last'), failed = await at('failed')
+  const since = last?.at ?? (await q.one<{ at: string | null }>('SELECT max(at) AS at FROM sd_copies WHERE museum = $1', [m]))?.at ?? failed?.at, turn = HOURS[plan.every] * 3600_000
+  if (plan.every === 'off' || !since) return null
+  const late = Math.floor((Date.now() - Date.parse(since) - 2 * 3600_000) / turn), why = failed && failed.at > since ? (failed.why ?? null) : null
+  return late >= 1 || why ? { since, nights: Math.max(1, late), why } : null
+}
 async function list(c: Call): Promise<Copies> {
-  return { plan: await planOf(c.db, c.museum.id), checkedAt: (await c.db.one<{ json: { at: string } }>("SELECT json FROM sd_values WHERE museum = $1 AND scope = 'copies' AND key = 'last'", [c.museum.id]))?.json.at ?? null, items: (await c.db.query<Row>(`SELECT ${FIELDS} FROM sd_copies WHERE museum = $1 ORDER BY at DESC, id LIMIT 200`, [c.museum.id])).map(toCopy) }
+  const plan = await planOf(c.db, c.museum.id)
+  return { plan, missing: await missing(c.db, c.museum.id, plan), checkedAt: (await c.db.one<{ json: { at: string } }>("SELECT json FROM sd_values WHERE museum = $1 AND scope = 'copies' AND key = 'last'", [c.museum.id]))?.json.at ?? null, items: (await c.db.query<Row>(`SELECT ${FIELDS} FROM sd_copies WHERE museum = $1 ORDER BY at DESC, id LIMIT 200`, [c.museum.id])).map(toCopy) }
 }
 async function putPlan(c: Call): Promise<Copies> {
   const b = await c.json(), was = await planOf(c.db, c.museum.id)

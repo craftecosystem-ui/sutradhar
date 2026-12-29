@@ -20,7 +20,8 @@ import { looksDue } from './site'
 import { beginRoutines } from './routines'
 
 export async function doWhatIsDue(db: Db) {
-  const items = await publishDue(db)
+  // whatever happens to one publication, the safety copies and the rest go on
+  const items = await publishDue(db).catch((e) => { console.error('[sutradhar] the scheduler’s publications failed:', (e as { code?: string }).code ?? (e as Error).stack); return [] })
   // each for itself: one that fails holds up none of the others
   const also = async (what: string, f: (db: Db) => Promise<number>) => { try { return what === 'agents' || what === 'guide' || what === 'looking at links' ? await f(db) : await alone(db, what, () => f(db)) } catch (e) { console.error(`[sutradhar] the scheduler’s ${what} failed:`, (e as { code?: string }).code ?? (e as Error).stack); return null } }
   // the links and the sites last: whatever costs money or waits for somebody comes before them

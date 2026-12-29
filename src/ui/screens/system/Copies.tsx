@@ -1,6 +1,6 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ChangesAnswer, Copies as All, Copy, CopyPlan } from '../../../shared/types'
 import { Dialog, Sure } from '../../controls/Dialog'
 import { SelectField, Tick } from '../../controls/Field'
@@ -10,10 +10,22 @@ import { api, path, words } from '../../lib/api'
 import { apiAt } from '../../lib/base'
 import { may, useMe } from '../../lib/me'
 import { href } from '../../lib/pages'
+import { ended } from '../../lib/publications'
 import { know, refresh, useGet } from '../../lib/useGet'
 import { count, size, when } from '../../lib/when'
 
 const WHY: Record<Copy['why'], string> = { hand: 'Made by hand', clock: 'Made by the clock', publishing: 'Before publishing' }
+/** The nightly copy did not come: said loudly, with the reason where it is known. */
+export function CopiesMissing({ of, children }: { of: All['missing'] | undefined; children?: ReactNode }) {
+  return of ? (
+    <div className="line-off line" role="alert">
+      <span className="grow">
+        <b>{of.nights > 1 ? `No copy was made for ${of.nights} nights` : 'Last night no copy was made'}.</b> The last one is of {when(of.since)}. {of.why ? ended(of.why) : ''}
+      </span>
+      {children}
+    </div>
+  ) : null
+}
 export function Copies({ museum }: { museum: string }) {
   const me = useMe()
   const toast = useToast()
@@ -53,6 +65,7 @@ export function Copies({ museum }: { museum: string }) {
         <Loaded got={got} what="Reading the copies">
           {(c) => (
             <>
+              <CopiesMissing of={c.missing} />
               <div className="pair">
                 <SelectField label="Made" disabled={!owner} value={c.plan.every} options={[{ value: 'night', label: 'Every night' }, { value: 'hour', label: 'Every hour' }, { value: 'week', label: 'Every week' }, { value: 'off', label: 'Only by hand' }]} onPick={(every) => void plan({ every })} />
                 <SelectField label="Kept for" disabled={!owner} value={String(c.plan.keep)} options={[...new Set([7, 30, 90, 365, c.plan.keep])].sort((a, b) => a - b).map((d) => ({ value: String(d), label: count(d, 'day') }))} onPick={(v) => void plan({ keep: Number(v) })} />

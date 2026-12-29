@@ -1,0 +1,96 @@
+/** What a museum's build brings and the database does not know: on show, in every draft, release and copy, and never lost by a publication. */
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import type { Db } from '../../src/server/db'
+import { gunzipSync } from 'node:zlib'
+import { ask, OWNER, signIn } from './world'
+import { base, change, HOMES, item, ownContent, publish, realWorld } from './museums'
+
+let db: Db, me: string
+before(async () => { db = await realWorld(); me = await signIn(db, OWNER) })
+after(() => db.close())
+
+interface Release { content: { pieces: { id: string; title: string; text?: string }[]; film: unknown[] }; over: { pieces: Record<string, object>; added: { id: string }[]; gone: string[]; film?: unknown } }
+const TYPE: Record<string, string> = { stone: 'sculptures', metal: 'sculptures' }
+const ids = (r: { status: number; body: { changes: { id: number }[] } }) => { assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.changes.map((x) => x.id) }
+const out = async (m: string, i: number[]) => { const p = await publish(me, m, i); assert.equal(p.status, 200, JSON.stringify(p.body).slice(0, 600)); return p.body }
+const newest = async (m: string) => (await db.one<{ json: Release }>("SELECT json FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-releases' ORDER BY id DESC LIMIT 1", [HOMES[m]]))!.json
+const live = async (m: string) => (await db.one<{ json: { release: number } }>("SELECT json FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-state' AND id = 'live'", [HOMES[m]]))?.json.release ?? 0
+const drop = (m: string, some: string[]) => db.run(`DELETE FROM content_items WHERE exhibition_id = $1 AND collection = 'objects' AND id IN (${some.map((_, i) => `$${i + 2}`).join(', ')})`, [HOMES[m], ...some])
+
+for (const m of ['stone', 'metal']) test(`${m}: 52 works the database does not know are listed, can be changed, and survive a publication`, async () => {
+  const own = ownContent(m)[TYPE[m]], shown = own.filter((p) => p.held !== true && p.visible !== false).map((p) => p.id), few = own.slice(-52).map((p) => p.id), mine = shown.find((i) => !few.includes(i))!, other = shown.findLast((i) => few.includes(i))!
+  await drop(m, few)
+  const rows = (await ask('GET', `/museums/${m}/records?type=${TYPE[m]}&limit=500`, me)).body; assert.equal(rows.total, own.length); assert.equal((await ask('GET', `/museums/${m}/records/${TYPE[m]}/${other}`, me)).body.built, true)
+  const first = await out(m, ids(await change(me, m, TYPE[m], mine, 'title', 'A curator’s title'))); let r = await newest(m)
+  assert.deepEqual(r.content.pieces.map((p) => p.id).sort(), [...shown].sort(), 'not one is gone')
+  assert.deepEqual([Object.keys(r.over.pieces), r.over.added, r.over.gone, r.over.film], [[mine], [], [], undefined], JSON.stringify(r.over).slice(0, 800)); assert.deepEqual(r.over.pieces[mine], { title: 'A curator’s title' })
+  assert.deepEqual([first.words?.[0].before, first.words?.[0].after], [own.find((p) => p.id === mine)!.title, 'A curator’s title'])
+  // one without a row is changed like any other
+  await out(m, ids(await change(me, m, TYPE[m], other, 'title', 'Changed without a row'))); r = await newest(m)
+  assert.equal(r.content.pieces.length, shown.length); assert.deepEqual(Object.keys(r.over.pieces).sort(), [mine, other].sort())
+  // undone, and the history says what
+  const back = await ask('POST', `/museums/${m}/batches/${first.number}/back`, me); assert.ok([200, 202].includes(back.status), JSON.stringify(back.body).slice(0, 400))
+})
+
+test('back to what the build brings: an action of the history, a publication like any other', async () => {
+  const m = 'metal', waits = await change(me, m, 'sculptures', ownContent(m).sculptures[5].id, 'title', 'Still a draft'); assert.equal(waits.status, 200)
+  assert.ok((await live(m)) > 0); assert.equal((await ask('GET', `/museums/${m}/batches`, me)).body.canBuild, true)
+  const b = await ask('POST', `/museums/${m}/build/back`, me, {}); assert.equal(b.status, 200, JSON.stringify(b.body)); assert.equal(b.body.build, true); assert.equal(await live(m), 0)
+  const list = (await ask('GET', `/museums/${m}/batches`, me)).body; assert.deepEqual([list.canBuild, list.items[0].build], [false, true])
+  assert.equal((await ask('POST', `/museums/${m}/build/back`, me, {})).status, 409, 'nothing more to go back to')
+  const own = ownContent(m).sculptures; for (const p of own.slice(0, 3)) assert.equal((await ask('GET', `/museums/${m}/records/sculptures/${p.id}`, me)).body.published.title, p.title)
+  // the draft that waited can still go out, over the build
+  await out(m, ids(waits)); assert.deepEqual(Object.keys((await newest(m)).over.pieces), [own[5].id])
+})
+
+test('a release from before, made of an older build, loses none of the newer works at the next publication', async () => {
+  const m = 'metal', own = ownContent(m).sculptures, shown = own.filter((p) => p.held !== true && p.visible !== false), r = await newest(m), { over: _over, ...old } = r as Release & Record<string, unknown>
+  void _over
+  const fresh = shown.slice(-4).map((p) => p.id); await drop(m, fresh); await db.run("DELETE FROM content_revisions WHERE exhibition_id = $1 AND item_id = $2", [HOMES[m], fresh[0]])
+  await db.run("UPDATE content_items SET json = $2 WHERE exhibition_id = $1 AND collection = 'stone-releases' AND id = (SELECT max(id) FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-releases')", [HOMES[m], JSON.stringify({ ...old, content: { ...r.content, pieces: r.content.pieces.filter((p) => !fresh.includes(p.id)) } })])
+  await out(m, ids(await change(me, m, 'sculptures', shown[7].id, 'title', 'One more')))
+  assert.equal((await newest(m)).content.pieces.length, shown.length); assert.deepEqual((await newest(m)).over.gone, [])
+})
+
+test('the walk: its stops are there to be changed, and one more does not take the others', async () => {
+  for (const [m, type] of [['stone', 'film'], ['metal', 'film'], ['clay', 'tour']] as const) {
+    if (type === 'tour') await db.run("UPDATE exhibitions SET tour = NULL WHERE site = $1", [m]); else await db.run("DELETE FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-settings' AND id = 'film'", [HOMES[m]])
+    const r = (await ask('GET', `/museums/${m}/records/${type}/${type}`, me)).body, stops = r.draft?.stops as unknown[]
+    assert.equal(stops?.length, (ownContent(m)[type][0].stops as unknown[]).length, `${m}: ${JSON.stringify(r).slice(0, 200)}`)
+    assert.equal((await change(me, m, type, type, 'stops', [...stops, stops.at(-1)])).status, 200)
+    assert.equal(((await ask('GET', `/museums/${m}/records/${type}/${type}`, me)).body.draft.stops as unknown[]).length, stops.length + 1)
+  }
+})
+
+test('two windows of the same person: the second is told, and overwrites nothing', async () => {
+  const id = ownContent('stone').sculptures[9].id, b = await base(me, 'stone', 'sculptures', id), save = (value: string, from: string) => ask('POST', '/museums/stone/changes', me, { edits: [{ type: 'sculptures', id, path: 'text', value, base: from }] })
+  const one = await save('From the first window.', b); assert.equal(one.status, 200)
+  const two = await save('From the second.', b); assert.equal(two.status, 409); assert.equal(two.body.conflicts[0].mine, true); assert.equal(two.body.conflicts[0].theirs, 'From the first window.')
+  assert.equal((await save('Once more from the first.', one.body.bases[`sculptures/${id}`])).status, 200, 'one’s own next step goes on')
+})
+
+test('a safety copy holds the works without a row; one museum that fails holds up no other, and a night that is missing is said', async () => {
+  const m = 'stone', own = ownContent(m).sculptures; await drop(m, own.slice(-52).map((p) => p.id)); await db.run("DELETE FROM content_revisions WHERE exhibition_id = $1 AND op = 'delete'", [HOMES[m]])
+  const c = await ask('POST', `/museums/${m}/copies`, me); assert.equal(c.status, 201)
+  const kept = JSON.parse(gunzipSync(Buffer.from((await db.one<{ b: string }>("SELECT encode(content, 'base64') AS b FROM sd_copies WHERE id = $1", [c.body.id]))!.b, 'base64')).toString()) as { type: string; items: unknown[] }[]
+  assert.equal(kept.find((k) => k.type === 'sculptures')!.items.length, own.length)
+  const last = async (x: string, at: string) => db.run("INSERT INTO sd_values (museum, scope, key, json, updated_at) VALUES ($1, 'copies', 'last', $2, $3) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json", [x, JSON.stringify({ at }), at]), ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
+  await last(m, ago(76)); const gone = (await ask('GET', `/museums/${m}/copies`, me)).body.missing; assert.equal(gone.nights, 3)
+  await last(m, ago(25)); assert.equal((await ask('GET', `/museums/${m}/copies`, me)).body.missing, null, 'a little late is not missing')
+  for (const x of ['clay', 'hand-block', 'stone', 'metal']) await last(x, ago(80))
+  // clay cannot be written: the trigger refuses its copy
+  await db.run("CREATE FUNCTION no_clay() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.museum = 'clay' THEN RAISE EXCEPTION 'no room'; END IF; RETURN NEW; END $$"); await db.run('CREATE TRIGGER no_clay BEFORE INSERT ON sd_copies FOR EACH ROW EXECUTE FUNCTION no_clay()')
+  process.env.CRON_SECRET = 'the-word'; const r = await ask('GET', '/cron', null, undefined, { authorization: 'Bearer the-word' }); assert.equal(r.status, 200, JSON.stringify(r.body))
+  const seen = async (x: string) => (await ask('GET', `/museums/${x}/copies`, me)).body
+  for (const x of ['hand-block', 'stone', 'metal']) { const s = await seen(x); assert.equal(s.missing, null, x); assert.ok(Date.now() - Date.parse(s.checkedAt) < 60_000, x) }
+  const clay = await seen('clay'); assert.equal(clay.missing.nights, 3); assert.ok(clay.missing.why)
+})
+
+test('a work a curator put there of their own stays through it all, and a work that was deleted stays away', async () => {
+  const m = 'stone', own = ownContent(m).sculptures, shown = own.filter((p) => p.held !== true && p.visible !== false), gone = shown[11].id
+  const d = await ask('POST', `/museums/${m}/changes`, me, { edits: [{ type: 'sculptures', id: gone, op: 'delete', path: '', value: null, base: await base(me, m, 'sculptures', gone) }] }); await out(m, ids(d))
+  let r = await newest(m); assert.deepEqual([r.over.gone, r.content.pieces.some((p) => p.id === gone)], [[gone], false]); assert.equal((await ask('GET', `/museums/${m}/records/sculptures/${gone}`, me)).status, 404)
+  await item(db, HOMES[m], 'objects', 'a-guest', { ...own[11], kind: 'stone-piece', id: 'a-guest', title: 'A guest' }, 900)
+  await out(m, ids(await change(me, m, 'sculptures', 'a-guest', 'title', 'The guest'))); r = await newest(m); assert.deepEqual([r.over.added.map((p) => p.id), r.over.gone], [['a-guest'], [gone]])
+})

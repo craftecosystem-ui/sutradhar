@@ -22,6 +22,7 @@ const D = {
   tick: 'M4.500 10.500 8.200 14l7.300-8',
   check: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM6.900 10.200 9 12.300l4.100-4.500',
   undo: 'M7 4 3.700 7.300 7 10.600M4 7.300h7.200a4.300 4.300 0 0 1 0 8.700H7.500',
+  redo: 'M13 4l3.300 3.300L13 10.600M16 7.300H8.800a4.300 4.300 0 0 0 0 8.700H12.500',
   clock: 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 6v4.200l2.700 1.700',
   bin: 'M4 6h12M8 6V3.800h4V6M5.500 6l.7 10.500h7.600L14.500 6M8.500 9v4.700M11.500 9v4.700',
   out: 'M8 4.500H4v11.500h11.500V12M11.500 4H16v4.500M15.800 4.200 9.500 10.500',
@@ -58,7 +59,7 @@ const D = {
 } as const
 export type IconName = keyof typeof D
 /** What points along the line of reading points the other way from right to left. */
-const TURNS = new Set<IconName>(['next', 'back', 'undo', 'out', 'walk'])
+const TURNS = new Set<IconName>(['next', 'back', 'undo', 'redo', 'out', 'walk'])
 export const ICONS = Object.keys(D) as IconName[]
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (

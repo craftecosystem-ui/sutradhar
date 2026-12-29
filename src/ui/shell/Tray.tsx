@@ -8,6 +8,7 @@ import { typeOf } from '../../shared/manifest'
 import type { Change, CheckAnswer, RecordAnswer } from '../../shared/types'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
+import { isMine } from '../lib/clash'
 import { change, takeBack } from '../lib/edits'
 import { may, mayTakeBack, useMe, useOpenDrafts, useOutbox } from '../lib/me'
 import { recordHref } from '../lib/museum'
@@ -74,7 +75,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
   const { near, far } = sorted(checked?.problems ?? [], list)
   const blocks = near.filter((p) => p.level === 'block').length
   const warns = near.length - blocks
-  const said = !checked ? '' : checked.conflicts.length ? 'Somebody else changed something' : blocks ? `${count(blocks, 'thing')} to put right` : warns ? `May go out, ${warns} to look at` : 'Nothing stands in the way'
+  const said = !checked ? '' : checked.conflicts.length ? (isMine(checked.conflicts) ? 'You changed something in another window' : 'Somebody else changed something') : blocks ? `${count(blocks, 'thing')} to put right` : warns ? `May go out, ${warns} to look at` : 'Nothing stands in the way'
   const groups = [...Map.groupBy(list, (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()]
   return (
     <section className={'tray' + (open ? ' open' : '')} aria-label="Changes not yet published">

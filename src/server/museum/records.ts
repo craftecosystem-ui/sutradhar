@@ -53,7 +53,7 @@ export async function listRecords(c: Call): Promise<Records> {
       if (!item) continue
       const at = roomOf(manifest, t, item), row: RecordRow = {
         type: t.id, id: s.id, exhibition: place, title: titleOf(t, item, s.id), picture: t.picturePath ? ((getAt(item, t.picturePath) as string | undefined) ?? null) : null, room: at.room, stand: at.stand,
-        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by, ...lastOf(s, l),
+        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by, ...lastOf(s, l), ...(s.built ? { built: true as const } : {}),
       }
       all.push(row)
     }
@@ -109,7 +109,7 @@ export async function oneRecord(c: Call): Promise<RecordAnswer> {
   const { problem } = draft && drafts.length ? tryClean(await gateFor(m), t, draft, s.item, { admin: c.access.rights.includes('publish') && !c.who.agent }) : { problem: null }
   return {
     type: t.id, id, exhibition: ex, title: titleOf(t, draft ?? s.item, id), state: stateOf(s.item, draft, seen, open), published: s.item, draft, seen: seen === undefined ? s.item : seen,
-    base: baseOf(s, open), hold: await holdOf(c.db, m.id, t.id, ex, id, !!c.who.agent), updatedAt: s.at, updatedBy: s.by, values: valuesOf(typesOf(m), t, s.item, draft, open), changes: open.map((x) => toChange(m, x, isStale(s, x))),
+    base: baseOf(s, open), hold: await holdOf(c.db, m.id, t.id, ex, id, !!c.who.agent), updatedAt: s.at, updatedBy: s.by, ...(s.built ? { built: true as const } : {}), values: valuesOf(typesOf(m), t, s.item, draft, open), changes: open.map((x) => toChange(m, x, isStale(s, x))),
     conflicts: drafts.filter((x) => isStale(s, x)).map((x) => conflictOf(t, s, x, open)), problems: problem ? [problem] : [],
   }
 }

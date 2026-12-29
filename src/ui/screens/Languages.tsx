@@ -15,6 +15,7 @@ import { api, path, words } from '../lib/api'
 import { download, fromCsv, toCsv } from '../lib/csv'
 import { change } from '../lib/edits'
 import { may, useKeep, useMe, useOutbox } from '../lib/me'
+import { href } from '../lib/pages'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { editOf, laidOver, ofRecord } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
@@ -39,12 +40,22 @@ export function Languages() {
     <Loaded got={got} what="Reading the museum">
       {(m) => {
         const langs = m.languages.filter((l) => l.id !== 'en')
-        if (!langs.length || !hasWords(m).length)
+        if (langs.length && !hasWords(m).length)
+          return (
+            <>
+              <Title right={madeHere(m) ? <Add museum={museum} m={m} /> : null}>Languages</Title>
+              <Empty title={`This museum speaks ${count(m.languages.length, 'language')}`}>
+                <p>{m.languages.map((l) => l.name).join(', ')}. Their words lie under Everything, below the heading Languages.</p>
+                <Link className="btn main" href={href(museum, 'everything') + '?area=languages'}>To the words</Link>
+              </Empty>
+            </>
+          )
+        if (!langs.length)
           return (
             <>
               <Title right={madeHere(m) ? <Add museum={museum} m={m} /> : null}>Languages</Title>
               <Empty title="This museum keeps no translations yet">
-                <p>{langs.length ? 'None of its kinds of content has a place for words in other languages.' : madeHere(m) ? 'It speaks only English so far.' : 'Its manifest names no language besides English.'}</p>
+                <p>{madeHere(m) ? 'It speaks only English so far.' : 'Its manifest names no language besides English.'}</p>
               </Empty>
             </>
           )

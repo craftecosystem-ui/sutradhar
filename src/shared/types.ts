@@ -59,6 +59,8 @@ export interface Conflict {
   at: string | null
   /** The record's stamp now. */
   base: string
+  /** The other version is the same person's own, from another window. */
+  mine?: true
   /** The change that waits, when it was already saved as a draft. */
   change?: number
 }
@@ -279,6 +281,8 @@ export interface RecordRow {
   state: RecordState
   /** Give back with an edit. */
   base: string
+  /** It comes from the museum's build; nobody has changed it here. */
+  built?: true
   /** The record with the drafts in it. */
   item: Item
   /** Proposals that wait on it. */
@@ -329,6 +333,8 @@ export interface RecordAnswer {
   /** What visitors see, when the museum shows releases or has its own live copy; otherwise the same as `published`. */
   seen: Item | null
   base: string
+  /** It comes from the museum's build; nobody has changed it here. */
+  built?: true
   /** Somebody has taken it over from the agents. */
   hold: Hold | null
   updatedAt: string | null
@@ -445,6 +451,12 @@ export interface Batch {
   release: number | null
   /** Put back: the publication whose state this one brought back. */
   restored: number | null
+  /** Put back: the one publication that this undid; null: several. */
+  of?: number | null
+  /** It went back to what the museum's build brings. */
+  build?: true
+  /** The first three things it changed. */
+  words?: { title: string; label: string; before: Json; after: Json }[]
   /** Visitors see this one now. */
   live: boolean
   /** Why a planned one did not go out. */
@@ -453,7 +465,8 @@ export interface Batch {
   exhibition: string | null
   records: { type: string; id: string; title: string; op: 'create' | 'update' | 'delete' | 'restore' }[]
 }
-export type Batches = Page<Batch>
+/** `canBuild`: POST /museums/:m/build/back { exhibition? } (publisher) goes back to what the museum's build brings; answers a Batch. */
+export interface Batches extends Page<Batch> { canBuild: boolean }
 
 /** GET /museums/:m/history?type&id&exhibition: from the museum's own history, so saves in its studio are here too. */
 export interface Version {
@@ -915,7 +928,7 @@ export interface PublishRule { id: string; name: string; help: string; on: boole
 export interface PublishRules { items: PublishRule[] }
 
 /** GET /museums/:m/copies; POST makes one now; PUT (owner) a CopyPlan or a part of it. GET …/copies/:id: the file. POST …/copies/:id/back: drafts of all that differs; 409 while drafts wait. DELETE (owner). */
-export interface Copies { plan: CopyPlan; /** When the clock last looked; null: it has not run yet. */ checkedAt: string | null; items: Copy[] }
+export interface Copies { plan: CopyPlan; /** The clock has missed its turn: since when, how many times, and why, if that is known. */ missing: { since: string; nights: number; why: string | null } | null; /** When the clock last looked; null: it has not run yet. */ checkedAt: string | null; items: Copy[] }
 /** `keep`: days. `before`: also before every publication. */
 export interface CopyPlan { every: 'off' | 'hour' | 'night' | 'week'; keep: number; before: boolean }
 export interface Copy { id: string; why: 'hand' | 'clock' | 'publishing'; by: string | null; at: string; size: number; records: number }

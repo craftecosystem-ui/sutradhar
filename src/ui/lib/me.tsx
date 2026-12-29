@@ -5,7 +5,7 @@ import type { ChangesAnswer, ApiError as Refusal, Change, Me, Page, Right } from
 import type { ContentType, Manifest } from '../../shared/manifest'
 import { api, ApiError, path } from './api'
 import { inWords, needs } from './fields'
-import { Outbox, type Answer, type Edit, type Kept, type Shelf } from './outbox'
+import { ourSaves, Outbox, type Answer, type Edit, type Kept, type Shelf } from './outbox'
 import { know, refresh, renew, useGet } from './useGet'
 
 const MeCtx = createContext<Me | null>(null)
@@ -58,7 +58,7 @@ async function send(museum: string, edits: Edit[]): Promise<Answer> {
   }
 }
 export function MeProvider({ me, children }: { me: Me; children: ReactNode }) {
-  const box = useMemo(() => new Outbox(me.person.id, shelf(), send), [me.person.id])
+  const box = useMemo(() => new Outbox(me.person.id, shelf(), send, undefined, ourSaves), [me.person.id])
   useEffect(() => {
     box.start()
     const now = () => void box.flush()

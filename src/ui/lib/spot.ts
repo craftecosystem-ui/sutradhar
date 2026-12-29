@@ -15,10 +15,10 @@ export function spotFor(size: { w: number; h: number }, view: { w: number; h: nu
   }
   return best
 }
-/** What can be pressed or filled in now, as it lies in the window; six pixels around it stay free as well. */
+/** What can be pressed or filled in now, and the names of the fields, as it lies in the window; six pixels around it stay free as well. */
 export function thingsOn(page: Document, not: Element): Thing[] {
   const top = [...page.querySelectorAll('dialog[open]')].at(-1) ?? page.body
-  return [...top.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex="0"], [role=option], iframe')].flatMap((e) => {
+  return [...top.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex="0"], [role=option], iframe, label, legend, .name')].flatMap((e) => {
     if (not.contains(e) || e.closest('[inert]')) return []
     const b = e.getBoundingClientRect()
     if (!b.width || !b.height || b.bottom < 0 || b.top > window.innerHeight) return []

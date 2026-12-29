@@ -4,6 +4,7 @@ import type { Hit, LogEntry, Page } from '@/shared/types'
 import type { Call } from '../api/call'
 import type { Param } from '../db'
 import { bad } from '../errors'
+import { apart, beside } from './alike'
 import { isDown, orderOf, wordsIn } from './order'
 import { getAt, roomOf, titleOf } from './paths'
 import { museums } from './registry'
@@ -58,7 +59,7 @@ export async function search(c: Call): Promise<{ items: Hit[] }> {
     add({ kind: 'museum', museum: m.id, type: null, id: m.id, title: m.name, line: m.craft }, m.craft)
     const man = m.manifest
     if (man) {
-      for (const r of man.rooms) add({ kind: 'room', museum: m.id, type: null, id: r.id, title: r.name, line: m.name })
+      for (const r of apart(man.rooms.map((r) => ({ ...r, title: r.name, line: m.name })), [(r) => man.levels.find((l) => l.id === r.level)?.name, (r) => { const n = beside(r, man.rooms); return n && `beside ${n}` }])) add({ kind: 'room', museum: m.id, type: null, id: r.id, title: r.name, line: r.line })
       for (const s of man.settings) add({ kind: 'setting', museum: m.id, type: s.type, id: s.id, title: s.label, line: `${m.name}, ${s.heading}` }, s.help ?? '')
       const ex = (await c.db.query<{ id: string; title: string }>('SELECT id, title FROM exhibitions WHERE site = $1 ORDER BY is_default DESC, sort', [m.id]))
       for (const t of man.types.filter((x) => x.many)) for (const e of t.of === 'exhibition' ? ex : [null]) for (const s of await readAll(c.db, m, t, e?.id ?? null)) {
@@ -71,5 +72,7 @@ export async function search(c: Call): Promise<{ items: Hit[] }> {
     for (const t of await c.db.query<{ id: string; title: string }>("SELECT id, title FROM sd_tasks WHERE museum = $1 AND lower(title) LIKE $2 ESCAPE '\\' LIMIT 50", [m.id, like])) add({ kind: 'task', museum: m.id, type: null, id: t.id, title: t.title, line: m.name })
     for (const t of await c.db.query<{ id: string; words: string; room: string }>("SELECT id, words, room FROM sd_points WHERE museum = $1 AND lower(words) LIKE $2 ESCAPE '\\' LIMIT 50", [m.id, like])) add({ kind: 'point', museum: m.id, type: null, id: t.id, title: t.words.slice(0, 120), line: `${m.name}, ${man?.rooms.find((r) => r.id === t.room)?.name ?? t.room}` })
   }
+  const records = out.filter((h) => h.kind === 'record')
+  apart(records, []).forEach((h, i) => { records[i].line = h.line })
   return { items: out.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title)).slice(0, MOST).map(({ rank: _rank, ...h }) => h) }
 }
