@@ -41,7 +41,7 @@ const TEXTS = /(i18n\/(en|more\/(home|pages))|config\/home)\.ts$/
 /** Where a museum writes down what can be set: that alone is not reading it. */
 const DECLARES = /sutradhar\/(settings|lines)\.ts$/
 /** A kind of record → where on the owner's list it belongs. */
-const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', visit: 'visitors', ease: 'visitors',
+const AREA = { introduction: 'home', welcome: 'home', opening: 'home', exhibitions: 'home', tour: 'walks', film: 'walks', makers: 'bazaar', listings: 'bazaar', search: 'search', walking: 'walking', light: 'sky', quality: 'quality', sound: 'sound', works: 'works', pictures: 'works', visit: 'visitors', ease: 'visitors',
   rooms: 'rooms', sky: 'sky', walks: 'walks', games: 'games', map: 'map', home: 'home', front: 'home', words: 'languages', bazaar: 'bazaar', visitors: 'visitors', languages: 'languages', look: 'look' }
 const git = (repo, ...a) => execFileSync('git', ['-C', repo, '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
@@ -118,12 +118,12 @@ async function settingsOf(root, dir, tmp, name = 'settings') {
   return import(pathToFileURL(join(tmp, `${name}.mjs`)).href)
 }
 const formOf = (f) => ({
-  number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
+  number: { control: 'slider', min: f.min, max: f.max, step: f.step, unit: f.unit, least: f.least }, switch: { control: 'switch' }, picture: { control: 'file', accept: 'image' },
   choice: { control: 'choice', options: f.options?.map(([value, label]) => ({ value, label })) }, text: { control: f.long ? 'longtext' : 'text', maxLength: f.most },
-  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })), whole: /^(all|as)\b/.test(f.says ?? '') || undefined }, lines: { control: 'lines', maxLength: f.longest }, pairs: { control: 'pairs', maxLength: f.longest },
+  sound: { control: 'file', accept: 'audio' }, colour: { control: 'colour' }, list: { control: 'list', options: f.options?.map(([value, label]) => ({ value, label })), whole: /^(all|as)\b/.test(f.says ?? '') || undefined, least: f.least }, lines: { control: 'lines', maxLength: f.longest }, pairs: { control: 'pairs', maxLength: f.longest },
   date: { control: 'date' }, link: { control: 'text', maxLength: 500 }, point: { control: 'point' }, spot: { control: 'spot' },
 })[f.kind]
-const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'whole', 'accept', 'to', 'translations']
+const FORM = ['control', 'min', 'max', 'step', 'unit', 'maxLength', 'options', 'whole', 'least', 'accept', 'to', 'translations']
 /** A value of the museum's own that lies between two steps gets steps that meet it: else the slider could never come back to it. */
 const meet = (form, now) => {
   if (typeof now !== 'number' || form?.control !== 'slider') return form

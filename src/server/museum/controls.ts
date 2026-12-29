@@ -104,6 +104,7 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
       if (typeof v !== 'number' || !Number.isFinite(v)) return `${name} is a number.`
       if (f.min !== undefined && v < f.min) return `${name} is at least ${f.min}${unit}.`
       if (f.max !== undefined && v > f.max) return `${name} is at most ${f.max}${unit}.`
+      if (f.least !== undefined && v !== 0 && v < f.least) return `${name} is 0, or at least ${f.least}${unit}.`
       const n = f.step && (v - (f.min ?? 0)) / f.step
       return n !== undefined && Math.abs(n - Math.round(n)) > 1e-6 ? `${name} goes in steps of ${f.step}${unit}${f.min ? ` from ${f.min}` : ''}.` : null
     }
@@ -115,10 +116,11 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
     case 'stand': return man.stands.some((s) => s.id === v) ? null : `${name} is one of the stands.`
     case 'item': return isText(v) && f.to && (await isRecord(q, m, f.to, v)) ? null : `${name} names a record that does not exist.`
     case 'point': return Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : `${name} is three numbers.`
-    case 'spot': return Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && x >= 0 && x <= 1) ? null : `${name} is two numbers from 0 to 1: from the left and from the top.`
+    case 'spot': return Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && x >= 0 && x <= 1 && Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6) ? null : `${name} is two numbers from 0 to 1, with three decimals at most: from the left and from the top.`
     case 'list': if (f.options) {
       const known = f.options.map((o) => o.value)
       if (f.whole && Array.isArray(v) && !v.length) return `${name} needs at least one. Without a value of its own all of them hold.`
+      if (f.least && Array.isArray(v) && v.length && v.length < f.least) return `${name} is none, or at least ${f.least}.`
       return Array.isArray(v) && new Set(v).size === v.length && v.every((x) => known.includes(x as string)) ? null : `${name} is any of ${f.options.map((o) => o.label).join(', ')}, each once.`
     }
     return Array.isArray(v) ? null : `${name} is a list.`

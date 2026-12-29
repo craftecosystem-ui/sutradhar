@@ -23,8 +23,9 @@ const Json: z.ZodType<unknown> = z.unknown()
 /**
  * Control, limits and choices, with the names and meanings of `Field`. `notBelow`: the line whose value this one may not be under
  * (running, walking). A "list" with `options`: which of these, and in what order; `whole`: without a value all of them hold.
+ * `least`: 0 or at least this much; of a list, none or at least so many.
  */
-export const Form = Field.pick({ control: true, min: true, max: true, step: true, unit: true, maxLength: true, options: true, accept: true, to: true, translations: true }).extend({ notBelow: LineId.optional(), whole: z.boolean().optional() })
+export const Form = Field.pick({ control: true, min: true, max: true, step: true, unit: true, maxLength: true, options: true, accept: true, to: true, translations: true }).extend({ notBelow: LineId.optional(), whole: z.boolean().optional(), least: z.number().optional() })
 export type Form = z.infer<typeof Form>
 
 export const By = z.union([

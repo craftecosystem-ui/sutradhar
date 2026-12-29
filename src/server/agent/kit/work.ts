@@ -33,7 +33,7 @@ export const WORK: Tool[] = [
       }
       const file = await ask<{ url: string }>('PATCH', at(a, `/files/${e(a.id)}`), only(a, ['description', 'licence', 'credit']))
       if (!base) return file
-      const name = decodeURIComponent(new URL(file.url, 'https://x.invalid').pathname.split('/').at(-1)!), r = await ask<ChangesAnswer>('POST', at(a, '/changes'), { why: 'The most important place of the picture', edits: [{ type: 'value', id: FOCUS, path: `work:files/${name}`, value: a.focus, base }] })
+      const name = decodeURIComponent(new URL(file.url, 'https://x.invalid').pathname.split('/').at(-1)!), r = await ask<ChangesAnswer>('POST', at(a, '/changes'), { why: 'The most important place of the picture', edits: [{ type: 'value', id: FOCUS, path: `work:files/${name}`, value: (a.focus as number[]).map((x) => Math.round(x * 1000) / 1000), base }] })
       return { ...file, focusChange: r.changes[0].id }
     } },
   { name: 'put_in_bin', title: 'Put into the bin', description: 'Deletes a task, or a file that nothing in the museum uses, for a person who may do that. It lies in the bin until somebody puts it back (take_from_bin); only an owner removes it for good.', input: { museum: MUSEUM, kind: oneOf('What it is.', ['task', 'file']), id: text('Its id, from list_tasks or find_files.') }, required: ['museum', 'kind', 'id'], scope: 'draft', routes: ['DELETE /museums/:m/tasks/:id', 'DELETE /museums/:m/files/:id'], does: { changes: true, again: false }, output: obj({ ok: B }), run: (ask, a) => ask('DELETE', at(a, `/${a.kind === 'file' ? 'files' : 'tasks'}/${e(a.id)}`)) },

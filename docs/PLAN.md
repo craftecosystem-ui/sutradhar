@@ -14,7 +14,7 @@ This file is the contract between the parts. Change it first, then the code.
 | Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125, metal 1,134 of 1,174 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
-| Routes of the API | 222. Agents may never use 155, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
+| Routes of the API | 227. Agents may never use 160, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
 | Migrations | 24, the newest `026_openings` (there is no `008`) | `src/server/db/migrations.ts` |
 
 ## Rules that are never bent
@@ -305,9 +305,9 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | `compare_controls` and `copy_controls` on the server's own `controls/compare` and `controls/fill` | They work, by code of their own in `src/server/agent/kit/controls.ts` | To be built on those two addresses, so that there is one way |
 | The spoken guide (ElevenLabs, Sarvam) | Proved with stand-ins that answer as the companies' pages say (25 December 2026). No real key was ever used and no real voice heard. Prices are typed in, without tax. Only the stops of clay and hand block play a sound; elsewhere it stays in the library | A trial with a real key, a small limit and one text; for stone a museum that plays it |
 | Gemini as a voice of the guide | Left out. It answers with sound that is not packed (WAV) and is paid by tokens, while everything here joins, stores and prices MP3 by the letter; there is nothing here that packs sound | Something that makes MP3 on the server, and a price by tokens |
-| Writing down a maker’s recording by a machine (`listen`) | Not built: `make` answers 501. The maker’s consent to it is asked for already | An adapter to one company, with the owner’s leave, and a person who corrects the words before the maker sees them |
+| Writing down a maker’s recording by a machine (`listen`) | Built with ElevenLabs only (`src/server/agent/heard.ts`), proved with a stand-in; no real voice was ever sent. Shut until an owner allows it for the museum (`sd_service_uses`, `listen`), and only for a maker who agreed to that use. The words are answered, not stored: a person corrects them and keeps them | A trial with a real key and a recording made for it; Sarvam’s direct way takes only 30 seconds |
 | Translation by a machine | Proved with stand-ins for Sarvam and Anthropic; no real key was ever used and no real translation read. Sarvam knows no glossary: the museum’s words are looked for afterwards, and those missing are named in the proposal. A model gets the glossary, and is checked in the same way. Its estimate is the most it can cost, far above the usual price | A trial with a real key, and somebody who reads each language |
-| Writing down speech, sound effects by a service | Not built; `usable` is false and says so | An adapter to a company, and a use for them |
+| Sound effects by a service | Built with ElevenLabs only, 30 seconds at most, proved with a stand-in. The sound lies in the library, marked as made by a machine | A trial with a real key |
 | Questions to the person with a form inside the program | Not built: a form would ask what the conversation can ask | A tool that needs it |
 | Moving, turning or adding a stand in stone | Not possible from here | A release of that museum |
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
