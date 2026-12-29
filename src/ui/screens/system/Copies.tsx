@@ -72,7 +72,7 @@ export function Copies({ museum }: { museum: string }) {
               </div>
               <Tick label="A copy before every publication" checked={c.plan.before} disabled={!owner} onFlip={(before) => void plan({ before })} />
               <p className="mute small">
-                {c.items[0] ? `The last one: ${when(c.items[0].at)}, ${count(c.items[0].records, 'record')}, ${size(c.items[0].size)}.` : 'There is no copy yet.'} {c.plan.every !== 'off' && !c.checkedAt ? 'The clock that makes them has not run yet.' : ''} Records are copied; pictures and models are named, not copied.
+                {c.items[0] ? `The last one: ${when(c.items[0].at)}, ${count(c.items[0].records, 'record')}, ${size(c.items[0].size)}.` : 'There is no copy yet.'} {c.plan.every !== 'off' && !c.checkedAt ? 'The clock that makes them has not run yet.' : ''} {c.items[0] && c.checkedAt && Date.parse(c.checkedAt) - Date.parse(c.items[0].at) > 3600_000 ? `Looked again ${when(c.checkedAt)}: nothing had changed, so no new copy was needed.` : ''} Records are copied; pictures and models are named, not copied.
               </p>
               <div className="line">
                 <button type="button" className="btn" disabled={busy} onClick={() => void make()}>
