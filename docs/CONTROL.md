@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 7bcc62f | 1542 | 1523 | 0 | 19 | 0 | 21 |
 | hand-block | 6ff23bf | 1125 | 1108 | 0 | 17 | 0 | 11 |
-| metal | 3d941b1 | 1202 | 1162 | 0 | 40 | 0 | 15 |
+| metal | 21c5acf | 1202 | 1162 | 0 | 40 | 0 | 15 |
 | stone | 5aa1f2c | 1809 | 1779 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -1290,7 +1290,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rooms.light` | Brightness of the room | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:31 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | yes | museum/src/metal/engine/engine.ts:382 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | yes | museum/src/metal/engine/engine.ts:381 |
 | `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:37 |
 | `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
 | `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room |  | yes | museum/src/metal/sutradhar/light.ts:39 |
@@ -1342,7 +1342,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:248 |
 | `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:278 |
 | `walking.jump` | Jumping | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:249 |
-| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:372 |
+| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:371 |
 | `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | yes | museum/src/metal/ui/Help.tsx:44 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | yes | museum/src/metal/engine/buzz.ts:7 |
@@ -1360,9 +1360,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | museum/src/metal/engine/post.ts:48 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:58 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:60 |
-| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:51 |
-| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:51 |
-| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:51 |
+| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:52 |
+| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:52 |
+| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:52 |
 
 ### Sound
 
