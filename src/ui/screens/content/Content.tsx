@@ -347,7 +347,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   )
   // what tells one “Fragment” from the next: the first thing the label says of it, then where it is
   const tells = usual(type)[0], tell = type.fields.find((f) => f.path === tells)
-  const under = (r: RecordRow) => { const v = type.picturePath && tells ? at(r.item, tells) : null; return [v ? say(v, tell) : '', r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? '') : roomName(m, r.room), sort === 'changed' && r.changedAt ? dayOf(r.changedAt) : '', sort === 'changedBy' ? (r.changedBy ?? '') : ''].filter(Boolean).join(', ') || 'In no room' }
+  const under = (r: RecordRow) => { const v = type.picturePath && tells ? at(r.item, tells) : null; return [sort === 'changed' && r.changedAt ? dayOf(r.changedAt) : '', sort === 'changedBy' ? (r.changedBy ?? '') : '', v ? say(v, tell) : '', r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? '') : roomName(m, r.room)].filter(Boolean).join(', ') || 'In no room' }
   // the first filled button belongs to the tray as soon as there is something to publish
   const waits = drafts.data?.total ?? drafts.data?.items.length ?? 0
   const none = finds ? (

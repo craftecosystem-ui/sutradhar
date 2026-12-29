@@ -73,7 +73,9 @@ const list = () => page.evaluate(() => {
   return [...top.querySelectorAll('button, a[href], summary, [role=tab], [role=option], [role=menuitem], input[type=checkbox], input[type=radio], select')].filter((e) => e.getClientRects().length && e.checkVisibility() && !e.closest('.skip, .hide, .toasts, [inert]')).map((e) => {
     const name = (e.getAttribute('aria-label') ?? e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90)
       // the number goes on with every publication; the button is the same one
-      .replace(/^(Undo|Put back) Publication \d+.*/, '$1 publication') || '(no name)'
+      .replace(/^(Undo|Put back) Publication \d+.*/, '$1 publication')
+      // so does what waits in a museum, with every task laid out here
+      .replace(/^\d+(fault|proposal|change|task)s? (to|ready|open)/, '$1s $2') || '(no name)'
     const kind = e.getAttribute('role') ?? (e.type === 'checkbox' || e.type === 'radio' ? e.type : e.tagName.toLowerCase())
     const n = (seen[kind + name] = (seen[kind + name] ?? 0) + 1)
     const key = `${kind} “${name}”${n > 1 ? ' ' + n : ''}`
@@ -86,7 +88,7 @@ const list = () => page.evaluate(() => {
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || kind === 'option' || e.className === 'word' || e.closest('.orderlist') ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       // in the tray a name holds the work or the number that is waiting just now: the control is the same without it
-      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^(\d|Changes)/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : shell ? `shell|${kind}|${name.replace(/^\d+/, '').replace(/, \d+ waits?$/, '')}` : `${kind}|${name.replace(/^\d+(?=[a-z])/, '').replace(/^([a-z]+)s\b/, '$1')}`,
+      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^(\d|Changes)/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : shell ? `shell|${kind}|${name.replace(/^\d+/, '').replace(/, \d+ waits?$/, '')}` : `${kind}|${name}`,
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }
@@ -149,7 +151,9 @@ async function screen(route, shellToo, role) {
   await page.goto(address(route), { waitUntil: 'load', timeout: 60000 }); await quiet(300)
   // which museum was looked at last, the columns chosen: as they were, so that the same controls are there again
   const shelf = await page.evaluate(() => JSON.stringify({ ...localStorage })).catch(() => '{}')
-  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await page.goto(address(route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const [i, k] of chain.entries()) { await list(); const x = await press(k); /* a step that is done for good, as "Keep it", is left out when the next can be taken without it */ if (x.gone && chain[i + 1] && (await list(), await ready(chain[i + 1]))) continue; if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
+  // how the lists were sorted and narrowed is kept with the person: a press on another line must not find them so
+  const usualLists = async () => { const l = Object.keys((await api('GET', '/me').catch(() => null))?.body?.prefs?.lists ?? {}); if (l.length) await api('PATCH', '/me', { prefs: { lists: Object.fromEntries(l.map((k) => [k, ''])) } }).catch(() => {}) }
+  const open = async (chain) => { await page.evaluate((s) => { const v = JSON.parse(s); for (const k of Object.keys(localStorage)) if (!k.startsWith('sutradhar.out:') && !(k in v)) localStorage.removeItem(k); for (const [k, x] of Object.entries(v)) if (!k.startsWith('sutradhar.out:')) localStorage.setItem(k, x) }, shelf).catch(() => {}); await usualLists(); await page.goto(address(route), { waitUntil: 'load', timeout: 60000 }); await quiet(300); for (const [i, k] of chain.entries()) { await list(); const x = await press(k); /* a step that is done for good, as "Keep it", is left out when the next can be taken without it */ if (x.gone && chain[i + 1] && (await list(), await ready(chain[i + 1]))) continue; if (x.gone || x.covered) { stop = k + (x.covered ? ' covered by ' + x.covered : ' gone'); return false } } return true }
   let stop = ''
   const seen = async () => 'The page said: ' + (await page.evaluate(() => ([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.getElementById('page') ?? document.body).innerText.replace(/\s+/g, ' ').slice(0, 260)).catch(() => 'nothing'))
   const queue = [], known = new Set(), groups = {}, did = new Set(), off = new Map(), same = new Set()
@@ -177,7 +181,8 @@ async function screen(route, shellToo, role) {
   const again = async (q) => { if (q.again || r.pressed >= MOST || end.late()) return false; q.again = true; if (new URL(page.url()).pathname === '/sutradhar/signin') await signIn(role === 'Owner' ? 'owner@example.org' : 'translator@example.org'); await seed(role); queue.push(q); at = ['?']; return true }
   // "To Content" stands there only while nothing waits: the scene publishing-empty presses it
   // a list of works goes on by itself when one comes to its end, so its "Show more" may have done its work before it is pressed
-  const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”' || q.key === 'button “Show more”'
+  // "As usual" stands there while a list is sorted or narrowed, and that is kept with the person: a later press may have taken it back. The scenes museums, files, tasks and content-changed press it
+  const used = (q) => (q.group && did.has(q.group)) || did.has(q.twin) || q.key === 'a “To Content”' || q.key === 'button “Show more”' || q.key === 'button “As usual”'
   // what uses up the page comes last
   // (an "Undo" that stands there only just after its act is pressed while it is there; the tray's stays)
   const last = (q) => /sign out|delete|take away|disconnect|publish|forget|suspend|take off|refuse|undo publication/i.test(q.key) || (q.tray && /take back|undo/i.test(q.key)) ? 1 : 0
