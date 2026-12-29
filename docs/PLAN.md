@@ -15,7 +15,7 @@ This file is the contract between the parts. Change it first, then the code.
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 66: 44 read, 14 propose, 8 write drafts. The museum's own agent has 48 of them. 4 skills | `src/server/agent/kit` |
 | Routes of the API | 222. Agents may never use 157, read with 45, propose with 12, write drafts with 8 | `src/server/api/routes.ts` |
-| Migrations | 23, the newest `024_asking` (there is no `008`) | `src/server/db/migrations.ts` |
+| Migrations | 24, the newest `026_openings` (there is no `008`) | `src/server/db/migrations.ts` |
 
 ## Rules that are never bent
 
@@ -59,7 +59,8 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 
 | Table | Holds |
 |---|---|
-| `sd_museums` | id, name, craft, state (draft, building, live, closed), address, picture, manifest (null: from the file), sort |
+| `sd_museums` | id, name, craft, state (draft, building, live, closed), address, picture, manifest (null: from the file). `sort` is no longer read: it holds copies of an old order |
+| `sd_openings` | the day a museum opened, where it is not known from its releases (`KNOWN` in `registry.ts`), and its place in the owners’ own order |
 | `sd_grants` | pattern (address or @domain), museum (id or `*`), role, added by |
 | `sd_people` | one row a mailbox (`boxOf`: Gmail's dots and plus are one): shown address, name, state (active, waiting, refused, suspended), their words, note, end, who added and decided |
 | `sd_sessions` | which rows of the shared `sessions` are ours: person, way (google, password, link), browser, last seen, ended |
@@ -79,7 +80,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_remarks`, `sd_named` | remarks of people on a record, task or point; whom each names, and whether they have read it |
 | `sd_tokens` | connector grants: person, client, hash, scopes, last used, revoked |
 | `sd_clients`, `sd_asks` | programs that registered, and their questions to be connected (ten minutes) |
-| `sd_prefs` | a person's language, comfort, emails, saved views, the kind of content last used in each museum |
+| `sd_prefs` | a person's language, comfort, emails, saved views, the kind of content last used in each museum, how each list was last sorted and narrowed |
 | `sd_checks`, `sd_stories` | results of long checks; what makers sent |
 | `sd_keys`, `sd_spend`, `sd_runs` | a museum's own agent: its key (sealed with `SUTRADHAR_SEAL`) and the company it is from, what it cost, the conversation of a job in the form of the company it was begun with. What the agent reads goes to that company: Anthropic, Google, or OpenAI with `store: false`. OpenAI says that it keeps logs against misuse for up to 30 days and does not train on them |
 | `sd_service_keys`, `sd_service_uses`, `sd_money` | keys of companies by museum, or `*` for all museums (a museum's own goes first), sealed; which company and model does which kind of work, and whether what makers and visitors said may be sent; how much may be spent in a month. `sd_keys` is the first building's: its key is sealed again and moved the first time it is asked for, and the row stays for a server that still runs the old program. Every paid call is a row of `sd_spend`, where the price is known before the call is made (`held`): then two at once cannot spend the same rupee, and a server that stops leaves it counted |
@@ -113,6 +114,10 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 ## API (all under `/sutradhar/api`, JSON, errors `{ error, message, field? }`)
 
 `GET /me` · `PATCH /me` · `GET /museums` · `POST /museums` · `GET|PATCH /museums/:m`
+
+Museums stand everywhere with the one that opened last first, then those that have not opened, the newest first (`src/shared/order.ts`, for the server, the screen and the connector). `GET /museums?sort&down&state&craft&q` gives another order: `opened`, `name`, `changed` (the last change drafted or published here), `made`, `works`, `own`; without `down=1` the smallest, oldest or A first. What is not known is last both ways. The owners’ own order is `PATCH /museums/:m { place }`. A museum opens on the day it first goes live, or on the day `PATCH … { opened }` says.
+How a list is sorted and narrowed stands in the address and is kept with the person (`prefs.lists`, `src/ui/lib/useList.ts`), but for the words typed; an address that says something goes first, and “As usual” takes it all back. Proved in `tests/server/order.test.ts`, `tests/ui/order.test.ts` and the scene `museums`.
+
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`
 

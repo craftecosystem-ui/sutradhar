@@ -311,7 +311,18 @@ export const scenes = [
     await k.click('Museum: ', '.head-bar button'); await k.click('All museums'); await k.wait(800); await k.has('4 of 4.'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
     if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
-  { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
+  { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async (k) => {
+    const FOUR = ['The Great Bell', 'The Carved Mountain', 'Clay Traditions', 'Hand Block Printing'], shown = async () => (await k.page.$$eval('.pick button .t', (l) => l.map((e) => e.textContent))).filter((t) => FOUR.includes(t)).join(), is = async (l, what) => { const s = await shown(); must(s === l.join(), what + ': ' + s) }
+    await is(FOUR, 'not the newest first'); await k.fill('Find a museum', 'zzz'); await k.wait(400); await k.has('0 of'); await k.click('As usual', '.filters button'); await is(FOUR, 'not as usual again')
+    await k.choose('Sort', 'Name, A to Z'); await is([FOUR[2], FOUR[3], FOUR[1], FOUR[0]], 'not by name'); must(/[?&]sort=name/.test(k.page.url()) && k.page.url().includes('all=1'), 'not in the address: ' + k.page.url())
+    await k.choose('Craft', 'Metal'); await is([FOUR[0]], 'not one craft'); await k.wait(400); must((await k.api('GET', '/me')).body.prefs.lists.museums === 'craft=Metal&sort=name', 'it was not kept')
+    await k.go('/?all=1'); await is([FOUR[0]], 'not as it was left'); must(k.page.url().includes('craft=Metal'), 'what is shown does not stand in the address: ' + k.page.url())
+    await k.go('/?all=1&sort=name&down=1'); await is([FOUR[0], FOUR[1], FOUR[3], FOUR[2]], 'a link does not show what it says')
+    await k.choose('Sort', 'Own order'); await k.click('Clay Traditions', '.pick button'); await k.click('Up', '#page button'); await k.wait(1200); await is([FOUR[0], FOUR[2], FOUR[1], FOUR[3]], 'not one place up'); await k.page.screenshot({ path: k.out + '/museums-own-1440.png' })
+    await k.click('As usual', '.filters button'); await k.wait(400); await is(FOUR, 'the usual order is not the usual one'); must(!k.page.url().includes('sort') && !(await k.api('GET', '/me')).body.prefs.lists.museums, 'one press did not take it back')
+  }, after: async (k) => { await k.api('PATCH', '/me', { prefs: { lists: { museums: '' } } }); for (const m of ['stone', 'clay', 'hand-block', 'metal']) await k.api('PATCH', '/museums/' + m, { place: null }) } },
+  { name: 'museums-sorted', at: '/?all=1&sort=changed&down=1&state=live' },
+  { name: 'museums-sort', at: '/?all=1', act: async (k) => { await k.page.evaluate(() => document.querySelector('.filters .pillmain').click()); await k.page.waitForSelector('.float [role=option]') } },
   { name: 'search', at: '/?all=1', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
   { name: 'account', at: '/account', test: async (k) => {
     await k.click('Larger text', 'label')
@@ -964,7 +975,7 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'museums-sorted', 'museums-sort', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest and PART=rest-2: all others, in two halves of about the same time. */
 const HALF = scenes.findIndex((s) => s.name === 'links-planned')
 export const inPart = (name, part) => !part || (FIRST.includes(name) ? 'core' : scenes.findIndex((s) => s.name === name) < HALF ? 'rest' : 'rest-2') === part

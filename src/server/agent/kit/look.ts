@@ -1,6 +1,7 @@
 /** Tools that only look. */
 import 'server-only'
 import type { Manifest, Problem } from '@/shared/manifest'
+import { MUSEUM_SORTS, MUSEUM_STATE } from '@/shared/order'
 import type { Batch, BinItem, Change, FileAnswer, House, Json, LogEntry, Me, Museum, MuseumCard, Pace, Page, Point, PublishRules, Readings, RecordAnswer, RecordRow, Role, Story, TrashItem, Value, Version, Walk } from '@/shared/types'
 import { differences, getAt, stepsOf } from '../../museum/paths'
 import { ANY, at, B, CHANGE, CURSOR, e, FREE, limit, list, MUSEUM, N, NN, obj, oneOf, only, orNull, page, PROBLEM, query, RECORD, refuse, S, SN, text, whole, WithPicture, yes, type Args, type Ask, type Tool } from './tool'
@@ -48,9 +49,9 @@ export const LOOK: Tool[] = [
       const [me, roles] = await Promise.all([ask<Me>('GET', '/me'), ask<{ items: Role[] }>('GET', '/roles')])
       return { person: me.person.name, connection: me.agent?.name ?? '', scopes: me.agent?.scopes ?? [], keptTo: me.agent?.limits ?? {}, museums: Object.entries(me.access).map(([id, x]) => ({ id, role: x.role, rights: x.rights })), roles: roles.items.map((r) => ({ id: r.id, name: r.name, rights: r.rights })), onlyForPeople: 'Publishing, deleting for good, money, and who has access.' }
     } },
-  { name: 'list_museums', title: 'Museums', description: 'The museums this person may see, what they may do in each, and how much waits there.', input: {}, scope: 'read', routes: ['GET /museums'],
-    output: obj({ items: list(obj({ id: S, name: S, craft: S, state: S, address: SN, ready: B, why: SN, lookOnly: SN, rights: list(S), counts: FREE })) }),
-    run: async (ask) => ({ items: (await ask<{ items: MuseumCard[] }>('GET', '/museums')).items.map((m) => ({ id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, ready: m.ready, why: m.why, lookOnly: m.lookOnly, rights: m.access.rights, counts: m.counts })) }) },
+  { name: 'list_museums', title: 'Museums', description: 'The museums this person may see, what they may do in each, how much waits there, when it opened and when it was last changed. The one that opened last stands first, unless `sort` says otherwise.', input: { sort: oneOf('What they are ordered by: the day they opened, their name, their last change, when work on them began, how many records they have, or the owners’ own order.', [...MUSEUM_SORTS]), down: yes('With `sort`: the other way round, the newest, the most or Z first.'), state: oneOf('Only those that are so.', Object.keys(MUSEUM_STATE)), craft: text('Only those of this craft, as the list names it.'), q: text('Words in the name, the craft or the state.') }, scope: 'read', routes: ['GET /museums'],
+    output: obj({ items: list(obj({ id: S, name: S, craft: S, state: S, opened: SN, made: SN, changedAt: SN, address: SN, ready: B, why: SN, lookOnly: SN, rights: list(S), counts: FREE })) }),
+    run: async (ask, a) => ({ items: (await ask<{ items: MuseumCard[] }>('GET', `/museums${query({ ...a, down: a.down ? 1 : undefined }, ['sort', 'down', 'state', 'craft', 'q'])}`)).items.map((m) => ({ id: m.id, name: m.name, craft: m.craft, state: m.state, opened: m.opened, made: m.made, changedAt: m.changedAt, address: m.address, ready: m.ready, why: m.why, lookOnly: m.lookOnly, rights: m.access.rights, counts: m.counts })) }) },
   { name: 'describe_museum', title: 'What a museum is made of', description: 'Its exhibitions, rooms, kinds of record, languages and settings. With `type`: every field of that kind of record, with its path, its limits and what holds when it is empty.', input: { museum: MUSEUM, type: text('The id of one kind of record.') }, required: ['museum'], scope: 'read', routes: ['GET /museums/:m', 'GET /museums/:m/manifest'],
     output: obj({ id: S, name: S, 'craft?': S, 'publishing?': S, 'live?': NN, 'exhibitions?': list(FREE), 'languages?': list(FREE), 'rooms?': list(obj({ id: S, name: S, level: S })), 'types?': list(obj({ id: S, name: S, many: B, fields: N })), 'settings?': list(FREE), 'stands?': N, 'many?': B, 'fields?': list(FREE), 'blank?': FREE }),
     run: async (ask, a) => {

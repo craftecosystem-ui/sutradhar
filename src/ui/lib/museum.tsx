@@ -2,6 +2,7 @@
 import { createContext, use, type ReactNode } from 'react'
 import { typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import type { Museum, MuseumCard } from '../../shared/types'
+import { MUSEUM_STATE } from '../../shared/order'
 import { path } from './api'
 import { useGet } from './useGet'
 import { to } from './base'
@@ -17,7 +18,7 @@ export const useMuseums = () => useGet<{ items: MuseumCard[] }>('/museums')
 export const useMuseum = (id: string) => useGet<Museum>(path(['museums', id]))
 export const useManifest = (id: string | null) => useGet<Manifest>(id && path(['museums', id, 'manifest']))
 
-export const STATE: Record<MuseumCard['state'], string> = { draft: 'draft', building: 'being built', live: 'live', closed: 'closed' }
+export const STATE = MUSEUM_STATE
 export const roomName = (m: Manifest | undefined, id: string | null | undefined) => (id ? (m?.rooms.find((r) => r.id === id)?.name ?? id) : '')
 /** Types with works in them, as tabs on Content; the settings of the museum have their own screen. */
 export const kinds = (m: Manifest): ContentType[] => m.types.filter((t) => !t.settingsOnly)

@@ -379,4 +379,12 @@ alter table sd_jobs add column if not exists home text;
 create index if not exists sd_jobs_home on sd_jobs(home, at) where home is not null;
 update sd_runs set messages = '[]', last_read = 0, round = round + 1`,
   },
+  {
+    // the day a museum opened, and its place in the owners' own order: beside its card, since a row in sd_museums would hold the whole card fast.
+    // The index: when something was last changed in a museum
+    name: '026_openings',
+    sql: `create table if not exists sd_openings (museum text primary key, opened date, place integer, by_email text not null, updated_at timestamptz not null default now());
+alter table sd_openings enable row level security;
+create index if not exists sd_changes_last on sd_changes(museum, state, at)`,
+  },
 ]

@@ -3,7 +3,8 @@ import type { MuseumCard } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import type { Access } from '@/shared/types'
 import type { Q } from '../db'
-import { HttpError, notReady } from '../errors'
+import { bad, HttpError, notReady } from '../errors'
+import { look, MUSEUM_SORTS, MUSEUM_STATE } from '@/shared/order'
 import { config } from '../config'
 import { timingSafeEqual } from 'node:crypto'
 import { decide, edit, HAS_ITS_DAY, listChanges, withdraw } from './changes'
@@ -40,17 +41,21 @@ import { storyRoutes } from './stories'
 import { patchMuseum } from './settings'
 
 /** What waits, by museum, in one question a table. */
-type Counts = MuseumCard['counts'] & { takeOff: number }
+type Counts = MuseumCard['counts'] & { takeOff: number; changedAt: string | null }
+const NOTHING: Counts = { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0, takeOff: 0, changedAt: null }
 async function waiting(q: Q): Promise<Map<string, Counts>> {
   const out = new Map<string, Counts>()
-  const add = (m: string, k: keyof Counts, n: number) => { const c = out.get(m) ?? { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0, takeOff: 0 }; c[k] += n; out.set(m, c) }
-  const [items, changes, points, tasks, stories, off] = await Promise.all([
+  const of = (m: string) => { const c = out.get(m) ?? { ...NOTHING }; out.set(m, c); return c }
+  const add = (m: string, k: Exclude<keyof Counts, 'changedAt'>, n: number) => { of(m)[k] += n }
+  const [items, changes, points, tasks, stories, off, last] = await Promise.all([
     q.query<{ m: string; n: number }>("SELECT e.site AS m, count(*) AS n FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE ci.collection IN ('artworks', 'exhibits', 'infographics', 'videos', 'objects') GROUP BY e.site UNION ALL SELECT v.museum, count(*) FROM sd_values v JOIN sd_museums x ON x.id = v.museum WHERE x.manifest IS NOT NULL AND v.scope = 'museum' AND position('/' in v.key) > 0 GROUP BY v.museum"),
     q.query<{ m: string; s: string; n: number }>("SELECT museum AS m, state AS s, count(*) AS n FROM sd_changes WHERE state IN ('draft', 'proposed') AND NOT " + HAS_ITS_DAY + ' GROUP BY museum, state'),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_points WHERE state IN ('open', 'working', 'proposed') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_stories WHERE state IN ('sent', 'no') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT e.museum AS m, count(*) AS n FROM sd_story_ends e WHERE EXISTS (SELECT 1 FROM sd_site_checks k WHERE k.story = e.story AND k.confirmed_at IS NULL) OR EXISTS (SELECT 1 FROM sd_story_places p WHERE p.story = e.story AND p.answer = 'yes' AND p.cleared_at IS NULL) GROUP BY e.museum"),
+    // drafted, or gone out: what was only proposed, or refused, has changed nothing
+    q.query<{ m: string; at: string }>("SELECT museum AS m, max(at) AS at FROM (SELECT museum, at FROM sd_changes WHERE state IN ('draft', 'published') UNION ALL SELECT museum, at FROM sd_batches WHERE state = 'published' AND at IS NOT NULL) x GROUP BY museum"),
   ])
   for (const r of items) add(r.m, 'records', r.n)
   for (const r of changes) add(r.m, r.s === 'draft' ? 'drafts' : 'proposals', r.n)
@@ -58,10 +63,11 @@ async function waiting(q: Q): Promise<Map<string, Counts>> {
   for (const r of tasks) add(r.m, 'tasks', r.n)
   for (const r of stories) add(r.m, 'stories', r.n)
   for (const r of off) add(r.m, 'takeOff', r.n)
+  for (const r of last) of(r.m).changedAt = r.at
   return out
 }
-export const cardOf = (m: MuseumInfo, access: Access, { takeOff, ...counts }: Counts = { records: 0, drafts: 0, proposals: 0, points: 0, tasks: 0, stories: 0, takeOff: 0 }): MuseumCard => ({
-  id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, picture: m.picture, sort: m.sort, access, ready: !!m.manifest, why: m.why, lookOnly: lookOnly(m),
+export const cardOf = (m: MuseumInfo, access: Access, { takeOff, changedAt, ...counts }: Counts = NOTHING): MuseumCard => ({
+  id: m.id, name: m.name, craft: m.craft, state: m.state, address: m.address, picture: m.picture, opened: m.opened, made: m.made, changedAt, place: m.place, access, ready: !!m.manifest, why: m.why, lookOnly: lookOnly(m),
   counts, takeOff,
 })
 async function one(c: Call) {
@@ -78,8 +84,11 @@ async function one(c: Call) {
 
 export const museumRoutes: Route[] = [
   { method: 'GET', path: '/museums', for: 'signed-in', agents: 'read', writes: null, run: async (c) => {
+    const p = c.url.searchParams, sort = p.get('sort') || undefined, state = p.get('state') || undefined
+    if (sort && !(MUSEUM_SORTS as readonly string[]).includes(sort)) return bad(`“sort” is one of ${MUSEUM_SORTS.join(', ')}.`, 'sort')
+    if (state && !Object.hasOwn(MUSEUM_STATE, state)) return bad(`“state” is one of ${Object.keys(MUSEUM_STATE).join(', ')}.`, 'state')
     const [all, counts] = await Promise.all([museums(c.db), waiting(c.db)])
-    return { items: all.map((m) => cardOf(m, c.who.rights.in(m.id), counts.get(m.id))).filter((m) => m.access.rights.includes('read')) }
+    return { items: look(all.map((m) => cardOf(m, c.who.rights.in(m.id), counts.get(m.id))).filter((m) => m.access.rights.includes('read')), { sort, down: sort ? p.get('down') === '1' : true, state, craft: p.get('craft')?.trim(), q: p.get('q')?.trim() }) }
   } },
   { method: 'GET', path: '/museums/:m', for: 'read', agents: 'read', writes: null, run: one },
   { method: 'GET', path: '/museums/:m/manifest', for: 'read', agents: 'read', writes: null, run: async (c) => c.museum.manifest ?? notReady(c.museum.why ?? 'Not made yet.') },
