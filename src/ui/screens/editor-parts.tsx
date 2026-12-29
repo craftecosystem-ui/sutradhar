@@ -6,6 +6,7 @@ import { Dialog } from '../controls/Dialog'
 import { Loaded } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { path, words } from '../lib/api'
+import { sayClash } from '../lib/clash'
 import { change, takeBack } from '../lib/edits'
 import { useGet } from '../lib/useGet'
 import { typeOf, type Field } from '../../shared/manifest'
@@ -25,7 +26,7 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
     setBusy(true)
     try {
       const o = await change(museum, [{ type, id, op: 'restore', path: '', value: rev, base, ...(exhibition ? { exhibition } : {}) }])
-      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? 'Somebody else changed this meanwhile. Load the page again.')
+      if (!o.kept.length) throw new Error(o.refused[0]?.message ?? sayClash(o.conflicts) + '. Load the page again.')
       toast({ text: 'The older version is in your draft. Visitors see it when you publish.', undo: () => void takeBack(museum, o.kept).then(onBack, (e: unknown) => toast({ text: words(e), bad: true })) })
       onBack()
       onClose()

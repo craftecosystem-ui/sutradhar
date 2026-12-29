@@ -1,7 +1,7 @@
 'use client'
 /** Where a day in the museum begins: what waits, what one was at, what others did. */
 import Link from 'next/link'
-import type { Batches, MuseumCard, Named, Prepared, Records } from '../../shared/types'
+import type { Batches, Copies, MuseumCard, Named, Prepared, Records } from '../../shared/types'
 import { smallPictureOf, typeOf, type ContentType, type Manifest } from '../../shared/manifest'
 import { Loaded } from '../controls/State'
 import { may, useDrafts, useMe } from '../lib/me'
@@ -18,6 +18,7 @@ import { count, dayOf, when } from '../lib/when'
 import { Icon, type IconName } from '../controls/icons'
 import { LookOnly } from '../shell/LookOnly'
 import { StateChip } from './content/look'
+import { CopiesMissing } from './system/Copies'
 import { TakeOff } from './stories/TakeOff'
 import { jobsOf, Latest, Who, Yes } from './Museums'
 import { to } from '../lib/base'
@@ -129,6 +130,7 @@ function Inside({ m }: { m: MuseumCard }) {
   const first = man && kinds(man).find((t) => t.many && may(me, m.id, needs(man, t)))
   const waits = m.counts.drafts > 0
   const ready = useGet<{ items: Prepared[] }>(path(['museums', m.id, 'prepared'])).data?.items.filter((p) => p.state === 'waiting' && (p.kind === 'publication' || may(me, m.id, 'people'))) ?? []
+  const copies = useGet<Copies>(may(me, m.id, 'settings') ? path(['museums', m.id, 'copies']) : null).data
   return (
     <>
       <header className="today-head" style={{ backgroundImage: cssUrl(m.picture) }}>
@@ -143,6 +145,7 @@ function Inside({ m }: { m: MuseumCard }) {
         </div>
       </header>
       {m.takeOff > 0 ? <TakeOff museum={m.id} /> : null}
+      <CopiesMissing of={copies?.missing}><Link className="btn small" href={href(m.id, 'system')}>To the copies</Link></CopiesMissing>
       <LookOnly museum={m.id} />
       {m.why ? <p className="s">{m.why}</p> : null}
       <ul className="waits" aria-label="What waits">

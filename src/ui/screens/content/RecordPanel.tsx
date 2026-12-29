@@ -8,6 +8,8 @@ import { Refused } from '../../controls/State'
 import { FieldControl } from '../../fields/FieldControl'
 import { useRecord, type OneRecord } from '../../fields/useRecord'
 import { useSayAbout } from '../../lib/about'
+import { sayClash } from '../../lib/clash'
+import { StepButtons } from '../../fields/StepButtons'
 import { path } from '../../lib/api'
 import { needs } from '../../lib/fields'
 import { sayMade } from '../../lib/made'
@@ -109,16 +111,18 @@ function Body({ museum, m, t, r, id, exhibition, twin: told, alone, onChanged }:
     )
   }
   return (
-    <div className="side-body">
+    <div className="side-body" data-steps="">
       {pic && change && !change.readOnly ? <button type="button" className="side-pic" aria-label="Change the picture" onClick={() => setPicks(true)}><img src={pic} alt="" /><span className="btn small"><Icon name="picture" size={18} />Change</span></button> : pic ? <Link className="side-pic" href={recordHref(museum, t.id, id, exhibition)} tabIndex={-1} aria-hidden="true"><img src={pic} alt="" /></Link> : null}
       <div>
         <h3 className="big">{r.title}{twin ? <span className="s num"> {twin.at} of {twin.of}</span> : null}</h3>
         <div className="line under">
           <StateChip state={rec.state} always />
+          {rec.built ? <span className="s">From the museum’s build</span> : null}
+          {writes || may(me, museum, 'words') ? <StepButtons {...r.steps} /> : null}
           {room ? <span className="s">{roomName(m, room)}{stand ? `, ${stand.name ?? 'stand ' + stand.id}` : ''}</span> : null}
         </div>
       </div>
-      {clash ? <div className="notice" role="alert"><span className="grow">Somebody else changed this meanwhile. Choose between both.</span><Link className="btn small" href={recordHref(museum, t.id, id, exhibition)}>Look at both</Link></div> : null}
+      {clash ? <div className="notice" role="alert"><span className="grow">{sayClash(r.edits.find((e) => e.state === 'conflict')?.theirs ?? rec.conflicts)}. Choose between both.</span><Link className="btn small" href={recordHref(museum, t.id, id, exhibition)}>Look at both</Link></div> : null}
       <HeldBy {...{ museum, id, exhibition }} type={t.id} hold={rec.hold} />
       {rec.state === 'leaving' ? <div className="notice" role="status">This will be taken away when you publish. “Undo” below keeps it.</div> : null}
       {r.offers.length ? (

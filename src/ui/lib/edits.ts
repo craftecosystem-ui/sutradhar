@@ -1,6 +1,7 @@
 /** Many changes at once: sent in parts, each part whole or not at all, and what came of it in words. */
 import type { Change, ChangesAnswer, Conflict, Edit, ApiError as Refusal } from '../../shared/types'
 import { api, ApiError, path } from './api'
+import { groupOf, newest, ourSaves } from './outbox'
 import { refresh } from './useGet'
 
 const PART = 200
@@ -12,9 +13,13 @@ export interface Outcome {
 export async function change(museum: string, edits: readonly Edit[], { whole, ...more }: { proposal?: boolean; why?: string; /** All of them or none: two works that change places. */ whole?: boolean } = {}): Promise<Outcome> {
   const out: Outcome = { kept: [], conflicts: [], refused: [] }
   const to = path(['museums', museum, 'changes'])
-  const send = async (part: readonly Edit[]): Promise<void> => {
+  const send = async (given: readonly Edit[]): Promise<void> => {
+    // on top of what this window saved since the page was read
+    const part = given.map((e) => ({ ...e, base: newest(ourSaves, groupOf({ ...e, museum }), e.base) }))
     try {
-      out.kept.push(...(await api<ChangesAnswer>(to, { method: 'POST', body: { edits: part, ...more } })).changes)
+      const a = await api<ChangesAnswer>(to, { method: 'POST', body: { edits: part, ...more } })
+      out.kept.push(...a.changes)
+      for (const e of part) { const b = a.bases?.[e.type + '/' + e.id]; if (b && b !== e.base) ourSaves.set(groupOf({ ...e, museum }) + '|' + e.base, b) }
     } catch (e) {
       if (whole || !(e instanceof ApiError) || (e.status !== 400 && e.status !== 409 && e.status !== 422)) throw e
       // one of them is at fault: halve until it stands alone, so that the good ones are kept

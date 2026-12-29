@@ -6,7 +6,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import type { ContentType, Gate, Item, Problem } from '@/shared/manifest'
-import type { Batch, Batches, CheckAnswer, Conflict, StoriesOffDone } from '@/shared/types'
+import type { Batch, Batches, CheckAnswer, Conflict, Json, StoriesOffDone } from '@/shared/types'
 import type { Call, Who } from '../api/call'
 import { rightsOf } from '../auth/access'
 import { toSignedIn, type UserRow } from '../auth/session'
@@ -21,7 +21,8 @@ import { actorOf, log, type Actor } from './log'
 import { labelOf, same, stable, titleOf } from './paths'
 import { gateFor, tryClean, type Held } from './records'
 import { findMuseum, lookOnly, type MuseumInfo } from './registry'
-import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf, storeRelease, unpublishedInStudio } from './release'
+import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf, lost, storeRelease, toBuild, unpublishedInStudio } from './release'
+import { builtOf, differing, hasBuild } from './built'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
 import { asBefore, goneOf, mustConfirm, settle, type Gone } from './consent'
@@ -102,7 +103,11 @@ const visible = (w: Write) => (w.shown === undefined ? w.next : w.shown)
 /** The museum with the changes in it, and what its own checks say of that. */
 async function whole(q: Q, m: MuseumInfo, gate: Gate, p: Plan, look: Look): Promise<Problem[]> {
   const out: Problem[] = [], content: Record<string, Item[]> = {}, over = p.writes.map((w) => ({ type: w.type, id: w.id, next: visible(w) }))
-  if (hasReleases(m)) Object.assign(content, asContent(m, await compose(q, m, p.exhibition, over, (t, i) => tryClean(gate, t, i, i).item)))
+  if (hasReleases(m)) {
+    const then = await compose(q, m, p.exhibition, over, (t, i) => tryClean(gate, t, i, i).item), t = m.manifest!.types.find((x) => partOf(m, x) === 'pieces')
+    Object.assign(content, asContent(m, then))
+    if (t) out.push(...(await lost(q, m, p.exhibition, over, then)).map((x): Problem => ({ level: 'block', on: x.id, type: t.id, message: `“${titleOf(t, x, x.id)}” is on show and would be gone, though nobody took it away.` })))
+  }
   for (const t of m.manifest!.types) {
     if (content[t.id] || !gate.types.includes(t.id)) continue
     const mine = new Map(p.writes.filter((w) => w.type.id === t.id).map((w) => [w.id, w])), list: Item[] = []
@@ -184,9 +189,15 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
     const w = p.writes.find((y) => y.type.id === x.type && y.id === x.item && y.exhibition === x.exhibition)
     if (w && !gone.found(w.next, { type: x.type, exhibition: x.exhibition, id: x.item }, false).some((f) => f.e.story === x.story)) await q.run('UPDATE sd_story_places SET cleared_at = $2, batch = $3 WHERE id = $1', [x.id, at, number])
   }
-  await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : `Put back what was on show after number ${o.restored} (as number ${number})`)
+  await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : undone(await undoes(q, m.id, p.exhibition, o.restored, number), o.restored, held, number))
   return toBatch(row, number)
 }
+/** The one publication that putting back `n` undoes; null: several. */
+async function undoes(q: Q, m: string, ex: string, n: number, number: number): Promise<number | null> {
+  const r = await q.query<{ number: number }>("SELECT number FROM sd_batches WHERE museum = $1 AND state = 'published' AND number > $2 AND number < $3 AND (exhibition IS NULL OR exhibition = $4) ORDER BY number LIMIT 2", [m, n, number, ex])
+  return r.length === 1 ? r[0].number : null
+}
+const undone = (of: number | null, n: number, held: Held[], number: number) => `${of !== null ? `Undid publication ${of}` : n ? `Undid everything published after publication ${n}` : 'Undid everything published from here'}: ${held.length === 1 ? `“${held[0].title}” is` : `${held.length} records are`} again as before (publication ${number})`
 const nextNumber = async (q: Q, m: string) => ((await q.one<{ n: number | null }>('SELECT max(number) AS n FROM sd_batches WHERE museum = $1', [m]))?.n ?? 0) + 1
 const cleaner = (gate: Gate | null) => (t: ContentType, i: Item) => tryClean(gate, t, i, i).item
 
@@ -334,6 +345,14 @@ async function backPlan(q: Q, tx: Tx | null, m: MuseumInfo, n: number, asked: st
     else targets.set(k, { type: typeIn(m, h.type), exhibition: h.exhibition, id: h.id, changes: [], to: h.before, last: h.after })
   }
   if (!targets.size) return clash('That is what visitors see now.')
+  // a work the build brings may say other things since, by a later build: only what the publications changed goes back
+  for (const t of targets.values()) if (t.to && t.last && builtOf(m, t.type).some((b) => b.id === t.id)) {
+    const now = (await readOne(q, m, t.type, t.exhibition, t.id)).item, fields = Object.entries(differing(t.last, t.to))
+    if (!now || !fields.every(([k]) => same(now[k] ?? null, t.last![k] ?? null))) continue
+    const to: Item = { ...now }
+    for (const [k, v] of fields) if (v === null) delete to[k]; else to[k] = v
+    t.to = to; t.last = now
+  }
   const p = await plan(q, tx, m, [...targets.values()], true, wanted, look, ''), stored = new Map<string, Stored>(p.writes.map((w) => [`${w.type.id}|${w.exhibition}|${w.id}`, w.stored]))
   for (const [k, t] of targets) {
     const s = stored.get(k) ?? (await readOne(q, m, t.type, t.exhibition, t.id))
@@ -364,8 +383,47 @@ export async function putBack(c: Call): Promise<Batch> {
   return out
 }
 
+/** POST /build/back: visitors get what the museum's build brings, and so does every later build. A publication like any other, which can be undone. */
+export async function backToBuild(c: Call): Promise<Batch> {
+  const m = c.museum, actor = actorOf(c.who, m.id), b = c.req.body ? await c.json(65536, true) : {}
+  if (!hasReleases(m) || !hasBuild(m)) return clash('This museum has no build to go back to.')
+  return c.db.tx(async (q) => {
+    await lockMuseum(q, m.id)
+    await still(q, c)
+    const ex = await exhibitionFor(q, m, [], typeof b.exhibition === 'string' ? b.exhibition : null)
+    await lockReleases(q, ex)
+    if (!(await onShow(q, m, ex)).number) return clash('Visitors see what the build brings already.')
+    if (await q.one("SELECT 1 FROM sd_batches WHERE museum = $1 AND state = 'planned' AND planned_for <= $2", [m.id, nowIso()])) return clash('A publication is being checked. Wait until it is through.')
+    await copyBefore(q, m, actor.email)
+    const number = await nextNumber(q, m.id), began = nowIso(), done = await toBuild(q, m, ex, actor)
+    // what waits on these records goes on from what they are now
+    for (const x of done) {
+      const s = await readOne(q, m, typeIn(m, x.type), ex, x.id)
+      await q.run("UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed')", [m.id, x.type, x.id, ex, s.stamp])
+    }
+    await bumpVersion(q)
+    const held: Held[] = done.map((x) => ({ type: x.type, id: x.id, exhibition: x.exhibition, title: x.title, op: x.op, before: x.before, after: x.after, since: { at: null, by: null, began } }))
+    const row = (await q.one<BatchRow>(`INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, at, release, restored, change_ids, held, digest) VALUES ($1, $2, $3, 'published', '', $4, $5, $6, NULL, NULL, '[]', $7, $8) RETURNING *`, [m.id, number, ex, actor.email, actor.id, nowIso(), json(held), BUILD]))!
+    await log(q, m.id, actor, 'put-back', `Went back to what the museum’s build brings (publication ${number})`)
+    return toBatch(row, number, m)
+  })
+}
+/** In place of a digest: this publication went back to the build. */
+const BUILD = 'build'
+
 interface BatchRow { museum: string; number: number; exhibition: string; state: Batch['state']; note: string; by_email: string; by_id: string | null; planned_for: string | null; at: string | null; release: number | null; restored: number | null; failure: string | null; change_ids: number[]; held: Held[]; digest: string | null }
-const toBatch = (b: BatchRow, live: number | null): Batch => ({
+/** The first few things it changed, for people to read. */
+function wordsOf(m: MuseumInfo, held: Held[]): NonNullable<Batch['words']> {
+  const out: NonNullable<Batch['words']> = []
+  for (const h of held) {
+    const t = m.manifest?.types.find((x) => x.id === h.type)
+    if (!t || !h.before || !h.after) continue
+    for (const k of Object.keys(differing(h.before, h.after))) { if (out.length === 3) return out; out.push({ title: h.title, label: labelOf(t, k), before: (h.before[k] ?? null) as Json, after: (h.after[k] ?? null) as Json }) }
+  }
+  return out
+}
+const toBatch = (b: BatchRow, live: number | null, m?: MuseumInfo): Batch => ({
+  ...(b.digest === BUILD ? { build: true as const } : {}), ...(m && b.state === 'published' ? { words: wordsOf(m, b.held) } : {}),
   number: b.number, state: b.state, note: b.note, by: b.by_email, plannedFor: b.planned_for, checking: b.state === 'planned' && Date.parse(b.planned_for!) <= Date.now(), at: b.at, release: b.release, restored: b.restored, live: b.number === live, failure: b.failure, exhibition: b.exhibition || null,
   records: b.held.map((h) => ({ type: h.type, id: h.id, title: h.title, op: h.op })),
 })
@@ -375,9 +433,11 @@ export async function batches(c: Call): Promise<Batches> {
     c.db.query<BatchRow>('SELECT * FROM sd_batches WHERE museum = $1 AND number < $2 ORDER BY number DESC LIMIT 51', [c.museum.id, before]),
     c.db.one<{ n: number | null }>("SELECT max(number) AS n FROM sd_batches WHERE museum = $1 AND state = 'published'", [c.museum.id]),
   ])
+  const shown = rows.slice(0, 50), of = new Map(await Promise.all(shown.filter((b) => b.restored !== null && b.state === 'published').map(async (b) => [b.number, await undoes(c.db, c.museum.id, b.exhibition, b.restored!, b.number)] as const)))
+  const canBuild = hasReleases(c.museum) && hasBuild(c.museum) && (await onShow(c.db, c.museum, await exhibitionFor(c.db, c.museum, [], c.url.searchParams.get('exhibition')).catch(() => ''))).number > 0
   // something in it was changed or taken back since: it would only fail when its hour comes
   const ids = rows.flatMap((b) => (b.state === 'planned' ? b.change_ids : [])), waits = new Set(ids.length ? (await c.db.query<{ id: number }>("SELECT id FROM sd_changes WHERE museum = $1 AND state = 'draft'", [c.museum.id])).map((x) => Number(x.id)) : [])
-  return { items: rows.slice(0, 50).map((b) => ({ ...toBatch(b, last?.n ?? null), ...(b.state === 'planned' && b.change_ids.some((i) => !waits.has(Number(i))) ? { overtaken: true as const } : {}) })), next: rows.length > 50 ? String(rows[49].number) : null }
+  return { canBuild, items: shown.map((b) => ({ ...toBatch(b, last?.n ?? null, c.museum), ...(of.has(b.number) ? { of: of.get(b.number)! } : {}), ...(b.state === 'planned' && b.change_ids.some((i) => !waits.has(Number(i))) ? { overtaken: true as const } : {}) })), next: rows.length > 50 ? String(rows[49].number) : null }
 }
 /** Takes back one that is planned. The changes go on waiting. */
 export function cancel(c: Call): Promise<Batch> {

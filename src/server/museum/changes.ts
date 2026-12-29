@@ -199,8 +199,8 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     const proposed = o.proposed || !!taken
     for (const e of group) {
       const b = readBase(e.base), before = (s.item ? getAt(s.item, e.path) : undefined) ?? null, title = titleOf(t, apply(t, id, s.item, open.filter((x) => x.state === 'draft')) ?? (e.value as never), id)
-      const over = open.findLast((x) => x.state === 'draft' && x.id > b.seen && x.id <= seenUpTo && (x.by_id !== c.who.person.id || x.agent !== (c.who.agent?.name ?? null)) && overlap(x.path, e.path) && !same(x.after, e.value))
-      if (b.stamp !== s.stamp || over) { conflicts.push(conflictOf(t, s, { path: e.path, before, after: e.value, exhibition: ex, title }, open, over)); continue }
+      const over = open.findLast((x) => x.state === 'draft' && x.id > b.seen && x.id <= seenUpTo && (!c.who.agent || x.by_id !== c.who.person.id || x.agent !== c.who.agent.name) && overlap(x.path, e.path) && !same(x.after, e.value))
+      if (b.stamp !== s.stamp || over) { conflicts.push(conflictOf(t, s, { path: e.path, before, after: e.value, exhibition: ex, title }, open, over)); if (over && b.stamp === s.stamp && over.by_id === c.who.person.id && !over.agent) conflicts.at(-1)!.mine = true; continue }
       if (e.op !== 'create' && e.op !== 'restore' && !s.item && t.many && !open.some((x) => x.op === 'create' || x.op === 'restore')) return notFound('There is no such record. It may have been deleted.')
       if (!proposed) {
         const gone = replaced(open, e.path)
@@ -220,7 +220,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
     bases[`${t.id}/${id}`] = baseOf(s, open)
   }
   for (const story of o.stories ?? []) for (const x of changes) if (x.path && x.op === 'set') await putPlace(q, { museum: c.museum.id, story, type: x.type, item: x.item, exhibition: x.exhibition, path: x.path, title: x.title, kind: o.letter ? 'words' : 'summary', answer: 'yes', by_email: c.who.person.email })
-  if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
+  if (conflicts.length) throw new HttpError(409, 'conflict', conflicts[0].mine ? `You changed “${conflicts[0].title}” in another window meanwhile.` : conflicts[0].by ? `${conflicts[0].by} changed “${conflicts[0].title}” meanwhile.` : `“${conflicts[0].title}” was changed meanwhile.`, { conflicts })
   // what describes pictures is under the same limits as the museum's own agent
   if (changes.length && (isOwn(c.who.agent) || o.made?.how === 'description')) await countActs(q, c.museum.id, changes.length)
   for (const proposed of [false, true]) {

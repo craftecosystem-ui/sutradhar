@@ -29,6 +29,8 @@ import { usePages } from '../lib/usePages'
 import { at, say } from '../lib/value'
 import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
+import { comesBack, ended, namesOf, sayOf } from '../lib/publications'
+import { isMine } from '../lib/clash'
 import { sayUndone, undoPublication } from '../lib/undo'
 import { count, tomorrow, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
@@ -174,7 +176,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
   }
   const says = (c: Change) => {
     if (!checked) return <span className="mute">Not checked yet</span>
-    if (c.stale || checked.conflicts.some((x) => x.type === c.type && x.id === c.item)) return <span className="bad bold">Changed by somebody else</span>
+    if (c.stale || checked.conflicts.some((x) => x.type === c.type && x.id === c.item)) return <span className="bad bold">{isMine(checked.conflicts.filter((x) => x.type === c.type && x.id === c.item)) ? 'Changed by you in another window' : 'Changed by somebody else'}</span>
     const p = checked.problems.filter((x) => x.on === c.item && (!x.type || x.type === c.type) && (!x.field || !c.path || x.field.split('[')[0] === c.path.split('[')[0]))
     if (!p.length) return <span className="good">Good</span>
     return [...p].sort((a, b) => Number(b.level === 'block') - Number(a.level === 'block')).map((x, i) => <div key={i} className={x.level === 'block' ? 'bad bold' : undefined}>{x.message}</div>)
@@ -282,7 +284,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
           </Link>
         </Empty>
       )}
-      {clash ? <Conflict title="Changed in the museum’s studio meanwhile" who={clash[0].by ?? undefined} clashes={clash.map((x) => { const f = fieldOf(m, x.type, x.path); return { label: `${x.title}: ${f?.label ?? (x.path || 'the whole record')}`, mine: say(x.yours, f), theirs: say(x.theirs, f) } })} onClose={() => setClash(null)} onKeep={(k) => void settle(k)} /> : null}
+      {clash ? <Conflict mine={isMine(clash)} title={isMine(clash) ? 'Changed in another window meanwhile' : 'Changed in the museum’s studio meanwhile'} who={clash[0].by ?? undefined} clashes={clash.map((x) => { const f = fieldOf(m, x.type, x.path); return { label: `${x.title}: ${f?.label ?? (x.path || 'the whole record')}`, mine: say(x.yours, f), theirs: say(x.theirs, f) } })} onClose={() => setClash(null)} onKeep={(k) => void settle(k)} /> : null}
       {drop ? (
         <Sure title={`Forget ${count(mine.length, 'change')}?`} yes="Forget them" danger onClose={() => setDrop(false)} onYes={async () => { await takeBack(museum, mine); again() }}>
           <p>They leave the draft. Nothing changes for visitors.{mine.length < on.length ? ` The other ${on.length - mine.length} you chose are by somebody else and stay.` : ''}</p>
@@ -363,6 +365,8 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
   const [turn, setTurn] = useState(0)
   const [ask, setAsk] = useState<Batch | null>(null)
   const [undo, setUndo] = useState<Batch | null>(null)
+  const [toBuild, setToBuild] = useState(false)
+  const canBuild = useGet<Batches>(path(['museums', museum, 'batches'])).data?.canBuild === true
   const drafts = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   // what is planned stands at the top of the page, until it goes out or is called off
   const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
@@ -375,8 +379,8 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
     if (b.checking || b.state === 'failed') toast({ ...outcome(b), about: OUT })
     else toast({ text: text(b), about: OUT })
   }
-  const name = (b: Batch) => `Publication ${b.number}${b.note ? ': ' + b.note : ''}`
-  const more = (b: Batch) => [b.checking ? 'Being checked, goes out by itself' : b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, count(b.records.length, 'record'), b.restored ? `brought back ${b.restored}` : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')
+  const name = (b: Batch) => [`Publication ${b.number}`, sayOf(b) || b.note].filter(Boolean).join(': ')
+  const more = (b: Batch) => [b.checking ? 'Being checked, goes out by itself' : b.state === 'planned' ? 'Planned for ' + when(b.plannedFor) : b.state === 'cancelled' ? 'Called off' : b.state === 'failed' ? 'Did not go out: ' + (b.failure ?? 'no reason given') : when(b.at), b.by, b.records.length ? namesOf(b) : '', b.release ? `release ${b.release} of the museum` : ''].filter(Boolean).join(', ')
   return (
     <section aria-labelledby="old">
       <h2 id="old" className="rule">
@@ -420,7 +424,19 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
       ) : null}
       {undo ? (
         <Sure title={`Undo publication ${undo.number}?`} yes="Undo it now" onClose={() => setUndo(null)} onYes={() => does(() => undoPublication(museum, undo.number), (b) => sayUndone(undo.number, b))}>
-          <p>Visitors see at once what was there before it: {undo.records.slice(0, 3).map((r) => r.title || r.id).join(', ')}{undo.records.length > 3 ? ` and ${undo.records.length - 3} more` : ''}. It stays in this list.</p>
+          <p>Visitors see at once what was there before it. It changed {ended(namesOf(undo) || 'the museum')} It stays in this list.</p>
+          {comesBack(undo).map((s) => <p key={s} className="wrap">{s}</p>)}
+        </Sure>
+      ) : null}
+      {canBuild && may(me, museum, 'publish') && !held ? (
+        <div className="line">
+          <button type="button" className="btn" onClick={() => setToBuild(true)}>Back to what the museum’s build brings</button>
+        </div>
+      ) : null}
+      {toBuild ? (
+        <Sure title="Back to what the museum’s build brings?" yes="Go back to it now" danger onClose={() => setToBuild(false)} onYes={() => does(() => api<Batch>(path(['museums', museum, 'build', 'back']), { method: 'POST', body: {} }), () => 'Visitors see the works and texts of the museum’s build again.')}>
+          <p>Visitors see the works and texts the museum was built with. What curators published since leaves the site: changes to works, the film, the opening hour and the introduction.</p>
+          <p>Drafts stay, and so do the settings under Everything and what is held. This list stays too, so an earlier publication can be put back.</p>
         </Sure>
       ) : null}
       {ask ? (

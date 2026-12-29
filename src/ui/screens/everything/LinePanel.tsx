@@ -10,6 +10,7 @@ import { Icon } from '../../controls/icons'
 import { SidePanel } from '../../controls/SidePanel'
 import { useToast } from '../../controls/Toast'
 import { FieldControl, ItemField } from '../../fields/FieldControl'
+import { sayClash } from '../../lib/clash'
 import { api, path, words } from '../../lib/api'
 import { AREA, holds, named, REACH, reaches, sayLimits, sayPlace, sayValue, soon, targetOf, word } from '../../lib/lines'
 import { may, useDrafts, useKeep, useMe, useOutbox } from '../../lib/me'
@@ -79,7 +80,7 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
           <FieldControl
             key={l.edit.path}
             field={{ ...f, label: f.label, help: undefined }} museum={museum} manifest={m} record={{}} value={value ?? (l.form?.whole ? l.form.options?.map((o) => o.value) : undefined)} readOnly={!writes}
-            wrong={typed?.state === 'refused' ? typed.message : typed?.state === 'conflict' ? 'Somebody else changed this meanwhile. What you typed is kept; type it once more to put it over theirs.' : undefined}
+            wrong={typed?.state === 'refused' ? typed.message : typed?.state === 'conflict' ? sayClash(typed.theirs) + '. What you typed is kept; type it once more to put it over the other.' : undefined}
             source={{ from: back, own, usual: own && l.inherited ? sayValue(l, l.inherited.value) : undefined, onBack: writes && where ? () => keep({ ...where, op: 'unset', base: l.base as string }) : undefined }}
             onValue={(v) => where && keep({ ...where, base: l.base as string, ...editOf(v) })}
           />

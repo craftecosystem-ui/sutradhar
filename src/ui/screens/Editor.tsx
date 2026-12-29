@@ -2,7 +2,7 @@
 /** One record, every field its museum gives it. The parts (Label, Place, Light …) and the controls come from the manifest. */
 import Link from 'next/link'
 import { useParams, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { GROUPS, typeOf, type ContentType, type Field, type Group, type Language, type Manifest, type Setting } from '../../shared/manifest'
 import type { Conflict as Clash, Json, RecordAnswer, RecordRow } from '../../shared/types'
 import { Thumb } from '../controls/Thumb'
@@ -15,6 +15,9 @@ import { useToast } from '../controls/Toast'
 import { inOther, PickBeside, Two, useBeside } from '../fields/Beside'
 import { FieldControl } from '../fields/FieldControl'
 import { path, words } from '../lib/api'
+import { isMine, sayClash } from '../lib/clash'
+import type { Way } from '../lib/steps'
+import { StepButtons, useSteps } from '../fields/StepButtons'
 import { needs } from '../lib/fields'
 import { change, takeBack } from '../lib/edits'
 import { may, mayTakeBack, mayWrite, useKeep, useMe, useOutbox } from '../lib/me'
@@ -90,7 +93,10 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const waiting: Clash[] = clash?.theirs ?? rec.conflicts
   const where = exhibition ? { exhibition } : {}
 
+  const put = useCallback((p: string, way: Way) => keep({ type: t.id, id: rec.id, path: p, base: rec.base, ...(exhibition ? { exhibition } : {}), ...way }), [keep, t.id, rec.id, rec.base, exhibition])
+  const steps = useSteps([museum, exhibition ?? '', t.id, rec.id].join('/'), put)
   const settle = (k: 'mine' | 'theirs') => {
+    if (k === 'theirs') steps.forget()
     if (clash) {
       box.settle(clash, k, clash.theirs?.[0]?.base ?? rec.base)
       setTimeout(again, 700)
@@ -107,6 +113,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
   const waits = rec.changes.filter((c) => c.state === 'draft')
   const mine = waits.filter((c) => mayTakeBack(me, c))
   const undoAll = async () => {
+    steps.forget()
     for (const e of edits) box.remove(e)
     await takeBack(museum, mine)
     again()
@@ -121,6 +128,8 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
           {t.plural}
         </Link>
         <h1 className="wrap">{title}</h1>
+        {rec.built ? <span className="mute small">From the museum’s build</span> : null}
+        <StepButtons {...steps} />
         <button type="button" className="btn" disabled={!n} onClick={() => setOpen('undo')}>
           <Icon name="undo" size={18} />
           Undo all
@@ -129,7 +138,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
       </section>
       {waiting.length ? (
         <div className="line-off line" role="alert">
-          <span className="grow">Somebody else changed this meanwhile. Your changes wait until you choose.</span>
+          <span className="grow">{sayClash(waiting)}. Your changes wait until you choose.</span>
           <button type="button" className="btn small" onClick={() => setLater(false)}>
             Look at both
           </button>
@@ -157,6 +166,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
               .map((f) => {
                 const one = (x: Field, lang?: Language) => {
                   const s = seen(x, item, rec.values.find((v) => v.path === x.path), edits)
+                  const does = (way: Way) => { steps.took(x.path, s.own ? { op: 'set', value: s.value as Json } : { op: 'unset' }, way); put(x.path, way) }
                   return (
                     <FieldControl
                       field={x}
@@ -168,14 +178,15 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
                       exhibition={exhibition}
                       value={old ? (at(shownItem, x.path) as Json | undefined) : s.value}
                       readOnly={old || !writes(x)}
+                      built={rec.built}
                       wrong={old ? undefined : s.edit?.state === 'refused' ? s.edit.message : problems.find((p) => p.field?.split('[')[0] === x.path && p.level === 'block')?.message}
-                      source={old ? undefined : { ...s.source, onBack: writes(x) ? () => keep({ type: t.id, id: rec.id, path: x.path, op: 'unset', base: rec.base, ...where }) : undefined }}
-                      onValue={(v) => keep({ type: t.id, id: rec.id, path: x.path, base: rec.base, ...where, ...editOf(v) })}
+                      source={old ? undefined : { ...s.source, onBack: writes(x) ? () => does({ op: 'unset' }) : undefined }}
+                      onValue={(v) => does(editOf(v))}
                     />
                   )
                 }
                 const o = inOther(f, beside.lang)
-                return <div key={f.path + old} data-path={f.path}><Two other={o ? one(o, beside.lang) : null}>{one(f)}</Two></div>
+                return <div key={f.path + old} data-path={f.path} data-steps=""><Two other={o ? one(o, beside.lang) : null}>{one(f)}</Two></div>
               })}
             {!old && altFields(t).some((f) => f.group === group) ? <DescribePart museum={museum} m={m} t={t} id={rec.id} exhibition={exhibition} item={item} /> : null}
             {group === 'Words' && spoken(t) && m.source ? <section className="stack tight" aria-labelledby="spoken"><h2 id="spoken">Spoken guide</h2><GuidePart museum={museum} m={m} type={t.id} id={rec.id} exhibition={exhibition} /></section> : null}
@@ -220,7 +231,8 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
       </div>
       {waiting.length && !later ? (
         <Conflict
-          title={title + ': yours and theirs'}
+          title={title + (isMine(waiting) ? ': two versions of yours' : ': yours and theirs')}
+          mine={isMine(waiting)}
           who={waiting[0].by ?? undefined}
           clashes={waiting.map((c) => { const f = t.fields.find((x) => x.path === c.path); return { label: labelOf(c.path), mine: say(c.yours, f), theirs: say(c.theirs, f) } })}
           onClose={() => setLater(true)}
@@ -244,7 +256,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
           onClose={() => setOpen(null)}
           onYes={async () => {
             const o = await change(museum, [{ type: t.id, id: rec.id, op: 'delete', path: '', base: rec.base, ...where }])
-            if (!o.kept.length) throw new Error(o.refused[0]?.message ?? 'Somebody else changed this meanwhile.')
+            if (!o.kept.length) throw new Error(o.refused[0]?.message ?? sayClash(o.conflicts) + '.')
             again()
           }}
         >

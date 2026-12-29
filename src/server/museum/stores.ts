@@ -12,6 +12,7 @@ import { json, nowIso, stampAfter, type Param, type Q, type Tx } from '../db'
 import { bad, clash, notFound } from '../errors'
 import { isScope } from '@/shared/reach'
 import { inBin, outOfBin, toBin } from './bin'
+import { withBuilt } from './built'
 import { isValue, rowsOf, VALUE, valuesOfMuseum, type ValueType } from './controls'
 import { studioLog, type Actor } from './log'
 import { same, stable, titleOf } from './paths'
@@ -29,6 +30,8 @@ export interface Stored {
   sort: number
   /** The copy visitors get, where the row keeps one of its own (`shows: 'own'`); undefined: there is none. */
   live?: Item | null
+  /** The museum's build brings it, and there is no row here yet. */
+  built?: true
 }
 export type Op = 'create' | 'update' | 'delete' | 'restore'
 export const NEW = 'new'
@@ -66,9 +69,10 @@ const valueKey = (key: string, t: ContentType, ex: string | null) => [key, ...(e
 const hasTable = async (q: Q, name: string) => !!(await q.one<{ t: string | null }>('SELECT to_regclass($1)::text AS t', [name]))?.t
 
 /** Every record of a type, in the museum's order. `ex`: the exhibition's id, for a type that belongs to one. */
-export async function readAll(q: Q, museum: MuseumInfo, t: ContentType, ex: string | null): Promise<Stored[]> { return read(q, museum, t, ex, null, false) }
+export async function readAll(q: Q, museum: MuseumInfo, t: ContentType, ex: string | null): Promise<Stored[]> { return withBuilt(q, museum, t, ex, await read(q, museum, t, ex, null, false), null) }
 export async function readOne(q: Q, museum: MuseumInfo, t: ContentType, ex: string | null, id: string, lock = false): Promise<Stored> {
-  return (await read(q, museum, t, ex, t.many ? id : t.id, lock))[0] ?? none(t.many ? id : t.id)
+  const one = t.many ? id : t.id
+  return (await withBuilt(q, museum, t, ex, await read(q, museum, t, ex, one, lock), one))[0] ?? none(one)
 }
 
 /** Every line of the ledger is there, with a value of its own or without. */
@@ -155,7 +159,7 @@ async function writeItem(q: Tx, museum: MuseumInfo, w: Write, s: { collection: s
   const row = w.type.many ? w.id : (s.id ?? w.type.id), at = stampAfter(w.stored.at), ex = w.exhibition, prev = w.stored.item
   const owned = 'EXISTS (SELECT 1 FROM exhibitions WHERE id = $1 AND site = $2)'
   if (w.next) {
-    const text = json({ ...w.next, id: row }), n = w.stored.item
+    const text = json({ ...w.next, id: row }), n = w.stored.item && !w.stored.built
       ? await q.run(`UPDATE content_items SET json = $5, updated_at = $6, updated_by = $7 WHERE exhibition_id = $1 AND ${owned} AND collection = $3 AND id = $4`, [ex, museum.id, s.collection, row, text, at, actor.email])
       : await q.run(
         `INSERT INTO content_items (exhibition_id, collection, id, json, sort, updated_at, updated_by)

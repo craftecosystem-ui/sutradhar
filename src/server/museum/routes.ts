@@ -9,7 +9,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { decide, edit, HAS_ITS_DAY, listChanges, withdraw } from './changes'
 import { binRoutes } from './bin'
 import { doWhatIsDue } from './clock'
-import { batches, cancel, check, publish, putBack } from './publish'
+import { backToBuild, batches, cancel, check, publish, putBack } from './publish'
 import { history, listRecords, oneRecord, trash } from './records'
 import { lookOnly, museums, type MuseumInfo } from './registry'
 import * as every from './everywhere'
@@ -95,6 +95,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/check', for: 'read', agents: 'read', now: true, writes: null, run: check },
   { method: 'POST', path: '/museums/:m/publish', for: 'publish', agents: 'never', fresh: true, writes: 'content', run: publish },
   { method: 'GET', path: '/museums/:m/batches', for: 'read', agents: 'read', writes: null, run: batches },
+  { method: 'POST', path: '/museums/:m/build/back', for: 'publish', agents: 'never', fresh: true, writes: 'content', run: backToBuild },
   { method: 'POST', path: '/museums/:m/batches/:n/back', for: 'publish', agents: 'never', fresh: true, writes: 'content', run: putBack },
   { method: 'DELETE', path: '/museums/:m/batches/:n', for: 'publish', agents: 'never', writes: 'batches', run: cancel },
   { method: 'POST', path: '/museums', for: { everywhere: 'types' }, agents: 'never', fresh: true, writes: 'museum', run: async (c) => { c.museum = await make(c); c.access = c.who.rights.in(c.museum.id); return one(c) } },

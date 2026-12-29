@@ -9,6 +9,7 @@ import { Select } from '../controls/Select'
 import { Empty, Loaded, Refused, Wait } from '../controls/State'
 import { FieldControl, fresh } from '../fields/FieldControl'
 import { entryName, inEntry } from '../lib/entries'
+import { entriesOf } from '../lib/filmstops'
 import { useRecord } from '../fields/useRecord'
 import { roomName, useManifest, useMuseumId } from '../lib/museum'
 import { applies, at, withAt } from '../lib/value'
@@ -90,6 +91,20 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
   const turn = deep.find((f) => /yaw/i.test(f.path)), cross = crossOf(deep), point = deep.find((f) => f.control === 'point'), about = aboutOf(m, deep)
   const apart = new Set([cross?.x, cross?.z, about?.kind, about?.id, deep.find((f) => f.path === 'id')].filter(Boolean))
   const shots = stops.map((e): Shot => ({ name: entryName(e, deep), text: text ? String(at(e, text.path) ?? '') : '', at: placeOf(e, deep), looks: turn && typeof at(e, turn.path) === 'number' ? (at(e, turn.path) as number) : undefined, t: typeof at(e, 't') === 'number' ? (at(e, 't') as number) : undefined }))
+  // no stop is written, yet the museum has a walk: its build brings it, and an own list would take its place whole
+  if (!stops.length && walk.stops.length) {
+    const from = entriesOf(walk.stops, deep)
+    return (
+      <>
+        <div className="panel line">
+          <span className="grow">These stops come from the museum’s build. {from ? 'Changing them makes a list of your own, which begins with all of them.' : 'They can be looked at here, not changed.'}</span>
+          {from && !p.readOnly ? <button type="button" className="btn" onClick={() => p.onValue(from)}>Change these stops</button> : null}
+        </div>
+        {p.wrong ? <div role="alert" className="bad bold">{p.wrong}</div> : null}
+        <Fixed m={m} walk={walk} />
+      </>
+    )
+  }
   const k = Math.min(i, Math.max(0, stops.length - 1))
   const now = stops[k]
   const put = (next: Json[]) => p.onValue(next)

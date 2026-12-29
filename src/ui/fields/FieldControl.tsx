@@ -38,6 +38,8 @@ export interface FieldProps {
   source?: Source
   wrong?: string
   readOnly?: boolean
+  /** The record comes from the museum's build: what is not chosen is as the museum was made. */
+  built?: boolean
   exhibition?: string | null
   /** What is written here is in this language. */
   lang?: { id: string; dir: 'ltr' | 'rtl' }
@@ -81,7 +83,7 @@ export function FieldControl(p: FieldProps) {
     case 'choice': {
       // values may be numbers or yes and no; the browser's list holds only text
       const key = (v: unknown) => JSON.stringify(v)
-      return <SelectField {...text} disabled={readOnly} empty={f.required ? undefined : 'Not chosen'} value={value === undefined || value === null ? '' : key(value)} options={(f.options ?? []).map((o) => ({ value: key(o.value), label: o.label }))} onPick={(v) => onValue(v ? (JSON.parse(v) as Json) : undefined)} />
+      return <SelectField {...text} disabled={readOnly} empty={f.required ? undefined : p.built ? 'As the museum was made' : 'Not chosen'} value={value === undefined || value === null ? '' : key(value)} options={(f.options ?? []).map((o) => ({ value: key(o.value), label: o.label }))} onPick={(v) => onValue(v ? (JSON.parse(v) as Json) : undefined)} />
     }
     case 'date':
       return <DateField {...text} value={asText(value).slice(0, 10)} readOnly={readOnly} onText={(v) => onValue(v || undefined)} />

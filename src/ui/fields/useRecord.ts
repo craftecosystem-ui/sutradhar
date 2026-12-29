@@ -2,8 +2,12 @@
 /** One record as this person sees it, and the ways to change it. The panel beside a list and every screen that shows a few fields of a record use this. */
 import type { ContentType, Field, Manifest } from '../../shared/manifest'
 import type { Change, ChangesAnswer, Json, RecordAnswer } from '../../shared/types'
+import { useCallback } from 'react'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
+import { sayClash } from '../lib/clash'
+import type { Way } from '../lib/steps'
+import { useSteps } from './StepButtons'
 import { change, takeBack } from '../lib/edits'
 import { mayWrite, useKeep, useMe, useOutbox } from '../lib/me'
 import { editOf, laidOver, ofRecord, seen } from '../lib/record'
@@ -21,16 +25,21 @@ export function useRecord(museum: string, m: Manifest, t: ContentType, id: strin
   const edits = ofRecord(state.edits, museum, t.id, id, exhibition)
   const item = laidOver(rec ? (rec.draft ?? rec.published) : null, edits)
   const where = exhibition ? { exhibition } : {}
+  const base = rec?.base ?? ''
+  const put = useCallback((p: string, way: Way) => keep({ type: t.id, id, path: p, base, ...(exhibition ? { exhibition } : {}), ...way }), [keep, t.id, id, base, exhibition])
+  const steps = useSteps([museum, exhibition ?? '', t.id, id].join('/'), put)
   /** Everything FieldControl needs; undefined until the record is here. */
   const of = (f: Field): FieldProps | undefined => {
     if (!rec) return undefined
     const s = seen(f, item, rec.values.find((v) => v.path === f.path), edits)
+    const was: Way = s.own ? { op: 'set', value: s.value as Json } : { op: 'unset' }
+    const does = (way: Way) => { steps.took(f.path, was, way); put(f.path, way) }
     const mine = mayWrite(me, museum, m, t, f.path)
     return {
-      field: f, museum, manifest: m, record: item, exhibition, id: { type: t.id, id }, value: s.value, readOnly: !mine,
-      wrong: s.edit?.state === 'refused' ? s.edit.message : s.edit?.state === 'conflict' ? 'Somebody else changed this meanwhile. Open the record to choose.' : rec.problems.find((p) => p.field?.split('[')[0] === f.path && p.level === 'block')?.message,
-      source: { ...s.source, onBack: mine ? () => keep({ type: t.id, id, path: f.path, op: 'unset', base: rec.base, ...where }) : undefined },
-      onValue: (v) => keep({ type: t.id, id, path: f.path, base: rec.base, ...where, ...editOf(v) }),
+      field: f, museum, manifest: m, record: item, exhibition, id: { type: t.id, id }, value: s.value, readOnly: !mine, built: rec.built,
+      wrong: s.edit?.state === 'refused' ? s.edit.message : s.edit?.state === 'conflict' ? sayClash(s.edit.theirs) + '. Open the record to choose.' : rec.problems.find((p) => p.field?.split('[')[0] === f.path && p.level === 'block')?.message,
+      source: { ...s.source, onBack: mine ? () => does({ op: 'unset' }) : undefined },
+      onValue: (v) => does(editOf(v)),
     }
   }
   const set = (f: Field, v: Json | undefined) => of(f)?.onValue(v)
@@ -40,7 +49,7 @@ export function useRecord(museum: string, m: Manifest, t: ContentType, id: strin
     refresh('/museums')
   }
   return {
-    got, rec, item, edits, of, set,
+    got, rec, item, edits, of, set, steps,
     title: String(at(item, t.titlePath ?? 'title') ?? '') || rec?.title || id,
     offers: (rec?.changes ?? []).filter((c) => c.state === 'proposed'),
     /** Proposals of an agent: into the draft, or refused. */
@@ -48,7 +57,7 @@ export function useRecord(museum: string, m: Manifest, t: ContentType, id: strin
     /** Taken away as a draft, at once; "Undo" brings it back. */
     away: (after?: () => void) =>
       rec && tell(change(museum, [{ type: t.id, id, op: 'delete', path: '', base: rec.base, ...where }]).then((o) => {
-        if (!o.kept.length) throw new Error(o.refused[0]?.message ?? 'Somebody else changed this meanwhile.')
+        if (!o.kept.length) throw new Error(o.refused[0]?.message ?? sayClash(o.conflicts) + '.')
         after?.()
         toast({ text: 'Taken away. Visitors see it until you publish.', undo: () => void tell(takeBack(museum, o.kept).then(() => after?.())) })
       })),
