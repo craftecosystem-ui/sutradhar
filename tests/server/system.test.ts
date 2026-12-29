@@ -80,8 +80,27 @@ test('a room that became slower, and many faults at visitors, stand once in the 
     await fault(14, Date.now() - 3 * 86400_000); await fault(19, Date.now() - 1000); assert.equal(await tellTrouble(db), 1, 'the room; nineteen faults are few'); await fault(6, Date.now() - 1000)
     assert.equal(await tellTrouble(db), 1); assert.equal(await tellTrouble(db), 0, 'told once')
     const l = await db.query<{ museum: string; action: string; line: string }>("SELECT museum, action, line FROM sd_log WHERE action IN ('slow', 'broken') ORDER BY id")
-    assert.deepEqual(l.map((x) => [x.museum, x.action]), [['clay', 'slow'], ['clay', 'broken']]); assert.match(l[0].line, /The hall.*slower.*24 ms.*17 ms/); assert.match(l[1].line, /25 faults in a day, usually about 2/); assert.ok(!JSON.stringify(l).includes('SECRET'))
+    assert.deepEqual(l.map((x) => [x.museum, x.action]), [['clay', 'slow'], ['clay', 'broken']]); assert.match(l[0].line, /The hall.*slower.*24 ms.*17 ms/); assert.match(l[1].line, /25 faults in a day, usually about 2\. Most often, 25 times on one visit, the museum’s program stumbled\. What to do: open “Errors”/); assert.ok(!JSON.stringify(l).includes('SECRET'))
   } finally { manifest!.rooms = own; await db.run('DELETE FROM sd_pace'); await db.run('DELETE FROM client_errors') }
+})
+
+test('the two notices browsers give by themselves are no faults; of real ones the line names the most frequent, on how many visits, and what to do', async () => {
+  const { faultsOf, mostly, tellTrouble } = await import('../../src/server/museum/pace'), now = Date.now(), MIN = 60_000
+  const put = (n: number, site: string, message: string, { at = now - 60 * MIN, ua = 'a', kind = 'error', print = message } = {}) => db.run('INSERT INTO client_errors (fingerprint, kind, message, ua, created_at, site) SELECT $5, $6, $1, $2, $3, $4 FROM generate_series(1, $7::int)', [message, ua, at, site, print, kind, n])
+  const told = async (site: string) => (await db.query<{ line: string; item: string }>("SELECT line, item FROM sd_log WHERE museum = $1 AND action = 'broken' ORDER BY id", [site]))
+  try {
+    await db.run("DELETE FROM sd_log WHERE action = 'broken'")
+    await put(50, 'stone', 'ResizeObserver loop completed with undelivered notifications.'); await put(50, 'stone', 'ResizeObserver loop limit exceeded'); await put(30, 'stone', 'Uncaught Error: ResizeObserver loop limit exceeded', { at: now - 3 * 24 * 60 * MIN })
+    assert.deepEqual(await faultsOf(db, 'stone'), { day: 0, usual: 0 }); assert.equal(await mostly(db, 'stone'), null); assert.equal(await tellTrouble(db), 0)
+    // twenty real ones beside them; what only begins like a notice is a fault
+    await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl' }); await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', at: now - 50 * MIN }); await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', ua: 'b' }); await put(1, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', at: now - 5 * MIN })
+    await put(6, 'stone', 'Cannot read properties of undefined (SECRET)'); assert.equal(await tellTrouble(db), 0, 'nineteen')
+    await put(1, 'stone', 'ResizeObserver loop limit exceeded in SECRET'); assert.equal((await faultsOf(db, 'stone')).day, 20); assert.equal(await tellTrouble(db), 1); assert.equal(await tellTrouble(db), 0)
+    assert.deepEqual(await told('stone'), [{ item: 'picture', line: 'Something breaks at visitors: 20 faults in a day, usually about 0. Most often, 13 times on about 3 visits, the browser lost its 3D picture. What to do: open “Errors” in the museum’s own studio, then look on which devices it happened, and walk through the museum on one like them' }])
+    // the museum keeps fifty of a kind: there may have been more
+    await put(50, 'clay', 'Loading chunk 12 failed.'); assert.equal(await tellTrouble(db), 1); assert.match((await told('clay'))[0].line, /: 50 or more faults in a day.* a part of the museum’s program did not arrive\./)
+    assert.equal((await db.query("SELECT 1 FROM sd_log WHERE line LIKE '%SECRET%'")).length, 0)
+  } finally { await db.run('DELETE FROM client_errors'); await db.run("DELETE FROM sd_log WHERE action = 'broken'") }
 })
 
 test('a safety copy: made by hand and by the clock, and going back to it makes drafts, nothing more', async () => {
@@ -221,6 +240,7 @@ test('e-mails: what each has chosen, of museums they may see, once an hour, with
   const s = sent.find((l) => l.to === 'second@example.org')!, o = sent.find((l) => l.to === OWNER)!
   assert.match(s.text, /Published 1 record in clay/); assert.ok(!/stone|comment/.test(s.text), s.text)
   assert.match(o.text, /1 new comment/); assert.ok(!/Published|Secret/.test(o.text), o.text)
+  assert.match(o.html!, /<h2[^>]*>[^<]+<\/h2>\s*<ul/); assert.match(o.html!, /<li[^>]*>1 new comment<\/li>/); assert.ok(!/Secret/.test(o.html!))
   assert.ok(!sent.some((l) => l.to === 'visitor@example.org'))
   const n = sent.length; await cron(); assert.equal(sent.length, n, 'not again within the hour')
 })

@@ -49,9 +49,37 @@ export async function slowerRooms(q: Q, m: MuseumInfo): Promise<Problem[]> {
 }
 /** Faults of a day at which somebody is told, and how many times more than on a usual day of the week before. */
 const MANY = 20, TIMES = 3
-/** Faults the museum's own pages reported from visitors' browsers: in the last day, and on a day of the week before. Only counted; no line of them is read. */
+/** Two notices every browser gives by itself when a page is laid out anew: nothing is broken, nobody sees anything. Whole messages only, so that nothing else hides behind them. */
+export const NOTICE = '^(uncaught )?(error: )?ResizeObserver loop (completed with undelivered notifications|limit exceeded)\\.?$'
+/** What a message means, in plain words, and what to do. A visitor's page sent the message, and anybody can: it is sorted here, and never quoted, stored or sent on. */
+const SORTS: [string, RegExp, string, string][] = [
+  ['picture', /webgl|context ?lost|gpu|shader/i, 'the browser lost its 3D picture', 'look on which devices it happened, and walk through the museum on one like them'],
+  ['memory', /out of memory|allocation failed|invalid array (buffer )?length/i, 'the device ran out of memory', 'look on which devices it happened, and walk through the museum on one like them'],
+  ['program', /chunk|dynamically imported module|importing a module/i, 'a part of the museum’s program did not arrive', 'open the museum in a new window: after a release this often passes by itself. If it stays, tell who looks after the program'],
+  ['thing', /\.(glb|gltf|ktx2?|png|jpe?g|webp|avif|hdr|exr)\b|texture|could not load|failed to load/i, 'a work or a picture did not load', 'look which one, and put its file in again'],
+  ['network', /failed to fetch|networkerror|load failed|network ?(request|error)|timed? ?out|abort/i, 'the network failed while something was loading', 'open the museum yourself: if it comes up, wait a day. If not, tell who looks after the program'],
+  ['sound', /play\(\)|notallowederror|audio|decode/i, 'a sound or a film did not play', 'look which one, and play it in the museum'],
+]
+const OTHER = ['other', 'the museum’s program stumbled', 'show the first in the list to who looks after the program'] as const
+const sortOf = (kind: string, message: string) => { const s = SORTS.find(([id, is]) => (id === 'picture' && kind === 'webgl') || is.test(message)); return s ? ([s[0], s[2], s[3]] as const) : OTHER }
+/** A museum keeps no more of the same fault than this (PER_GROUP in its errors.ts): at that many there may have been more. */
+const KEPT_ALIKE = 50, VISIT = 30 * 60_000, READ = 5000
+export interface Fault { id: string; words: string; next: string; times: number; visits: number; more: boolean }
+/** The fault seen most often in the last day. No visit is written down with a fault: those of the same kind of device within half an hour of each other count as one. */
+export async function mostly(q: Q, m: string): Promise<Fault | null> {
+  const rows = await q.query<{ fingerprint: string; kind: string; message: string; device: string; created_at: number | string }>("SELECT fingerprint, kind, message, concat_ws('|', ua, gpu, tier) AS device, created_at FROM client_errors WHERE site = $1 AND created_at >= $2 AND message !~* $3 ORDER BY created_at DESC LIMIT $4", [m, Date.now() - DAY, NOTICE, READ])
+  const by = new Map<string, Fault & { last: Map<string, number>; alike: Map<string, number> }>()
+  for (const r of rows.reverse()) {
+    const [id, words, next] = sortOf(r.kind, r.message), at = Number(r.created_at), f = by.get(id) ?? { id, words, next, times: 0, visits: 0, more: false, last: new Map(), alike: new Map() }, n = (f.alike.get(r.fingerprint) ?? 0) + 1
+    by.set(id, f); f.times++; f.alike.set(r.fingerprint, n); f.more ||= n >= KEPT_ALIKE
+    if (at - (f.last.get(r.device) ?? -Infinity) > VISIT) f.visits++
+    f.last.set(r.device, at)
+  }
+  return [...by.values()].sort((a, b) => b.times - a.times)[0] ?? null
+}
+/** Faults the museum's own pages reported from visitors' browsers: in the last day, and on a day of the week before. */
 export async function faultsOf(q: Q, m: string): Promise<{ day: number; usual: number }> {
-  const at = Date.now(), r = (await q.one<{ day: number | string; week: number | string }>('SELECT count(*) FILTER (WHERE created_at >= $2) AS day, count(*) FILTER (WHERE created_at < $2) AS week FROM client_errors WHERE site = $1 AND created_at >= $3', [m, at - DAY, at - 8 * DAY]))!
+  const at = Date.now(), r = (await q.one<{ day: number | string; week: number | string }>('SELECT count(*) FILTER (WHERE created_at >= $2) AS day, count(*) FILTER (WHERE created_at < $2) AS week FROM client_errors WHERE site = $1 AND created_at >= $3 AND message !~* $4', [m, at - DAY, at - 8 * DAY, NOTICE]))!
   return { day: Number(r.day), usual: Number(r.week) / 7 }
 }
 /** For the scheduler: a museum that became slow or breaks at its visitors stands in its log, and so in the e-mails; the same at most once a week. */
@@ -64,7 +92,8 @@ export async function tellTrouble(db: Db): Promise<number> {
   for (const m of await museums(db)) {
     for (const r of await paceOf(db, m)) if (r.slower) await tell(m.id, 'slow', `${r.room}/${r.tier}`, `“${r.name}” has become slower for visitors with ${r.tier} quality: ${r.now} ms for a picture in the last week, ${r.before} ms before`)
     const f = await faultsOf(db, m.id)
-    if (f.day >= MANY && f.day >= f.usual * TIMES) await tell(m.id, 'broken', 'faults', `Something breaks at visitors: ${f.day} faults in a day, usually about ${Math.round(f.usual)}. The museum’s own studio lists them`)
+    const most = f.day >= MANY && f.day >= f.usual * TIMES ? await mostly(db, m.id) : null
+    if (most) await tell(m.id, 'broken', most.id, `Something breaks at visitors: ${f.day}${most.more ? ' or more' : ''} faults in a day, usually about ${Math.round(f.usual)}. Most often, ${most.times === 1 ? 'once' : `${most.times} times`} on ${most.visits === 1 ? 'one visit' : `about ${most.visits} visits`}, ${most.words}. What to do: open “Errors” in the museum’s own studio, then ${most.next}`)
   }
   return n
 }

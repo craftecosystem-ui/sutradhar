@@ -6,13 +6,13 @@
 import 'server-only'
 import { SendEmailCommand, SESv2Client } from '@aws-sdk/client-sesv2'
 import { boxOf } from '@/shared/address'
-import { BASE } from '@/shared/base'
 import type { Prefs } from '@/shared/types'
 import { rightsOf } from './auth/access'
 import { prefsOf } from './auth/prefs'
 import { toSignedIn, type UserRow } from './auth/session'
 import { config } from './config'
 import { nowIso, type Db } from './db'
+import { news } from './letters'
 import { museums } from './museum/registry'
 
 export interface Letter { to: string; subject: string; text: string; html?: string }
@@ -49,11 +49,11 @@ export async function sendMail(db: Db): Promise<number> {
     // the first time nothing old is told
     if (!u.upto) { await db.run('INSERT INTO sd_mailed (person, upto) VALUES ($1, $2) ON CONFLICT (person) DO NOTHING', [u.id, until]); continue }
     if (Date.now() - Date.parse(u.upto) < HOUR) continue
-    const person = toSignedIn(u), wants = (await prefsOf(db, u.id)).emails, rights = await rightsOf(db, person), parts: string[] = []
+    const person = toSignedIn(u), wants = (await prefsOf(db, u.id)).emails, rights = await rightsOf(db, person), parts: Parameters<typeof news>[1] = []
     for (const m of all) {
       const mine = rights.in(m.id).rights
       if (!mine.includes('read')) continue
-      const lines: string[] = [], add = (k: Kind, s: string) => { if (wants[k]) lines.push(`- ${clean(s)}`) }
+      const lines: string[] = [], add = (k: Kind, s: string) => { if (wants[k]) lines.push(clean(s)) }
       for (const l of await db.query<{ action: string; line: string; by_email: string | null; agent: string | null }>("SELECT action, line, by_email, agent FROM sd_log WHERE museum = $1 AND at > $2 AND at <= $3 AND (by_id IS DISTINCT FROM $4 OR agent IS NOT NULL OR action IN ('plan-failed', 'job')) ORDER BY id LIMIT 200", [m.id, u.upto, until, u.id])) {
         const k = kindOf(l)
         if (!k || (k === 'waiting' && !mine.includes('works')) || (k === 'agent' && l.by_email !== u.email)) continue
@@ -67,11 +67,11 @@ export async function sendMail(db: Db): Promise<number> {
         if (Number(v.c)) add('visitor', `${v.c} new ${Number(v.c) === 1 ? 'comment' : 'comments'}`)
         if (Number(v.e)) add('visitor', `${v.e} new ${Number(v.e) === 1 ? 'enquiry' : 'enquiries'}`)
       }
-      if (lines.length) parts.push(`${m.name}\n${lines.slice(0, MOST).join('\n')}${lines.length > MOST ? `\n- and ${lines.length - MOST} more` : ''}${config.address ? `\n${config.address}${BASE}/m/${m.id}/publishing` : ''}`)
+      if (lines.length) parts.push({ id: m.id, name: m.name, lines: lines.length > MOST ? [...lines.slice(0, MOST), `and ${lines.length - MOST} more`] : lines })
     }
     // taken first: two schedulers at once, and one letter
     if (!(await db.run('UPDATE sd_mailed SET upto = $2 WHERE person = $1 AND upto = $3', [u.id, until, u.upto])) || !parts.length) continue
-    try { await deliver({ to: u.email, subject: parts.length === 1 ? `${clean(parts[0].split('\n')[0])}: news from Sutradhar` : 'News from your museums', text: `${parts.join('\n\n')}\n\nYou choose under “Your account” what you are written to about.${config.address ? `\n${config.address}${BASE}/account` : ''}\n` }); n++ }
+    try { await deliver(news(u.email, parts)); n++ }
     catch (e) { console.error('[sutradhar] an e-mail did not go out:', (e as Error).name); await db.run('UPDATE sd_mailed SET upto = $2, tried_at = $4 WHERE person = $1 AND upto = $3', [u.id, u.upto, until, nowIso()]) }
   }
   return n
