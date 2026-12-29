@@ -37,7 +37,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 ## Stack
 
-Next.js 16.5 (App Router), React 19, TypeScript 7 for the types, and 6 beside it for the rules of writing: typescript-eslint 8.79.0 asks for `typescript: ">=4.8.4 <6.1.0"`, and Next.js 16.5.3 reads its settings with 6 (with 7 it says “TypeScript 7.1.2 does not provide the compiler API required by Next.js”, unless `experimental.useTypeScriptCli` is on), plain CSS with tokens, `pg`, `jose`, `zod`. Node 26. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
+Next.js 16.5 (App Router), React 19, TypeScript 7 for the types, and 6 beside it for the rules of writing: typescript-eslint 8.79.0 asks for `typescript: ">=4.8.4 <6.1.0"`. Next.js itself would take 7), plain CSS with tokens, `pg`, `jose`, `zod`. Node 26. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
 Read `node_modules/next/dist/docs/` before writing Next code. No visual framework. Font: Hanken Grotesk and Noto, self-hosted.
 
 ## Shape
