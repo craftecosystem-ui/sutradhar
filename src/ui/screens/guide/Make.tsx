@@ -38,7 +38,7 @@ export function MakeButton({ museum, kind, onClick, children, quiet, brief, told
   if (quiet) return null
   return <p className="s">{SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
 }
-export function Make({ museum, m, kind, records: all, pick, begin = [], head, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Which of them it is about, for the languages that are ticked. Absent: all. */ pick?: (langs: string[], again: boolean) => RecordRef[]; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode | ((langs: string[], again: boolean) => ReactNode); onClose: () => void }) {
+export function Make({ museum, m, kind, records: all, pick, begin = [], head, at, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Which of them it is about, for the languages that are ticked. Absent: all. */ pick?: (langs: string[], again: boolean) => RecordRef[]; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode | ((langs: string[], again: boolean) => ReactNode); /** Only the text at this place. */ at?: string; onClose: () => void }) {
   const toast = useToast(), says = SAYS[kind], tongues = kind !== 'describe'
   const use = useWho(museum, kind)
   const has = new Set(hasWords(m).filter((t) => all?.some((r) => r.type === t.id)).flatMap((t) => worded(t).flatMap((f) => f.translations?.languages ?? [])))
@@ -50,7 +50,7 @@ export function Make({ museum, m, kind, records: all, pick, begin = [], head, on
   const [seen, setSeen] = useState<{ of: string; e?: Estimate; wrong?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
-  const body: MakeBody = kind === 'describe' ? { kind, records: records ?? [], ...(again ? { again: true } : {}) } : { kind, records: records ?? [], langs, ...(again ? { again: true } : {}) }, of = JSON.stringify(body), ready = (!tongues || langs.length > 0) && !!records?.length
+  const body: MakeBody = kind === 'describe' ? { kind, records: records ?? [], ...(again ? { again: true } : {}) }  : { kind, records: records ?? [], langs, ...(at && kind === 'guide' ? { path: at } : {}), ...(again ? { again: true } : {}) }, of = JSON.stringify(body), ready = (!tongues || langs.length > 0) && !!records?.length
   useEffect(() => {
     if (!ready) return
     let gone = false

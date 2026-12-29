@@ -19,6 +19,8 @@ import { href } from '../../lib/pages'
 import { editOf } from '../../lib/record'
 import { refresh } from '../../lib/useGet'
 import { useSide } from '../../shell/side'
+import { GuidePart } from '../guide/GuidePart'
+import { Make, MakeButton } from '../guide/Make'
 import { InMuseums } from './Copy'
 import { Effect } from './Effect'
 import { PlacePills } from './PlacePills'
@@ -88,6 +90,7 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
           {typed && typed.state !== 'refused' && typed.state !== 'conflict' ? <span className="s" role="status">Saving</span> : l.draft ? <span className="s" role="status">In your draft. Visitors still have: {sayValue(l, l.value)}.</span> : null}
         </div>
       ) : null}
+      {l.id === 'rooms.spoken' && l.offered ? <section aria-label="Spoken guide" className="stack tight"><h4>Spoken guide</h4>{at?.room ? <GuidePart museum={museum} m={m} type="value" id="rooms.about" exhibition={null} at={`room:${at.room}`} /> : <AllRooms museum={museum} m={m} />}</section> : null}
       {l.by === 'value' && l.offered && right ? <Effect museum={museum} m={m} scope={scope} name={named(l)[0]} newer={JSON.stringify(l.draft?.value ?? null)} /> : null}
       {writes && l.by === 'value' && value !== null && mine.length ? <div><button type="button" className="btn" onClick={() => setSpread(true)}><Icon name="museum" size={18} />The same in other museums</button></div> : null}
       {spread ? <InMuseums museum={museum} l={l} value={value} others={mine} onClose={() => setSpread(false)} /> : null}
@@ -119,6 +122,15 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
       {l.instead ? <p className="s">{l.instead}</p> : null}
       {l.people ? <p className="s">Only a person changes this, never an agent.</p> : null}
     </>
+  )
+}
+function AllRooms({ museum, m }: { museum: string; m: Manifest }) {
+  const [make, setMake] = useState(false)
+  return (
+    <div>
+      <MakeButton museum={museum} kind="guide" onClick={() => setMake(true)}>Have them spoken</MakeButton>
+      {make ? <Make museum={museum} m={m} kind="guide" records={[{ type: 'value', id: 'rooms.about' }]} onClose={() => setMake(false)} /> : null}
+    </div>
   )
 }
 /** Only what means the same in both museums: not a room, a file or a record of the other one. */

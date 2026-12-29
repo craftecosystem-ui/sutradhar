@@ -12,8 +12,8 @@ import { Make, MakeButton } from './Make'
 /** Whether there is something of this kind that could be spoken: the server takes the first long text for visitors. */
 export const spoken = (t: ContentType) => t.fields.some((f) => f.control === 'longtext' && !f.staffOnly && !/(^|\.)(alt|props)(\.|$)/.test(f.path))
 
-export function GuidePart({ museum, m, type, id, exhibition }: { museum: string; m: Manifest; type: string; id: string; exhibition: string | null }) {
-  const got = useGet<{ items: Guide[] }>(path(['museums', museum, 'guide'], { type, id, exhibition }))
+export function GuidePart({ museum, m, type, id, exhibition, at }: { museum: string; m: Manifest; type: string; id: string; exhibition: string | null; /** Only what is told at this place: a room. */ at?: string }) {
+  const got = useGet<{ items: Guide[] }>(path(['museums', museum, 'guide'], { type, id, exhibition, path: at }))
   const [make, setMake] = useState(false)
   const name = (l: string) => m.languages.find((x) => x.id === l)?.name ?? l
   return (
@@ -27,7 +27,7 @@ export function GuidePart({ museum, m, type, id, exhibition }: { museum: string;
       ))}
       {got.data && !got.data.items.length ? <p className="s">Nothing is spoken yet.</p> : null}
       <div><MakeButton museum={museum} kind="guide" onClick={() => setMake(true)}>Have it spoken</MakeButton></div>
-      {make ? <Make museum={museum} m={m} kind="guide" records={[{ type, id, exhibition }]} onClose={() => setMake(false)} /> : null}
+      {make ? <Make museum={museum} m={m} kind="guide" records={[{ type, id, exhibition }]} at={at} onClose={() => setMake(false)} /> : null}
     </div>
   )
 }

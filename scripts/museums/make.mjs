@@ -5,6 +5,7 @@
  *   museums/<id>/content.json    the records its build brings, as its gate would store them: what "the museum's own" means
  *   museums/<id>/gate.mjs        its own checks in one file, with no imports
  *   museums/<id>/plan.svg        a drawing of its rooms
+ *   museums/<id>/told.json       what it tells about each room by itself, in its languages, where that is read aloud (stone, metal)
  *
  *   node scripts/museums/make.mjs <path to the repository> [--ref <branch>]           writes them
  *   node scripts/museums/make.mjs <path to the repository> [--ref <branch>] --check   writes nothing; ends with 1 when they are out of date
@@ -30,8 +31,8 @@ export const OUT = resolve(HERE, '../../museums')
 const MUSEUMS = {
   'hand-block': { ref: 'main', take: ['src', 'app'], gate: true },
   clay: { ref: 'main', take: ['src', 'app'], gate: true },
-  stone: { ref: 'main', take: ['src', 'app'], gate: true },
-  metal: { ref: 'main', at: 'museum/', take: ['src', 'app'], gate: true },
+  stone: { ref: 'main', take: ['src', 'app'], gate: true, told: true },
+  metal: { ref: 'main', at: 'museum/', take: ['src', 'app'], gate: true, told: true },
 }
 /** A gate must answer the same in a browser and on a server, so its code finds neither page nor address. */
 const NOWHERE = ['window', 'document', 'location', 'navigator', 'localStorage', 'sessionStorage', 'fetch']
@@ -115,10 +116,10 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     if (m.at) { for (const d of m.take) renameSync(join(root, m.at, d), join(root, d)); rmSync(join(root, m.at.split('/')[0]), { recursive: true, force: true }) }
     cpSync(join(HERE, 'adapters'), join(root, '.sutradhar'), { recursive: true })
     const inputs = new Set()
-    const bundle = async (entry, extra) => {
+    const bundle = async (entry, extra, words = false) => {
       const r = await esbuild.build({
         absWorkingDir: root, entryPoints: [`.sutradhar/${entry}`], bundle: true, write: false, metafile: true, format: 'esm', platform: 'neutral', target: 'es2023',
-        charset: 'utf8', legalComments: 'none', banner: { js: 'const NO_ENV = {}' }, logLevel: 'silent', loader: { '.css': 'empty' }, define: { __MUSEUM__: JSON.stringify(id), __COMMIT__: JSON.stringify(commit), 'process.env': 'NO_ENV', 'import.meta.env': 'NO_ENV', ...Object.fromEntries(NOWHERE.map((n) => [n, 'undefined'])) }, plugins: [museumPlugin(root, inputs)], ...extra,
+        charset: 'utf8', legalComments: 'none', banner: { js: 'const NO_ENV = {}' }, logLevel: 'silent', loader: { '.css': 'empty' }, define: { __MUSEUM__: JSON.stringify(id), __COMMIT__: JSON.stringify(commit), 'process.env': 'NO_ENV', 'import.meta.env': 'NO_ENV', ...Object.fromEntries(NOWHERE.map((n) => [n, 'undefined'])) }, plugins: [museumPlugin(root, inputs, words)], ...extra,
       })
       // what really went in: a module of which nothing was used does not count
       for (const [f, x] of Object.entries(Object.values(r.metafile.outputs)[0].inputs)) if (x.bytesInOutput > 0 && !f.includes('.sutradhar') && !f.includes(':')) inputs.add(f)
@@ -136,6 +137,11 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
     const look = reader(root, m.at)
     const { content, ...known } = facts({ ...look, root: basename(root) })
     for (const f of look.used) inputs.add(f)
+    if (m.told) {
+      writeFileSync(join(tmp, 'told.mjs'), await bundle(`told-${id}.mjs`, {}, true))
+      const { default: told } = await import(pathToFileURL(join(tmp, 'told.mjs')).href), all = await told()
+      files['told.json'] = `${print(Object.fromEntries(known.rooms.map((r) => [r.id, all[r.id]])))}\n`
+    }
     const digest = createHash('sha256')
     for (const f of [...inputs].sort()) digest.update(f).update('\0').update(readFileSync(join(root, f))).update('\0')
     const repository = (tryGit(repo, 'remote', 'get-url', 'origin') ?? basename(repo)).replace(/^.*[/:]([^/]+\/[^/]+?)(\.git)?$/, '$1')
@@ -174,15 +180,15 @@ export async function check(path, options = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2), r = args.indexOf('--ref'), ref = r >= 0 ? args.splice(r, 2)[1] : undefined
+  const args = process.argv.slice(2), r = args.indexOf('--ref'), ref = r >= 0 ? args.splice(r, 2)[1] : undefined, k = args.indexOf('--commit'), commit = k >= 0 ? args.splice(k, 2)[1] : undefined
   const only = args.includes('--check'), path = args.find((a) => !a.startsWith('--'))
-  if (!path) { console.error('node scripts/museums/make.mjs <path to a museum\'s repository> [--ref <branch>] [--check]'); process.exit(2) }
+  if (!path) { console.error('node scripts/museums/make.mjs <path to a museum\'s repository> [--ref <branch>] [--commit <one of it>] [--check]'); process.exit(2) }
   if (only) {
-    const c = await check(path, { ref })
+    const c = await check(path, { ref, commit })
     console.log(c.says.join('\n'))
     process.exitCode = c.ok ? 0 : 1
   } else {
-    const made = await make(path, { ref }), dir = join(OUT, made.id)
+    const made = await make(path, { ref, commit }), dir = join(OUT, made.id)
     mkdirSync(dir, { recursive: true })
     for (const [f, text] of Object.entries(made.files)) writeFileSync(join(dir, f), text)
     const m = made.manifest

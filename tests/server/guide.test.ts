@@ -171,3 +171,29 @@ test('a work without a field for sound is spoken where its museum plays a record
   assert.equal(await db.one("SELECT 1 FROM sd_values WHERE museum = 'clay' AND key = 'works.spoken'"), undefined)
   const g = (await ask<{ items: Guide[] }>('GET', `${M}/guide?type=artworks&id=${id}&exhibition=${HOME.clay}`, me)).body.items; assert.ok(g.length === e.sounds && g.every((x) => x.read), JSON.stringify(g))
 })
+
+test('what is told about a room is spoken where the museum plays it: its own words, or those that were set and published; proposed for that room alone', async () => {
+  const S = '/museums/stone', body = { kind: 'guide', records: [{ type: 'value', id: 'rooms.about' }], langs: ['en', 'hi'], path: 'room:court' }
+  assert.equal((await ask('PUT', `${S}/services/sarvam`, me, { key: SARVAM })).status, 200); assert.equal((await ask('PUT', `${S}/money`, me, { limit: 500 })).status, 200)
+  assert.equal((await ask('PUT', `${S}/uses/guide`, me, { voices: { en: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' }, hi: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' } } })).status, 200)
+  // set, but in English only: the Hindi stays the museum’s own
+  await db.run("INSERT INTO sd_values (museum, scope, key, json) VALUES ('stone', 'room:court', 'rooms.about', $1)", [JSON.stringify('A court, told anew.')])
+  const e = (await ask<Estimate>('POST', `${S}/make/estimate`, me, body)).body; assert.deepEqual([e.sounds, e.skipped, e.why], [2, [], null], JSON.stringify(e))
+  sent = []; const j = (await ask('POST', `${S}/make`, me, { ...body, most: e.rupees })).body
+  const seen = async () => (await ask<{ items: JobAnswer[] }>('GET', `${S}/jobs`, me)).body.items.find((x) => x.id === j.id)!; let done = await seen()
+  for (let i = 0; i < 400 && ['waiting', 'running'].includes(done.state); i++) { await new Promise((r) => setTimeout(r, 25)); done = await seen() }
+  assert.equal(done.state, 'proposed', JSON.stringify(done.steps))
+  const said = spoken().map((x) => x.body!.text as string); assert.ok(said.includes('A court, told anew.')); assert.ok(said.some((x) => /\p{Script=Devanagari}/u.test(x)), JSON.stringify(said))
+  const c = (await ask<{ items: Change[] }>('GET', `${S}/changes?state=proposed&job=${j.id}`, me)).body.items; assert.deepEqual(c.map((x) => [x.type, x.item, x.path]).sort(), [['value', 'rooms.spoken', 'room:court;lang:en'], ['value', 'rooms.spoken', 'room:court;lang:hi']])
+  assert.equal(await db.one("SELECT 1 FROM sd_values WHERE key = 'rooms.spoken'"), undefined)
+  const at = async (room: string) => (await ask<{ items: Guide[] }>('GET', `${S}/guide?type=value&id=rooms.about&path=room:${room}`, me)).body.items
+  assert.deepEqual((await at('court')).map((x) => [x.lang, x.old, x.read]).sort(), [['en', false, true], ['hi', false, true]]); assert.deepEqual(await at('cour'), []); assert.deepEqual(await at('hall'), [])
+  await db.run("UPDATE sd_values SET json = $1 WHERE museum = 'stone' AND key = 'rooms.about'", [JSON.stringify('Told once more.')]); assert.deepEqual((await at('court')).map((x) => [x.lang, x.old]).sort(), [['en', true], ['hi', false]])
+  // spoken already and not changed; all rooms at once; a room that is not there; a museum that plays none
+  assert.equal((await ask<Estimate>('POST', `${S}/make/estimate`, me, { ...body, langs: ['hi'] })).body.sounds, 0)
+  assert.equal((await ask<Estimate>('POST', `${S}/make/estimate`, me, { ...body, path: undefined, langs: ['en'] })).body.sounds, 21)
+  assert.equal((await ask('POST', `${S}/make/estimate`, me, { ...body, path: 'room:nowhere' })).status, 400); assert.equal((await ask<Estimate>('POST', `${M}/make/estimate`, me, { ...body, path: undefined })).body.sounds, 0)
+  // a curator may add sounds but not change this line: said before anything is paid
+  await grant(db, 'rooms@example.org', 'stone', 'curator'); const cur = await signIn(db, 'rooms@example.org'), no = (await ask<Estimate>('POST', `${S}/make/estimate`, cur, { ...body, again: true })).body
+  assert.equal(no.sounds, 0); assert.match(no.skipped[0].why, /role/)
+})

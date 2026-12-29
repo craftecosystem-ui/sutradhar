@@ -10,7 +10,7 @@
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
   "ref": "main",
   "commit": "7e915332c3ada1b95f9c3c36bfbde66ee1398849",
-  "digest": "4e9a4faa94cf3adcc2437dc43f7cc9eebce3151fa82a18d93b2a08c66d8d5848"
+  "digest": "ed6c6ca62ce383db79d0824fdbd10675e78f4d3404a1391fcd786152fe80e55e"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [

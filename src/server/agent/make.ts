@@ -9,7 +9,7 @@ import 'server-only'
 import { createHash, randomUUID } from 'node:crypto'
 import type { ContentType, Field, Item } from '@/shared/manifest'
 import { offered } from '@/shared/control'
-import { isScope } from '@/shared/reach'
+import { isScope, nearest, readScope } from '@/shared/reach'
 import type { Estimate, Guide, House, Job, Json, RecordRef, Voice, VoiceSample } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { mayStillBe, rightsOf } from '../auth/access'
@@ -18,14 +18,14 @@ import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, HttpError, notAllowed, notReady } from '../errors'
 import { JOB_OVER, put, readEdit, rightFor, type Asker } from '../museum/changes'
-import { VALUE, valuesOfMuseum } from '../museum/controls'
+import { everywhere, isValue, rightsFor, rowsOf, VALUE, valuesOfMuseum } from '../museum/controls'
 import { baseOf, openChanges } from '../museum/drafts'
 import { keepSound, madeOf } from '../museum/files'
 import { actorOf, log } from '../museum/log'
 import { getAt, overlap, placeOf, titleOf } from '../museum/paths'
 import { placeIn } from '../museum/records'
 import { houseOf } from '../museum/house'
-import { findMuseum, lookOnly, type MuseumInfo } from '../museum/registry'
+import { findMuseum, lookOnly, toldAt, type MuseumInfo } from '../museum/registry'
 import { filesOf } from '../museum/storage'
 import { readOne, typeIn } from '../museum/stores'
 import { afterAnswer } from '../museum/whole'
@@ -53,8 +53,8 @@ interface Spoken {
   service: SpeechService; model: string; voice: string; voiceName: string; pieces: number; rupees: number
   /** The field that plays it, if the museum has one. */
   field: string | null
-  /** Without such a field, the scope of the museum's line `works.spoken`. */
-  value?: string
+  /** Without such a field, the scope of a line of the museum: `line`, or `works.spoken`. */
+  value?: string; line?: string
   file?: string; asked?: true; left?: string
 }
 /** The words of one record in one language. `texts` and `to`: where they stand, and where the translation belongs. */
@@ -96,7 +96,31 @@ function spokenAt(m: MuseumInfo, t: ContentType, id: string, lang: string, base:
   if (l.reach.includes('lang') && m.manifest!.languages.some((x) => x.id === lang)) return `work:${t.id}/${id};lang:${lang}`
   return lang === base ? `work:${t.id}/${id}` : null
 }
-const SPOKEN = 'works.spoken'
+const SPOKEN = 'works.spoken', ROOM_SPOKEN = 'rooms.spoken', ROOM_TOLD = 'rooms.about'
+/** What visitors are told about a room now: what is set and published, or the museum's own words in that language. */
+async function toldNow(q: Q, m: MuseumInfo, room: string, lang: string): Promise<string | null> {
+  const t = valuesOfMuseum(m)!, l = t.lines.get(ROOM_TOLD), rows = l ? [...rowsOf(l.id, (await readOne(q, m, t, null, l.id)).item), ...(await everywhere(q, l.id))].filter((r) => lang === 'en' || !l.english || readScope(r.scope)?.lang) : []
+  const set = nearest(rows, ROOM_TOLD, { room, lang })?.json, now = typeof set === 'string' && set.trim() ? set : toldAt(m, room, lang)
+  return now?.trim() || null
+}
+/** "room:hall;lang:hi" or "room:hall": which room; null: neither. */
+const roomAt = (m: MuseumInfo, path: unknown): string | null => { const id = typeof path === 'string' && isScope(path) ? readScope(path)?.room : undefined; return m.manifest?.rooms.some((r) => r.id === id) ? id! : null }
+/** The words about one room, or about all of them, for the museum's recording of them (stone, metal). */
+async function planRooms(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<Call, 'access'>, langs: string[], done: { path: string; hash: string }[], voices: Map<string, Chosen | string>, tasks: Task[], no: (title: string, lang: string | null, why: string) => void) {
+  const l = valuesOfMuseum(m)?.lines.get(ROOM_SPOKEN), one = b.path === undefined ? null : roomAt(m, b.path) ?? bad('There is no such room.', 'path'), nameOf = (x: string) => m.manifest!.languages.find((y) => y.id === x)?.name ?? x
+  if (!l || !offered(l) || !('value' in l.by)) return no(m.name, null, 'There is no text for visitors in it.')
+  for (const r of m.manifest!.rooms.filter((x) => !one || x.id === one)) for (const lang of langs) {
+    const path = `room:${r.id};lang:${lang}`, v = voices.get(lang)!
+    if (typeof v === 'string') { no(r.name, lang, v); continue }
+    // before anything is paid: may the one who asks have it proposed at all?
+    if (!rightsFor(l, path).some((x) => who.access.rights.includes(x))) { no(r.name, lang, 'Your role does not include changing this.'); continue }
+    const text = await toldNow(q, m, r.id, lang)
+    if (!text) { no(r.name, lang, `There is no text in ${nameOf(lang)} yet.`); continue }
+    if (done.some((d) => d.path === path && d.hash === hash(text))) { no(r.name, lang, 'It has been spoken already, and not changed since.'); continue }
+    const co = SPEAKERS[v.service]
+    tasks.push({ kind: 'guide', record: { type: VALUE, id: ROOM_TOLD, exhibition: null }, title: r.name, lang, path, text, service: v.service, model: v.model, voice: v.voice, voiceName: v.name, pieces: pieces(text, co.most(v.model)).length, rupees: co.rupees(v.model, text.length), field: null, value: path, line: ROOM_SPOKEN })
+  }
+}
 
 /** Whole sentences, each piece as long as the company takes at once. */
 export function pieces(text: string, most: number): string[] {
@@ -134,6 +158,7 @@ async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<C
   for (const r of refs) {
     if (typeof r?.type !== 'string' || typeof r.id !== 'string') return bad('A record is { type, id, exhibition? }.', 'records')
     const t = typeIn(m, r.type)
+    if ('lines' in t && r.id === ROOM_TOLD) { if (!seen.has(ROOM_TOLD)) await planRooms(q, m, b, who, langs, made.filter((d) => d.type === VALUE && d.item === ROOM_TOLD), voices, tasks, (title, lang, why) => skipped.push({ title, lang, why })); seen.add(ROOM_TOLD); continue }
     if ('lines' in t) return bad('A record is { type, id, exhibition? }.', 'records')
     const ex = await placeIn(q, m, t, r.exhibition), item = (await readOne(q, m, t, ex, r.id)).item, title = titleOf(t, item, r.id), key = `${t.id}/${ex}/${r.id}`
     if (seen.has(key)) continue
@@ -478,7 +503,7 @@ async function askerFor(db: Db, person: string, job: string, m: MuseumInfo, name
 const GONE = 'The person who asked for it is gone.'
 /** By the same checks as every agent's proposal. Answers why not, or null. */
 async function propose(db: Db, person: string, job: string, m: MuseumInfo, t: Spoken): Promise<string | null> {
-  const c = await askerFor(db, person, job, m, NAME), f = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE site = $1 AND id = $2', [m.id, t.file!]), of = t.field ? { type: t.record.type, id: t.record.id, ex: t.record.exhibition, path: t.field } : { type: VALUE, id: SPOKEN, ex: null, path: t.value! }, ex = of.ex, type = typeIn(m, of.type)
+  const c = await askerFor(db, person, job, m, NAME), f = await db.one<{ folder: string; stored_name: string }>('SELECT folder, stored_name FROM media WHERE site = $1 AND id = $2', [m.id, t.file!]), of = t.field ? { type: t.record.type, id: t.record.id, ex: t.record.exhibition, path: t.field } : { type: VALUE, id: t.line ?? SPOKEN, ex: null, path: t.value! }, ex = of.ex, type = typeIn(m, of.type)
   if (!c) return GONE
   if (!f) return 'The sound is gone.'
   try {
@@ -561,10 +586,13 @@ async function hear(c: Call): Promise<VoiceSample> {
 }
 async function guide(c: Call): Promise<{ items: Guide[] }> {
   const p = c.url.searchParams, type = p.get('type') || bad('Of which record? type, id, exhibition.', 'type'), id = p.get('id') || bad('Of which record? type, id, exhibition.', 'id'), t = typeIn(c.museum, type)
-  if ('lines' in t) return { items: [] }
+  if ('lines' in t && id !== ROOM_TOLD) return { items: [] }
+  const room = 'lines' in t ? p.get('path') : null, rooms = new Map<string, string | null>()
   const ex = await placeIn(c.db, c.museum, t, p.get('exhibition')), item = (await readOne(c.db, c.museum, t, ex, id)).item
-  const rows = await c.db.query<{ file: string; folder: string; stored_name: string; lang: string; path: string; hash: string; seconds: number | string }>('SELECT d.file, f.folder, f.stored_name, d.lang, d.path, d.hash, d.seconds FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = $2 AND d.type = $3 AND d.item = $4 AND d.exhibition IS NOT DISTINCT FROM $5 ORDER BY d.at DESC, d.file', [c.museum.id, 'voice', type, id, ex]), made = await madeOf(c.db, c.museum.id, rows.map((r) => r.file))
+  const rows = await c.db.query<{ file: string; folder: string; stored_name: string; lang: string; path: string; hash: string; seconds: number | string }>('SELECT d.file, f.folder, f.stored_name, d.lang, d.path, d.hash, d.seconds FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = $2 AND d.type = $3 AND d.item = $4 AND d.exhibition IS NOT DISTINCT FROM $5 AND ($6::text IS NULL OR starts_with(d.path, $6::text)) ORDER BY d.at DESC, d.file', [c.museum.id, 'voice', type, id, ex, room && `${room};`]), made = await madeOf(c.db, c.museum.id, rows.map((r) => r.file))
+  if (isValue(t)) for (const r of rows) if (!rooms.has(r.path)) { const x = roomAt(c.museum, r.path); rooms.set(r.path, x && (await toldNow(c.db, c.museum, x, r.lang))) }
   return { items: rows.map((r) => {
+    if (isValue(t)) { const now = rooms.get(r.path), l = t.lines.get(ROOM_SPOKEN), x = roomAt(c.museum, r.path); return { record: { type, id, exhibition: null }, title: c.museum.manifest!.rooms.find((y) => y.id === x)?.name ?? id, path: r.path, lang: r.lang, file: r.file, url: filesOf(c.museum.id)?.urlOf(`${r.folder}/${r.stored_name}`) ?? '', seconds: Number(r.seconds), made: made.get(r.file)!, old: !now || hash(now) !== r.hash, read: !!l && offered(l) } }
     const f = placeOf(t, r.path)?.field, now: Json | undefined = item ? getAt(item, r.path) : undefined
     return { record: { type, id, exhibition: ex }, title: titleOf(t, item, id), path: r.path, lang: r.lang, file: r.file, url: filesOf(c.museum.id)?.urlOf(`${r.folder}/${r.stored_name}`) ?? '', seconds: Number(r.seconds), made: made.get(r.file)!, old: typeof now !== 'string' || hash(now.trim()) !== r.hash, read: !!f && (!!soundFor(t, f) || (f === mainText(t) && !!spokenAt(c.museum, t, id, r.lang, c.museum.manifest?.languages.some((l) => l.id === 'en') ? 'en' : r.lang))) }
   }) }

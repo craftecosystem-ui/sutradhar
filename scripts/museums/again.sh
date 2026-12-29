@@ -7,7 +7,7 @@ set -euo pipefail
 id=$1 repo=$2 commit=$(git -C "$2" rev-parse --verify "$3^{commit}")
 cd "$(dirname "$0")/../.."
 run() { npx --no-install tsx "$@"; }
-run scripts/museums/make.mjs "$repo" --ref "$commit"
+run scripts/museums/make.mjs "$repo" --commit "$commit"
 run scripts/museums/ledger.mjs "$repo" --ref "$commit" --released "$commit" --apart
 run scripts/museums/ledger.mjs --table
 git diff --stat -- "museums/$id" docs/CONTROL.md

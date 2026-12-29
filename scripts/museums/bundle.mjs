@@ -17,7 +17,8 @@ const LIFTED = {
 }
 const OPENED = { 'src/museum/content/content.ts': ['placeable', 'bundledWins', 'RETIRED_IDS'] }
 
-export function museumPlugin(root, inputs) {
+/** `words`: also the words of the other languages, which the museum fetches only when a visitor asks; but not the labels of its works. */
+export function museumPlugin(root, inputs, words = false) {
   const rel = (p) => relative(root, p).replaceAll('\\', '/')
   const file = (from, to) => {
     const p = join(from, to)
@@ -30,7 +31,7 @@ export function museumPlugin(root, inputs) {
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.kind === 'entry-point') return undefined
         // fetched by the museum only when a visitor asks for it (the words of another language)
-        if (a.kind === 'dynamic-import') return { path: a.path, namespace: 'package', sideEffects: false }
+        if (a.kind === 'dynamic-import' && !(words && a.path.startsWith('.') && !a.path.endsWith('/labels'))) return { path: a.path, namespace: 'package', sideEffects: false }
         const own = join(root, '.sutradhar')
         if (!a.path.startsWith('.')) return a.path === 'zustand' ? { path: join(own, 'zustand.mjs'), sideEffects: false } : { path: a.path, namespace: 'package', sideEffects: false }
         const path = file(a.resolveDir, a.path)
@@ -39,6 +40,7 @@ export function museumPlugin(root, inputs) {
         if (r.startsWith('src/server/') && !r.startsWith('src/server/handlers/') && r !== 'src/server/util.ts') return { path: join(own, 'server.mjs'), sideEffects: false }
         return { path, sideEffects: false }
       })
+      if (words) b.onLoad({ filter: /\/labels$/, namespace: 'package' }, () => ({ contents: 'export const stringsOf = () => ({})' }))
       // React and the like are imported at the head of modules of which only a list or a rule is used
       b.onLoad({ filter: /.*/, namespace: 'package' }, () => ({ contents: 'module.exports = new Proxy({}, { get: () => () => undefined })' }))
       // a plan that reads a list from beside itself gets it bundled

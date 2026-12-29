@@ -114,6 +114,16 @@ export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | 
 
 export const gateUrl = (id: string) => pathToFileURL(path.join(home(), id, 'gate.mjs')).href
 const gates = new Map<string, Promise<Gate>>()
+const told = new Map<string, { at: number; all: Record<string, Record<string, string>> }>()
+/** What the museum tells about a room by itself, by language (told.json, where a museum reads it aloud); null: it is not known here. */
+export function toldAt(m: Pick<MuseumInfo, 'id'>, room: string, lang: string): string | null {
+  const file = path.join(home(), m.id, 'told.json'), at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs
+  if (at === undefined) return null
+  let have = told.get(file)
+  if (have?.at !== at) told.set(file, (have = { at, all: JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, Record<string, string>> }))
+  return have.all[room]?.[lang] ?? null
+}
+
 /** The museum's own checks; for one made here, those its description gives. A museum with a folder but no gate cannot be written: nothing here guesses its rules. */
 export function gateOf(m: MuseumInfo): Promise<Gate> | null {
   if (m.from === 'here') return Promise.resolve(plainGate(m.manifest!))
