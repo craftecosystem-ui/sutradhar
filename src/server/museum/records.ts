@@ -36,13 +36,34 @@ function stateOf(stored: Item | null, draft: Item | null, seen: Item | null | un
   return stored && (seen === null || stored.visible === false || stored.held === true || stored.status === 'draft') ? 'hidden' : 'live'
 }
 
-/** When it was last changed and by whom: what is stored, or a draft that came after it. */
-const lastOf = (s: Stored, l: ChangeRow[]) => l.filter((x) => x.state === 'draft').reduce((a, x) => (!a.changedAt || Date.parse(x.at) > Date.parse(a.changedAt) ? { changedAt: x.at, changedBy: x.by_email } : a), { changedAt: s.at, changedBy: s.by })
+interface Last { at: string; by: string | null }
+const later = (a: Last | undefined, b: Last | undefined) => (!a || (b && Date.parse(b.at) > Date.parse(a.at)) ? b : a)
+/**
+ * What was done with each record of a museum, also when it has no row of its own any more: undone, or gone back to what the build brings.
+ * The museum's own history, and the changes made here; what is only proposed, or was refused, changed nothing.
+ */
+async function pastOf(q: Q, m: MuseumInfo, types: ContentType[], ex: string | null): Promise<Map<string, Last>> {
+  const out = new Map<string, Last>(), put = (k: string, l: Last) => out.set(k, later(out.get(k), l)!)
+  for (const x of await q.query<{ type: string; exhibition: string | null; item: string; at: string; by: string | null }>(`SELECT DISTINCT ON (type, exhibition, item) type, exhibition, item, coalesce(decided_at, at) AS at, CASE WHEN decided_by LIKE '%@%' THEN decided_by ELSE by_email END AS by
+    FROM sd_changes WHERE museum = $1 AND state IN ('published', 'undone') ORDER BY type, exhibition, item, coalesce(decided_at, at) DESC`, [m.id])) put(keyOf(x.type, x.exhibition, x.item), x)
+  // putting back and going back to the build write no changes: the publication itself says what they touched
+  for (const x of await q.query<{ type: string; exhibition: string | null; item: string; at: string; by: string | null }>(`SELECT DISTINCT ON (1, 2, 3) h ->> 'type' AS type, h ->> 'exhibition' AS exhibition, h ->> 'id' AS item, b.at, b.by_email AS by
+    FROM sd_batches b, jsonb_array_elements(b.held) h WHERE b.museum = $1 AND b.state = 'published' AND NOT EXISTS (SELECT 1 FROM sd_changes c WHERE c.museum = b.museum AND c.batch = b.number) ORDER BY 1, 2, 3, b.at DESC`, [m.id])) put(keyOf(x.type, x.exhibition, x.item), x)
+  const rows = ex && types.some((t) => t.store.table === 'content_items') ? await q.query<{ collection: string; item: string; at: string; by: string | null }>('SELECT DISTINCT ON (collection, item_id) collection, item_id AS item, created_at AS at, actor_email AS by FROM content_revisions WHERE site = $1 AND exhibition_id = $2 ORDER BY collection, item_id, id DESC', [m.id, ex]) : []
+  const wrote = new Map(rows.map((r) => [`${r.collection}/${r.item}`, r]))
+  for (const t of types) if (t.store.table === 'content_items') {
+    const s = t.store
+    if (!t.many) { const r = wrote.get(`${s.collection}/${s.id ?? t.id}`); if (r) put(keyOf(t.id, ex, t.id), r) } else for (const r of rows) if (r.collection === s.collection) put(keyOf(t.id, ex, r.item), r)
+  }
+  return out
+}
+/** When it was last changed and by whom: what is stored, what was done with it since, or a draft that came after. */
+const lastOf = (s: Stored, l: ChangeRow[], past: Last | undefined) => { const x = l.filter((c) => c.state === 'draft').reduce<Last | undefined>((a, c) => later(a, { at: c.at, by: c.by_email }), later(s.at ? { at: s.at, by: s.by } : undefined, past)); return { changedAt: x?.at ?? null, changedBy: x?.by ?? null } }
 export async function listRecords(c: Call): Promise<Records> {
   const m = c.museum, p = c.url.searchParams, manifest = typesOf(m), only = p.get('type'), q = (p.get('q') ?? '').trim().toLowerCase(), room = p.get('room'), state = p.get('state')
   const types = only ? [typeIn(m, only)] : manifest.types.filter((t) => !t.settingsOnly)
   const open = byRecord(await openChanges(c.db, m.id)), rows: RecordRow[] = []
-  const inOne = types.find((t) => t.of === 'exhibition'), ex = inOne ? await placeSeen(c.db, m, inOne, p.get('exhibition')) : null, seen = await seenBy(c.db, m, ex)
+  const inOne = types.find((t) => t.of === 'exhibition'), ex = inOne ? await placeSeen(c.db, m, inOne, p.get('exhibition')) : null, seen = await seenBy(c.db, m, ex), past = await pastOf(c.db, m, types, ex)
   for (const t of types) {
     const place = t.of === 'exhibition' ? ex : null, stored = await readAll(c.db, m, t, place), have = new Set(stored.map((s) => s.id))
     // made here and not published yet
@@ -53,7 +74,7 @@ export async function listRecords(c: Call): Promise<Records> {
       if (!item) continue
       const at = roomOf(manifest, t, item), row: RecordRow = {
         type: t.id, id: s.id, exhibition: place, title: titleOf(t, item, s.id), picture: t.picturePath ? ((getAt(item, t.picturePath) as string | undefined) ?? null) : null, room: at.room, stand: at.stand,
-        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by, ...lastOf(s, l), ...(s.built ? { built: true as const } : {}),
+        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by, ...lastOf(s, l, past.get(keyOf(t.id, place, s.id))), ...(s.built ? { built: true as const } : {}),
       }
       all.push(row)
     }

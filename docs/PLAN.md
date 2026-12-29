@@ -141,7 +141,7 @@ Every other list takes `sort`, `down=1` and mostly `q` in the same way, and the 
 | `…/bin`, `…/trash` | `made` (when it was deleted), `name`, `by`, `kind` | the bin: kind |
 | `/log` | `made` | museum, by, kind, id, agent, q |
 
-When a work was first made is not kept by the museums, so works cannot be sorted by it. Proved in `tests/server/lists.test.ts` and the scenes `files`, `content-changed` and `tasks`.
+A work keeps the time of its last change when the change is undone or the museum goes back to what its build brings. Works nobody has changed since they came with the build say “No change known” and stand last, whichever way round. When a work was first made is not kept by the museums, so works cannot be sorted by it. Proved in `tests/server/lists.test.ts` and the scenes `files`, `content-changed` and `tasks`.
 
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`

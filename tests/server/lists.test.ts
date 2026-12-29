@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { ask, OWNER, signIn } from './world'
-import { change, publish, realWorld } from './museums'
+import { change, HOMES, publish, realWorld, settled } from './museums'
 
 let db: Db, me: string
 const A = '/museums/hand-block', day = (n: number) => `2026-11-0${n}T10:00:00.000Z`
@@ -25,6 +25,24 @@ test('works: by their last change and by whom, a draft counted too', async () =>
   const id = (await get('/records?type=artworks&limit=3')).items[2].id, c = await change(me, 'hand-block', 'artworks', id, 'title', 'Zebra'); assert.equal(c.status, 200)
   const p = await get('/records?type=artworks&sort=changed&down=1&limit=1'); assert.equal(p.items[0].id, id); assert.equal(p.items[0].changedBy, OWNER); assert.ok(p.people.includes(OWNER))
   assert.deepEqual((await get('/records?type=artworks&by=' + encodeURIComponent(OWNER))).items.map((x: { id: string }) => x.id), [id]); assert.equal((await get('/records?type=artworks&by=nobody@example.org')).total, 0)
+})
+interface Row { type: string; id: string; title: string; changedAt: string | null; changedBy: string | null }
+for (const m of ['clay', 'hand-block', 'stone', 'metal'] as const) test(`${m}: a work keeps the time of its last change when it is undone, and when the museum goes back to its build; works without a time stand last both ways`, async () => {
+  const type = { clay: 'infographics', 'hand-block': 'artworks', stone: 'sculptures', metal: 'sculptures' }[m], start = Date.now() - 1000, releases = m === 'stone' || m === 'metal'
+  const all = async (q: string): Promise<Row[]> => { const out: Row[] = []; for (let at: string | null = '0'; at !== null;) { const r: { status: number; body: { items: Row[]; next: string | null } } = await ask('GET', `/museums/${m}/records?limit=500&cursor=${at}${q}`, me); assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300)); out.push(...r.body.items); at = r.body.next } return out }
+  const [drafted, out] = (await all('&type=' + type)).slice(3).map((r) => r.id), of = async (id: string) => (await all('&type=' + type)).find((r) => r.id === id)!
+  // where nobody has touched a work there is no row: it comes with the build
+  if (releases) { await db.run("DELETE FROM content_items WHERE exhibition_id = $1 AND collection = 'objects'", [HOMES[m]]); assert.equal((await of(out)).changedAt, null) } else await db.run('UPDATE exhibitions SET tour = NULL WHERE site = $1', [m])
+  const fresh = async (id: string, since: number) => { const r = await of(id); assert.ok(r.changedAt && Date.parse(r.changedAt) >= since, `${id}: ${r.changedAt}`); assert.equal(r.changedBy, OWNER); return Date.parse(r.changedAt) }
+  const a = await change(me, m, type, drafted, 'title', 'Only a draft'); assert.equal(a.status, 200, JSON.stringify(a.body).slice(0, 300)); assert.equal((await ask('DELETE', `/museums/${m}/changes/${a.body.changes[0].id}`, me)).status, 200); await fresh(drafted, start)
+  const b = await change(me, m, type, out, 'title', 'Out, and back'); const p = await publish(me, m, b.body.changes.map((x: { id: number }) => x.id)); assert.equal(p.status, 200, JSON.stringify(p.body).slice(0, 300)); const first = await fresh(out, start)
+  const back = await settled(me, m, await ask('POST', `/museums/${m}/batches/${p.body.number - 1}/back`, me)); assert.ok([200, 202].includes(back.status), JSON.stringify(back.body).slice(0, 300)); const second = await fresh(out, first); assert.notEqual((await of(out)).title, 'Out, and back')
+  if (releases) { const home = await ask('POST', `/museums/${m}/build/back`, me, {}); assert.equal(home.status, 200, JSON.stringify(home.body).slice(0, 300)); await fresh(out, second); assert.ok((await db.query("SELECT 1 FROM content_items WHERE exhibition_id = $1 AND collection = 'objects' AND id = $2", [HOMES[m], out])).length === 0, 'its row is gone') }
+  for (const [down, way] of [['', 1], ['&down=1', -1]] as const) {
+    const rows = await all('&sort=changed' + down), n = rows.findIndex((r) => !r.changedAt), known = rows.slice(0, n).map((r) => Date.parse(r.changedAt!))
+    assert.ok(n > 0, 'some have a time and some have none'); assert.ok(rows.slice(n).every((r) => !r.changedAt), 'none with a time stands after one without'); assert.deepEqual(known, [...known].sort((x, y) => way * (x - y)))
+    assert.ok(rows.slice(0, n).some((r) => r.id === out) && rows.slice(0, n).some((r) => r.id === drafted))
+  }
 })
 test('changes, publications and what was done', async () => {
   const rows = (await get('/records?type=artworks&limit=2')).items; for (const [i, t] of ['Bell', 'Arch'].entries()) await change(me, 'hand-block', 'artworks', rows[i].id, 'title', t)
