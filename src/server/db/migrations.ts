@@ -387,4 +387,14 @@ update sd_runs set messages = '[]', last_read = 0, round = round + 1`,
 alter table sd_openings enable row level security;
 create index if not exists sd_changes_last on sd_changes(museum, state, at)`,
   },
+  {
+    // events sent to an address a program names: to whom, until when, how far it has come, and the try that is under way. (There is no 025.)
+    name: '027_agent_hooks',
+    sql: `create table if not exists sd_agent_hooks (
+  id text not null, museum text not null, person text not null, app text not null, client text not null, name text not null, url text not null, sealed text not null, old_sealed text, old_until timestamptz,
+  until timestamptz not null, upto bigint not null, msg text, tries integer not null default 0, next_at timestamptz not null, active boolean not null default true, misses integer not null default 0,
+  last_at timestamptz, last_error text, failed_since timestamptz, at timestamptz not null default now(), primary key (museum, id));
+alter table sd_agent_hooks enable row level security;
+create index if not exists sd_agent_hooks_next on sd_agent_hooks(museum, next_at)`,
+  },
 ]

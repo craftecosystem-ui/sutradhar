@@ -19,6 +19,7 @@ import { complete, getPrompt, listPrompts, listTemplates, listThings, readThing,
 import { CREDENTIALS } from './helpers'
 import { withProgress } from './progress'
 import { EVENTS, listEvents, pollEvents, streamEvents } from './events'
+import { anyOpen, subscribe, unsubscribe } from './hooks'
 import { listen } from './listen'
 import { asTask, cancelTask, getTask, seeTask, tellTask } from './tasks'
 import { callTool, listTools, scopeOf, titleOf, waitsAsTask, type Answer } from './tools'
@@ -28,7 +29,7 @@ const INSTRUCTIONS = 'Sutradhar is the content system of several virtual museums
 
 type Id = string | number | null
 /** Which methods say in a header what they are about, and where it stands in the body. */
-const NAMED: Record<string, string> = { 'tools/call': 'name', 'prompts/get': 'name', 'resources/read': 'uri', 'tasks/get': 'taskId', 'tasks/update': 'taskId', 'tasks/cancel': 'taskId', 'events/poll': 'name', 'events/stream': 'name' }
+const NAMED: Record<string, string> = { 'tools/call': 'name', 'prompts/get': 'name', 'resources/read': 'uri', 'tasks/get': 'taskId', 'tasks/update': 'taskId', 'tasks/cancel': 'taskId', 'events/poll': 'name', 'events/stream': 'name', 'events/subscribe': 'name', 'events/unsubscribe': 'name' }
 const extensionsOf = (c: unknown): Caller['extensions'] => { const x = (c as { extensions?: unknown } | null)?.extensions; return typeof x === 'object' && x !== null ? Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'object' && v !== null && !Array.isArray(v))) as Caller['extensions'] : {} }
 interface Message { jsonrpc: '2.0'; id?: Id; method: string; params?: Record<string, unknown> }
 const send = (v: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } })
@@ -85,7 +86,7 @@ export async function agent(req: Request): Promise<Response> {
     const caps = modern ? (meta[`${META}clientCapabilities`] as Record<string, unknown> | null) : null, extensions = extensionsOf(caps), links = !!(caps?.elicitation as { url?: unknown } | null | undefined)?.url
     const again = async (tool: string, args: Record<string, unknown>) => (await callTool(tool, args, { origin: me, token }, NOBODY)) as Answer | null, stands = async () => (await agentOf(await getDb(), header)) !== null
     const needsTasks = () => fail(id, -32021, 'Missing required client capability', 400, { requiredCapabilities: { extensions: { [TASKS]: {} } } })
-    const sees = async (museum: string) => (((await read('list_museums', {}))?.value.items ?? []) as { id: string }[]).some((x) => x.id === museum)
+    const seen = async () => (((await read('list_museums', {}))?.value.items ?? []) as { id: string }[]).map((x) => x.id), sees = async (museum: string) => (await seen()).includes(museum)
     const kept = modern ? { ttlMs: 0, cacheScope: 'private' } : {}, fixed = modern ? { ttlMs: 300_000, cacheScope: 'public' } : {}
 
     const refused = (x: Protocol) => fail(id, x.code, x.message, modern ? 400 : 200, x.data)
@@ -110,12 +111,14 @@ export async function agent(req: Request): Promise<Response> {
       // the three extensions belong to the new protocol; to an older one they are unknown words
       case 'skills/list': if (!modern) break; return done({ skills: listSkills(), ...fixed })
       case 'skills/get': if (!modern) break; return done({ skill: getSkill(p.uri), ...fixed })
-      case 'events/list': if (!modern) break; return done({ events: listEvents(), ...fixed })
+      case 'events/list': if (!modern) break; return done({ events: listEvents(await anyOpen(await getDb(), await seen())), ...kept })
       case 'events/poll': if (!modern) break; return done(await pollEvents(await getDb(), p, sees))
       case 'events/stream':
         if (!modern) break
         if (id === null) return fail(id, -32602, 'A stream needs an id.')
         return await streamEvents(await getDb(), p, { id, connection: who.id, signal: req.signal, stands, sees })
+      case 'events/subscribe': if (!modern) break; return done(await subscribe(await getDb(), who, p, sees))
+      case 'events/unsubscribe': if (!modern) break; return done(await unsubscribe(await getDb(), who, p))
       case 'tasks/get': if (!modern) break; if (!extensions[TASKS]) return needsTasks(); return done((await getTask(await getDb(), who.person.id, p.taskId, again)) as Record<string, unknown>)
       case 'tasks/update': if (!modern) break; if (!extensions[TASKS]) return needsTasks(); await tellTask(await getDb(), who.person.id, p.taskId); return done({})
       case 'tasks/cancel': if (!modern) break; if (!extensions[TASKS]) return needsTasks(); await cancelTask(await getDb(), who.person.id, p.taskId); return done({})

@@ -1,7 +1,7 @@
 /**
  * Events (io.modelcontextprotocol/events): what happened in a museum since a program last asked. They are read out of our own
  * log, where each thing has a lasting number, so nothing is kept for a program: its place in the log is the cursor it holds.
- * Asked again and again (events/poll) or on one long answer (events/stream). Never by a call to an address a program names.
+ * Asked again and again (events/poll), on one long answer (events/stream), or sent to an address the program names, where an owner has opened that (hooks.ts).
  */
 import 'server-only'
 import type { Db } from '../db'
@@ -20,16 +20,17 @@ const KINDS: Kind[] = [
   { name: 'museum.published', description: 'Something was published, or an older state put back: visitors see it now.', actions: ['publish', 'put-back'], payload: obj({ museum: S, putBack: B, says: SAYS }), data: (l, museum) => ({ museum, putBack: l.action === 'put-back', says: l.line }) },
 ]
 const TAKES = { type: 'object', properties: { museum: { type: 'string', description: 'The id of the museum, from list_museums.' } }, required: ['museum'], additionalProperties: false }
-export const listEvents = () => KINDS.map((k) => ({ name: k.name, description: k.description, delivery: ['poll', 'push'], inputSchema: TAKES, payloadSchema: k.payload }))
+/** `sent`: an owner of a museum this person sees lets events go out to an address. */
+export const listEvents = (sent: boolean) => KINDS.map((k) => ({ name: k.name, description: k.description, delivery: ['poll', 'push', ...(sent ? ['webhook'] : [])], inputSchema: TAKES, payloadSchema: k.payload }))
 
 let settled = 5_000
 /** For tests. */
 export const setSettled = (ms = 5_000) => { settled = ms }
 const MOST = 100, PAUSE = 30_000
-interface Asked { kind: Kind; museum: string; cursor: string | null; maxAge: number | null; most: number }
+export interface Asked { kind: Kind; museum: string; cursor: string | null; maxAge: number | null; most: number }
 const whole = (v: unknown, name: string, max: number) => { if (v === undefined || v === null) return null; if (typeof v !== 'number' || !Number.isInteger(v) || v < 0) throw new Protocol(-32602, `“${name}” is a whole number.`); return Math.min(v, max) }
 /** What is asked, or a refusal. `sees`: whether this person may read that museum. */
-async function asked(p: Record<string, unknown>, sees: (museum: string) => Promise<boolean>): Promise<Asked> {
+export async function asked(p: Record<string, unknown>, sees: (museum: string) => Promise<boolean>): Promise<Asked> {
   const kind = KINDS.find((k) => k.name === p.name)
   if (!kind) throw new Protocol(-32023, 'There is no such event.', { kind: 'event' })
   const args = p.arguments ?? {}, fault = wrong(TAKES, args, '')
@@ -41,7 +42,7 @@ async function asked(p: Record<string, unknown>, sees: (museum: string) => Promi
   return { kind, museum, cursor, maxAge: whole(p.maxAgeMs, 'maxAgeMs', 1e12), most: Math.max(1, whole(p.maxEvents, 'maxEvents', MOST) ?? MOST) }
 }
 /** The next events after a place in the log. Lines of the last seconds wait: one with a smaller number may still be on its way. */
-async function after(db: Db, a: Asked) {
+export async function after(db: Db, a: Asked) {
   const till = new Date(Date.now() - settled).toISOString(), top = String((await db.one<{ n: number | null }>('SELECT max(id) AS n FROM sd_log WHERE at <= $1', [till]))?.n ?? 0)
   if (a.cursor === null) return { events: [], cursor: top, truncated: false, hasMore: false }
   const floor = a.maxAge === null ? null : new Date(Date.now() - a.maxAge).toISOString()

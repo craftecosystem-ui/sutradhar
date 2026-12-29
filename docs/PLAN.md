@@ -14,8 +14,8 @@ This file is the contract between the parts. Change it first, then the code.
 | Lines that can be changed | stone 1,853 of 1,883, clay 1,524 of 1,543, hand block 1,110 of 1,127, metal 1,199 of 1,231 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
-| Routes of the API | 228. Agents may never use 161, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
-| Migrations | 24, the newest `026_openings` (there is no `008`) | `src/server/db/migrations.ts` |
+| Routes of the API | 231. Agents may never use 164, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
+| Migrations | 25, the newest `027_agent_hooks` (there is no `008` and no `025`) | `src/server/db/migrations.ts` |
 
 ## Rules that are never bent
 
@@ -37,7 +37,7 @@ This file is the contract between the parts. Change it first, then the code.
 
 ## Stack
 
-Next.js 16.5 (App Router), React 19, TypeScript 7 for the types, and 6 beside it for the rules of writing: typescript-eslint 8.79.0 asks for `typescript: ">=4.8.4 <6.1.0"`. Next.js itself would take 7), plain CSS with tokens, `pg`, `jose`, `zod`. Node 26. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
+Next.js 16.5 (App Router), React 19, TypeScript 7 for the types, and 6 beside it for the rules of writing: typescript-eslint 8.79.0 asks for `typescript: ">=4.8.4 <6.1.0"`. Next.js itself would take 7; plain CSS with tokens, `pg`, `jose`, `zod`. Node 26. Development, `npm run local` and most tests use PGlite, so there is one SQL dialect. Port 3400.
 Read `node_modules/next/dist/docs/` before writing Next code. No visual framework. Font: Hanken Grotesk and Noto, self-hosted.
 
 ## Shape
@@ -91,6 +91,7 @@ A museum that has no repository yet (made on "New museum") has a manifest in `sd
 | `sd_service_keys`, `sd_service_uses`, `sd_money` | keys of companies by museum, or `*` for all museums (a museum's own goes first), sealed; which company and model does which kind of work, and whether what makers and visitors said may be sent; how much may be spent in a month. `sd_keys` is the first building's: its key is sealed again and moved the first time it is asked for, and the row stays for a server that still runs the old program. Every paid call is a row of `sd_spend`, where the price is known before the call is made (`held`): then two at once cannot spend the same rupee, and a server that stops leaves it counted |
 | `sd_copies` | safety copies |
 | `sd_read_keys`, `sd_hooks` | other systems: what may read, who is told |
+| `sd_agent_hooks` | addresses that programs of agents have named for events: whose, of what, until when, how far told, the try under way; the word they are signed with, sealed |
 | `sd_bin` | what was deleted, whole, until it is put back or an owner removes it for good |
 | `sd_pace` | how fast the rooms are: a count for each museum, day, room, quality and class of milliseconds; nobody's visit |
 | `sd_mailed` | until when somebody has had e-mails |
@@ -163,6 +164,8 @@ The spoken guide: `GET …/voices`, `POST …/voices/hear`, `POST …/make/estim
 `GET|PUT …/house`: how this museum writes and its words (`sd_values`, scope `house`). The museum’s own agent and every translation is told it.
 `POST …/make { kind: 'translate' }` (right `words`) makes proposals of the published words in other languages, marked `made` in `sd_changes`; what is there already is left alone unless `again`, and what waits or is being changed always. It writes nothing a visitor sees, so it also works in a museum that is only looked at.
 `GET …/jobs/:id`: a job as a conversation (`talk`, `writing`, `plan`, how many of its changes wait, are drafts, went out, and why it stands still). `POST …/jobs/:id/say` goes on with the museum’s own agent, with all that was said; while it works, only the one it works for may speak, since it has that person’s rights. PATCH `paused` holds it and `waiting` lets it go on where it was; after `stopped`, `failed` or `proposed` it begins anew and is told what was said. A very long conversation also begins anew from what was said. `trial` on a new job: it reads and says what it would do, with a token that cannot propose; `say` with `trial: false` makes it real. `POST …/jobs/:id/undo` takes back all proposals and drafts of a job and stops it; what went out, or what somebody has built on since, stays and is named. Once a job is stopped, what an agent still sends for it is refused. The answer comes whole (`writing` is always null). Proved in `tests/server/talk.test.ts` with a stand-in; never tried with a real key.
+
+A program may also have events sent to an address of its own (`events/subscribe` with `webhook`, `events/unsubscribe`; `src/server/agent/hooks.ts`). An owner opens this for a museum under System, For programmers; it is shut at first, and shutting it ends every address. The address has to answer a riddle before it gets anything. It must be `https`, by name, on the usual port, never a museum's or our own, and never lead into a private network: that is asked of the very address each call goes to, and no answer sends us on. What is sent is signed (Standard Webhooks, HMAC-SHA256; after a change of the word both hold for ten minutes) and comes in order, every five minutes. An event is tried four times, after 1, 4 and 10 minutes, then given up; after three given up in a row the address rests until the program asks again. A subscription lasts an hour if nothing is said, 5 minutes to 24 hours, never longer than the connection. Each sending asks again whether the owner allows it, the person sees the museum, and the program is connected. Proved in `tests/server/hooks.test.ts`; no real program has used it yet.
 
 `GET|POST …/routines`, `PATCH|DELETE …/routines/:id` (`sd_routines`): jobs of the museum’s own agent that begin by themselves, every day, every week, on one day, or when a person made a point, a visitor wrote a comment, or something was published. For owners and editors after a fresh sign-in, each with a limit in rupees; done with the rights the person who saved it last has at that moment, else it does not begin and says why. The scheduler begins them, so they are as punctual as it is called; one that was missed comes once. An event tells only how many and which, never a visitor’s words, and a point made by an agent begins nothing. Proved in `tests/server/routines.test.ts`.
 
@@ -306,7 +309,6 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | "No room became slower" | Built on both sides: stone, clay and hand block measure one visit in ten and send it. The rule can be chosen in a museum as soon as measurements have come from it; until then it cannot be chosen | Visits, and a look at the first numbers |
 | Agents with a museum's own key | Proved with stand-ins for Anthropic, OpenAI and Google. No real key was ever used; prices are typed in and must be looked at when a company changes them | A trial with a real key and a small limit |
 | The connector in a real program | Proved with the protocol's official client, old and new, never with a real Claude or ChatGPT. The same for helpers: no real program has ever worked as one | The owner’s own sign-in: Settings, Connections, "Connect Claude" |
-| Events sent to an address a program names (webhooks) | Not built: a program asks, or holds a stream. ChatGPT takes events only this way | A sender that never calls into our own network, signed words, tries again |
 | `compare_controls` and `copy_controls` on the server's own `controls/compare` and `controls/fill` | They work, by code of their own in `src/server/agent/kit/controls.ts` | To be built on those two addresses, so that there is one way |
 | The spoken guide (ElevenLabs, Sarvam) | Proved with stand-ins that answer as the companies' pages say (25 December 2026). No real key was ever used and no real voice heard. Prices are typed in, without tax. It is proposed where a museum plays it: at the stops of clay and hand block, for a work (`works.spoken`), and in stone and metal for a room (`rooms.spoken`: “Everything”, “Recording of what is told about a room”) | A trial with a real key, a small limit and one text |
 | Gemini as a voice of the guide | Left out. It answers with sound that is not packed (WAV) and is paid by tokens, while everything here joins, stores and prices MP3 by the letter; there is nothing here that packs sound | Something that makes MP3 on the server, and a price by tokens |

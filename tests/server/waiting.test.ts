@@ -70,7 +70,7 @@ test('events: refusals', async () => {
   const as = await token(db, 'clay-only@example.org'), E = 'point.made', of = async (p: Record<string, unknown>, o = {}) => (await raw('events/poll', { name: E, arguments: { museum: 'clay' }, cursor: null, ...p }, o)).error?.code
   assert.deepEqual([await of({}, { as }), await of({ arguments: { museum: 'stone' } }, { as }), await of({ arguments: { museum: 'nowhere' } })], [undefined, -32024, -32024])
   assert.deepEqual([await of({ name: 'no.such' }), await of({ arguments: {} }), await of({ arguments: { museum: 'clay', x: 1 } }), await of({ cursor: "1' OR 1=1" }), await of({ maxEvents: -1 }), await of({}, { name: 'job.moved' })], [-32023, -32602, -32602, -32602, -32602, -32020])
-  assert.equal((await raw('events/subscribe', { name: E, arguments: { museum: 'clay' } })).error?.code, -32601, 'nothing is sent to an address a program names')
+  assert.equal((await raw('events/subscribe', { name: E, arguments: { museum: 'clay' } })).error?.code, -32602, 'it says where to')
 })
 
 test('a stream of events ends when somebody is taken off the roster', async () => {

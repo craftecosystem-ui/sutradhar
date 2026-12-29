@@ -21,6 +21,7 @@ import * as work from './work'
 import { make, open } from './made'
 import { copyRoutes } from './copies'
 import { outsideRoutes } from './outside'
+import { agentHookRoutes } from '../agent/hooks'
 import { privacyRoutes } from './privacy'
 import { paceRoutes } from './pace'
 import { previewRoutes } from './preview'
@@ -155,7 +156,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
   { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },
 
-  ...everythingRoutes, ...binRoutes, ...paceRoutes, ...previewRoutes, ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...serviceRoutes, ...makeRoutes, ...stopRoutes, ...houseRoutes, ...talkRoutes, ...routineRoutes, ...remarkRoutes, ...holdRoutes, ...limitRoutes, ...askerRoutes, ...linkRoutes,
+  ...everythingRoutes, ...binRoutes, ...paceRoutes, ...previewRoutes, ...storyRoutes, ...ruleRoutes, ...copyRoutes, ...privacyRoutes, ...outsideRoutes, ...agentHookRoutes, ...serviceRoutes, ...makeRoutes, ...stopRoutes, ...houseRoutes, ...talkRoutes, ...routineRoutes, ...remarkRoutes, ...holdRoutes, ...limitRoutes, ...askerRoutes, ...linkRoutes,
   { method: 'GET', path: '/v1/museums/:id', for: 'open', agents: 'read', writes: null, run: open },
   { method: 'GET', path: '/log', for: 'signed-in', agents: 'read', writes: null, run: every.logs },
   { method: 'GET', path: '/search', for: 'signed-in', agents: 'read', writes: null, run: every.search },

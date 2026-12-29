@@ -948,6 +948,12 @@ export interface ReadKey { id: string; name: string; last4: string; by: string; 
 export type HookEvent = 'published' | 'comment' | 'enquiry'
 /** GET|POST /museums/:m/hooks { url, events } → { hook, secret } (once), DELETE …/:id (owner). It gets { museum, event, id, at }, and x-sutradhar-signature = HMAC-SHA256(secret, `${x-sutradhar-time}.${body}`) in hex. `off`: given up after thirty failures; delete it and make it again. */
 export interface Hook { id: string; url: string; events: HookEvent[]; by: string; at: string; lastAt: string | null; lastSaid: string | null; off: boolean }
+/**
+ * GET|PUT /museums/:m/agent-hooks { on } → AgentHooks, DELETE …/:id (owner). Programs of agents may ask (events/subscribe) that events are sent to an address of theirs, once an owner has opened it.
+ * `until`: it ends then by itself, unless the program asks again. `off`: three events in a row were given up, each after four tries; it goes on when the program asks again.
+ */
+export interface AgentHook { id: string; client: string; event: string; url: string; at: string; until: string; lastAt: string | null; lastError: 'connection_refused' | 'timeout' | 'tls_error' | 'http_4xx' | 'http_5xx' | 'challenge_failed' | null; off: boolean }
+export interface AgentHooks { on: boolean; items: AgentHook[] }
 
 /* ------------------------------------------------------------------ stories from makers */
 
@@ -1312,6 +1318,9 @@ export interface Api {
   'GET /museums/:m/hooks': { items: Hook[] }
   'POST /museums/:m/hooks': { hook: Hook; secret: string }
   'DELETE /museums/:m/hooks/:id': { ok: true }
+  'GET /museums/:m/agent-hooks': AgentHooks
+  'PUT /museums/:m/agent-hooks': AgentHooks
+  'DELETE /museums/:m/agent-hooks/:id': { ok: true }
   'GET /museums/:m/stories': Stories
   'PATCH /museums/:m/stories/:id': Story
   'DELETE /museums/:m/stories/:id': { ok: true }

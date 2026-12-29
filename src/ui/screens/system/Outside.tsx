@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import type { Hook, HookEvent, ReadKey } from '../../../shared/types'
+import type { AgentHook, AgentHooks, Hook, HookEvent, ReadKey } from '../../../shared/types'
 import { Dialog, Sure } from '../../controls/Dialog'
 import { TextField, Tick } from '../../controls/Field'
 import { Loaded } from '../../controls/State'
@@ -30,7 +30,7 @@ function Inside({ museum }: { museum: string }) {
   const hooks = useGet<{ items: Hook[] }>(hAt)
   const [open, setOpen] = useState<'key' | 'hook' | null>(null)
   const [secret, setSecret] = useState<{ title: string; text: string; value: string } | null>(null)
-  const [end, setEnd] = useState<{ title: string; text: string; at: string; list: string } | null>(null)
+  const [end, setEnd] = useState<Ending | null>(null)
   const address = door.address ? `${door.address}/api/v1/museums/${encodeURIComponent(museum)}/records` : ''
   const copy = (v: string) => void navigator.clipboard.writeText(v).then(() => toast('Copied.'), () => toast('The browser did not allow it. Mark it and copy it.'))
   return (
@@ -85,6 +85,7 @@ function Inside({ museum }: { museum: string }) {
           </div>
         )}
       </Loaded>
+      <Programs museum={museum} onEnd={setEnd} />
       <div className="line">
         <button type="button" className="btn" onClick={() => setOpen('key')}>
           Make a key
@@ -106,6 +107,47 @@ function Inside({ museum }: { museum: string }) {
           <p className="wrap">{end.text}</p>
         </Sure>
       ) : null}
+    </>
+  )
+}
+interface Ending { title: string; text: string; at: string; list: string }
+const NEWS: Record<string, string> = { 'proposals.decided': 'A proposal is decided', 'point.made': 'A point is made', 'job.moved': 'A job has moved on', 'museum.published': 'Something is published' }
+const WHY: Record<NonNullable<AgentHook['lastError']>, string> = { connection_refused: 'it could not be reached', timeout: 'it took too long', tls_error: 'its certificate is not right', http_4xx: 'it refused', http_5xx: 'it has a fault', challenge_failed: 'it did not agree' }
+/** Programs of agents that have asked for events at an address of their own. */
+function Programs({ museum, onEnd }: { museum: string; onEnd: (e: Ending) => void }) {
+  const at = path(['museums', museum, 'agent-hooks']), got = useGet<AgentHooks>(at), toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const flip = async (on: boolean) => {
+    setBusy(true)
+    try { await api<AgentHooks>(at, { method: 'PUT', body: { on } }); refresh(at) } catch (e) { toast({ text: words(e), bad: true }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <h3>Tell programs of agents</h3>
+      <Loaded got={got} what="Reading who is told">
+        {({ on, items }) => (
+          <div className="rows">
+            <Tick label="Connected programs may have events sent to them" note="Each address has to agree first. It is told what happened, in a sentence." checked={on} disabled={busy} onFlip={(v) => void flip(v)} />
+            {items.map((h) => (
+              <div key={h.id} className="line" style={{ padding: '10px 0' }}>
+                <span className="grow wrap">
+                  <b>{h.client}</b>, {h.url}
+                  <br />
+                  <span className="mute small">
+                    {NEWS[h.event] ?? h.event}. {h.lastAt ? `Last told ${when(h.lastAt)}.` : 'Nothing told yet.'} Ends {when(h.until)}, unless the program asks again.
+                  </span>
+                  {h.lastError ? <span className="bad bold"> Not told: {WHY[h.lastError]}.</span> : null}
+                </span>
+                <button type="button" className="btn small" aria-label={`Stop telling ${h.client} at ${h.url}`} onClick={() => onEnd({ title: 'Stop telling this program?', text: h.url, at: path(['museums', museum, 'agent-hooks', h.id]), list: at })}>
+                  Stop it
+                </button>
+              </div>
+            ))}
+            {on && !items.length ? <p className="mute">Nobody is told.</p> : null}
+          </div>
+        )}
+      </Loaded>
     </>
   )
 }

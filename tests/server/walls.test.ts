@@ -5,7 +5,9 @@ import type { Db } from '../../src/server/db'
 import { ROUTES } from '../../src/server/api/routes'
 import { setClaude } from '../../src/server/agent/own'
 import { setSpeech } from '../../src/server/agent/speech'
+import { setHookSender } from '../../src/server/agent/hooks'
 import { goOnWithMakes } from '../../src/server/agent/make'
+import { seal } from '../../src/server/auth/seal'
 import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
@@ -193,6 +195,10 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('DELETE', '/museums/:m/read-keys/:id', { id: rk.body.key.id })
   const hk = await go('POST', '/museums/:m/hooks', {}, { url: 'https://example.org/hear', events: ['published'] })
   await go('DELETE', '/museums/:m/hooks/:id', { id: hk.body.hook.id })
+  const named = (id: string) => db.run("INSERT INTO sd_agent_hooks (id, museum, person, app, client, name, url, sealed, until, upto, next_at) VALUES ($2, $1, 'x', 'x', 'x', 'point.made', 'https://example.org/', $3, now() + interval '1 hour', 0, now())", [m, id, seal(m, `whsec_${Buffer.alloc(32).toString('base64')}`)])
+  setHookSender(async () => ({ status: 200, text: '' })); await go('PUT', '/museums/:m/agent-hooks', {}, { on: true }); await named('one'); await go('DELETE', '/museums/:m/agent-hooks/:id', { id: 'one' })
+  // shutting it ends those of this museum and no others
+  await named('two'); await go('PUT', '/museums/:m/agent-hooks', {}, { on: false }); setHookSender()
   // people
   for (const method of ['POST', 'PATCH']) await go(method, '/people', {}, { pattern: 'new@example.org', museum: m, role: method === 'POST' ? 'viewer' : 'curator' })
   await go('DELETE', '/people', {}, undefined, { query: `pattern=new@example.org&museum=${m}` })
