@@ -21,6 +21,7 @@ function value(m: Manifest, f: Field, v: unknown, at: string, translation: boole
     case 'switch': if (typeof v !== 'boolean') say('yes or no.'); return
     case 'choice': if (v !== '' && !f.options?.some((o) => o.value === v)) say(`one of ${f.options?.map((o) => o.label).join(', ') ?? 'nothing: it has no choices yet'}.`); return
     case 'point': if (!Array.isArray(v) || v.length !== 3 || !v.every(num)) say('three numbers.'); return
+    case 'spot': if (!Array.isArray(v) || v.length !== 2 || !v.every((x) => num(x) && x >= 0 && x <= 1)) say('two numbers from 0 to 1.'); return
     case 'lines': if (!Array.isArray(v) || v.length > 500 || v.some((x) => typeof x !== 'string' || x.length > (f.maxLength ?? 2000))) say('a list of short texts.'); return
     case 'pairs': if (!isGroup(v) || Object.values(v).some((x) => typeof x !== 'string')) say('names with a text each.'); return
     case 'json': return

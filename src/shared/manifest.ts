@@ -48,6 +48,7 @@ export const CONTROLS = [
   'stand', // the id of one of `stands`
   'room', // the id of one of `rooms`
   'point', // [x, y, z]
+  'spot', // [x, y] of a picture, 0 to 1 from the left and from the top
   'lines', // a list of short texts
   'pairs', // free names with a text each
   'list', // a list of groups; its fields have paths beginning with this one and "[]"

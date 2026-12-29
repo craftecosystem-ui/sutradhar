@@ -11,7 +11,7 @@ import { download } from '../lib/csv'
 import * as S from '../lib/shape'
 import type { Shape } from '../lib/useShape'
 
-export const KIND: Record<Control, string> = { text: 'Short text', longtext: 'Long text', number: 'Number', slider: 'Number, with a slider', switch: 'Yes or no', choice: 'Choice from a list', date: 'Date', colour: 'Colour', file: 'Picture, sound or model', item: 'Link to another item', room: 'Room', stand: 'Place in the museum', point: 'Point in space', lines: 'Lines of text', pairs: 'Names and values', list: 'Group of fields', json: 'For programmers' }
+export const KIND: Record<Control, string> = { text: 'Short text', longtext: 'Long text', number: 'Number', slider: 'Number, with a slider', switch: 'Yes or no', choice: 'Choice from a list', date: 'Date', colour: 'Colour', file: 'Picture, sound or model', item: 'Link to another item', room: 'Room', stand: 'Place in the museum', point: 'Point in space', spot: 'Place in a picture', lines: 'Lines of text', pairs: 'Names and values', list: 'Group of fields', json: 'For programmers' }
 
 function Form({ title, yes, save, onClose, children }: { title: string; yes: string; save: () => Promise<void>; onClose: () => void; children: ReactNode }) {
   const [busy, setBusy] = useState(false)

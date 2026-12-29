@@ -676,3 +676,15 @@ iframe.walk { width: 100%; aspect-ratio: 16 / 10; min-height: 300px; border: 0; 
   .planitem, .shape i, .museumpic { border: 1px solid; } .tree li[aria-selected='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; } .twoslides::before { forced-color-adjust: none; background: CanvasText; }
   .strength i, .codebox[data-now]:empty::after { forced-color-adjust: none; }
 }
+
+/* a film with its own controls, and one place in a picture */
+.film { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: var(--r2); background: var(--paper); overflow: hidden; }
+.film video { display: block; width: 100%; max-height: 60vh; background: var(--empty); }
+.film:fullscreen video { flex: 1; min-height: 0; max-height: none; }
+.filmline { flex-wrap: nowrap; gap: 8px; padding: 3px 4px; }
+.filmline > input { flex: 1; min-width: 3rem; }
+.spotpic { display: flex; justify-content: center; border-radius: var(--r2); background: var(--empty); overflow: hidden; }
+.spotpic > span { position: relative; display: block; line-height: 0; touch-action: manipulation; }
+.spotpic > span[data-on] { cursor: crosshair; }
+.spotpic img { display: block; max-width: 100%; max-height: 360px; }
+.spotpic i { position: absolute; width: 22px; height: 22px; border: 2px solid var(--paper); border-radius: 50%; outline: 2px solid var(--ink); transform: translate(-50%, -50%); pointer-events: none; }

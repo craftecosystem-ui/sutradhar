@@ -35,6 +35,7 @@ const ledger = {
     line('sky.hours', { name: 'Hours', form: { control: 'list', options: [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }], whole: true }, now: { says: 'all' } }),
     line('shop.price', { name: 'Price', area: 'bazaar', form: num(), people: true }),
     line('film.lines', { name: 'Lines of the film', area: 'walks', form: { control: 'pairs', maxLength: 12 }, now: { 1: 'One.' }, reach: ['museum', 'lang'] }),
+    line('pictures.focus', { name: 'The most important place of a picture', area: 'works', form: { control: 'spot' }, now: { says: 'the middle' }, reach: ['work'] }),
     line('sky.future', { form: num(), since: null }),
     line('sky.baked', { form: null, reach: [], since: null, by: { none: 'It needs a new bake.' } }),
   ],
@@ -300,4 +301,17 @@ test('through the connector: values kept under a name, proposed elsewhere; the s
   const word = await token(db, OWNER); await db.run('UPDATE sd_tokens SET limits = $1 WHERE hash = $2', [JSON.stringify({ museums: ['stone'], types: null, langs: null }), hashOf(word)])
   const far = await today(s.url, word); closes.unshift(() => far.close()); const no = (await far.callTool({ name: 'use_preset', arguments: { museum: 'stone', preset: 'bright', fromMuseum: 'clay', why: 'x' } })) as unknown as Out; assert.ok(no.isError); assert.match(no.content[0].text, /no such museum/)
   const none = (await far.callTool({ name: 'propose_everywhere', arguments: { values: [{ id: 'walk.speed', value: 3 }], museums: ['clay'], why: 'x' } })) as unknown as Out; assert.ok(none.isError, 'nor for all at once')
+})
+
+test('the most important place of a picture: of a file of this museum, a draft like any other, and by an agent the same', async () => {
+  for (const [id, site] of [['pot', 'clay'], ['slab', 'stone']]) await db.run("INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, 'artworks', $2, 'x.jpg', 'image/jpeg', 5, now(), $3)", [id, `${id}-0a1b2c3d.jpg`, site])
+  const at = 'work:files/pot-0a1b2c3d.jpg', F = 'pictures.focus'
+  for (const v of [[0.5], [0.5, 1.2], ['a', 0], 0.5, [0, 0, 0]]) assert.equal((await set(F, at, v)).status, 400, JSON.stringify(v))
+  assert.match(JSON.stringify((await set(F, 'work:files/slab-0a1b2c3d.jpg', [0, 0])).body), /no such file/); assert.equal((await set(F, 'museum', [0, 0])).status, 400)
+  const d = await set(F, at, [0.25, 0.75]); assert.equal(d.status, 200, JSON.stringify(d.body)); assert.deepEqual((await look(F, at)).draft.value, [0.25, 0.75]); assert.ok(!(await rows()).some((r) => r.key === F), 'nobody sees it yet')
+  await out(d); assert.deepEqual((await rows()).filter((r) => r.key === F), [{ scope: at, key: F, json: [0.25, 0.75] }])
+  assert.equal((await ask('PATCH', `${M}/files/pot`, me, { focus: [0, 0] })).status, 400, 'not past the draft')
+  const s = await serve(), c = await today(s.url, await token(db, OWNER)), r = (await c.callTool({ name: 'describe_file', arguments: { museum: 'clay', id: 'pot', credit: 'A. Person', focus: [0.1, 0.2] } })) as unknown as Out
+  assert.ok(!(r as { isError?: boolean }).isError, r.content[0].text); assert.deepEqual((await look(F, at)).draft.value, [0.1, 0.2]); assert.deepEqual((await look(F, at)).value, [0.25, 0.75])
+  await ask('DELETE', `${M}/changes/${r.structuredContent.focusChange}`, me); await c.close(); await s.close()
 })

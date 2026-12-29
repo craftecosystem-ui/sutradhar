@@ -6,11 +6,14 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Bin } from './Bin'
-import type { FileAnswer, FileNote, FileRow } from '../../shared/types'
+import { isScope } from '../../shared/reach'
+import type { Controls, FileAnswer, FileNote, FileRow } from '../../shared/types'
 import { Dialog, Sure } from '../controls/Dialog'
 import { LongField, TextField } from '../controls/Field'
 import { Pill } from '../controls/Select'
+import { SpotPicture, SpotSliders, spotOf, type Spot } from '../controls/Spot'
 import { SidePanel } from '../controls/SidePanel'
+import { Film } from '../controls/Film'
 import { Sound } from '../controls/Sound'
 import { Icon } from '../controls/icons'
 import { Loaded } from '../controls/State'
@@ -18,6 +21,7 @@ import { useToast } from '../controls/Toast'
 import { FileGrid, kindOf } from '../fields/FileGrid'
 import { Uploads, useFileOptions } from '../fields/Uploads'
 import { api, path, words } from '../lib/api'
+import { change } from '../lib/edits'
 import { may, useMe } from '../lib/me'
 import { recordHref, useMuseumId } from '../lib/museum'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
@@ -119,6 +123,48 @@ function Note({ file, at, mayWrite, onKept }: { file: FileAnswer; at: string; ma
     </section>
   )
 }
+const LINE = 'pictures.focus'
+/** The picture, and the place in it that stays in sight when a museum shows only a part. Drafted and published like everything visitors see. */
+function Focus({ museum, f, pic, mayWrite }: { museum: string; f: FileAnswer; pic: string; mayWrite: boolean }) {
+  const toast = useToast()
+  const scope = `work:files/${decodeURIComponent(new URL(f.url, 'https://x.invalid').pathname.split('/').at(-1) ?? '')}`
+  const line = useGet<Controls>(isScope(scope) ? path(['museums', museum, 'controls'], { at: scope, q: LINE }) : null).data?.items.find((l) => l.id === LINE && l.offered)
+  const kept = line ? spotOf(line.draft ? line.draft.value : line.value) : null, start = kept ?? f.note?.focus ?? null
+  const [at, setAt] = useState<Spot | null>(null)
+  const [busy, setBusy] = useState(false)
+  const now = at ?? start
+  const save = async (v: Spot | null) => {
+    setBusy(true)
+    try {
+      const r = await change(museum, [{ type: 'value', id: LINE, path: scope, base: line!.base!, ...(v ? { value: v } : { op: 'unset' as const }) }])
+      const no = r.refused[0]?.message ?? (r.conflicts.length ? 'Somebody else changed this meanwhile. Please try again.' : '')
+      if (no) toast({ text: no, bad: true })
+      else { setAt(null); toast('In your draft. Visitors see it when you publish.') }
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    setBusy(false)
+  }
+  const can = !!line?.can && !!line.base && mayWrite
+  return (
+    <div className="stack tight">
+      <SpotPicture src={pic} label={'The picture ' + f.name} value={line ? now : null} onSpot={can ? setAt : undefined} />
+      {line ? (
+        <section className="stack tight" aria-label="The most important place">
+          <h3>The most important place</h3>
+          <p className="mute small">It stays in sight where the museum shows only a part of the picture.{can ? ' Press on the picture, or use the lines.' : ''}</p>
+          <SpotSliders label="The most important place" value={now} disabled={!can} onSpot={setAt} />
+          {can ? (
+            <div className="line">
+              <button type="button" className="btn main" disabled={busy || !now || (kept !== null && JSON.stringify(now) === JSON.stringify(kept))} onClick={() => void save(now)}>{busy ? 'One moment' : 'Save'}</button>
+              {kept ? <button type="button" className="btn" disabled={busy} onClick={() => void save(null)}>The middle, as before</button> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
+  )
+}
 function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: string; mayWrite: boolean; mayDelete: boolean; onGone: () => void }) {
   const toast = useToast()
   const key = path(['museums', museum, 'files', id])
@@ -132,8 +178,8 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
         return (
           <div className="stack">
             <h2>{f.name}</h2>
-            {pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
-            {f.mime.startsWith('video/') && link ? <video controls preload="metadata" src={link} style={{ width: '100%' }} /> : null}
+            {pic && f.folder !== 'deepzoom' ? <Focus key={f.id} museum={museum} f={f} pic={link!} mayWrite={mayWrite} /> : pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
+            {f.mime.startsWith('video/') && link ? <Film key={link} src={link} label={f.name} /> : null}
             {f.mime.startsWith('audio/') && link ? <Sound src={link} label={f.name} /> : null}
             {f.made ? <p className="notice">Made by a machine: {f.made.model}{f.made.voice ? `, the voice ${f.made.voice}` : ''}, {when(f.made.at)}.{f.made.taken ? ` Taken by ${f.made.taken}.` : ' No person has taken it yet.'}</p> : null}
             <dl className="rows">

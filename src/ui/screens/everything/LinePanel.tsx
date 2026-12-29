@@ -68,7 +68,7 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
           <span className="name">It holds for</span>
           <div className="line" style={{ gap: 8 }}>
             <PlacePills m={m} scope={scope} hours={hours} qualities={qualities} onScope={onScope} only={l.reach} />
-            {at?.work ? <Link className="btn small" prefetch={false} href={recordHref(museum, at.work.type, at.work.id)}>Open the work</Link> : null}
+            {at?.work && at.work.type !== 'files' ? <Link className="btn small" prefetch={false} href={recordHref(museum, at.work.type, at.work.id)}>Open the work</Link> : null}
           </div>
         </div>
       ) : null}
@@ -128,6 +128,7 @@ function Which({ museum, m, l, onScope }: { museum: string; m: Manifest; l: Cont
   const named = typeOf(m, l.id.split('.')[0]), all = named?.many ? [named] : m.types.filter((t) => t.many && !t.settingsOnly)
   const [type, setType] = useState(all[0]?.id ?? '')
   const t = all.find((x) => x.id === type)
+  if (l.form?.control === 'spot') return <div className="stack"><p>Each picture has its own. Choose the file to change.</p><Link className="btn" href={href(museum, 'files')}>To the files<Icon name="next" size={18} /></Link></div>
   if (!t) return null
   return (
     <div className="stack">

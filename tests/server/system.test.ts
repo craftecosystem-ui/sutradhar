@@ -70,6 +70,20 @@ test('the pace of a room: only counts are kept, nonsense is dropped, and a slowe
   } finally { manifest!.rooms = own; await ask('PUT', `${M}/rules`, me, { on: [] }); await db.run('DELETE FROM sd_pace') }
 })
 
+test('a room that became slower, and many faults at visitors, stand once in the log, and go to who asked to be told of trouble', async () => {
+  const { tellTrouble } = await import('../../src/server/museum/pace'), { manifest } = await findMuseum(db, 'clay'), own = manifest!.rooms
+  manifest!.rooms = [{ id: 'hall', name: 'The hall' } as never]
+  try {
+    assert.equal(await tellTrouble(db), 0)
+    await db.run("INSERT INTO sd_pace (museum, day, room, tier, ms, n) VALUES ('clay', current_date - 15, 'hall', 'ultra', 17, 30), ('clay', current_date - 1, 'hall', 'ultra', 24, 30)")
+    const fault = (n: number, at: number, site = 'clay') => db.run("INSERT INTO client_errors (fingerprint, kind, message, created_at, site) SELECT 'f', 'error', 'SECRET', $2, $3 FROM generate_series(1, $1::int)", [n, at, site])
+    await fault(14, Date.now() - 3 * 86400_000); await fault(19, Date.now() - 1000); assert.equal(await tellTrouble(db), 1, 'the room; nineteen faults are few'); await fault(6, Date.now() - 1000)
+    assert.equal(await tellTrouble(db), 1); assert.equal(await tellTrouble(db), 0, 'told once')
+    const l = await db.query<{ museum: string; action: string; line: string }>("SELECT museum, action, line FROM sd_log WHERE action IN ('slow', 'broken') ORDER BY id")
+    assert.deepEqual(l.map((x) => [x.museum, x.action]), [['clay', 'slow'], ['clay', 'broken']]); assert.match(l[0].line, /The hall.*slower.*24 ms.*17 ms/); assert.match(l[1].line, /25 faults in a day, usually about 2/); assert.ok(!JSON.stringify(l).includes('SECRET'))
+  } finally { manifest!.rooms = own; await db.run('DELETE FROM sd_pace'); await db.run('DELETE FROM client_errors') }
+})
+
 test('a safety copy: made by hand and by the clock, and going back to it makes drafts, nothing more', async () => {
   const c = await ask('POST', `${M}/copies`, me)
   assert.equal(c.status, 201); assert.ok(c.body.records > 3 && c.body.size > 50)

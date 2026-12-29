@@ -8,7 +8,7 @@ import type { Db } from '../../src/server/db'
 import { doWhatIsDue } from '../../src/server/museum/clock'
 import { setFiles } from '../../src/server/museum/storage'
 import type { Change, Estimate, FileAnswer, Guide, JobAnswer, Services, Voice } from '../../src/shared/types'
-import { grant, HOME, memoryFiles, photograph, realWorld } from './museums'
+import { grant, HOME, memoryFiles, ownContent, photograph, realWorld } from './museums'
 import { ask, OWNER, signIn } from './world'
 
 const M = '/museums/clay', ELEVEN = 'sk_' + 'e'.repeat(40) + 'wxyz', SARVAM = 'sarvam-' + 's'.repeat(30) + '4321'
@@ -160,4 +160,14 @@ test('Sarvam: its own codes, and a voice to hear first', async () => {
   assert.deepEqual([spoken()[0].url, spoken()[0].headers['api-subscription-key'], spoken()[0].body!.language_code, spoken()[0].body!.speaker], ['https://api.sarvam.ai/text-to-speech', SARVAM, 'od-IN', 'ishita'])
   assert.equal((await ask('POST', `${M}/voices/hear`, me, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'ks', text: 'x' })).body.field, 'lang')
   assert.equal((await ask('POST', `${M}/voices/hear`, `Bearer x`, {})).status, 401)
+})
+
+test('a work without a field for sound is spoken where its museum plays a recording of a work: proposed there, heard by nobody before it is published', async () => {
+  assert.equal((await voices({ en: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' }, hi: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' } })).status, 200)
+  const id = ownContent('clay').artworks[0].id, body = { kind: 'guide', records: [{ type: 'artworks', id, exhibition: HOME.clay }], langs: ['en', 'hi'] }, e = (await ask<Estimate>('POST', `${M}/make/estimate`, me, body)).body
+  assert.ok(e.sounds >= 1, JSON.stringify(e)); const j = (await ask('POST', `${M}/make`, me, { ...body, most: e.rupees })).body, done = await settled(j.id); assert.equal(done.state, 'proposed', JSON.stringify(done.steps))
+  const c = (await ask<{ items: Change[] }>('GET', `${M}/changes?state=proposed&job=${done.id}`, me)).body.items
+  assert.equal(c.length, e.sounds); assert.ok(c.every((x) => x.type === 'value' && x.item === 'works.spoken' && x.path.startsWith(`work:artworks/${id};lang:`)), JSON.stringify(c.map((x) => x.path)))
+  assert.equal(await db.one("SELECT 1 FROM sd_values WHERE museum = 'clay' AND key = 'works.spoken'"), undefined)
+  const g = (await ask<{ items: Guide[] }>('GET', `${M}/guide?type=artworks&id=${id}&exhibition=${HOME.clay}`, me)).body.items; assert.ok(g.length === e.sounds && g.every((x) => x.read), JSON.stringify(g))
 })

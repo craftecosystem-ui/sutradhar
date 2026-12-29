@@ -42,7 +42,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   const f = await go('POST', '/museums/:m/files/done', {}, { key: t.body.key, name: 'A Fine Pot.JPG' })
   const key = f.body.url.split(`/${m}/`)[1] as string
   assert.match(key, /^artworks\/a-fine-pot-[0-9a-f]{8}\.jpg$/); assert.notEqual(key, t.body.key, 'it stays where nobody else can write')
-  await go('PATCH', '/museums/:m/files/:id', { id: f.body.id }, { licence: 'CC0', focus: [0.5, 0.2] })
+  await go('PATCH', '/museums/:m/files/:id', { id: f.body.id }, { licence: 'CC0' })
   await go('POST', '/museums/:m/files/small', {}, { name: 'small.jpg', data: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 2]).toString('base64') })
   const d = await go('POST', '/museums/:m/drops', {}, { what: 'The pot from the side' })
   await go('POST', '/museums/:m/drops/:id/file', { id: d.body.id }, { file: f.body.id })

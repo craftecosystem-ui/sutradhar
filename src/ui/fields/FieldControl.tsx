@@ -11,6 +11,7 @@ import type { Json, RecordAnswer, Records } from '../../shared/types'
 import { IconButton } from '../controls/Button'
 import { Combobox, type Entry } from '../controls/Combobox'
 import { DateField } from '../controls/DateField'
+import { SpotSliders, spotOf } from '../controls/Spot'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
 import { From, type Source } from '../controls/From'
 import { NumberField } from '../controls/NumberField'
@@ -101,6 +102,8 @@ export function FieldControl(p: FieldProps) {
       const box = <PointField label={f.label} note={text.note} wrong={p.wrong} value={value} readOnly={readOnly} onValue={onValue} />, on = pointOf(value), roomPath = p.id && manifest.types.find((t) => t.id === p.id!.type)?.roomPath
       return p.id && on && roomPath ? <div className="stack tight">{box}<OnPlanPoint museum={museum} m={manifest} type={p.id.type} id={p.id.id} field={f.path} room={asText(at(p.record, roomPath)) || null} value={on} label={f.label} readOnly={readOnly} onValue={onValue} /></div> : box
     }
+    case 'spot':
+      return <SpotSliders label={f.label} value={spotOf(value)} disabled={readOnly} onSpot={onValue} />
     case 'lines':
       return <LongField {...text} note={<>One on each line. {text.note}</>} value={Array.isArray(value) ? value.map(asText).join('\n') : ''} readOnly={readOnly} onText={(v) => onValue(v ? v.split('\n') : undefined)} />
     case 'pairs':

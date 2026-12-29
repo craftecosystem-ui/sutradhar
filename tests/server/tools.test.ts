@@ -149,7 +149,7 @@ test('an agent puts a task and a file nothing uses into the bin; a file in use, 
   const items = (await ask('GET', '/museums/stone/bin', me)).body.items as { id: string; item: string; title: string }[]
   assert.deepEqual(items.map((x) => x.item).sort(), [t.body.id, 'loose'].sort())
   for (const x of items) assert.equal((await ask('POST', `/museums/stone/bin/${x.id}/gone`, `Bearer ${all}`, { title: x.title })).body.error, 'person_only', 'nothing for good')
-  const less = await today(s.url, await token(db, OWNER, ['read', 'propose'])); assert.equal((await bin('file', 'worn', less)).isError, true, 'only a connection that may write drafts'); await less.close()
+  assert.equal((await ask('DELETE', '/museums/stone/files/worn', `Bearer ${await token(db, OWNER, ['read', 'propose'])}`)).status, 403, 'only a connection that may write drafts')
   assert.equal((await ask('DELETE', '/museums/stone/files/worn', me)).status, 200, 'a person may, and it can be put back')
   await c.close()
 })

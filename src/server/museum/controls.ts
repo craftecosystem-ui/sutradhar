@@ -47,6 +47,7 @@ export function lineFor(t: ValueType, id: unknown, museum: string): Line {
 export function rightsFor(l: Line, scope: string): Right[] {
   if (l.area === 'bazaar') return ['shop']
   if (l.area === 'visitors') return ['settings']
+  if (l.form?.control === 'spot') return ['works']
   if (l.form?.translations || (l.reach.includes('lang') && ['text', 'longtext', 'lines', 'pairs'].includes(l.form?.control ?? ''))) return readScope(scope)?.lang ? ['words', 'works', 'settings'] : ['works', 'settings']
   return l.area === 'works' ? ['works'] : ['settings']
 }
@@ -62,7 +63,10 @@ export function sayScope(m: MuseumInfo, scope: string): string {
 }
 
 const files = { image: 'image/%', video: 'video/%', audio: 'audio/%', model: 'model/%' } as const
+/** A file of the library, by the last part of its address: "work:files/<stored_name>". No type of a museum has this name. */
+export const FILES = 'files'
 const isRecord = async (q: Q, m: MuseumInfo, type: string, id: string) => {
+  if (type === FILES) return !!(await q.one('SELECT 1 FROM media WHERE site = $1 AND stored_name = $2', [m.id, id]))
   const { readOne, typeIn, exhibitionOf } = await import('./stores'), t = m.manifest?.types.find((x) => x.id === type)
   return !!t && !!(await readOne(q, m, typeIn(m, type), t.of === 'exhibition' ? (await exhibitionOf(q, m.id)).id : null, id)).item
 }
@@ -77,7 +81,7 @@ export async function wrongScope(q: Q, m: MuseumInfo, t: ValueType, l: Line, sco
   if (at.hour && !t.ledger.hours.includes(at.hour)) return `The hours here are ${t.ledger.hours.join(', ') || 'none'}.`
   if (at.quality && !t.ledger.qualities.includes(at.quality)) return `The levels of quality here are ${t.ledger.qualities.join(', ') || 'none'}.`
   if (at.exhibition && !(await q.one('SELECT 1 FROM exhibitions WHERE site = $1 AND id = $2', [m.id, at.exhibition]))) return `There is no exhibition “${at.exhibition}”.`
-  if (at.work && !(await isRecord(q, m, at.work.type, at.work.id))) return `There is no such work: ${at.work.type}/${at.work.id}.`
+  if (at.work && !(await isRecord(q, m, at.work.type, at.work.id))) return at.work.type === FILES ? `There is no such file: ${at.work.id}.` : `There is no such work: ${at.work.type}/${at.work.id}.`
   return null
 }
 
@@ -111,6 +115,7 @@ export async function wrongValue(q: Q, m: MuseumInfo, l: Line, v: unknown): Prom
     case 'stand': return man.stands.some((s) => s.id === v) ? null : `${name} is one of the stands.`
     case 'item': return isText(v) && f.to && (await isRecord(q, m, f.to, v)) ? null : `${name} names a record that does not exist.`
     case 'point': return Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number' && Number.isFinite(x)) ? null : `${name} is three numbers.`
+    case 'spot': return Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && x >= 0 && x <= 1) ? null : `${name} is two numbers from 0 to 1: from the left and from the top.`
     case 'list': if (f.options) {
       const known = f.options.map((o) => o.value)
       if (f.whole && Array.isArray(v) && !v.length) return `${name} needs at least one. Without a value of its own all of them hold.`

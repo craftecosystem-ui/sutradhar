@@ -175,7 +175,8 @@ export async function done(c: Call): Promise<FileRow> {
 export async function note(c: Call): Promise<FileRow> {
   const r = await one(c), b = await c.json(), was = (await notes(c.db, c.museum.id, [r.id])).get(r.id) ?? { licence: '', credit: '', description: '', focus: null }
   const text = (k: 'licence' | 'credit' | 'description') => (b[k] === undefined ? was[k] : typeof b[k] === 'string' ? (b[k] as string).trim().slice(0, 2000) : bad('That is not a text.', k))
-  const f = b.focus, focus = f === undefined ? was.focus : f === null ? null : Array.isArray(f) && f.length === 2 && f.every((x) => typeof x === 'number' && x >= 0 && x <= 1) ? (f as [number, number]) : bad('Two numbers from 0 to 1.', 'focus')
+  // visitors see it, so it is a value (pictures.focus) that is drafted and published; what older notes hold stays, to begin with
+  const focus = b.focus === undefined || JSON.stringify(b.focus) === JSON.stringify(was.focus) ? was.focus : bad('The most important place is changed with a draft: “pictures.focus”, at work:files/<name of the file>.', 'focus')
   const now: FileNote = { licence: text('licence'), credit: text('credit'), description: text('description'), focus }
   await c.db.run('INSERT INTO sd_values (museum, scope, key, json, updated_by, updated_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (museum, scope, key) DO UPDATE SET json = excluded.json, updated_by = excluded.updated_by, updated_at = excluded.updated_at', [c.museum.id, NOTES, r.id, json(now), c.who.person.email, nowIso()])
   return toRow(c.museum.id, r, now)

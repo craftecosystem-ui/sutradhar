@@ -35,7 +35,7 @@ export const canMail = () => fake || !!config.mailFrom
 type Kind = keyof Prefs['emails']
 /** What a line of the log means for somebody else. */
 const kindOf = (l: { action: string; line: string }): Kind | null =>
-  l.action === 'propose' ? 'waiting' : l.action === 'plan-failed' ? 'trouble' : l.action === 'publish' || l.action === 'put-back' ? 'published' : l.action === 'job' && /^A job is (proposed|done)/.test(l.line) ? 'agent' : l.action === 'job' && /^A job is failed/.test(l.line) ? 'trouble' : l.action === 'story' && /^(A story arrived|The maker)/.test(l.line) ? 'visitor' : null
+  l.action === 'propose' ? 'waiting' : l.action === 'plan-failed' || l.action === 'slow' || l.action === 'broken' ? 'trouble' : l.action === 'publish' || l.action === 'put-back' ? 'published' : l.action === 'job' && /^A job is (proposed|done)/.test(l.line) ? 'agent' : l.action === 'job' && /^A job is failed/.test(l.line) ? 'trouble' : l.action === 'story' && /^(A story arrived|The maker)/.test(l.line) ? 'visitor' : null
 const HOUR = 3600_000, MOST = 40, clean = (s: string) => s.replace(/[\r\n]+/g, ' ')
 
 /** For the scheduler. */
