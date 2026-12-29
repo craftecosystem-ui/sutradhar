@@ -29,6 +29,9 @@ import { refresh, useGet } from '../lib/useGet'
 import { Remarks } from './Remarks'
 import { useLarge } from '../lib/useLarge'
 import { usePages } from '../lib/usePages'
+import { Pill } from '../controls/Select'
+import { useList } from '../lib/useList'
+import { Order, TIME, Usual } from '../shell/Order'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
@@ -72,6 +75,9 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const old = useGet<Point>(asked ? path(['museums', museum, 'points', asked]) : null)
   const room = m.rooms.find((r) => r.id === (url.get('room') ?? old.data?.room)) ?? m.rooms[0]
   const sent = usePages<Point>(path(['museums', museum, 'points'], { room: room.id }), turn)
+  // only the list below is narrowed: the plan and the verdict on the room go by every point
+  const by = useList('points.' + museum, 'state', 'points'), { state = '', sort = '', down = '' } = by.said
+  const some = usePages<Point>(by.other ? path(['museums', museum, 'points'], { room: room.id, state, sort, down }) : null, turn), below = by.other ? some : sent
   const given = (sent.data ?? []).filter((p) => p.room === room.id)
   // a point may name no room, or one that is gone: it stands in every room, for it has no other place
   const homeless = (p: Point) => !m.rooms.some((r) => r.id === p.room)
@@ -246,13 +252,20 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       </div>
       <section aria-labelledby="gi" className="stack">
         <h2 id="gi">Handed over in this room</h2>
-        {sent.error ? <Refused error={sent.error} again={sent.again} /> : null}
-        {given.map((p) => (
+        {given.length > 1 || by.other ? (
+          <div className="filters">
+            <Pill label="State" value={state} empty="Any state" options={Object.entries(STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => by.put({ state: v })} />
+            <Order ways={[{ key: 'made', name: 'Handed over', ...TIME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'kind', name: 'What it is about' }, { key: 'state', name: 'State' }]} begin="made.down" list={by} />
+            <Usual list={by} />
+          </div>
+        ) : null}
+        {below.error ? <Refused error={below.error} again={below.again} /> : null}
+        {(below.data ?? []).filter((p) => p.room === room.id).map((p) => (
           <Given key={p.id} museum={museum} p={p} open={p.id === asked} onChanged={() => setTurn((n) => n + 1)} />
         ))}
-        {sent.data && !given.length ? <p className="mute">Nothing.</p> : null}
-        {sent.next ? (
-          <button type="button" className="btn" disabled={sent.busy} onClick={sent.more}>
+        {below.data && !below.data.length ? <p className="mute">Nothing.</p> : null}
+        {below.next ? (
+          <button type="button" className="btn" disabled={below.busy} onClick={below.more}>
             Show more
           </button>
         ) : null}

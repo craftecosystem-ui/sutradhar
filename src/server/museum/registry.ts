@@ -12,6 +12,7 @@ import type { MuseumState } from '@/shared/types'
 import { config } from '../config'
 import type { Q } from '../db'
 import { notFound } from '../errors'
+import { usual } from '@/shared/order'
 import { plainGate } from './plain'
 
 export interface MuseumInfo {
@@ -21,21 +22,32 @@ export interface MuseumInfo {
   state: MuseumState
   address: string | null
   picture: string | null
-  sort: number
+  /** The day it opened to visitors, "2026-12-29"; null: it has not, or nobody has said when. */
+  opened: string | null
+  /** When work on it began: its repository's first day, or when it was made here. */
+  made: string | null
+  /** Its place in the owners' own order; null: it was given none. */
+  place: number | null
   /** null: nothing can be edited yet; `why` says the reason. */
   manifest: Manifest | null
   why: string | null
   /** Where the manifest is. */
   from: 'file' | 'here' | null
 }
-interface Row { id: string; name: string; craft: string; state: MuseumState; address: string | null; picture: string | null; manifest: unknown; sort: number }
+/** `own`: there is a row of it in sd_museums. What it opened on and its place stand beside, so that they never freeze the rest of its card. */
+interface Row { own: string | null; name: string | null; craft: string | null; state: MuseumState | null; address: string | null; picture: string | null; manifest: unknown; created_at: string | null; opened: string | null; place: number | null }
+const ROW = "m.id AS own, m.name, m.craft, m.state, m.address, m.picture, m.manifest, m.created_at, to_char(o.opened, 'YYYY-MM-DD') AS opened, o.place"
 
 /** The museums that exist whether or not their manifest is here yet. */
-export const KNOWN: Record<string, Pick<MuseumInfo, 'name' | 'craft' | 'state' | 'sort'>> = {
-  stone: { name: 'The Carved Mountain', craft: 'Stone', state: 'live', sort: 0 },
-  clay: { name: 'Clay Traditions', craft: 'Clay', state: 'live', sort: 1 },
-  'hand-block': { name: 'Hand Block Printing', craft: 'Textiles', state: 'live', sort: 2 },
-  metal: { name: 'The Great Bell', craft: 'Metal', state: 'live', sort: 3 },
+/**
+ * `opened`: the first release to its public address that succeeded, as GitHub lists the deployments of its repository;
+ * `made`: the day of the first commit there. `sd_museums.sort` is no order any more: it held copies of an old one.
+ */
+export const KNOWN: Record<string, Pick<MuseumInfo, 'name' | 'craft' | 'state'> & { opened: string; made: string }> = {
+  metal: { name: 'The Great Bell', craft: 'Metal', state: 'live', opened: '2026-12-29', made: '2026-12-24' },
+  stone: { name: 'The Carved Mountain', craft: 'Stone', state: 'live', opened: '2026-12-23', made: '2026-12-23' },
+  clay: { name: 'Clay Traditions', craft: 'Clay', state: 'live', opened: '2026-11-01', made: '2026-10-31' },
+  'hand-block': { name: 'Hand Block Printing', craft: 'Textiles', state: 'live', opened: '2026-09-23', made: '2026-09-23' },
 }
 export const MUSEUM_ID = /^[a-z0-9][a-z0-9-]{0,59}$/
 
@@ -65,25 +77,27 @@ function fromFile(id: string): { manifest: Manifest | null; why: string | null }
 
 function put(id: string, row?: Row): MuseumInfo {
   const f = fromFile(id), k = KNOWN[id], own = row?.manifest ? Manifest.safeParse(row.manifest) : null
-  const m = f ? f.manifest : own?.success ? { ...own.data, name: row!.name, craft: row!.craft } : null
+  const m = f ? f.manifest : own?.success ? { ...own.data, name: row!.name!, craft: row!.craft! } : null
   return {
     id, name: row?.name ?? m?.name ?? k?.name ?? id, craft: row?.craft || m?.craft || k?.craft || '', state: row?.state ?? m?.state ?? k?.state ?? 'draft',
-    address: row?.address ?? m?.address ?? null, picture: row?.picture ?? (k ? `${BASE}/museums/${id}.jpg` : null), sort: row?.sort ?? k?.sort ?? 100,
+    address: row?.address ?? m?.address ?? null, picture: row?.picture ?? (k ? `${BASE}/museums/${id}.jpg` : null),
+    opened: row?.opened ?? k?.opened ?? null, made: k?.made ?? (own ? row!.created_at : null), place: row?.place ?? null,
     manifest: m, from: m ? (f ? 'file' : 'here') : null,
     why: m ? null : f?.why ?? (own && !own.success ? 'Its description cannot be read.' : 'Its description has not been made yet, so nothing can be edited here.'),
   }
 }
 
+/** All of them, the one that opened last first. */
 export async function museums(q: Q): Promise<MuseumInfo[]> {
-  const rows = new Map((await q.query<Row>('SELECT id, name, craft, state, address, picture, manifest, sort FROM sd_museums')).map((r) => [r.id, r]))
+  const rows = new Map((await q.query<Row & { id: string }>(`SELECT coalesce(m.id, o.museum) AS id, ${ROW} FROM sd_museums m FULL JOIN sd_openings o ON o.museum = m.id`)).map((r) => [r.id, r]))
   let dirs: string[] = []
   try { dirs = fs.readdirSync(home(), { withFileTypes: true }).filter((d) => d.isDirectory() && MUSEUM_ID.test(d.name)).map((d) => d.name) } catch { /* no folder: only what is made here */ }
-  return [...new Set([...Object.keys(KNOWN), ...dirs, ...rows.keys()])].map((id) => put(id, rows.get(id))).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
+  return [...new Set([...Object.keys(KNOWN), ...dirs, ...rows.keys()])].map((id) => put(id, rows.get(id))).sort(usual)
 }
 export async function findMuseum(q: Q, id: string): Promise<MuseumInfo> {
   if (!MUSEUM_ID.test(id)) return notFound('There is no such museum.')
-  const row = await q.one<Row>('SELECT id, name, craft, state, address, picture, manifest, sort FROM sd_museums WHERE id = $1', [id])
-  return row || KNOWN[id] || fromFile(id) ? put(id, row) : notFound('There is no such museum.')
+  const row = await q.one<Row>(`SELECT ${ROW} FROM (SELECT $1::text AS id) x LEFT JOIN sd_museums m ON m.id = x.id LEFT JOIN sd_openings o ON o.museum = x.id`, [id])
+  return row?.own || KNOWN[id] || fromFile(id) ? put(id, row) : notFound('There is no such museum.')
 }
 
 /** The records the museum's own build brings (content.json), by type; null: not made. */

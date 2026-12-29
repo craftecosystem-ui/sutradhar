@@ -108,6 +108,8 @@ export interface Prefs {
   views: SavedView[]
   /** The kind of content last used, by museum. PATCH changes only the museums it names. */
   kinds: Record<string, string>
+  /** How a list was last sorted and narrowed, by the list's name, as in the address: "sort=name&state=live". PATCH changes only the lists it names; '' forgets one. */
+  lists: Record<string, string>
 }
 export interface SavedView { id: string; name: string; museum: string; type: string; query: Record<string, string> }
 
@@ -203,6 +205,7 @@ export interface RolePatch { id: RoleId; name?: string; rights?: Right[] }
 /* ------------------------------------------------------------------ museums */
 
 export type MuseumState = 'draft' | 'building' | 'live' | 'closed'
+/** GET /museums?sort&down&state&craft&q. Without `sort`: the one that opened last first. `sort`: opened, name, changed, made, works or own, smallest and oldest first; `down=1` turns it round. */
 export interface MuseumCard {
   id: string
   name: string
@@ -210,7 +213,14 @@ export interface MuseumCard {
   state: MuseumState
   address: string | null
   picture: string | null
-  sort: number
+  /** The day it opened to visitors, "2026-12-29"; null: not yet, or not known. */
+  opened: string | null
+  /** When work on it began. */
+  made: string | null
+  /** The last change that was drafted or published here; null: none so far. */
+  changedAt: string | null
+  /** Its place in the owners' own order (`sort=own`); null: none was given. */
+  place: number | null
   access: Access
   /** Has a manifest, so its content can be edited. */
   ready: boolean
@@ -224,7 +234,7 @@ export interface MuseumCard {
 }
 /** POST /museums (right `types` in every museum; never an agent). `start`: a museum whose kinds of record, rooms and places it takes. Works stay behind, and so do settings: they belong to that museum's program. */
 export interface NewMuseum { id: string; name: string; craft?: string; address?: string; start?: 'empty' | (string & {}) }
-export interface MuseumPatch { name?: string; craft?: string; state?: MuseumState; address?: string | null; picture?: string | null; sort?: number }
+export interface MuseumPatch { name?: string; craft?: string; state?: MuseumState; address?: string | null; picture?: string | null; /** A day, "2026-12-29". Left out, it is the day the museum first goes live. */ opened?: string | null; place?: number | null }
 /** PATCH /museums/:m for a museum made here (right `types`): what it is made of. `was`: the manifest as it was loaded. For a museum with a repository: 501. */
 export interface ManifestPatch { manifest: ManifestInput; was: Manifest }
 /** GET /v1/museums/:id: open to all, for a museum that is live. What is null, the museum gives at its own address. */
@@ -254,6 +264,9 @@ export type RecordState =
 
 /** A row of the table on Content. */
 export interface RecordRow {
+  /** In lists: when it was last changed and by whom, the drafts in it counted too. */
+  changedAt?: string | null
+  changedBy?: string | null
   type: string
   id: string
   exhibition: string | null
@@ -274,11 +287,12 @@ export interface RecordRow {
   updatedBy: string | null
 }
 /**
- * GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit&sort&down&empty
- * `sort`: title, room, stand, state or the path of a field; `down=1` turns it round. `empty`: the path of a field that has no
+ * GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit&sort&down&empty&by
+ * `sort`: title, room, stand, state, changed, changedBy (the last change, drafts counted) or the path of a field; `down=1` turns it round; `by`: only what this address changed last. `empty`: the path of a field that has no
  * value of its own, also in a language ("i18n.ta.title").
  */
-export type Records = Page<RecordRow>
+/** `people`: who changed the records asked for last, before `by` is looked at. */
+export type Records = Page<RecordRow> & { people?: string[] }
 
 /** Where the value of a field comes from. */
 export type ValueFrom =

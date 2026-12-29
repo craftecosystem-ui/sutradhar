@@ -33,6 +33,9 @@ import { Pill, Select } from '../../controls/Select'
 import { setClose, useClose } from '../../shell/theme'
 import { setAgent } from '../../shell/agent'
 import { Seek } from '../../shell/Seek'
+import { NAME, Order as Sort, TIME, Usual, type Way } from '../../shell/Order'
+import { lineOf as lineFor, saidIn } from '../../lib/useList'
+import { dayOf } from '../../lib/when'
 import { sayAbout } from '../../lib/about'
 import { change, takeBack } from '../../lib/edits'
 import { smallPictureOf } from '../../../shared/manifest'
@@ -130,8 +133,11 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   const state = url.get('state') ?? ''
   const exhibition = url.get('exhibition') ?? ''
   const empty = url.get('empty') ?? ''
-  const sort = url.get('sort') ?? ''
-  const down = url.get('down') ?? ''
+  const by = url.get('by') ?? ''
+  // the order is kept with the person, for each kind; what the address says goes first
+  const listed = `content.${museum}.${type.id}`.toLowerCase().replace(/[^a-z0-9.-]/g, '-').slice(0, 80)
+  const [orders, setOrders] = useState<Record<string, string>>({})
+  const { sort = '', down = '' } = saidIn(new URLSearchParams(url), ['sort', 'down']) ?? saidIn(new URLSearchParams(orders[listed] ?? me.prefs.lists?.[listed] ?? ''), ['sort', 'down']) ?? {}
   const close = useClose()
   const [asked, setAsked] = useState<View | null>(() => (url.get('col') ? 'table' : readView(museum)))
   const views3 = VIEWS.filter((v) => (v.value !== 'pictures' || type.picturePath) && (v.value !== 'plan' || (type.standPath && m.rooms.length)))
@@ -161,7 +167,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   const col = url.get('col') ?? ''
   const kept = (cols.type === type.id ? cols.list : typeof window === 'undefined' ? null : readCols(colKey(museum, type.id))) ?? usual(type)
   const shown = col && !kept.includes(col) ? [...kept, col] : kept
-  const l = usePages<Records['items'][number]>(path(['museums', museum, 'records'], { type: type.id, q: late, room, state, exhibition, empty, sort, down }), turn + '/' + (drafts.data?.total ?? drafts.data?.items.length ?? 0))
+  const l = usePages<Records['items'][number]>(path(['museums', museum, 'records'], { type: type.id, q: late, room, state, exhibition, empty, by, sort, down }), turn + '/' + (drafts.data?.total ?? drafts.data?.items.length ?? 0))
   const again = useCallback(() => setTurn((n) => n + 1), [])
   const edits = may(me, museum, needs(m, type))
 
@@ -170,6 +176,13 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
     for (const [k, v] of Object.entries(p)) if (v) n.set(k, v)
       else n.delete(k)
     router.replace('?' + n.toString(), { scroll: false })
+  }
+  const sorted = (p: Record<string, string>, more: Record<string, string> = {}) => {
+    const line = lineFor({ sort: p.sort ?? '', down: p.down ?? '' })
+    set({ ...more, sort: p.sort ?? '', down: p.down ?? '' })
+    setOrders((o) => ({ ...o, [listed]: line }))
+    // where it cannot be kept, it holds for this visit
+    void api<Me>('/me', { method: 'PATCH', body: { prefs: { lists: { [listed]: line } } } }).then((x) => know('/me', x), () => {})
   }
   const setOpen = (b: Box | null) => {
     setBox(b)
@@ -185,7 +198,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
     const out: RecordRow[] = []
     let cursor: string | null = null
     do {
-      const p: Records = await api<Records>(path(['museums', museum, 'records'], { type: type.id, ...(all ? {} : { q: late, room, state, empty, sort, down }), exhibition, cursor, limit: 200 }))
+      const p: Records = await api<Records>(path(['museums', museum, 'records'], { type: type.id, ...(all ? {} : { q: late, room, state, empty, by, sort, down }), exhibition, cursor, limit: 200 }))
       out.push(...p.items)
       cursor = p.next
     } while (cursor)
@@ -244,11 +257,11 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
       if (to) seeAs(to.value)
       putCols((c ?? '').split(' ').filter(Boolean))
     }
-    set({ room: '', state: '', exhibition: '', empty: '', ...(as ? { sort: '', down: '', col: '' } : {}), ...v, q: '' })
+    set({ room: '', state: '', by: '', exhibition: '', empty: '', ...(as ? { sort: '', down: '', col: '' } : {}), ...v, q: '' })
   }
 
   const field = (f: Field): Column<RecordRow> => ({ key: 'f:' + f.path, head: f.label + (f.unit ? ` (${f.unit})` : ''), sorts: true, number: f.control === 'number' || f.control === 'slider', cell: (r) => { const v = at(r.item, f.path); return v === undefined || v === null || v === '' ? <span className="mute">{f.inherited?.says ?? 'Empty'}</span> : say(v, { ...(fieldAt(type, f.path, r.item) ?? f), unit: undefined }) } })
-  const order: Order = sort ? { key: ['title', 'room', 'stand', 'state'].includes(sort) && sort !== type.titlePath ? sort : sort === type.titlePath ? 'title' : 'f:' + sort, down: !!down } : null
+  const order: Order = sort ? { key: ['title', 'room', 'stand', 'state', 'changed', 'changedBy'].includes(sort) && sort !== type.titlePath ? sort : sort === type.titlePath ? 'title' : 'f:' + sort, down: !!down } : null
   const rooms = !!type.roomPath || !!type.standPath
   const called = type.fields.find((f) => f.path === type.titlePath)
   const columns = useMemo<Column<RecordRow>[]>(
@@ -257,13 +270,16 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
       ...(rooms && !(type.standPath && type.picturePath) ? [{ key: 'room', head: 'Room', sorts: true, cell: (r: RecordRow) => roomName(m, r.room) || <span className="mute">None</span> }] : []),
       ...(type.standPath ? [{ key: 'stand', head: 'Stand', sorts: true, width: type.picturePath ? '23%' : undefined, cell: (r: RecordRow) => { const words = r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? r.stand) : roomName(m, r.room) || 'None'; return <span className="mute">{words}</span> } }] : []),
       ...shown.flatMap((p) => once(type.fields).find((f) => f.path === p) ?? []).map((f) => (write && typed(f) && inCell(f) && may(me, museum, needs(m, type, f.path)) ? { ...field(f), ...writable(type, f) } : field(f))),
+      ...(sort === 'changed' || sort === 'changedBy' || by ? [{ key: 'changed', head: 'Last changed', sorts: true, cell: (r: RecordRow) => <span className="mute">{r.changedAt ? dayOf(r.changedAt) : 'Not known'}{r.changedBy ? `, ${r.changedBy}` : ''}</span> }] : []),
       { key: 'state', head: 'State', sorts: true, width: type.picturePath ? 150 : undefined, cell: (r) => <StateChip state={r.state} proposals={r.proposals} always /> },
     ],
     // `shown` is a new list each time; its words are what counts
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [museum, m, type, rooms, shown.join('|'), write],
+    [museum, m, type, rooms, shown.join('|'), write, sort, by],
   )
-  const finds = !!(late || room || state || empty)
+  const finds = !!(late || room || state || empty || by)
+  const ways: Way[] = [{ key: 'own', name: 'As the museum has them' }, { key: 'title', name: 'Name', ...NAME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'changedBy', name: 'By whom', ...NAME }, ...(rooms ? [{ key: 'room', name: 'Room' }] : []), { key: 'state', name: 'State' }]
+  const other = type.fields.find((f) => f.path === sort && f.path !== type.titlePath)
   // ---- the record beside the list
   const cells = useCells({ museum, type, rows: l.data, again, name: key })
   const rows = cells.rows
@@ -331,7 +347,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
   )
   // what tells one “Fragment” from the next: the first thing the label says of it, then where it is
   const tells = usual(type)[0], tell = type.fields.find((f) => f.path === tells)
-  const under = (r: RecordRow) => { const v = type.picturePath && tells ? at(r.item, tells) : null; return [v ? say(v, tell) : '', r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? '') : roomName(m, r.room)].filter(Boolean).join(', ') || 'In no room' }
+  const under = (r: RecordRow) => { const v = type.picturePath && tells ? at(r.item, tells) : null; return [v ? say(v, tell) : '', r.stand ? (m.stands.find((s) => s.id === r.stand)?.name ?? '') : roomName(m, r.room), sort === 'changed' && r.changedAt ? dayOf(r.changedAt) : '', sort === 'changedBy' ? (r.changedBy ?? '') : ''].filter(Boolean).join(', ') || 'In no room' }
   // the first filled button belongs to the tray as soon as there is something to publish
   const waits = drafts.data?.total ?? drafts.data?.items.length ?? 0
   const none = finds ? (
@@ -370,9 +386,12 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
       </div>
       <div className="filters">
         <Seek label={'Find: ' + type.plural.toLowerCase()} hint="Title or stand" value={q} onText={setQ} />
-        {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => set({ type: v, state: '', room: '', empty: '', sort: '', down: '', open: '' })} /> : null}
+        {types.length > 1 ? <Select aria-label="Kind" className="kind" value={type.id} options={types.map((t) => ({ value: t.id, label: t.plural }))} onPick={(v) => set({ type: v, state: '', room: '', by: '', empty: '', sort: '', down: '', open: '' })} /> : null}
         {rooms ? <Pill label="Room" empty="Every room" value={room} options={m.rooms.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => set({ room: v })} /> : null}
         <Pill label="State" empty="Any state" value={state} options={Object.entries(RECORD_STATE).map(([value, label]) => ({ value, label }))} onPick={(v) => set({ state: v })} />
+        {l.data?.length || by ? <Pill label="By whom" empty="Everybody" value={by} options={[...new Set([...(l.people ?? []), ...(by ? [by] : [])])].map((x) => ({ value: x, label: x }))} onPick={(v) => set({ by: v })} /> : null}
+        <Sort ways={other ? [...ways, { key: other.path, name: other.label, up: 'upwards', down: 'downwards' }] : ways} begin="own" list={{ said: { sort: sort === type.titlePath ? 'title' : sort, down }, put: sorted }} />
+        <Usual list={{ other: finds || !!sort || !!exhibition, usual: () => { setQ(''); sorted({}, { q: '', room: '', state: '', exhibition: '', empty: '', by: '' }) } }} />
         {about && about.exhibitions.length > 1 && type.of === 'exhibition' ? <Pill label="Exhibition" empty="The one on show" value={exhibition} options={about.exhibitions.map((e) => ({ value: e.id, label: e.title }))} onPick={(v) => set({ exhibition: v })} /> : null}
         <Pill
           label="View"
@@ -399,7 +418,7 @@ function Inside({ museum, m, about, first }: { museum: string; m: Manifest; abou
         {rows ? (
           <>
             {!rows.length ? none : view === 'table' ? (
-              <Table label={type.plural} rows={rows} columns={columns} id={key} title={calls} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => set({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openRow || null} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} widths={widths} onWidths={putWidths} {...(write && edits ? { onCells: cells.give, onLeftOut: cells.leftOut } : {})} />
+              <Table label={type.plural} rows={rows} columns={columns} id={key} title={calls} oneLine chosen={edits ? new Set(picked.keys()) : undefined} onChosen={edits ? choose : undefined} onEnd={l.more} minWidth={300 + columns.length * 110} order={order} onOrder={(o) => sorted({ sort: o ? o.key.replace(/^f:/, '') : '', down: o?.down ? '1' : '' })} onOpen={press} open={openRow || null} href={(r) => recordHref(museum, r.type, r.id, r.exhibition)} acts={acts} widths={widths} onWidths={putWidths} {...(write && edits ? { onCells: cells.give, onLeftOut: cells.leftOut } : {})} />
             ) : view === 'plan' ? (
               <OnPlan museum={museum} m={m} type={type} rows={rows} next={l.next} more={l.more} open={at1 >= 0 ? rows[at1] : undefined} onOpen={show} />
             ) : (

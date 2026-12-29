@@ -48,7 +48,7 @@ export const refuse = (message: string, field?: string): never => { throw new Re
 /* ------------------------------------------------------------------ what it takes */
 export const e = (v: unknown) => encodeURIComponent(String(v ?? ''))
 export const at = (a: Args, rest = '') => `/museums/${e(a.museum)}${rest}`
-export const query = (a: Args, keys: string[], more: Record<string, string> = {}) => { const p = new URLSearchParams(more); for (const k of keys) if (a[k] !== undefined && a[k] !== null && a[k] !== '') p.set(k, String(a[k])); const s = p.toString(); return s ? `?${s}` : '' }
+export const query = (a: Args, keys: string[], more: Record<string, string> = {}) => { const p = new URLSearchParams(more); for (const k of keys) if (a[k] !== undefined && a[k] !== null && a[k] !== '' && a[k] !== false) p.set(k, a[k] === true ? '1' : String(a[k])); const s = p.toString(); return s ? `?${s}` : '' }
 export const only = (a: Args, keys: string[]) => Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]))
 export const text = (description: string, more: Schema = {}): Schema => ({ type: 'string', description, ...more })
 export const number = (description: string): Schema => ({ type: 'number', description })
@@ -56,6 +56,9 @@ export const whole = (description: string, more: Schema = {}): Schema => ({ type
 export const yes = (description: string): Schema => ({ type: 'boolean', description })
 export const oneOf = (description: string, values: (string | number)[]): Schema => ({ type: typeof values[0] === 'number' ? 'integer' : 'string', enum: values, description })
 export const MUSEUM = text('The id of the museum, from list_museums.')
+/** What every list takes to be put in another order; `ways`: the word, and what it means. */
+export const sorts = (ways: Record<string, string>, usual = 'the newest first'): Record<string, Schema> => ({ sort: oneOf(`What to sort by: ${Object.entries(ways).map(([k, v]) => `${k} (${v})`).join(', ')}. Left out: ${usual}.`, Object.keys(ways)), down: yes('True: the other way round, so Z to A, the newest or the most first. What is not known stands at the end either way.') })
+export const WORDS = text('Words that must all be in it.'), BY = text('Only those by this person: their e-mail address.')
 export const CURSOR = text('`next` of the page before.'), limit = (usual: number, most: number) => whole(`How many at most; ${usual} when left out.`, { minimum: 1, maximum: most })
 export const RECORD = { museum: MUSEUM, type: text('The kind of record.'), id: text('Its id.'), exhibition: text('Its exhibition; left out, the first one.') }
 

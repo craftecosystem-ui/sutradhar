@@ -8,6 +8,7 @@ import { apply, baseOf, byRecord, conflictOf, isStale, keyOf, openChanges, toCha
 import { isValue } from './controls'
 import { goneOf } from './consent'
 import { holdOf } from './holds'
+import { arranged, isDown } from './order'
 import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
 import { gateOf, type MuseumInfo } from './registry'
 import { fromRelease, hasReleases, onShow, partOf } from './release'
@@ -35,6 +36,8 @@ function stateOf(stored: Item | null, draft: Item | null, seen: Item | null | un
   return stored && (seen === null || stored.visible === false || stored.held === true || stored.status === 'draft') ? 'hidden' : 'live'
 }
 
+/** When it was last changed and by whom: what is stored, or a draft that came after it. */
+const lastOf = (s: Stored, l: ChangeRow[]) => l.filter((x) => x.state === 'draft').reduce((a, x) => (!a.changedAt || Date.parse(x.at) > Date.parse(a.changedAt) ? { changedAt: x.at, changedBy: x.by_email } : a), { changedAt: s.at, changedBy: s.by })
 export async function listRecords(c: Call): Promise<Records> {
   const m = c.museum, p = c.url.searchParams, manifest = typesOf(m), only = p.get('type'), q = (p.get('q') ?? '').trim().toLowerCase(), room = p.get('room'), state = p.get('state')
   const types = only ? [typeIn(m, only)] : manifest.types.filter((t) => !t.settingsOnly)
@@ -50,7 +53,7 @@ export async function listRecords(c: Call): Promise<Records> {
       if (!item) continue
       const at = roomOf(manifest, t, item), row: RecordRow = {
         type: t.id, id: s.id, exhibition: place, title: titleOf(t, item, s.id), picture: t.picturePath ? ((getAt(item, t.picturePath) as string | undefined) ?? null) : null, room: at.room, stand: at.stand,
-        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by,
+        state: stateOf(s.item, draft, seen(t, s), l), base: baseOf(s, l), item, proposals: l.filter((x) => x.state === 'proposed').length, updatedAt: s.at, updatedBy: s.by, ...lastOf(s, l),
       }
       all.push(row)
     }
@@ -58,15 +61,16 @@ export async function listRecords(c: Call): Promise<Records> {
     for (const same of Map.groupBy(all, (r) => r.title).values()) if (same.length > 1) [...same].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })).forEach((r, i) => { r.twin = { at: i + 1, of: same.length } })
     rows.push(...all.filter((r) => !((q && !`${r.title} ${r.id} ${JSON.stringify(r.item)}`.toLowerCase().includes(q)) || (room && r.room !== room) || (state && r.state !== state))))
   }
-  const empty = p.get('empty'), sort = p.get('sort'), down = p.get('down') === '1' ? -1 : 1
-  const kept = empty ? rows.filter((r) => { const v = stepsOf(empty) ? getAt(r.item, empty) : bad('That is not a field.', 'empty'); return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) }) : rows
+  const empty = p.get('empty'), sort = p.get('sort'), down = isDown(p) ? -1 : 1, by = p.get('by')
+  const theirs = by ? rows.filter((r) => r.changedBy === by) : rows
+  const kept = empty ? theirs.filter((r) => { const v = stepsOf(empty) ? getAt(r.item, empty) : bad('That is not a field.', 'empty'); return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) }) : theirs
   if (sort) {
-    const of = (r: RecordRow): unknown => (sort === 'title' || sort === 'room' || sort === 'stand' || sort === 'state' ? r[sort] : stepsOf(sort) ? getAt(r.item, sort) : bad('That is not a field.', 'sort'))
+    const of = (r: RecordRow): unknown => (sort === 'title' || sort === 'room' || sort === 'stand' || sort === 'state' || sort === 'changedBy' ? r[sort] : sort === 'changed' ? r.changedAt && Date.parse(r.changedAt) : stepsOf(sort) ? getAt(r.item, sort) : bad('That is not a field.', 'sort'))
     // records without a value come last, whichever way
     kept.sort((a, b) => { const x = of(a) ?? '', y = of(b) ?? ''; return x === '' || y === '' ? Number(x === '') - Number(y === '') : down * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'en', { numeric: true })) })
   }
   const from = Math.max(0, Number(p.get('cursor')) || 0), limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 100))
-  return { items: kept.slice(from, from + limit), next: from + limit < kept.length ? String(from + limit) : null, total: kept.length }
+  return { items: kept.slice(from, from + limit), next: from + limit < kept.length ? String(from + limit) : null, total: kept.length, people: [...new Set(rows.flatMap((r) => r.changedBy ?? []))].sort() }
 }
 
 function valuesOf(manifest: Manifest, t: ContentType, stored: Item | null, draft: Item | null, open: ChangeRow[]): FieldValue[] {
@@ -168,7 +172,7 @@ export async function trash(c: Call): Promise<{ items: TrashItem[] }> {
       for (const { h, at, by, rev } of gone.values()) if (!(await readOne(c.db, m, t, h.exhibition, h.id)).item) out.push({ type: t.id, id: h.id, exhibition: h.exhibition, title: h.title, at, by, rev: s.table === 'market_listings' ? ((await revisions(c.db, m, t, h.exhibition, h.id))[0]?.id ?? rev) : rev })
     }
   }
-  return { items: out.sort((a, b) => b.at.localeCompare(a.at)) }
+  return { items: arranged(c.url.searchParams, out.sort((a, b) => b.at.localeCompare(a.at)), { name: (x) => x.title, made: (x) => Date.parse(x.at), by: (x) => x.by, kind: (x) => x.type }) }
 }
 
 /** Records as visitors get them: what is published and shown, without the fields for the staff. */

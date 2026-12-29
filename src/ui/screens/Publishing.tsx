@@ -26,6 +26,11 @@ import { editOf } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { arrange, moment } from '../../shared/order'
+import { Pill } from '../controls/Select'
+import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { Order, TIME, Usual } from '../shell/Order'
 import { at, say } from '../lib/value'
 import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
@@ -66,7 +71,7 @@ export function Publishing() {
     <>
       {l.data ? l.data.next ? <All key={museum} museum={museum} m={manifest.data} first={l.data} again={l.again} onUndone={() => setUndone((n) => n + 1)} /> : <Inside key={museum} museum={museum} m={manifest.data} changes={l.data.items} again={l.again} onUndone={() => setUndone((n) => n + 1)} /> : <><Title>Publishing</Title>{l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading the changes" />}</>}
       <Planned museum={museum} />
-      <Past museum={museum} undone={undone} />
+      <Past key={'past ' + museum} museum={museum} undone={undone} />
     </>
   )
 }
@@ -92,6 +97,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
   const toast = useToast()
   const { box, state } = useOutbox(museum)
   const [off, setOff] = useState<ReadonlySet<number>>(new Set())
+  const rowsBy = useList('changes.' + museum, '', 'changes')
   const [seen, setSeen] = useState<{ ids: string; a: CheckAnswer } | null>(null)
   const [busy, setBusy] = useState<'check' | 'publish' | 'drop' | null>(null)
   const [wrong, setWrong] = useState('')
@@ -254,18 +260,21 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
           ) : null}
           <Table
             label="Changes"
-            rows={changes}
+            rows={arrange(changes, { w: (x) => x.title || x.item, f: (x) => x.label || x.path, b: (x) => x.by, t: (x) => moment(x.at) }, rowsBy.said.sort, !!rowsBy.said.down)}
+            order={rowsBy.said.sort ? { key: rowsBy.said.sort, down: !!rowsBy.said.down } : null}
+            onOrder={(o) => rowsBy.put({ sort: o?.key ?? '', down: o?.down ? '1' : '' })}
             id={(x) => String(x.id)}
             title={(x) => `${x.label || x.path} of ${x.title}`}
             minWidth={900}
             chosen={chosen}
             onChosen={(s) => { setOnly(null); setOff(new Set(changes.filter((x) => !s.has(String(x.id))).map((x) => x.id))) }}
             columns={[
-              { key: 'w', head: 'Where', cell: (x) => <Link className="rowlink" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
-              { key: 'f', head: 'What', cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
+              { key: 'w', head: 'Where', sorts: true, cell: (x) => <Link className="rowlink" prefetch={false} href={recordHref(museum, x.type, x.item, x.exhibition)}>{x.title || x.item}</Link> },
+              { key: 'f', head: 'What', sorts: true, cell: (x) => <button type="button" className="word" aria-pressed={x === c} onClick={() => { setLook(x.id); document.getElementById('cmp')?.scrollIntoView({ block: 'nearest' }) }}>{x.op === 'restore' ? `Put back${joined(x, m && typeOf(m, x.type), 'label') ? ': ' + joined(x, m && typeOf(m, x.type), 'label') : ''}` : x.label || x.path || OP[x.op] || 'The whole record'}</button> },
               { key: 'n', head: 'Now', width: '20%', cell: (x) => <span className="mute clip">{sayBefore(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
               { key: 'a', head: 'After', width: '20%', cell: (x) => <span className="bold clip">{sayAfter(x, fieldOf(m, x.type, x.path), m && typeOf(m, x.type))}</span> },
-              { key: 'b', head: 'By', cell: (x) => <>{x.agent ? `${x.agent}, for ${x.by}` : x.by}{x.made ? <span className="mute small"><br />{sayMade(x.made)}</span> : null}</> },
+              { key: 't', head: 'Changed', sorts: true, cell: (x) => <span className="mute">{when(x.at)}</span> },
+              { key: 'b', head: 'By', sorts: true, cell: (x) => <>{x.agent ? `${x.agent}, for ${x.by}` : x.by}{x.made ? <span className="mute small"><br />{sayMade(x.made)}</span> : null}</> },
               { key: 'c', head: 'Checks', cell: says },
             ]}
           />
@@ -370,7 +379,8 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
   const drafts = useGet<Page<Change>>(openDrafts(museum, { limit: 200 }))
   // what is planned stands at the top of the page, until it goes out or is called off
   const ahead = useGet<Batches>(path(['museums', museum, 'batches'], { limit: 200 })).data?.items.filter((b) => b.state === 'planned').length ?? 0
-  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches']), [turn, undone, drafts.data?.items.length ?? 0, ahead].join('/'))
+  const list = useList('publications.' + museum, 'state', 'past'), { q = '', state = '', sort = '', down = '' } = list.said
+  const l = usePages<Batches['items'][number]>(path(['museums', museum, 'batches'], { q, state, sort, down }), [turn, undone, drafts.data?.items.length ?? 0, ahead].join('/'))
   const past = l.data?.filter((b) => b.state !== 'planned' || b.checking)
   const does = async (f: () => Promise<Batch>, text: (b: Batch) => string) => {
     const b = await settled(museum, await f())
@@ -386,6 +396,14 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
       <h2 id="old" className="rule">
         Earlier publications
       </h2>
+      {past?.length || q || state ? (
+        <div className="filters">
+          <Seek label="Find a publication" hint="Its name, or a work in it" value={list.text} onText={list.type} />
+          <Pill label="State" value={state} empty="Any state" options={[{ value: 'published', label: 'Went out' }, { value: 'failed', label: 'Did not go out' }, { value: 'cancelled', label: 'Called off' }]} onPick={(v) => list.put({ state: v })} />
+          <Order ways={[{ key: 'made', name: 'Published', ...TIME }]} begin="made.down" list={list} />
+          <Usual list={list} />
+        </div>
+      ) : null}
       {past ? (
         past.length ? (
           past.map((b) => (
@@ -409,7 +427,7 @@ function Past({ museum, undone }: { museum: string; undone: number }) {
           ))
         ) : (
           <p className="mute" style={{ paddingTop: 12 }}>
-            Nothing has been published from here yet.
+            {q || state ? 'No publication fits.' : 'Nothing has been published from here yet.'}
           </p>
         )
       ) : l.error ? (

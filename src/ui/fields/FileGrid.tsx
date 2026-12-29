@@ -8,7 +8,7 @@ import { usePages } from '../lib/usePages'
 import { size } from '../lib/when'
 
 export const kindOf = (f: Pick<FileRow, 'mime' | 'name'>) => (f.mime.startsWith('image/') ? 'Picture' : f.mime.startsWith('video/') ? 'Video' : f.mime.startsWith('audio/') ? 'Sound' : f.mime.startsWith('model/') || /\.(glb|gltf|ply|obj)$/i.test(f.name) ? '3D model' : 'File')
-export type FileQuery = { q?: string; kind?: string; folder?: string; /** Only files no record, draft, setting or walk names. */ unused?: string }
+export type FileQuery = { sort?: string; down?: string; q?: string; kind?: string; folder?: string; /** Only files no record, draft, setting or walk names. */ unused?: string }
 
 export function FileGrid({ museum, query, chosen, onPick, turn, begin }: { museum: string; query: FileQuery; chosen?: string; onPick: (f: FileRow) => void; turn?: unknown; /** What stands here while the museum has no file at all. */ begin?: ReactNode }) {
   const l = usePages<Files['items'][number]>(path(['museums', museum, 'files'], query), turn)

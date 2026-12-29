@@ -311,7 +311,18 @@ export const scenes = [
     await k.click('Museum: ', '.head-bar button'); await k.click('All museums'); await k.wait(800); await k.has('4 of 4.'); must(k.page.url().startsWith(DOOR), 'another door: ' + k.page.url())
     if (!k.base.startsWith(DOOR)) { await k.go('/?all=1'); must(!(await k.text()).includes('Back to the museum'), 'a door on the own address') }
   } },
-  { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async ({ fill, has }) => { await fill('Find a museum', 'zzz'); await has('0 of') } },
+  { name: 'museums', at: '/?all=1', before: async (k) => { await worked(k); await k.go('/?all=1'); await k.click('Hand Block Printing', '.pick button') }, test: async (k) => {
+    const FOUR = ['The Great Bell', 'The Carved Mountain', 'Clay Traditions', 'Hand Block Printing'], shown = async () => (await k.page.$$eval('.pick button .t', (l) => l.map((e) => e.textContent))).filter((t) => FOUR.includes(t)).join(), is = async (l, what) => { const s = await shown(); must(s === l.join(), what + ': ' + s) }
+    await is(FOUR, 'not the newest first'); await k.fill('Find a museum', 'zzz'); await k.wait(400); await k.has('0 of'); await k.click('As usual', '.filters button'); await is(FOUR, 'not as usual again')
+    await k.choose('Sort', 'Name, A to Z'); await is([FOUR[2], FOUR[3], FOUR[1], FOUR[0]], 'not by name'); must(/[?&]sort=name/.test(k.page.url()) && k.page.url().includes('all=1'), 'not in the address: ' + k.page.url())
+    await k.choose('Craft', 'Metal'); await is([FOUR[0]], 'not one craft'); await k.wait(400); must((await k.api('GET', '/me')).body.prefs.lists.museums === 'craft=Metal&sort=name', 'it was not kept')
+    await k.go('/?all=1'); await is([FOUR[0]], 'not as it was left'); must(k.page.url().includes('craft=Metal'), 'what is shown does not stand in the address: ' + k.page.url())
+    await k.go('/?all=1'); await k.page.evaluate(() => document.querySelector('.filters .pillmain').click()); await k.page.waitForSelector('.float [role=option]'); await k.page.screenshot({ path: k.out + '/museums-sort-1440.png' }); await k.page.keyboard.press('Escape')
+    await k.go('/?all=1&sort=name&down=1'); await is([FOUR[0], FOUR[1], FOUR[3], FOUR[2]], 'a link does not show what it says')
+    await k.choose('Sort', 'Own order'); await k.click('Clay Traditions', '.pick button'); await k.click('Up', '#page button'); await k.wait(1200); await is([FOUR[0], FOUR[2], FOUR[1], FOUR[3]], 'not one place up'); await k.page.screenshot({ path: k.out + '/museums-own-1440.png' })
+    await k.click('As usual', '.filters button'); await k.wait(400); await is(FOUR, 'the usual order is not the usual one'); must(!k.page.url().includes('sort') && !(await k.api('GET', '/me')).body.prefs.lists.museums, 'one press did not take it back')
+  }, after: async (k) => { await k.api('PATCH', '/me', { prefs: { lists: { museums: '' } } }); for (const m of ['stone', 'clay', 'hand-block', 'metal']) await k.api('PATCH', '/museums/' + m, { place: null }) } },
+  { name: 'museums-sorted', at: '/?all=1&sort=changed&down=1&state=live' },
   { name: 'search', at: '/?all=1', act: async ({ page, wait }) => { await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control'); await wait(400) } },
   { name: 'account', at: '/account', test: async (k) => {
     await k.click('Larger text', 'label')
@@ -466,7 +477,17 @@ export const scenes = [
     await k.go('/m/stone/everything?q=lightning&show=all'); await k.wait(600); await k.quiet(); await k.has('Lightning in the storm'); await k.has('Shortest time between two flashes'); await k.page.screenshot({ path: k.out + '/everything-stone-lightning-1440.png', fullPage: true })
     for (const [id, words] of [['lightning', 'cannot be set: its light'], ['stormChance', 'only when a visitor asks for it']]) { await k.go('/m/stone/everything?area=sky&show=all&id=sky.' + id); await k.wait(600); await k.quiet(); must((await k.text()).toLowerCase().includes(words), 'not said at ' + id); await k.page.screenshot({ path: `${k.out}/everything-stone-${id}-open-1440.png` }) }
   } },
-  { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files' },
+  { name: 'files', museum: 'hand-block', route: A + '/files', at: M + '/files', test: async (k) => {
+    const names = () => k.page.evaluate(() => [...document.querySelectorAll('.file .t')].map((x) => x.textContent)), should = async (q) => (await k.api('GET', A + '/files?limit=60&' + q)).body.items.map((x) => x.name)
+    await k.choose('Sort', 'Name, Z to A'); await k.wait(600); await k.quiet(); must(/sort=name&down=1/.test(k.page.url()), 'the order is not in the address: ' + k.page.url()); must(JSON.stringify(await names()) === JSON.stringify(await should('sort=name&down=1')), 'the files are not by name')
+    await k.page.screenshot({ path: k.out + '/files-by-name-1440.png' }); await k.go(M + '/files'); await k.wait(600); must(/sort=name/.test(k.page.url()), 'it does not open as it was left')
+    await k.click('As usual', '.filters button'); await k.wait(600); await k.quiet(); must(!/sort=/.test(k.page.url()) && JSON.stringify(await names()) === JSON.stringify(await should('')), 'one press did not take it back')
+  } },
+  { name: 'content-changed', museum: 'hand-block', at: M + '/content?type=artworks&sort=changed&down=1', test: async (k) => {
+    await k.choose('Sort', 'Name, A to Z'); await k.wait(800); await k.quiet(); must(/sort=title/.test(k.page.url()), 'the order is not in the address: ' + k.page.url())
+    await k.go(M + '/content?type=artworks'); await k.wait(800); const p = (await k.api('GET', '/me')).body.prefs.lists; must(p['content.hand-block.artworks'] === 'sort=title', 'it was not kept: ' + JSON.stringify(p))
+    await k.click('As usual', '.filters button'); await k.wait(800); must(!(await k.api('GET', '/me')).body.prefs.lists['content.hand-block.artworks'], 'one press did not take it back')
+  } },
   { name: 'files-idle', museum: 'hand-block', route: A + '/files?unused=1', at: M + '/files', before: async (k) => {
     // a small real picture nobody uses, sent up in the three steps of the API
     const sent = await k.page.evaluate(async (A) => {
@@ -500,6 +521,7 @@ export const scenes = [
     await k.page.evaluate(() => document.activeElement?.blur()); await k.page.keyboard.press('n'); await k.wait(300); must(await k.page.$('dialog[open]'), 'the letter n opens no new task'); await k.fill('What is to be done', 'Look at the lamps'); await k.click('Save', 'dialog button')
     const t = (await k.api('GET', A + '/tasks')).body.items.find((x) => x.title === 'Look at the lamps'); must(t, 'the task was not kept')
     await k.click('Begin: Look at the lamps'); must((await k.api('GET', A + '/tasks')).body.items.find((x) => x.id === t.id).column === 'work', 'the task did not move')
+    await k.choose('Sort', 'Name, Z to A'); await k.wait(500); const l = await k.page.evaluate(() => [...document.querySelectorAll('.board section')].map((s) => [...s.querySelectorAll('article .cover')].map((x) => x.textContent.trim()))); for (const c of l) must(JSON.stringify(c) === JSON.stringify([...c].sort((a, b) => b.localeCompare(a, 'en', { numeric: true, sensitivity: 'base' }))), 'a column is not by name: ' + c); await k.page.screenshot({ path: k.out + '/tasks-by-name-1440.png' }); await k.click('As usual', '.filters button')
   } },
   { name: 'agents', route: A + '/jobs', at: M + '/agents', test: async (k) => {
     await k.fill('What should be done', 'Make the labels shorter'); await k.click('Start', 'form button')
@@ -964,7 +986,7 @@ export const scenes = [
 ]
 
 /** The seven screens that are judged first, and the ways between them. */
-const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
+const FIRST = ['signin', 'signin-refused', 'door', 'museums', 'museums-sorted', 'today', 'today-dark', 'content', 'content-dark', 'content-table', 'content-changed', 'content-plan', 'content-open', 'content-open-dark', 'content-tray', 'content-tray-dark', 'content-agent', 'content-chosen', 'content-new', 'everything', 'everything-dark', 'everything-list', 'everything-fixed', 'everything-open', 'everything-line', 'colour', 'editor', 'editor-place', 'editor-museum', 'publishing', 'publishing-again', 'publishing-later', 'publishing-empty', 'history', 'people', 'people-one', 'people-add', 'walk-two-origins', 'walk-same-origin', 'review']
 /** PART=core: those; PART=rest and PART=rest-2: all others, in two halves of about the same time. */
 const HALF = scenes.findIndex((s) => s.name === 'links-planned')
 export const inPart = (name, part) => !part || (FIRST.includes(name) ? 'core' : scenes.findIndex((s) => s.name === name) < HALF ? 'rest' : 'rest-2') === part

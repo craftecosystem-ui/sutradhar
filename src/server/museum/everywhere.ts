@@ -4,6 +4,7 @@ import type { Hit, LogEntry, Page } from '@/shared/types'
 import type { Call } from '../api/call'
 import type { Param } from '../db'
 import { bad } from '../errors'
+import { isDown, orderOf, wordsIn } from './order'
 import { getAt, roomOf, titleOf } from './paths'
 import { museums } from './registry'
 import { readAll } from './stores'
@@ -26,18 +27,21 @@ export async function logs(c: Call): Promise<Page<LogEntry>> {
   if (p.get('kind')) and('kind =', 'target_kind =', p.get('kind'))
   if (p.get('id')) and('item =', 'target_id =', p.get('id'))
   if (p.get('agent') === '1') { ours += ' AND agent IS NOT NULL'; theirs += ' AND false' }
+  for (const w of wordsIn(p, 'LINE', (v) => { params.push(v); return `$${params.length}` })) { ours += ' AND ' + w.replace('LINE', 'line'); theirs += ' AND ' + w.replace('LINE', 'summary') }
+  // by time alone: two tables stand beside each other here, and only their indexes on time keep a long history quick
+  const up = !!orderOf(p, { made: 'at' }, 'id') && !isDown(p), way = up ? 'ASC' : 'DESC', past = up ? '>' : '<'
   if (p.get('cursor')) {
     const [at, src, id] = p.get('cursor')!.split('~')
     if (Number.isNaN(Date.parse(at)) || !Number(id)) return bad('That page cannot be found.', 'cursor')
     params.push(at, src, Number(id))
     const n = params.length
-    ours += ` AND (at, 'here', id) < ($${n - 2}::timestamptz, $${n - 1}::text, $${n}::bigint)`; theirs += ` AND (at, 'studio', id) < ($${n - 2}::timestamptz, $${n - 1}::text, $${n}::bigint)`
+    ours += ` AND (at, 'here', id) ${past} ($${n - 2}::timestamptz, $${n - 1}::text, $${n}::bigint)`; theirs += ` AND (at, 'studio', id) ${past} ($${n - 2}::timestamptz, $${n - 1}::text, $${n}::bigint)`
   }
   const rows = await c.db.query<{ src: 'here' | 'studio'; id: number; at: string; museum: string | null; by: string | null; agent: string | null; action: string; kind: string; item: string; line: string }>(
     `SELECT * FROM (
-       (SELECT 'here' AS src, id, at, museum, by_email AS by, agent, action, kind, item, line FROM sd_log WHERE ${ours} ORDER BY at DESC, id DESC LIMIT ${limit + 1})
-       UNION ALL (SELECT 'studio', id, at, site, actor_email, NULL, action, target_kind, target_id, summary FROM audit_log WHERE ${theirs} ORDER BY at DESC, id DESC LIMIT ${limit + 1})
-     ) x ORDER BY at DESC, src DESC, id DESC LIMIT ${limit + 1}`, params)
+       (SELECT 'here' AS src, id, at, museum, by_email AS by, agent, action, kind, item, line FROM sd_log WHERE ${ours} ORDER BY at ${way}, id ${way} LIMIT ${limit + 1})
+       UNION ALL (SELECT 'studio', id, at, site, actor_email, NULL, action, target_kind, target_id, summary FROM audit_log WHERE ${theirs} ORDER BY at ${way}, id ${way} LIMIT ${limit + 1})
+     ) x ORDER BY at ${way}, src ${way}, id ${way} LIMIT ${limit + 1}`, params)
   const page = rows.slice(0, limit), last = page.at(-1)
   return { items: page.map((r) => ({ id: `${r.src}-${r.id}`, at: r.at, museum: r.museum, by: r.by, agent: r.agent, action: r.action, record: r.kind ? { kind: r.kind, id: r.item } : null, line: r.line, from: r.src })), next: rows.length > limit && last ? `${last.at}~${last.src}~${last.id}` : null }
 }

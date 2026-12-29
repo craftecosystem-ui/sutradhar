@@ -16,6 +16,8 @@ export function when(iso: string | null | undefined, now = new Date()): string {
   return day.format(d) + ', ' + at
 }
 export const dayOf = (iso: string | null | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? day.format(new Date(iso)) : '')
+/** A day without an hour, "2026-12-29": the same day in every time zone. */
+export const dateOf = (d: string | null | undefined) => dayOf(d && d.length === 10 ? d + 'T12:00' : d)
 export const count = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`
 export function size(bytes: number): string {
   if (bytes < 1000) return bytes + ' bytes'

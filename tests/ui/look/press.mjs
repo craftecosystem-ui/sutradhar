@@ -86,7 +86,7 @@ const list = () => page.evaluate(() => {
       group: row ? `${row.tagName}.${row.className}|${kind}|${e.className}|${kind === 'a' || kind === 'option' || e.className === 'word' || e.closest('.orderlist') ? '' : /^\d/.test(name) ? '#' : name.split(' ').slice(0, 1)}` : null,
       here: e.getAttribute('aria-current') === 'page' || (e.tagName === 'A' && e.href === location.href) || (['tab', 'option'].includes(kind) && e.getAttribute('aria-selected') === 'true') || (kind === 'radio' && e.checked) || (kind === 'button' && e.getAttribute('aria-pressed') === 'true' && !!e.closest('[role=group], .seg, .pick, tr')),
       // in the tray a name holds the work or the number that is waiting just now: the control is the same without it
-      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^(\d|Changes)/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : shell ? `shell|${kind}|${name.replace(/^\d+/, '').replace(/, \d+ waits?$/, '')}` : `${kind}|${name}`,
+      twin: e.closest('.tray') ? `tray|${kind}|${String(e.className).replace(/\s+/g, ' ')}|${kind === 'a' ? '' : /^(\d|Changes)/.test(name) ? '#' : name.split(/[ :]/).slice(0, 2).join(' ')}` : shell ? `shell|${kind}|${name.replace(/^\d+/, '').replace(/, \d+ waits?$/, '')}` : `${kind}|${name.replace(/^\d+(?=[a-z])/, '').replace(/^([a-z]+)s\b/, '$1')}`,
       toggles: e.hasAttribute('aria-pressed'),
       why: (e.title || (e.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')).trim().slice(0, 160),
     }

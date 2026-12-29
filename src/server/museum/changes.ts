@@ -14,6 +14,7 @@ import { goneOf, needConsent, putPlace, refuse } from './consent'
 import { holdOf } from './holds'
 import { log } from './log'
 import { measure, measures } from './measure'
+import { fromOf, named, orderOf, wordsIn } from './order'
 import { getAt, stepsOf, overlap, placeOf, RECORD_ID, same, setAt, titleOf } from './paths'
 import { atVersion, gateFor, placeIn, tryClean } from './records'
 import { readOne, typeIn, typesOf } from './stores'
@@ -234,6 +235,7 @@ export async function keep(q: Tx, c: Asker, edits: Edit[], o: { proposed: boolea
 
 /** That a draft already has its day: it is in a publication that is planned. Of a row of sd_changes named `sd_changes`. */
 export const HAS_ITS_DAY = "EXISTS (SELECT 1 FROM sd_batches b WHERE b.museum = sd_changes.museum AND b.state = 'planned' AND b.change_ids @> to_jsonb(sd_changes.id))"
+const CHANGE_WAYS = { made: 'id', changed: 'coalesce(decided_at, at)', name: named('title'), by: named('by_email'), kind: 'type', state: 'state' }
 export async function listChanges(c: Call): Promise<Page<Change>> {
   const p = c.url.searchParams, states = (p.get('state') ?? 'draft,proposed').split(',').filter((s) => ['proposed', 'draft', 'published', 'refused', 'undone'].includes(s)), limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 200))
   if (!states.length) return bad('“state” is one of proposed, draft, published, refused, undone.', 'state')
@@ -241,10 +243,14 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
   const and = (sql: string, v: Param) => { params.push(v); where.push(sql.replace('?', `$${params.length}`)) }
   if (p.get('job')) and('job = ?', p.get('job'))
   if (p.get('mine') === '1') and('by_id = ?', c.who.person.id)
+  if (p.get('by')) and('by_email = ?', p.get('by'))
+  if (p.get('type')) and('type = ?', p.get('type'))
+  where.push(...wordsIn(p, 'title, item, path, why', (v) => { params.push(v); return `$${params.length}` }))
+  const order = orderOf(p, CHANGE_WAYS, 'id DESC'), from = order ? fromOf(p) : 0
   if (p.get('planned') === '0') where.push(`NOT ${HAS_ITS_DAY}`)
   const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_changes WHERE ${where.join(' AND ')}`, params))!.n
-  if (Number(p.get('cursor'))) and('id < ?', Number(p.get('cursor')))
-  const rows = await c.db.query<ChangeRow>(`SELECT * FROM sd_changes WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), stale = new Map<string, boolean>()
+  if (Number(p.get('cursor')) && !order) and('id < ?', Number(p.get('cursor')))
+  const rows = await c.db.query<ChangeRow>(`SELECT * FROM sd_changes WHERE ${where.join(' AND ')} ORDER BY ${order ?? 'id DESC'} LIMIT ${limit + 1} OFFSET ${from}`, params), page = rows.slice(0, limit), stale = new Map<string, boolean>()
   for (const x of page) if (x.state === 'draft' || x.state === 'proposed') {
     const t = typesOf(c.museum).types.find((y) => y.id === x.type) ?? (x.type === VALUE ? valuesOfMuseum(c.museum) : null)
     stale.set(String(x.id), !t || isStale(await readOne(c.db, c.museum, t, x.exhibition, x.item), x))
@@ -252,7 +258,7 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
   const days = new Map<number, string>()
   if (page.some((x) => x.state === 'draft')) for (const b of await c.db.query<{ change_ids: number[]; planned_for: string }>("SELECT change_ids, planned_for FROM sd_batches WHERE museum = $1 AND state = 'planned'", [c.museum.id])) for (const i of b.change_ids) days.set(Number(i), b.planned_for)
   const { stoodAt } = await import('./everything'), now = await stoodAt(c.db, c.museum, page.map((x) => ({ ...x, id: Number(x.id) })))
-  return { items: page.map((x) => ({ ...toChange(c.museum, x, stale.get(String(x.id)) ?? false), ...(now.has(Number(x.id)) ? { now: now.get(Number(x.id)) } : {}), ...(x.state === 'draft' && days.has(Number(x.id)) ? { planned: days.get(Number(x.id)) } : {}) })), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
+  return { items: page.map((x) => ({ ...toChange(c.museum, x, stale.get(String(x.id)) ?? false), ...(now.has(Number(x.id)) ? { now: now.get(Number(x.id)) } : {}), ...(x.state === 'draft' && days.has(Number(x.id)) ? { planned: days.get(Number(x.id)) } : {}) })), next: rows.length > limit ? String(order ? from + limit : page.at(-1)!.id) : null, total }
 }
 
 /** Takes proposals as drafts, or refuses them. */

@@ -11,6 +11,7 @@ import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, notAllowed, notFound, personOnly } from '../errors'
 import { toBin } from './bin'
 import { actorOf, log, type Actor } from './log'
+import { fromOf, named, orderOf, wordsIn } from './order'
 
 /** Everybody but a viewer. */
 export const working = (c: Call) => { if (!c.access.rights.some((r) => r !== 'read')) notAllowed('Your role is to look. Ask an owner for more.') }
@@ -30,8 +31,10 @@ export async function points(c: Call): Promise<Page<Point>> {
   const p = c.url.searchParams, params: Param[] = [c.museum.id], where = ['museum = $1'], limit = Math.min(500, Math.max(1, Number(p.get('limit')) || 200)), from = Math.max(0, Number(p.get('cursor')) || 0)
   const states = (p.get('state') ?? '').split(',').filter((s) => POINT_STATES.includes(s as PointState))
   if (states.length) { where.push(`state IN (${states.map((s) => { params.push(s); return `$${params.length}` }).join(', ')})`) }
-  for (const k of ['room', 'mends', 'job']) if (p.get(k)) { params.push(p.get(k)); where.push(`${k} = $${params.length}`) }
-  const W = where.join(' AND '), rows = await c.db.query<PointRow>(`SELECT ${POINT} FROM sd_points WHERE ${W} ORDER BY at DESC, id LIMIT ${limit + 1} OFFSET ${from}`, params), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_points WHERE ${W}`, params)
+  for (const [k, col] of Object.entries({ room: 'room', mends: 'mends', job: 'job', by: 'by_email' })) if (p.get(k)) { params.push(p.get(k)); where.push(`${col} = $${params.length}`) }
+  where.push(...wordsIn(p, 'words, kind', (v) => { params.push(v); return `$${params.length}` }))
+  const order = orderOf(p, { made: 'at', changed: 'updated_at', by: named('by_email'), room: named('room'), kind: named('kind'), state: 'state' }, 'at DESC, id') ?? 'at DESC, id'
+  const W = where.join(' AND '), rows = await c.db.query<PointRow>(`SELECT ${POINT} FROM sd_points WHERE ${W} ORDER BY ${order} LIMIT ${limit + 1} OFFSET ${from}`, params), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_points WHERE ${W}`, params)
   return { items: rows.slice(0, limit).map(toPoint), next: rows.length > limit ? String(from + limit) : null, total: n!.n }
 }
 export async function point(c: Call): Promise<Point> {
@@ -117,7 +120,14 @@ function readTask(b: Record<string, unknown>, was?: Task) {
     link: l === undefined ? (was?.link ?? null) : l && { kind: l.kind, id: l.id, ...(l.type ? { type: l.type } : {}) },
   }
 }
-export const tasks = async (c: Call): Promise<{ items: Task[] }> => ({ items: (await c.db.query<TaskRow>(`SELECT ${TASK} FROM sd_tasks WHERE museum = $1 ORDER BY col, sort, at LIMIT 2000`, [c.museum.id])).map(toTask) })
+export async function tasks(c: Call): Promise<{ items: Task[] }> {
+  const p = c.url.searchParams, params: Param[] = [c.museum.id], where = ['museum = $1'], put = (v: string) => { params.push(v); return `$${params.length}` }
+  if (p.get('column')) where.push(`col = ${put(p.get('column')!)}`)
+  if (p.get('who')) where.push(`lower(who) = ${put(p.get('who')!.toLowerCase())}`)
+  where.push(...wordsIn(p, 'title, who', put))
+  const order = orderOf(p, { name: named('title'), made: 'at', changed: 'updated_at', due: 'due', who: named('who'), by: named('by_email') }, 'col, sort, at, id') ?? 'col, sort, at'
+  return { items: (await c.db.query<TaskRow>(`SELECT ${TASK} FROM sd_tasks WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 2000`, params)).map(toTask) }
+}
 export async function addTask(c: Call): Promise<Task> {
   working(c)
   const x = readTask(await c.json()), a = by(c)
@@ -163,8 +173,10 @@ const NEXT: Record<JobState, JobState[]> = { waiting: ['running', 'paused', 'sto
 const FOR_AGENTS: JobState[] = ['running', 'proposed', 'failed']
 
 export async function jobs(c: Call): Promise<Page<Job>> {
-  const s = c.url.searchParams.get('state'), from = Math.max(0, Number(c.url.searchParams.get('cursor')) || 0), W = `${jobsOf(c)}${s ? ' AND state = $2' : ''}`, p: Param[] = [c.museum.id, ...(s ? [Object.hasOwn(NEXT, s) ? s : bad('There is no such state.', 'state')] : [])]
-  const rows = await c.db.query<JobRow>(`SELECT ${JOB} FROM sd_jobs WHERE ${W} ORDER BY at DESC, id LIMIT 51 OFFSET ${from}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_jobs WHERE ${W}`, p)
+  const u = c.url.searchParams, s = u.get('state'), from = fromOf(u), p: Param[] = [c.museum.id], put = (v: string) => { p.push(v); return `$${p.length}` }
+  const W = [jobsOf(c), ...(s ? [`state = ${put(Object.hasOwn(NEXT, s) ? s : bad('There is no such state.', 'state'))}`] : []), ...(u.get('by') ? [`by_email = ${put(u.get('by')!)}`] : []), ...wordsIn(u, 'request, agent', put)].join(' AND ')
+  const order = orderOf(u, { made: 'at', changed: 'updated_at', name: named('request'), by: named('by_email'), state: 'state' }, 'at DESC, id') ?? 'at DESC, id'
+  const rows = await c.db.query<JobRow>(`SELECT ${JOB} FROM sd_jobs WHERE ${W} ORDER BY ${order} LIMIT 51 OFFSET ${from}`, p), n = await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM sd_jobs WHERE ${W}`, p)
   return { items: rows.slice(0, 50).map(toJob), next: rows.length > 50 ? String(from + 50) : null, total: n!.n }
 }
 export async function addJob(c: Call): Promise<Job> {

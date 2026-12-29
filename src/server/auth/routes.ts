@@ -63,6 +63,11 @@ function readPrefs(now: Prefs, v: unknown): Prefs {
     if (!all.every(([m, t]) => id(m) && id(t))) return bad('The kinds cannot be read.', 'prefs.kinds')
     out.kinds = Object.fromEntries([...Object.entries(out.kinds), ...(all as [string, string][])].slice(-300))
   }
+  if (p.lists !== undefined) {
+    const all = p.lists && typeof p.lists === 'object' && !Array.isArray(p.lists) ? Object.entries(p.lists) : bad('The lists cannot be read.', 'prefs.lists')
+    if (!all.every(([k, v]) => /^[a-z][a-z0-9.-]{0,79}$/.test(k) && typeof v === 'string' && v.length <= 500)) return bad('The lists cannot be read.', 'prefs.lists')
+    out.lists = Object.fromEntries([...Object.entries(out.lists).filter(([k]) => !all.some(([x]) => x === k)), ...(all as [string, string][])].filter(([, v]) => v).slice(-300))
+  }
   return out
 }
 

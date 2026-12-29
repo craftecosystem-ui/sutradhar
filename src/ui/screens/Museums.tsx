@@ -6,26 +6,34 @@ import type { Batch, Change, LogEntry, MuseumCard, Page, Records, Story, Task } 
 import { Icon } from '../controls/icons'
 import { Seek } from '../shell/Seek'
 import { Empty, Loaded, Wait } from '../controls/State'
-import { path, type ApiError } from '../lib/api'
+import { api, path, words, type ApiError } from '../lib/api'
 import { COLUMNS, columnOf } from '../lib/columns'
 import { may, useMe } from '../lib/me'
 import { recordHref, STATE, useManifest, useMuseums } from '../lib/museum'
 import { href } from '../lib/pages'
+import { byName, look } from '../../shared/order'
+import { Pill } from '../controls/Select'
+import { useToast } from '../controls/Toast'
+import { useList } from '../lib/useList'
+import { refresh } from '../lib/useGet'
+import { MANY, NAME, Order, TIME, Usual, type Way } from '../shell/Order'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
 import { useNarrow } from '../controls/SidePanel'
 import { inLanguage } from '../lib/value'
-import { count, when } from '../lib/when'
+import { count, dateOf, when } from '../lib/when'
 import { lastMuseum, rememberMuseum } from '../shell/last'
 import { to } from '../lib/base'
 
-const say = (m: MuseumCard) => [m.craft, STATE[m.state]].filter(Boolean).join(', ')
+/** Beside craft and state what it is sorted by, so that one sees why it stands where it stands. */
+const say = (m: MuseumCard, sort?: string) => [m.craft, STATE[m.state], sort === 'changed' ? (m.changedAt ? 'changed ' + when(m.changedAt) : 'nothing changed here yet') : sort === 'made' ? m.made && 'made ' + dateOf(m.made) : sort === 'works' ? count(m.counts.records, 'record') : m.opened && 'opened ' + dateOf(m.opened)].filter(Boolean).join(', ')
+const WAYS: Way[] = [{ key: 'opened', name: 'Opened', ...TIME }, { key: 'name', name: 'Name', ...NAME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'made', name: 'Made', ...TIME }, { key: 'works', name: 'Records', ...MANY }], OWN: Way = { key: 'own', name: 'Own order' }
 const STEP = 60
 
 export function Museums() {
   const me = useMe()
   const got = useMuseums()
-  const [q, setQ] = useState('')
+  const l = useList('museums', 'state craft')
   const [on, setOn] = useState<string | null>(null)
   const [most, setMost] = useState(STEP)
   useEffect(() => {
@@ -34,6 +42,9 @@ export function Museums() {
   const makes = me.everywhere.includes('people')
   const phone = useNarrow()
   const all = got.data?.items ?? [], last = on ?? lastMuseum(all.map((m) => m.id)), chosen = all.find((m) => m.id === last) ?? all[0]
+  const { sort, down, state, craft, q } = l.said, crafts = [...new Set(all.map((m) => m.craft).filter(Boolean))].sort(byName)
+  // an order of one's own is offered to who can make one, and to all once there is one
+  const arranges = me.everywhere.includes('settings') && all.length > 1
   return (
     <main id="page" className="page" tabIndex={-1}>
       <div className="cols">
@@ -53,11 +64,16 @@ export function Museums() {
               <Link href={href(chosen.id, 'today')} className="btn main">Open</Link>
             </div>
           ) : null}
-          <div className="filters"><Seek label="Find a museum" hint="Name, craft or state" value={q} onText={setQ} /></div>
+          <div className="filters"><Seek label="Find a museum" hint="Name, craft or state" value={l.text} onText={l.type} />
+            <Order ways={arranges || all.some((m) => m.place !== null) ? [...WAYS, OWN] : WAYS} begin="opened.down" list={l} />
+            <Pill label="State" empty="Any state" value={state ?? ''} options={Object.entries(STATE).map(([value, label]) => ({ value, label: label[0].toUpperCase() + label.slice(1) }))} onPick={(v) => l.put({ state: v })} />
+            {crafts.length > 1 || craft ? <Pill label="Craft" empty="Every craft" value={craft ?? ''} options={crafts.map((x) => ({ value: x, label: x }))} onPick={(v) => l.put({ craft: v })} /> : null}
+            <Usual list={l} />
+          </div>
+          {sort === 'own' && arranges && chosen ? <Arrange all={all} m={chosen} /> : null}
           <Loaded got={got} what="Reading the museums">
             {({ items }) => {
-              const w = q.trim().toLowerCase()
-              const list = items.filter((m) => `${m.name} ${m.craft} ${STATE[m.state]}`.toLowerCase().includes(w))
+              const list = look(items, { sort, down: !!down, state, craft, q })
               const id = on ?? lastMuseum(items.map((m) => m.id))
               if (!items.length)
                 return (
@@ -73,7 +89,7 @@ export function Museums() {
                         <span aria-hidden="true" className="pic" style={{ width: 84, height: 58, flex: 'none', borderRadius: 4, backgroundImage: cssUrl(m.picture) }} />
                         <span className="grow">
                           <span className="t">{m.name}</span>
-                          <span className="s">{say(m)}</span>
+                          <span className="s">{say(m, sort)}</span>
                         </span>
                       </button>
                     ))}
@@ -94,6 +110,32 @@ export function Museums() {
         {chosen ? <Chosen m={chosen} phone={phone} /> : null}
       </div>
     </main>
+  )
+}
+/** The owners' own order: the chosen museum goes one place up or down. Those without a place get the one they stand at. */
+function Arrange({ all, m }: { all: MuseumCard[]; m: MuseumCard }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const now = look(all, { sort: 'own' }), at = now.findIndex((x) => x.id === m.id)
+  const move = async (by: 1 | -1) => {
+    if (busy || !now[at + by]) return
+    setBusy(true)
+    const next = [...now]
+    ;[next[at], next[at + by]] = [next[at + by], next[at]]
+    try {
+      for (const [i, x] of next.entries()) if (x.place !== i + 1) await api(path(['museums', x.id]), { method: 'PATCH', body: { place: i + 1 } })
+    } catch (e) {
+      toast({ text: words(e), bad: true })
+    }
+    refresh('/museums')
+    setBusy(false)
+  }
+  return (
+    <div className="line" role="group" aria-label={'Place of ' + m.name}>
+      <span className="grow mute small" role="status">{m.name}: place {at + 1} of {now.length}.</span>
+      <button type="button" className="btn" aria-disabled={busy || at <= 0} onClick={() => void move(-1)}>Up</button>
+      <button type="button" className="btn" aria-disabled={busy || at >= now.length - 1} onClick={() => void move(1)}>Down</button>
+    </div>
   )
 }
 /** What waits for somebody, and where it is done. */

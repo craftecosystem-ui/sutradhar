@@ -9,6 +9,9 @@ import { useToast } from '../controls/Toast'
 import { api, path } from '../lib/api'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf, when } from '../lib/when'
+import { arrange, moment } from '../../shared/order'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual } from '../shell/Order'
 import { useMuseumId } from '../lib/museum'
 import { Held, StopAll } from '../shell/Stop'
 import { useMe } from '../lib/me'
@@ -54,6 +57,7 @@ export function Connections() {
   // of Sutradhar itself: a museum's site forwards the pages, not the agents
   const address = got.data?.address ?? ''
   const [ask, setAsk] = useState<Connection | null>(null)
+  const by = useList('connections', ''), { sort, down } = by.said
   const [how, setHow] = useState<How | null>(null)
   return (
     <>
@@ -63,9 +67,10 @@ export function Connections() {
         <h2 id="on">Connected to you</h2>
         <Loaded got={got}>
           {({ items }) => {
-            const live = items.filter((c) => !c.revoked)
+            const live = arrange(items.filter((c) => !c.revoked), { made: (c) => moment(c.since), used: (c) => moment(c.lastUsed), name: (c) => c.client }, sort, !!down)
             return live.length ? (
               <div className="rows">
+                {live.length > 1 ? <div className="filters"><Order ways={[{ key: 'made', name: 'Connected', ...TIME }, { key: 'used', name: 'Last used', ...TIME }, { key: 'name', name: 'Name', ...NAME }]} begin="made.down" list={by} /><Usual list={by} /></div> : null}
                 {live.map((c) => (
                   <div key={c.id} className="line setat">
                     <span className="grow">

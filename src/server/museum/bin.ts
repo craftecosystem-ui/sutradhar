@@ -15,6 +15,7 @@ import { bad, clash, HttpError, notAllowed, notFound, notReady, personOnly } fro
 import { lockMuseum } from './drafts'
 import { needleOf, usesOf } from './files'
 import { actorOf, log, studioLog, type Actor } from './log'
+import { arranged } from './order'
 import { lookOnly } from './registry'
 import { filesOf } from './storage'
 import { tilesOf } from './tiles'
@@ -70,9 +71,10 @@ export const inBin = (q: Q, museum: string, kind: BinKind, item: string) => q.on
 const SEEN: BinKind[] = ['file', 'exhibition', 'story', 'task'], BACK: BinKind[] = ['file', 'story', 'task']
 const may = (c: Call, k: BinKind) => { if (c.who.agent && !SEEN.includes(k)) return false; const r = KINDS[k].right; return r === 'work' ? c.access.rights.some((x) => x !== 'read') : c.access.rights.includes(r) }
 const isOwner = (c: Call) => c.access.role === 'owner' && c.access.rights.includes('people')
+const gone = <T extends { title: string; kind: string; by_email: string; at: string }>(p: URLSearchParams, rows: T[]) => arranged(p, rows, { name: (r) => r.title, made: (r) => Date.parse(r.at), by: (r) => r.by_email, kind: (r) => r.kind }).filter((r) => !p.get('kind') || r.kind === p.get('kind'))
 async function list(c: Call): Promise<{ items: BinItem[] }> {
   const kinds = (Object.keys(KINDS) as BinKind[]).filter((k) => may(c, k) || (isOwner(c) && !c.who.agent)), rows = kinds.length ? await c.db.query<Omit<BinRow, 'holds'>>(`SELECT id, kind, item, title, says, by_email, at, going_at FROM sd_bin WHERE museum = $1 AND kind IN (${kinds.map((_, i) => `$${i + 2}`).join(', ')}) ORDER BY at DESC, id LIMIT 1000`, [c.museum.id, ...kinds]) : []
-  return { items: rows.map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind) && (!c.who.agent || BACK.includes(r.kind)) && !shut(c, r.kind), canRemove: isOwner(c) && !c.who.agent && !shut(c, r.kind) })) }
+  return { items: gone(c.url.searchParams, rows).map((r) => ({ id: r.id, kind: r.kind, item: r.item, title: r.title, says: r.says, by: r.by_email, at: r.at, going: r.going_at !== null, canRestore: r.going_at === null && may(c, r.kind) && (!c.who.agent || BACK.includes(r.kind)) && !shut(c, r.kind), canRemove: isOwner(c) && !c.who.agent && !shut(c, r.kind) })) }
 }
 const find = async (q: Q, c: Call, lock = '') => (await q.one<BinRow>(`SELECT * FROM sd_bin WHERE museum = $1 AND id = $2${lock}`, [c.museum.id, c.params.id])) ?? notFound('It is no longer in the bin.')
 const nameOf = (r: Pick<BinRow, 'kind' | 'title'>) => (KINDS[r.kind].word ? `${KINDS[r.kind].word} “${r.title}”` : r.title)

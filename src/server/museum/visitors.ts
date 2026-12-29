@@ -9,13 +9,16 @@ import { bad, clash, notFound, notReady } from '../errors'
 import { exhibitionOf, firstExhibition, readAll } from './stores'
 import { toBin } from './bin'
 import { actorOf, log, studioLog } from './log'
+import { named, orderOf, wordsIn } from './order'
 import { titleOf } from './paths'
 import { filesOf } from './storage'
 
 const pageOf = (c: Call) => { const p = c.url.searchParams; return { from: Math.max(0, Number(p.get('cursor')) || 0), limit: Math.min(200, Math.max(1, Number(p.get('limit')) || 50)) } }
-async function paged<R, T>(c: Call, table: string, where: string, params: Param[], order: string, to: (r: R) => T, select = 't.*', join = ''): Promise<Page<T>> {
-  const { from, limit } = pageOf(c)
-  const [rows, n] = await Promise.all([c.db.query<R & object>(`SELECT ${select} FROM ${table} t ${join} WHERE ${where} ORDER BY ${order} LIMIT ${limit + 1} OFFSET ${from}`, params), c.db.one<{ n: number }>(`SELECT count(*) AS n FROM ${table} t WHERE ${where}`, params)])
+/** `ways`: what else it can be sorted by beside its usual order; `text`: the columns in which words are looked for. */
+async function paged<R, T>(c: Call, table: string, begin: string, params: Param[], ways: Record<string, string>, text: string, to: (r: R) => T, select = 't.*', join = ''): Promise<Page<T>> {
+  const { from, limit } = pageOf(c), p = c.url.searchParams, usual = 't.created_at DESC, t.id', order = orderOf(p, { made: 't.created_at', ...ways }, usual) ?? usual
+  const where = [begin, ...wordsIn(p, text, (v) => { params.push(v); return `$${params.length}` })].join(' AND ')
+  const [rows, n] = await Promise.all([c.db.query<R & object>(`SELECT ${select} FROM ${table} t ${join} WHERE ${where} ORDER BY ${order} LIMIT ${limit + 1} OFFSET ${from}`, params), c.db.one<{ n: number }>(`SELECT count(*) AS n FROM ${table} t ${join} WHERE ${where}`, params)])
   return { items: rows.slice(0, limit).map((r) => to(r as R)), next: rows.length > limit ? String(from + limit) : null, total: n!.n }
 }
 
@@ -25,7 +28,7 @@ const toComment = (c: Call) => (r: CommentRow): VisitorComment => ({ id: r.id, n
 const U = 'JOIN users u ON u.id = t.user_id', CS = 't.*, u.display_name, u.email'
 export function comments(c: Call): Promise<Page<VisitorComment>> {
   const h = c.url.searchParams.get('hidden')
-  return paged(c, 'comments', `t.site = $1${h === '1' || h === '0' ? ` AND t.hidden = ${h}` : ''}`, [c.museum.id], 't.created_at DESC, t.id', toComment(c), CS, U)
+  return paged(c, 'comments', `t.site = $1${h === '1' || h === '0' ? ` AND t.hidden = ${h}` : ''}`, [c.museum.id], { name: named('u.display_name') }, 'u.display_name, t.body', toComment(c), CS, U)
 }
 async function onComment(c: Call, act: 'hide' | 'unhide' | 'delete'): Promise<CommentRow> {
   const a = actorOf(c.who, c.museum.id)
@@ -51,7 +54,7 @@ const toPrint = (c: Call) => (r: PrintRow): VisitorPrint => ({ id: r.id, url: r.
 export function prints(c: Call): Promise<Page<VisitorPrint>> {
   const s = c.url.searchParams.get('status')
   if (s && !STATES.includes(s)) return Promise.resolve(bad(`“status” is one of ${STATES.join(', ')}.`, 'status'))
-  return paged(c, 'visitor_prints', `t.site = $1${s ? ' AND t.status = $2' : ''}`, [c.museum.id, ...(s ? [s] : [])], 't.created_at DESC, t.id', toPrint(c))
+  return paged(c, 'visitor_prints', `t.site = $1${s ? ' AND t.status = $2' : ''}`, [c.museum.id, ...(s ? [s] : [])], { name: named('t.display_name'), kind: named('t.motif'), state: 't.status' }, 't.display_name, t.motif', toPrint(c))
 }
 const store = (c: Call) => filesOf(c.museum.id) ?? notReady('The place for this museum’s files is not set up here.')
 const printOf = async (c: Call) => (await c.db.one<PrintRow>('SELECT * FROM visitor_prints WHERE id = $1 AND site = $2', [c.params.id, c.museum.id])) ?? notFound('There is no such print.')
@@ -104,7 +107,7 @@ const ENQUIRY = ['new', 'answered', 'closed']
 export function enquiries(c: Call): Promise<Page<Enquiry>> {
   const s = c.url.searchParams.get('state')
   if (s && !ENQUIRY.includes(s)) return Promise.resolve(bad(`“state” is one of ${ENQUIRY.join(', ')}.`, 'state'))
-  return paged(c, 'market_enquiries', `t.site = $1${s ? ' AND t.state = $2' : ''}`, [c.museum.id, ...(s ? [s] : [])], 't.created_at DESC, t.id', toEnquiry)
+  return paged(c, 'market_enquiries', `t.site = $1${s ? ' AND t.state = $2' : ''}`, [c.museum.id, ...(s ? [s] : [])], { changed: 't.updated_at', name: named('t.name'), kind: named('t.purpose'), state: 't.state' }, 't.name, t.ref, t.message, t.purpose, t.note', toEnquiry)
 }
 export async function patchEnquiry(c: Call): Promise<Enquiry> {
   const b = await c.json(), a = actorOf(c.who, c.museum.id)

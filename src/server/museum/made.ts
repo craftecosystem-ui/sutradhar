@@ -84,7 +84,7 @@ export async function make(c: Call): Promise<MuseumInfo> {
     // its id is its name in every shared table too
     const taken = Object.hasOwn(KNOWN, id) || (await museums(q)).some((m) => m.id === id) || (await q.one('SELECT 1 FROM exhibitions WHERE site = $1 LIMIT 1', [id]))
     if (taken) return clash(`“${id}” is taken. Choose another short name.`)
-    const n = await q.run("INSERT INTO sd_museums (id, name, craft, state, address, manifest, sort, created_by) VALUES ($1, $2, $3, 'draft', $4, $5, (SELECT coalesce(max(sort), 99) + 1 FROM sd_museums), $6) ON CONFLICT (id) DO NOTHING", [id, name, craft, address || null, json(manifest), c.who.person.email])
+    const n = await q.run("INSERT INTO sd_museums (id, name, craft, state, address, manifest, created_by) VALUES ($1, $2, $3, 'draft', $4, $5, $6) ON CONFLICT (id) DO NOTHING", [id, name, craft, address || null, json(manifest), c.who.person.email])
     if (n !== 1) return clash(`“${id}” is taken. Choose another short name.`)
     await log(q, id, actorOf(c.who, id), 'museum', `Made the museum “${name}”`)
   })
