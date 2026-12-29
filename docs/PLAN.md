@@ -11,7 +11,7 @@ This file is the contract between the parts. Change it first, then the code.
 |---|---|---|
 | Museums | 4, all released with Sutradhar and open | `museums/<id>/manifest.json` |
 | Languages of the museums | 23 in each (English and the 22 scheduled languages of India) | the same |
-| Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125, metal 1,199 of 1,231 | `docs/CONTROL.md` |
+| Lines that can be changed | stone 1,853 of 1,883, clay 1,524 of 1,543, hand block 1,110 of 1,127, metal 1,199 of 1,231 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
 | Routes of the API | 228. Agents may never use 161, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |

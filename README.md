@@ -136,9 +136,9 @@ flowchart LR
 
 | Museum | Site | Rooms | Stands | Languages | Lines that can be changed today |
 |---|---|---|---|---|---|
-| The Carved Mountain (stone) | [carved-mountain](https://carved-mountain.vercel.app) | 21 | 201 | 23 | 1,779 of 1,809 |
-| Clay Traditions | [clay-traditions](https://clay-traditions.vercel.app) | 17 | 63 | 23 | 1,523 of 1,542 |
-| Hand Block Printing | [hand-block-museum](https://hand-block-museum.vercel.app) | 13 | 47 | 23 | 1,108 of 1,125 |
+| The Carved Mountain (stone) | [carved-mountain](https://carved-mountain.vercel.app) | 21 | 201 | 23 | 1,853 of 1,883 |
+| Clay Traditions | [clay-traditions](https://clay-traditions.vercel.app) | 17 | 63 | 23 | 1,524 of 1,543 |
+| Hand Block Printing | [hand-block-museum](https://hand-block-museum.vercel.app) | 13 | 47 | 23 | 1,110 of 1,127 |
 | The Great Bell (metal) | [great-bell](https://great-bell.vercel.app) | 36 | 631 | 23 | 1,199 of 1,231 |
 
 Counted on 29 December 2026 in `museums/<id>/manifest.json` and `control.json`. The 23 languages are English and
