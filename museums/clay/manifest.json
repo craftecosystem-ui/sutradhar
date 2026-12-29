@@ -8,7 +8,7 @@
  "address": "https://clay-traditions.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
-  "ref": "08caa26cafc055300e00740b9a1ce3ac48c94b2c",
+  "ref": "main",
   "commit": "08caa26cafc055300e00740b9a1ce3ac48c94b2c",
   "digest": "79f0f4254c82a76a7afce8110e80a9920119a10c8d9237a7fdc7d62e55eba10a"
  },

@@ -8,7 +8,7 @@
  "address": "https://hand-block-museum.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough",
-  "ref": "e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c",
+  "ref": "main",
   "commit": "e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c",
   "digest": "4f41b6284457cb6c1c6a10b62f82890f87afac1f776ec8c663c7c7c00b2ff461"
  },

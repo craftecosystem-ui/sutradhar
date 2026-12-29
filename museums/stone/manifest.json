@@ -8,7 +8,7 @@
  "address": "https://carved-mountain.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
-  "ref": "9828eed2fff2d58abb1496c31c4bc812407908a0",
+  "ref": "main",
   "commit": "9828eed2fff2d58abb1496c31c4bc812407908a0",
   "digest": "400b8fef464a3d074e1df752ba353d12e1eb65ac9bef1b48658817c37e12b9c1"
  },
