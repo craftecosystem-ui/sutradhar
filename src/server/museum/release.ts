@@ -59,7 +59,7 @@ export function bundledFilm(m: MuseumInfo): Json {
   const own = ownRecords(m)?.film?.[0]?.stops
   if (Array.isArray(own)) return own as Json
   const w = m.manifest?.walks.find((x) => x.kind === 'film')
-  return (w?.stops ?? []).map((s) => ({ t: s.t ?? 0, p: s.eye ?? [0, 0, 0], l: s.looksAt ?? [0, 0, 0], ...(s.text ? { say: s.text } : {}), ...(s.hour ? { hour: s.hour } : {}) })) as Json
+  return (w?.stops ?? []).map((s) => ({ t: s.t ?? 0, p: s.eye ?? [0, 0, 0], l: s.looksAt ?? [0, 0, 0], ...(s.text ? { say: s.text } : {}), ...(s.hour ? { hour: s.hour } : {}), ...(s.sky ? { sky: s.sky } : {}), ...(s.cut ? { cut: true } : {}) })) as Json
 }
 
 export interface Overlay { type: ContentType; id: string; next: Item | null }

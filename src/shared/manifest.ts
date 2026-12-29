@@ -236,6 +236,9 @@ export const WalkStop = z.strictObject({
   /** … or where the visitor stands and which way they face (walk). */
   stand: z.strictObject({ x: z.number(), z: z.number(), yaw: z.number(), pitch: z.number().optional() }).optional(),
   hour: z.string().optional(),
+  /** A film: the weather from here on, and whether the picture jumps here instead of gliding. */
+  sky: z.string().optional(),
+  cut: z.boolean().optional(),
   shows: z.strictObject({ type: Id, id: Id }).optional(),
 })
 export type WalkStop = z.infer<typeof WalkStop>

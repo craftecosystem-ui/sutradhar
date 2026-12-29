@@ -13,7 +13,7 @@ export function entriesOf(stops: readonly WalkStop[], deep: readonly Field[]): J
     e = withAt(e, points[0].path, s.eye as Json)
     if (points[1]) e = withAt(e, points[1].path, s.looksAt as Json)
     if (text && s.text) e = withAt(e, text.path, s.text)
-    if (has('hour') && s.hour) e = withAt(e, 'hour', s.hour as Json)
+    for (const k of ['hour', 'sky', 'cut'] as const) if (has(k) && s[k]) e = withAt(e, k, s[k] as Json)
     return e
   })
 }

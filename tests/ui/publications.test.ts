@@ -19,6 +19,7 @@ test('a film is begun from the stops of the build, never from nothing', () => {
   const f = (path: string, control: string) => ({ path, control, label: path }) as unknown as Field
   const deep = [f('t', 'number'), f('p', 'point'), f('l', 'point'), f('say', 'longtext')], stop = { t: 4, eye: [1, 2, 3], looksAt: [4, 5, 6], text: 'The bell' } as unknown as WalkStop
   assert.deepEqual(entriesOf([stop], deep), [{ t: 4, p: [1, 2, 3], l: [4, 5, 6], say: 'The bell' }])
+  assert.deepEqual(entriesOf([{ ...stop, sky: 'rain', cut: true }], [...deep, f('sky', 'choice'), f('cut', 'switch')]), [{ t: 4, p: [1, 2, 3], l: [4, 5, 6], say: 'The bell', sky: 'rain', cut: true }])
   assert.equal(entriesOf([{ ...stop, looksAt: undefined }], deep), null)
   assert.equal(entriesOf([], deep), null)
 })
