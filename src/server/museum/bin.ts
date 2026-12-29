@@ -13,6 +13,7 @@ import { config } from '../config'
 import { json, nowIso, type Db, type Param, type Q, type Tx } from '../db'
 import { bad, clash, HttpError, notAllowed, notFound, notReady, personOnly } from '../errors'
 import { lockMuseum } from './drafts'
+import { holdsWithout } from './erase'
 import { needleOf, usesOf } from './files'
 import { actorOf, log, studioLog, type Actor } from './log'
 import { arranged } from './order'
@@ -49,7 +50,9 @@ export async function toBin(q: Tx, museum: string, a: Actor, x: { kind: BinKind;
     holds.push({ table, rows: (await q.query<{ r: Record<string, unknown> }>(`WITH gone AS (DELETE FROM ${table} WHERE ${where} RETURNING *) SELECT to_jsonb(gone) AS r FROM gone`, params)).map((r) => r.r) })
   }
   if (holds[0].rows.length !== 1) return notFound('It is not there any more.')
-  return (await q.one<BinRow>('INSERT INTO sd_bin (id, museum, kind, item, title, says, by_email, at, holds) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *', [randomUUID(), museum, x.kind, x.item, x.title.slice(0, 300), x.says ?? '', a.email, nowIso(), json(holds)]))!
+  // what a maker took back meanwhile neither lies here nor comes back from here
+  const kept = await holdsWithout(q, museum, x.kind, holds)
+  return (await q.one<BinRow>('INSERT INTO sd_bin (id, museum, kind, item, title, says, by_email, at, holds) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *', [randomUUID(), museum, x.kind, x.item, x.title.slice(0, 300), x.says ?? '', a.email, nowIso(), json(kept)]))!
 }
 /** Puts the rows where they were. */
 export async function outOfBin(q: Tx, r: BinRow): Promise<void> {

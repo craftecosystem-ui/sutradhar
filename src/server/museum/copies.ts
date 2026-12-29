@@ -4,6 +4,7 @@
  */
 import 'server-only'
 import { goneOf } from './consent'
+import { copyWithout } from './erase'
 import { createHash, randomUUID } from 'node:crypto'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import type { Item } from '@/shared/manifest'
@@ -40,7 +41,8 @@ async function everything(q: Q, m: MuseumInfo): Promise<Kept[]> {
 }
 /** null: nothing changed since the last one. */
 export async function makeCopy(q: Q, m: MuseumInfo, why: Copy['why'], by: string | null): Promise<Copy | null> {
-  const all = await everything(q, m), text = stable(all as never), hash = createHash('sha256').update(text).digest('hex')
+  // words a maker took back may stand on the site until somebody takes them off: into a copy they do not go
+  const all = copyWithout(await goneOf(q, m.id), await everything(q, m)), text = stable(all as never), hash = createHash('sha256').update(text).digest('hex')
   if (why !== 'hand' && (await q.one<{ hash: string }>('SELECT hash FROM sd_copies WHERE museum = $1 ORDER BY at DESC, id LIMIT 1', [m.id]))?.hash === hash) return null
   return toCopy((await q.one<Row>(`INSERT INTO sd_copies (id, museum, why, by_email, at, hash, records, content) VALUES ($1, $2, $3, $4, $5, $6, $7, decode($8, 'base64')) RETURNING ${FIELDS}`, [randomUUID(), m.id, why, by, nowIso(), hash, all.reduce((n, k) => n + k.items.length, 0), gzipSync(text).toString('base64')]))!)
 }
@@ -102,7 +104,7 @@ async function contentOf(q: Q, m: string, id: string): Promise<{ at: string; kep
 }
 async function file(c: Call): Promise<Response> {
   const { at, kept } = await contentOf(c.db, c.museum.id, c.params.id)
-  return new Response(JSON.stringify({ museum: c.museum.id, at, content: c.access.rights.includes('people') ? kept : ((await goneOf(c.db, c.museum.id))?.hide(kept) ?? kept) }), { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${c.museum.id}-${at.slice(0, 10)}.json"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
+  return new Response(JSON.stringify({ museum: c.museum.id, at, content: copyWithout(await goneOf(c.db, c.museum.id), kept) }), { headers: { 'content-type': 'application/json', 'content-disposition': `attachment; filename="${c.museum.id}-${at.slice(0, 10)}.json"`, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } })
 }
 /** Drafts that bring every record back to what it was in the copy. */
 async function back(c: Call): Promise<ChangesAnswer> {

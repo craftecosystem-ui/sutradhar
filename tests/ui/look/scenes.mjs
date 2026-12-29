@@ -265,8 +265,8 @@ export const scenes = [
     await k.go(M + '/today'); await fresh(k); await k.click('Take it off the site now'); await k.wait(4000); await k.quiet()
     must((await inContext(k)) !== WORDS, 'the words are still there'); must(!(await k.text()).includes('are still on the site'), 'Today still asks for it'); await k.page.screenshot({ path: k.out + '/takeoff-done-1440.png' })
     must(!(await k.api('GET', A + '/stories/off')).body.items.some((x) => x.places.length), 'the server still knows a place')
-    // an older version says to somebody who is no owner only that a story stood here; an owner sees the words there, and nobody can bring them back
-    await k.go(M + '/edit/artworks/' + LAST.id); await k.click('Earlier versions'); await k.wait(500); await k.page.screenshot({ path: k.out + '/takeoff-history-1440.png' })
+    // an older version says to everybody only that a story stood here, and cannot be put back
+    await k.go(M + '/edit/artworks/' + LAST.id); await k.click('Earlier versions'); await k.wait(500); const said = await k.text(); must(said.includes('A story stood here') && !said.includes(WORDS), 'the words stand in an earlier version'); const with1 = await k.page.evaluate(() => [...document.querySelectorAll('dialog li')].filter((l) => l.textContent.includes('Put back')).length); must(with1 < (await k.page.evaluate(() => document.querySelectorAll('dialog li').length)) - 1, 'a version with the note can be put back'); await k.page.screenshot({ path: k.out + '/takeoff-history-1440.png' })
   } },
   // a museum that can only be looked at: the task stays until a person has looked at the site (played: no test has such a museum)
   { name: 'takeoff-confirm', museum: 'hand-block', at: M + '/stories', before: (k) => k.play(() => {

@@ -17,6 +17,7 @@ import { nowIso, type Db } from '../db'
 import { bad, clash, HttpError, notFound } from '../errors'
 import * as files from '../museum/files'
 import { log } from '../museum/log'
+import { goneOf } from '../museum/consent'
 import { getAt } from '../museum/paths'
 import { listRecords } from '../museum/records'
 import { findMuseum, lookOnly } from '../museum/registry'
@@ -77,12 +78,13 @@ export function csv(rows: unknown[][]): string {
   return `\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`
 }
 async function everything(c: Call, t: ContentType, room: string | null, exhibition: string | null): Promise<RecordRow[]> {
-  const out: RecordRow[] = []
+  const out: RecordRow[] = [], gone = await goneOf(c.db, c.museum.id)
   for (let cursor: string | null = '0'; cursor;) {
     const url = new URL(c.url)
     url.search = new URLSearchParams({ type: t.id, limit: '500', cursor, ...(room ? { room } : {}), ...(exhibition ? { exhibition } : {}) }).toString()
     const p = await listRecords({ ...c, url })
-    out.push(...p.items); cursor = p.next
+    // a file leaves the house: words that a maker took back are not in it, also while they still stand on the site
+    out.push(...(gone ? p.items.map((i) => ({ ...i, title: gone.hide(i.title), item: gone.clean(i.item, { type: i.type, exhibition: i.exhibition, id: i.id }, 'note') })) : p.items)); cursor = p.next
   }
   return out
 }

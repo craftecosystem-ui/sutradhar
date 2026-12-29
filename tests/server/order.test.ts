@@ -23,13 +23,16 @@ test('sorted and narrowed as asked; what is not known is refused', async () => {
   assert.equal(await ids('?craft=stone%20carving'), 'stone'); assert.equal(await ids('?q=live%20the'), 'metal stone'); assert.equal(await ids('?state=draft'), '')
   for (const q of ['?sort=sort', '?sort=toString', '?state=open']) assert.equal((await ask('GET', '/museums' + q, me)).status, 400, q)
 })
-test('the last change is what was drafted or published, not a proposal and not the card', async () => {
+test('the last change is what was drafted or published, its card, or what its own studio did: not a proposal', async () => {
   const at = async (id: string) => (await ask('GET', `/museums/${id}`, me)).body.changedAt
   assert.equal(await at('clay'), null)
   await db.run("INSERT INTO sd_changes (museum, type, item, op, state, base, by_email) VALUES ('stone', 'x', 'y', 'set', 'proposed', 'new', $1)", [OWNER]); assert.equal(await at('stone'), null)
   const row = (await ask('GET', '/museums/clay/records?type=objects&limit=1', me)).body.items[0], c = await change(me, 'clay', 'objects', row.id, 'title', 'Another name'), first = await at('clay')
   assert.ok(Date.now() - Date.parse(first) < 60_000, first); assert.equal(await ids('?sort=changed&down=1'), 'clay metal stone hand-block')
   assert.equal((await publish(me, 'clay', c.body.changes.map((x: { id: number }) => x.id))).status, 200); assert.ok(Date.parse(await at('clay')) >= Date.parse(first))
+  // whatever stands under “Latest changes” of a museum is not “nothing changed here yet” in the list
+  assert.equal(await at('hand-block'), null); await ask('PATCH', '/museums/hand-block', me, { place: 3 }); assert.ok(Date.now() - Date.parse(await at('hand-block')) < 60_000); await ask('PATCH', '/museums/hand-block', me, { place: null })
+  await db.run("INSERT INTO audit_log (site, at, actor_email, action, summary) VALUES ('stone', '2026-12-02T09:00:00Z', 'studio@example.org', 'content.update', 'Changed')"); assert.equal(Date.parse(await at('stone')), Date.parse('2026-12-02T09:00:00Z'))
 })
 test('an order of the owners’ own beside the usual one, and nothing else of the card is held fast', async () => {
   for (const [i, m] of ['clay', 'metal'].entries()) assert.equal((await ask('PATCH', `/museums/${m}`, me, { place: i + 1 })).body.place, i + 1)

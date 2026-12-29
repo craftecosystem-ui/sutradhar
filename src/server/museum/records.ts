@@ -6,10 +6,10 @@ import type { Call } from '../api/call'
 import { bad, notFound, notReady } from '../errors'
 import { apply, baseOf, byRecord, conflictOf, isStale, keyOf, openChanges, toChange, type ChangeRow } from './drafts'
 import { isValue } from './controls'
-import { goneOf } from './consent'
+import { goneOf, MARK, strings } from './consent'
 import { holdOf } from './holds'
 import { arranged, isDown } from './order'
-import { differences, getAt, roomOf, stepsOf, titleOf } from './paths'
+import { differences, getAt, roomOf, setAt, stepsOf, titleOf } from './paths'
 import { gateOf, type MuseumInfo } from './registry'
 import { fromRelease, hasReleases, onShow, partOf } from './release'
 import { exhibitionOf, firstExhibition, readAll, readOne, typeIn, typesOf, type Stored } from './stores'
@@ -142,12 +142,19 @@ interface Rev { id: number; op: string; json: Item | null; by: string | null; at
  * publication; its number, below zero, is the version's. Nothing is added to the museum's table, which stays as its server writes it.
  */
 async function revisions(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string): Promise<Rev[]> {
-  const rows = await kept(q, m, t, ex, id)
-  const b = await q.one<{ number: number; at: string; h: Held }>(
+  const found = await kept(q, m, t, ex, id)
+  const all = await q.query<{ number: number; at: string; h: Held }>(
     `SELECT b.number, b.at, h.value AS h FROM sd_batches b, jsonb_array_elements(b.held) h
-     WHERE b.museum = $1 AND b.state = 'published' AND h.value->>'type' = $2 AND h.value->>'id' = $3 AND h.value->>'exhibition' IS NOT DISTINCT FROM $4 ORDER BY b.at, b.number LIMIT 1`, [m.id, t.id, id, ex])
+     WHERE b.museum = $1 AND b.state = 'published' AND h.value->>'type' = $2 AND h.value->>'id' = $3 AND h.value->>'exhibition' IS NOT DISTINCT FROM $4 ORDER BY b.at, b.number`, [m.id, t.id, id, ex]), b = all[0], rows = found.map((r) => noted(r, all))
   if (!b?.h.before || rows.some((r) => Date.parse(r.at) < Date.parse(b.h.since?.began ?? b.at))) return rows
   return [...rows, { id: -b.number, op: 'before', json: b.h.before, by: b.h.since?.by ?? null, at: b.h.since?.at ?? b.at }]
+}
+/** Where a maker's words were, the museum's own table has nothing (erase.ts); what was published then has the note that they stood there. */
+function noted(r: Rev, all: { at: string; h: Held }[]): Rev {
+  const h = all.filter((b) => Date.parse(b.h.since?.began ?? b.at) <= Date.parse(r.at)).at(-1)?.h, was = h?.after ?? h?.before
+  let json = r.json
+  if (json && was) strings(was, '', (path, text) => { if (MARK.test(text) && !getAt(json, path)) json = setAt(json!, path, text) ?? json })
+  return json === r.json ? r : { ...r, json }
 }
 async function kept(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, id: string): Promise<Rev[]> {
   const s = t.store

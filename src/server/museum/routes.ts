@@ -55,8 +55,9 @@ async function waiting(q: Q): Promise<Map<string, Counts>> {
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_tasks WHERE col <> 'done' GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT museum AS m, count(*) AS n FROM sd_stories WHERE state IN ('sent', 'no') GROUP BY museum"),
     q.query<{ m: string; n: number }>("SELECT e.museum AS m, count(*) AS n FROM sd_story_ends e WHERE EXISTS (SELECT 1 FROM sd_site_checks k WHERE k.story = e.story AND k.confirmed_at IS NULL) OR EXISTS (SELECT 1 FROM sd_story_places p WHERE p.story = e.story AND p.answer = 'yes' AND p.cleared_at IS NULL) GROUP BY e.museum"),
-    // drafted, or gone out: what was only proposed, or refused, has changed nothing
-    q.query<{ m: string; at: string }>("SELECT museum AS m, max(at) AS at FROM (SELECT museum, at FROM sd_changes WHERE state IN ('draft', 'published') UNION ALL SELECT museum, at FROM sd_batches WHERE state = 'published' AND at IS NOT NULL) x GROUP BY museum"),
+    // drafted, gone out, its card, or in the museum’s own studio: whatever “Latest changes” names. What was only proposed, or refused, has changed nothing
+    q.query<{ m: string; at: string }>(`SELECT museum AS m, max(at) AS at FROM (SELECT museum, at FROM sd_changes WHERE state IN ('draft', 'published') UNION ALL SELECT museum, at FROM sd_batches WHERE state = 'published' AND at IS NOT NULL
+      UNION ALL SELECT museum, at FROM sd_log WHERE action = 'museum' AND museum IS NOT NULL UNION ALL SELECT s.site, l.at FROM (SELECT DISTINCT site FROM exhibitions) s, LATERAL (SELECT at FROM audit_log a WHERE a.site = s.site ORDER BY id DESC LIMIT 1) l) x GROUP BY museum`),
   ])
   for (const r of items) add(r.m, 'records', r.n)
   for (const r of changes) add(r.m, r.s === 'draft' ? 'drafts' : 'proposals', r.n)

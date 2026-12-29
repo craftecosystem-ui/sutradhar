@@ -52,6 +52,9 @@ export function say(v: unknown, f?: Pick<Field, 'options' | 'unit' | 'control'>)
 /** The note in place of a maker's words that were taken back. */
 export const isGone = (v: unknown): v is string => typeof v === 'string' && v.trimStart().startsWith(STORY_GONE)
 
+/** Is there such a note anywhere in it? */
+export const hasGone = (v: unknown): boolean => (v && typeof v === 'object' ? Object.values(v).some(hasGone) : isGone(v))
+
 /** Is this field asked for, with what the record holds now? */
 export const applies = (f: Pick<Field, 'when'>, record: unknown) => !f.when || (f.when.in as unknown[]).includes(at(record, f.when.path))
 

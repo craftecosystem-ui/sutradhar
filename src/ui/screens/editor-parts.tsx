@@ -14,7 +14,7 @@ import { Icon } from '../controls/icons'
 import { SelectField } from '../controls/Field'
 import { differences } from '../lib/fields'
 import { useManifest } from '../lib/museum'
-import { at, isGone, same, say } from '../lib/value'
+import { at, hasGone, isGone, same, say } from '../lib/value'
 import { when } from '../lib/when'
 
 const OP: Record<string, string> = { create: 'Made', update: 'Changed', delete: 'Taken away', restore: 'Put back', before: 'As it was before Sutradhar' }
@@ -50,7 +50,8 @@ export function History({ museum, type, id, exhibition, base, mayWrite, onClose,
                       <b>{OP[v.op] ?? v.op}</b> {when(v.at)}
                       {v.by ? `, ${v.by}` : ''}
                     </span>
-                    {i > 0 && v.item && mayWrite ? (
+                    {/* a version with a maker’s words that were taken back is only to be read */}
+                    {i > 0 && v.item && mayWrite && !hasGone(v.item) ? (
                       <button type="button" className="btn small" disabled={busy} aria-label={`Put back the version of ${when(v.at)}`} onClick={() => void back(v.rev)}>
                         Put back
                       </button>

@@ -27,6 +27,7 @@ import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf,
 import { builtOf, differing, hasBuild } from './built'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
+import { erase } from './erase'
 import { asBefore, goneOf, mustConfirm, settle, type Gone } from './consent'
 import { askRules } from './rules'
 import { filesOf } from './storage'
@@ -191,6 +192,8 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
     const w = p.writes.find((y) => y.type.id === x.type && y.id === x.item && y.exhibition === x.exhibition)
     if (w && !gone.found(w.next, { type: x.type, exhibition: x.exhibition, id: x.item }, false).some((f) => f.e.story === x.story)) await q.run('UPDATE sd_story_places SET cleared_at = $2, batch = $3 WHERE id = $1', [x.id, at, number])
   }
+  // this publication has just written down what stood there before
+  if (gone) await erase(q, m, { of: p.writes.map((w) => ({ type: w.type.id, exhibition: w.exhibition, id: w.id })) })
   await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : undone(await undoes(q, m.id, p.exhibition, o.restored, number), o.restored, held, number))
   return toBatch(row, number, m)
 }
@@ -355,10 +358,12 @@ async function backPlan(q: Q, tx: Tx | null, m: MuseumInfo, n: number, asked: st
     for (const [k, v] of fields) if (v === null) delete to[k]; else to[k] = v
     t.to = to; t.last = now
   }
+  // where a maker's words were, what is written down has the note; the record itself is compared as it would be written down
+  const gone = await goneOf(q, m.id), asKept = (t: Target, i: Item | null) => (gone ? gone.clean(i, { type: t.type.id, exhibition: t.exhibition, id: t.id }, 'note') : i)
   const p = await plan(q, tx, m, [...targets.values()], true, wanted, look, ''), stored = new Map<string, Stored>(p.writes.map((w) => [`${w.type.id}|${w.exhibition}|${w.id}`, w.stored]))
   for (const [k, t] of targets) {
     const s = stored.get(k) ?? (await readOne(q, m, t.type, t.exhibition, t.id))
-    if (!same(s.item, t.last && { ...t.last, id: s.id })) p.conflicts.push(conflictOf(t.type, s, { path: '', before: t.last as never, after: t.to as never, exhibition: t.exhibition, title: titleOf(t.type, s.item ?? t.last, t.id) }, []))
+    if (!same(asKept(t, s.item), t.last && { ...t.last, id: s.id })) p.conflicts.push(conflictOf(t.type, s, { path: '', before: t.last as never, after: t.to as never, exhibition: t.exhibition, title: titleOf(t.type, s.item ?? t.last, t.id) }, []))
   }
   p.writes = p.writes.filter((w) => !same(w.stored.item, w.next))
   return p
@@ -406,6 +411,8 @@ export async function backToBuild(c: Call): Promise<Batch> {
     await bumpVersion(q)
     const held: Held[] = done.map((x) => ({ type: x.type, id: x.id, exhibition: x.exhibition, title: x.title, op: x.op, before: x.before, after: x.after, since: { at: null, by: null, began } }))
     const row = (await q.one<BatchRow>(`INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, at, release, restored, change_ids, held, digest) VALUES ($1, $2, $3, 'published', '', $4, $5, $6, NULL, NULL, '[]', $7, $8) RETURNING *`, [m.id, number, ex, actor.email, actor.id, nowIso(), json(held), BUILD]))!
+    await settle(q, m)
+    if (await goneOf(q, m.id)) await erase(q, m, { of: held.map((h) => ({ type: h.type, exhibition: h.exhibition, id: h.id })) })
     await log(q, m.id, actor, 'put-back', `Went back to what the museum’s build brings (publication ${number})`)
     return toBatch(row, number, m)
   })

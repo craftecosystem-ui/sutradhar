@@ -17,6 +17,7 @@ import { json, nowIso, type Param, type Q } from '../db'
 import { bad, clash, HttpError, notFound } from '../errors'
 import { toBin } from './bin'
 import { ID, keep, readEdit } from './changes'
+import { erase } from './erase'
 import { addPrints, consentOf, endStory, goneOf, needConsent, putPlace, toConsent, writeConsent, type ConsentRow, type EndRow, type PlaceRow } from './consent'
 import { lockMuseum } from './drafts'
 import { named, orderOf, wordsIn } from './order'
@@ -183,6 +184,7 @@ async function takeBack(c: Call): Promise<{ ok: true }> {
     // theirs to take back, also out of the museum's bin
     const mine = (await q.one('SELECT 1 FROM sd_stories WHERE id = $1 AND invite = $2', [c.params.id, i.id])) ?? (await q.one("SELECT 1 FROM sd_bin WHERE museum = $1 AND kind = 'story' AND item = $2 AND holds->0->'rows'->0->>'invite' = $3", [m.id, c.params.id, i.id])), r = mine && (await endStory(q, m, c.params.id, ''))
     if (!r) return notFound('There is no such story.')
+    await erase(q, m, { ends: [r] })
     await log(q, m.id, MAKER, 'story', `The maker took back the story “${r.title}”`)
   })
   return { ok: true }
@@ -191,8 +193,10 @@ async function takeBack(c: Call): Promise<{ ok: true }> {
 async function takeAllBack(c: Call): Promise<{ ok: true }> {
   const i = await linkOf(c, true), m = await findMuseum(c.db, i.museum)
   await c.db.tx(async (q) => {
+    const ends: EndRow[] = []
     await lockMuseum(q, m.id)
-    for (const s of await q.query<{ id: string }>("SELECT id FROM sd_stories WHERE invite = $1 UNION SELECT item FROM sd_bin WHERE museum = $2 AND kind = 'story' AND holds->0->'rows'->0->>'invite' = $1", [i.id, m.id])) await endStory(q, m, s.id, '')
+    for (const s of await q.query<{ id: string }>("SELECT id FROM sd_stories WHERE invite = $1 UNION SELECT item FROM sd_bin WHERE museum = $2 AND kind = 'story' AND holds->0->'rows'->0->>'invite' = $1", [i.id, m.id])) { const e = await endStory(q, m, s.id, ''); if (e) ends.push(e) }
+    await erase(q, m, { ends })
     await q.run('UPDATE sd_consents SET ended_at = $2 WHERE invite = $1 AND ended_at IS NULL', [i.id, nowIso()])
     await log(q, m.id, MAKER, 'story', `The maker took back the consent and all that was told by the link “${i.title}”`)
   })
@@ -270,6 +274,7 @@ async function endFor(c: Call): Promise<{ ok: true }> {
   await c.db.tx(async (q) => {
     await lockMuseum(q, c.museum.id)
     const r = (await endStory(q, c.museum, c.params.id, a.email!)) ?? notFound('There is no such story.')
+    await erase(q, c.museum, { ends: [r] })
     await log(q, c.museum.id, a, 'story', `Took back the story “${r.title}” for its maker`)
   })
   return { ok: true }
@@ -294,7 +299,7 @@ async function placeOfStory(c: Call): Promise<{ ok: true }> {
     const end = await q.one<EndRow>('SELECT * FROM sd_story_ends WHERE museum = $1 AND story = $2', [m.id, c.params.id]), title = end?.title ?? (await q.one<{ title: string }>('SELECT i.title FROM sd_stories s JOIN sd_invites i ON i.id = s.invite WHERE s.museum = $1 AND s.id = $2', [m.id, c.params.id]))?.title ?? notFound('There is no such story.')
     const item = (await readOne(q, m, t, ex, id)).item ?? notFound('There is no such record.')
     const p = await putPlace(q, { museum: m.id, story: c.params.id, type: t.id, item: id, exhibition: ex, path, title: titleOf(t, item, id), kind, answer: yes ? 'yes' : 'no', by_email: a.email! })
-    if (end && yes) await addPrints(q, m, end, p)
+    if (end && yes) await erase(q, m, { ends: [await addPrints(q, m, end, p)] })
     await log(q, m.id, a, 'story', `“${titleOf(t, item, id)}”, ${labelOf(t, path)}: ${yes ? 'came' : 'did not come'} from the story “${title}”`, { kind: t.id, id })
   })
   return { ok: true }

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
 import { hashOf } from '../../src/server/auth/session'
 import type { Db } from '../../src/server/db'
 import { publishDue } from '../../src/server/museum/publish'
@@ -39,6 +40,8 @@ const out = async (r: { status: number; body: { changes: Change[] } }) => { asse
 const set = async (id: string, path: string, value: unknown, more: object = {}) => ask('POST', `${M}/changes`, me, { edits: [{ type: 'artworks', id, path, value, base: await base(me, H, 'artworks', id) }], ...more })
 const now = async (id: string) => (await ask<RecordAnswer>('GET', `${M}/records/artworks/${id}`, me)).body.published as unknown as Record<string, unknown>
 const off = async () => (await ask<StoriesOff>('GET', `${M}/stories/off`, me)).body.items
+/** The museum's own rows but for its history of records, which is cleaned at once. */
+const standing = (rows: string[]) => theirs(rows).filter((r) => !/^(content|market)_revisions /.test(r))
 /** What visitors read: the stored records, and what is on show. */
 const site = async () => JSON.stringify([await db.query('SELECT * FROM exhibitions'), await db.query('SELECT json FROM content_items'), await db.query('SELECT r.* FROM exhibition_releases r WHERE r.id = (SELECT max(x.id) FROM exhibition_releases x WHERE x.exhibition_id = r.exhibition_id)').catch(() => [])])
 const has = (v: unknown, ...w: string[]) => w.some((x) => JSON.stringify(v).includes(x.slice(5, 45)))
@@ -99,7 +102,7 @@ test('taken back: every place, translation, recording and summary; what waits; w
 
   await ask('DELETE', `${M}/invites/${s.invite}`, me); const ended = await tell(s.secret, 'GET'); assert.equal(ended.status, 410); assert.deepEqual([ended.body.stories.length, ended.body.lang, ended.body.museum], [1, 'en', H]); const was = await photograph(db)
   assert.equal((await tell(s.secret, 'DELETE', `/stories/${s.id}`)).status, 200, 'also when the link has ended')
-  const still = await photograph(db); for (const m of ['clay', 'stone', 'hand-block', 'metal']) assert.deepEqual(theirs(still[m]), theirs(was[m]), 'the site waits for a person')
+  const still = await photograph(db); for (const m of ['clay', 'stone', 'hand-block', 'metal']) assert.deepEqual(standing(still[m]), standing(was[m]), 'the site waits for a person')
   assert.equal((await db.query('SELECT 1 FROM sd_stories WHERE id = $1', [s.id])).length, 0); assert.ok(!has(await db.query('SELECT * FROM sd_story_ends'), WORDS, HINDI, SHORT), 'only sums are kept')
   assert.equal((await db.one<{ state: string }>('SELECT state FROM sd_changes WHERE id = $1', [waits.body.changes[0].id]))!.state, 'undone')
   assert.ok(!has(await db.query("SELECT r.messages, r.talk, r.plan, j.steps FROM sd_runs r JOIN sd_jobs j ON j.id = r.job WHERE j.id = 'job-wide'"), WORDS), 'also where it was read from another museum')
@@ -109,11 +112,11 @@ test('taken back: every place, translation, recording and summary; what waits; w
   assert.equal((await ask<MuseumCard>('GET', M, curator)).body.takeOff, 1); const o = await off(); assert.equal(o.length, 1); assert.ok(!has(o, WORDS, HINDI, SHORT)); assert.deepEqual([o[0].title, o[0].by], ['The first block', null]); assert.deepEqual(o[0].drops, [{ file: 'sound-1', name: 'The bird.mp3' }])
   assert.deepEqual(o[0].places.map((x) => [x.id, x.path, x.kind]).sort(), [[a, 'context', 'words'], [b, 'description', 'summary']].sort()); assert.deepEqual(o[0].maybe.map((x) => [x.id, x.path]), [[c, 'context']]); assert.equal((await agent('GET', `${M}/stories/off`)).status, 403)
 
-  // who sees them still: agents nowhere; a person where it stands now, not in what is old; an owner everywhere
+  // who sees them still: agents nowhere; a person where it stands now, nobody in what is old
   for (const p of [`/records/artworks/${a}`, '/records?type=artworks', `/history?type=artworks&id=${a}`, '/changes?state=published,undone']) assert.ok(!has((await agent('GET', `${M}${p}`)).body, WORDS, HINDI, SHORT), p)
   assert.ok(!has((await agent('GET', '/search?q=grandmother')).body, WORDS, SHORT)); assert.ok(has((await ask('GET', `${M}/records/artworks/${a}`, curator)).body.published, WORDS))
   const old = (await ask('GET', `${M}/history?type=artworks&id=${a}`, curator)).body; assert.ok(!has(old, WORDS, HINDI)); assert.match(JSON.stringify(old), /A story stood here\. It was taken back on 20\d\d-\d\d-\d\d by the maker\./); assert.ok(!has((await ask('GET', `${M}/changes?state=published,undone`, curator)).body, WORDS, HINDI, SHORT))
-  assert.ok(has((await ask('GET', `${M}/history?type=artworks&id=${a}`, me)).body, WORDS))
+  const mine = (await ask('GET', `${M}/history?type=artworks&id=${a}`, me)).body; assert.ok(!has(mine, WORDS, HINDI)); assert.match(JSON.stringify(mine), /A story stood here/)
   // nothing brings them back, and the note itself is no text for the museum
   for (const v of [WORDS, `Again: ${WORDS}`, 'A story stood here. It was taken back on 2026-12-25 by the maker.']) { const r = await set(e, 'context', v); assert.deepEqual([r.status, r.body.error], [409, 'taken_back'], v) }
   assert.equal((await agent('POST', `${M}/changes`, { why: 'x', edits: [{ type: 'artworks', id: a, exhibition: EX, path: 'i18n.bn.context', value: 'Something new', base: await base(me, H, 'artworks', a) }] })).body.error, 'taken_back')
@@ -131,7 +134,7 @@ test('taken back: every place, translation, recording and summary; what waits; w
   // what was planned before goes out as it was planned
   await db.run("UPDATE sd_batches SET planned_for = now() - interval '1 minute' WHERE museum = $1 AND number = $2", [H, plan.body.number]); assert.deepEqual((await publishDue(db)).map((x) => x.state), ['published'])
   // and putting back what was on show then, or a version, brings everything but the words
-  const v = (await ask('GET', `${M}/history?type=artworks&id=${a}`, me)).body.items as { rev: number; item: Record<string, unknown> | null }[], rev = v.find((x) => x.item?.context === WORDS)!.rev
+  const v = (await ask('GET', `${M}/history?type=artworks&id=${a}`, me)).body.items as { rev: number; item: Record<string, unknown> | null }[], rev = v.find((x) => String(x.item?.context).startsWith('A story stood here'))!.rev
   const r = await ask('POST', `${M}/changes`, me, { edits: [{ type: 'artworks', id: a, op: 'restore', value: rev, base: await base(me, H, 'artworks', a) }] }); assert.ok(r.status === 200 && !has(r.body, WORDS, HINDI), JSON.stringify(r.body).slice(0, 300)); if (r.body.changes.length) await ask('DELETE', `${M}/changes/${r.body.changes[0].id}`, me)
   for (const x of [full, first]) { const back = await ask('POST', `${M}/batches/${x}/back`, me); assert.ok([200, 202, 409].includes(back.status), JSON.stringify(back.body)); for (let i = 0; i < 100 && back.status === 202 && (await ask('GET', `${M}/batches`, me)).body.items.some((y: { checking: boolean }) => y.checking); i++) await new Promise((ok) => setTimeout(ok, 50)); assert.ok(!has(await site(), WORDS, HINDI, SHORT), `after ${x}`) }
   void zero; void before
@@ -238,4 +241,61 @@ test('under the lock: what the museum has emptied itself still waits for a perso
     if (shut) process.env.SUTRADHAR_LOOK_ONLY = 'stone, metal'
     try { const r = await ask('DELETE', '/tell/consent', null, undefined, x.extra); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual((await items()).filter((i) => i[0] === x.id), shown && shut ? [[x.id, true, 0]] : [], title) } finally { delete process.env.SUTRADHAR_LOOK_ONLY }
   }
+})
+
+/** Every row of every table that has these words in it, also inside what is packed. */
+async function kept(words: string): Promise<string[]> {
+  const out: string[] = [], look = (where: string, v: unknown) => { if ((typeof v === 'string' ? v : JSON.stringify(v)).includes(words)) out.push(where) }, open = (hex: string) => gunzipSync(Buffer.from(hex.slice(2), 'hex')).toString('utf8')
+  for (const { t } of await db.query<{ t: string }>("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1")) for (const { r } of await db.query<{ r: Record<string, unknown> }>(`SELECT to_jsonb(x) AS r FROM "${t}" x`)) {
+    look(`${t} ${r.collection ?? ''} ${r.id ?? r.number ?? r.key ?? r.hash ?? ''}`, r)
+    if (t === 'sd_copies') look('sd_copies, unpacked', open(String(r.content)))
+    if (t === 'sd_exports' && r.bytes) look('sd_exports, read', Buffer.from(String(r.bytes).slice(2), 'hex').toString('utf8'))
+    if (t === 'sd_bin' && r.kind === 'copy') look('sd_bin, unpacked', open(String((r.holds as { rows: { content: string }[] }[])[0].rows[0].content)))
+  }
+  return out
+}
+for (const [m, type, path, n, text] of [
+  ['hand-block', 'artworks', 'context', 12, 'We dried the long cloth on the roof of the school, and the children ran under it as under a sail.'],
+  ['hand-block', 'artworks', 'context', 13, 'Blue came very last.'],
+  ['stone', 'sculptures', 'text', 6, 'The old quarry was already under water when my teacher showed me where this stone had been cut.'],
+] as const) test(`no page, export, history, safety copy or answer to an agent holds the words any more: ${m}, ${text.length} letters`, async () => {
+  const B = `/museums/${m}`, long = text.length > 30, id = ((await ask('GET', `${B}/records?type=${type}&limit=20`, me)).body.items as { id: string }[])[n].id, q = `type=${type}&id=${id}`, record = async () => (await ask<RecordAnswer>('GET', `${B}/records/${type}/${id}`, me)).body
+  const ok = async (method: string, at: string, body?: unknown) => { const r = await ask(method, B + at, me, body); assert.ok(r.status < 300, `${method} ${at} ${r.status} ${JSON.stringify(r.body).slice(0, 300)}`); return r.body }
+  const goes = async (changes: Change[], more: object = {}) => { const r = await publish(me, m, changes.map((c) => c.id), more); assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 500)) }
+  const write = async (value: string) => goes((await ok('POST', '/changes', { edits: [{ type, id, path: 'title', value, base: (await record()).base }] })).changes)
+  const inv = (await ok('POST', '/invites', { title: 'The place', maker: 'Asha', lang: 'en', link: false })).invite.id; await ok('POST', `/invites/${inv}/consent`, { uses: ['site', 'agents'], how: 'told', said: 'Yes' })
+  const story = (await ok('POST', `/invites/${inv}/stories?key=whole-${n}-01`, { text })).id; await ok('POST', `/stories/${story}/answer`, { yes: true, text, how: 'told', said: 'Yes' })
+  await goes((await ok('POST', `/stories/${story}/put`, { type, id, path, base: (await record()).base })).changes, long ? { note: `With: ${text}` } : {}); await write('A name in between')
+  // wherever else people and programs may have left them
+  await ok('POST', '/copies'); const binned = (await ok('POST', '/copies')).id; await ok('DELETE', `/copies/${binned}`); await ok('POST', '/exports', { what: 'records', type, format: 'json' })
+  if (long) {
+    await ok('POST', '/tasks', { title: `Read again: ${text}` }); await ok('POST', `/remarks?kind=record&${q}`, { text: `She says: ${text}` })
+    await db.run("INSERT INTO sd_checks (key, museum, json) VALUES ($1, $2, $3)", [`k-${m}`, m, JSON.stringify([{ level: 'warn', on: id, message: text }])]); await db.run("INSERT INTO sd_once (hash, person, tool, args, holds, ends) VALUES ($1, 'x', 'task:wait', '', $2, now() + interval '1 hour')", [`h-${m}`, JSON.stringify({ over: { result: { content: [{ type: 'text', text: JSON.stringify({ text }) }] } } })])
+    await db.run("INSERT INTO sd_jobs (id, museum, request, state, by_email, own) VALUES ($1, $2, $3, 'running', $4, true)", [`voice-${m}`, m, `Read aloud: ${text}`, OWNER]); await db.run("INSERT INTO sd_makes (job, museum, person, tasks) VALUES ($1, $2, 'x', $3)", [`voice-${m}`, m, JSON.stringify([{ kind: 'guide', text }])]); await db.run("INSERT INTO sd_make_parts (job, museum, task, part, sound) VALUES ($1, $2, 0, 0, decode('00', 'hex'))", [`voice-${m}`, m])
+  }
+  const full = await kept(text); assert.ok(full.length >= (long ? 14 : 7), full.join('\n'))
+
+  await ok('DELETE', `/stories/${story}/consent`)
+  // only what visitors have now: the record, and in a museum with releases the one on show
+  const left = await kept(text), live = m === 'stone' ? 'r' + String((await db.one<{ n: number }>("SELECT (json->>'release')::int AS n FROM content_items WHERE collection = 'stone-state' AND id = 'live'"))!.n).padStart(6, '0') : ''
+  assert.deepEqual(left.sort(), (m === 'stone' ? [`content_items objects ${id}`, `content_items stone-releases ${live}`] : [`content_items artworks ${id}`]).sort())
+  if (long) { assert.equal((await db.query('SELECT 1 FROM sd_make_parts WHERE museum = $1', [m])).length, 0); assert.equal((await db.one<{ state: string }>('SELECT state FROM sd_jobs WHERE id = $1', [`voice-${m}`]))!.state, 'stopped') }
+  await grant(db, 'curator@example.org', m, 'editor')
+  const holding = async (pages: string[]) => {
+    const out: string[] = []
+    for (const [who, get] of [['owner', (p: string) => ask('GET', B + p, me)], ['curator', (p: string) => ask('GET', B + p, curator)], ['agent', (p: string) => agent('GET', B + p)]] as const) for (const p of pages) { const r = await get(p); if (who === 'owner') assert.equal(r.status, 200, p); if (JSON.stringify(r.body ?? null).includes(text)) out.push(`${who} ${p}`) }
+    return out
+  }
+  const old = [`/history?${q}`, '/changes?state=published,undone,refused', '/batches', '/copies', '/tasks', `/remarks?kind=record&${q}`, '/stories', '/bin', '/jobs', `/copies/${(await ok('GET', '/copies')).items.at(-1).id}`]
+  assert.deepEqual(await holding(old), [])
+  // what is written down between the two: a file, a safety copy, another publication
+  const file = async () => { const x = await ok('POST', '/exports', { what: 'records', type, format: 'json' }); const r = await ask('GET', `/exports/${x.id}/bytes`, me); assert.equal(r.status, 200); return JSON.stringify(r.body) }
+  assert.ok(!(await file()).includes(text)); await ok('POST', '/copies'); assert.deepEqual((await kept(text)).sort(), left)
+  const was = (await ok('GET', `/history?${q}`)).items as { rev: number; item: Record<string, unknown> | null }[], noted = was.filter((x) => String(x.item?.[path]).startsWith('A story stood here. It was taken back on')); assert.equal(noted.length, 2, 'the note stands in every version that had the words')
+
+  const o = await ok('POST', '/stories/off'); for (const b of o.batches) await settled(me, m, { status: 202, body: b } as never)
+  assert.deepEqual(await kept(text), [], 'nowhere'); assert.ok(!(await file()).includes(text)); assert.deepEqual(await holding([...old, '/records?type=' + type, `/records/${type}/${id}`]), []); assert.ok(!JSON.stringify((await ask('GET', '/search?q=' + encodeURIComponent(text.slice(0, 20)), me)).body).includes(text))
+  // an older version brings back all but the words, and never the note
+  const back = await ask('POST', `${B}/changes`, me, { edits: [{ type, id, op: 'restore', value: noted[1].rev, base: (await record()).base }] }); assert.equal(back.status, 200, JSON.stringify(back.body).slice(0, 300)); assert.ok(!JSON.stringify(back.body).includes('A story stood here')); if (back.body.changes.length) await ok('DELETE', `/changes/${back.body.changes[0].id}`)
+  assert.ok(!(await kept('A story stood here')).some((x) => /^(content_items|exhibitions|content_revisions|market_)/.test(x)), 'the note is in no table of the museum')
 })

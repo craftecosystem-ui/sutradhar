@@ -1,7 +1,7 @@
 /**
  * What a maker has agreed to, where the words of a story went, and how they leave again. Nothing of a story is kept before there is a consent.
  * When it is taken back the words themselves go at once; what stays is that a story was here, and prints of its words: short sums from which
- * they cannot be read, only known again. By these the words are taken off the site, kept from coming back, and hidden in what is old.
+ * they cannot be read, only known again. By these the words are taken off the site, kept from coming back, and taken out of all that is old (erase.ts).
  * Words that somebody copied by hand can only be guessed: a person looks and says.
  */
 import 'server-only'
@@ -57,6 +57,14 @@ export function strings(v: unknown, path: string, out: (path: string, text: stri
   else if (Array.isArray(v)) v.forEach((x, i) => strings(x, `${path}[${i}]`, out))
   else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) strings(x, path ? `${path}.${k}` : k, out)
 }
+/** The value with its texts changed; what has no change in it stays the same object. */
+function changeTexts(v: unknown, path: string, to: (text: string, path: string) => string): unknown {
+  if (typeof v === 'string') return to(v, path)
+  if (Array.isArray(v)) { const l = v.map((x, i) => changeTexts(x, `${path}[${i}]`, to)); return l.some((x, i) => x !== v[i]) ? l : v }
+  if (!v || typeof v !== 'object') return v
+  const l = Object.entries(v).map(([k, x]) => [k, changeTexts(x, path ? `${path}.${k}` : k, to)] as const)
+  return l.some(([k, x]) => x !== (v as Record<string, unknown>)[k]) ? Object.fromEntries(l) : v
+}
 
 /* ------------------------------------------------------------------ what was taken back */
 export interface PlaceRow { id: string; museum: string; story: string; type: string; item: string; exhibition: string | null; path: string; title: string; kind: 'words' | 'translation' | 'voice' | 'summary' | 'picture' | 'copy'; answer: 'yes' | 'no'; by_email: string; at: string; cleared_at: string | null; batch: number | null }
@@ -64,14 +72,24 @@ export interface EndRow { story: string; museum: string; invite: string; title: 
 export const MARK = { test: (x: string) => x.trimStart().startsWith(STORY_GONE) }
 const who = (e: EndRow) => (e.by_email ? 'the museum, for the maker' : 'the maker')
 const says = (e: EndRow) => `${STORY_GONE} ${e.at.slice(0, 10)} by ${who(e)}.`
-type At = { type: string; exhibition: string | null; id: string }
+export type At = { type: string; exhibition: string | null; id: string }
 const isAt = (p: PlaceRow, r: At) => p.type === r.type && p.item === r.id && p.exhibition === r.exhibition
 
 export class Gone {
   private readonly sets: { e: EndRow; p: ReadonlySet<string> }[]
   constructor(readonly ends: EndRow[], readonly places: PlaceRow[]) { this.sets = ends.map((e) => ({ e, p: new Set(e.prints) })) }
   /** Whose words these are, if they are of a story taken back. `story`: only that one. */
-  of(text: string, short = true, story?: string): EndRow | null { return this.sets.find((x) => (!story || x.e.story === story) && from(x.p, text, short))?.e ?? null }
+  of(text: string, short = true, story?: string): EndRow | null {
+    if (short || story) return this.look(text, short, story)
+    // copies of a museum hold the same texts many times
+    const had = this.seen.get(text)
+    if (had !== undefined) return had
+    const e = this.look(text, false)
+    this.seen.set(text, e)
+    return e
+  }
+  private readonly seen = new Map<string, EndRow | null>()
+  private look(text: string, short: boolean, story?: string): EndRow | null { return this.sets.find((x) => (!story || x.e.story === story) && from(x.p, text, short))?.e ?? null }
   /** A person has looked and said that this is not from it. */
   private free = (e: EndRow, r: At, path: string) => this.places.some((p) => p.story === e.story && p.answer === 'no' && isAt(p, r) && p.path === path)
   /** Would this bring words back, at this place? */
@@ -80,8 +98,23 @@ export class Gone {
   found(item: unknown, r: At, everywhere: boolean): { path: string; e: EndRow }[] {
     const here = new Set(this.places.filter((p) => p.answer === 'yes' && isAt(p, r)).map((p) => p.story)), out: { path: string; e: EndRow }[] = []
     if (!everywhere && !here.size) return out
-    strings(item, '', (path, text) => { const x = this.sets.find((s) => (everywhere || here.has(s.e.story)) && from(s.p, text, here.has(s.e.story)) && !this.free(s.e, r, path)); if (x) out.push({ path, e: x.e }) })
+    strings(item, '', (path, text) => {
+      const x = this.sets.find((s) => (everywhere || here.has(s.e.story)) && from(s.p, text, here.has(s.e.story)) && !this.free(s.e, r, path))
+      if (x) out.push({ path, e: x.e })
+      // an old version has the note where the words were: that is no text for the museum either
+      else if (everywhere && MARK.test(text)) out.push({ path, e: this.ends.find((e) => says(e) === text) ?? this.ends[0] })
+    })
     return out
+  }
+  /**
+   * The value without these words, and the very same value when there are none in it. In their place the note, or nothing: "" and not a
+   * missing field, since the museums' own programs read what lies in their tables. `r`: the record it is of, where a short text counts too
+   * and a person may have said that a text is not from the story. `path`: where in the record the value stands.
+   */
+  clean<T>(v: T, r: At | null, as: 'note' | 'nothing', path = ''): T {
+    const here = new Set(r ? this.places.filter((p) => p.answer === 'yes' && isAt(p, r)).map((p) => p.story) : [])
+    const of = (text: string, at: string) => (here.size || (r && this.places.some((p) => p.answer === 'no' && isAt(p, r))) ? this.sets.find((s) => from(s.p, text, here.has(s.e.story)) && !this.free(s.e, r!, at))?.e : text.length > 11 ? this.of(text, false) : null)
+    return changeTexts(v, path, (text, at) => { const e = MARK.test(text) ? null : of(text, at); return e ? (as === 'note' ? says(e) : '') : text }) as T
   }
   /**
    * The record without these words. From the last to the first, so that no entry of a list slips. `now`: for what comes from an old
@@ -90,13 +123,12 @@ export class Gone {
   strip<T extends Item | null>(item: T, r: At, everywhere: boolean, now?: Item | null): T {
     return item && this.found(item, r, everywhere).reverse().reduce<T>((x, f) => {
       const v = now && getAt(now, f.path), entry = /^(.*\[\d+\])/.exec(f.path)?.[1], idAt = (y: Item) => (entry && entry !== f.path ? getAt(y, `${entry}.id`) : null)
-      return (typeof v === 'string' && v.trim() && !this.of(v) && idAt(now!) === idAt(x!) ? setAt(x, f.path, v) : unsetAt(x, f.path)) as T
+      return (typeof v === 'string' && v.trim() && !this.of(v) && !MARK.test(v) && idAt(now!) === idAt(x!) ? setAt(x, f.path, v) : unsetAt(x, f.path)) as T
     }, item)
   }
   /** An answer in which such words are replaced by the fact. */
   hide<T>(v: T): T {
-    const go = (x: unknown): unknown => { if (typeof x === 'string') { const e = x.length > 11 ? this.of(x, false) : null; return e ? says(e) : x } if (Array.isArray(x)) return x.map(go); return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, go(y)])) : x }
-    return go(v) as T
+    return this.clean(v, null, 'note')
   }
   /** Places from which something has still to be taken. */
   get open() { return this.places.filter((p) => p.answer === 'yes' && !p.cleared_at) }
@@ -141,17 +173,17 @@ async function comeFrom(q: Q, m: MuseumInfo, p: PlaceRow, words: string | null):
   if (!t) return out
   const { all, first } = family(t, p.path), paths = first ? all : [p.path], s = await readOne(q, m, t, p.exhibition, p.item), items = [s.item, (await shownOf(q, m, t, p.exhibition, s)) ?? null]
   // somebody may have written something else there since: that is not the story's, and stays
-  const mine = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && (words === null || p.kind !== 'words' || kin(words, v))
+  const mine = (v: unknown): v is string => typeof v === 'string' && !!v.trim() && !MARK.test(v) && (words === null || p.kind !== 'words' || kin(words, v))
   const stands = items.filter((i) => { const now = i && getAt(i, p.path); if (mine(now)) out.push(now); return now === undefined || now === null || mine(now) })
-  for (const c of await q.query<{ path: string; after: Json }>('SELECT path, after FROM sd_changes WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND at >= $5 ORDER BY id', [m.id, p.type, p.item, p.exhibition, p.at])) if (typeof c.after === 'string' && paths.includes(c.path) && (c.path !== p.path || mine(c.after))) out.push(c.after)
+  for (const c of await q.query<{ path: string; after: Json }>('SELECT path, after FROM sd_changes WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND at >= $5 ORDER BY id', [m.id, p.type, p.item, p.exhibition, p.at])) if (typeof c.after === 'string' && !MARK.test(c.after) && paths.includes(c.path) && (c.path !== p.path || mine(c.after))) out.push(c.after)
   if (!stands.length) return out
-  for (const item of stands) for (const x of paths) if (x !== p.path) { const v = item && getAt(item, x); if (typeof v === 'string' && v.trim()) out.push(v) }
+  for (const item of stands) for (const x of paths) if (x !== p.path) { const v = item && getAt(item, x); if (typeof v === 'string' && v.trim() && !MARK.test(v)) out.push(v) }
   const f = await q.query<{ folder: string; stored_name: string }>(`SELECT f.folder, f.stored_name FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = 'voice' AND d.type = $2 AND d.item = $3 AND d.exhibition IS NOT DISTINCT FROM $4 AND (d.at >= $5 OR d.hash IN (SELECT jsonb_array_elements_text($6::jsonb))) AND d.path IN (${all.map((_, i) => `$${i + 7}`).join(', ')})`, [m.id, p.type, p.item, p.exhibition, p.at, json(out.map((x) => createHash('sha256').update(x.trim()).digest('hex'))), ...all])
   out.push(...f.map((x) => filesOf(m.id)?.urlOf(`${x.folder}/${x.stored_name}`) ?? '').filter(Boolean))
   return out
 }
 
-/** The consent is taken back. The museum is locked. `by`: whoever noted it, "" for the maker. The words go at once; what stands on the site waits for a person. */
+/** The consent is taken back. The museum is locked, and the caller cleans what is kept (erase.ts), once for all stories it ends. `by`: whoever noted it, "" for the maker. The words go at once; what stands on the site waits for a person. */
 export async function endStory(q: Tx, m: MuseumInfo, id: string, by: string): Promise<EndRow | null> {
   const s = (await q.one<{ invite: string; title: string; text: string }>('SELECT s.invite, i.title, s.text FROM sd_stories s JOIN sd_invites i ON i.id = s.invite WHERE s.museum = $1 AND s.id = $2 FOR UPDATE OF s', [m.id, id]))
     // also out of the bin
@@ -187,9 +219,9 @@ export async function settle(q: Tx, m: MuseumInfo) {
 export async function asBefore<T extends Item | null>(q: Q, museum: string, gone: Gone, item: T, r: At): Promise<T> {
   let out = item
   for (const f of gone.found(item, r, false).reverse()) {
-    const came = (await q.query<{ after: Json; held: { type: string; id: string; exhibition: string | null; before: Item | null }[] }>("SELECT c.after, b.held FROM sd_changes c JOIN sd_batches b ON b.museum = c.museum AND b.number = c.batch WHERE c.museum = $1 AND c.type = $2 AND c.item = $3 AND c.exhibition IS NOT DISTINCT FROM $4 AND c.path = $5 AND c.state = 'published' ORDER BY c.id", [museum, r.type, r.id, r.exhibition, f.path])).find((c) => typeof c.after === 'string' && gone.of(c.after, true, f.e.story))
+    const came = (await q.query<{ after: Json; held: { type: string; id: string; exhibition: string | null; before: Item | null }[] }>("SELECT c.after, b.held FROM sd_changes c JOIN sd_batches b ON b.museum = c.museum AND b.number = c.batch WHERE c.museum = $1 AND c.type = $2 AND c.item = $3 AND c.exhibition IS NOT DISTINCT FROM $4 AND c.path = $5 AND c.state = 'published' ORDER BY c.id", [museum, r.type, r.id, r.exhibition, f.path])).find((c) => typeof c.after === 'string' && (MARK.test(c.after) || gone.of(c.after, true, f.e.story)))
     const old = came?.held.find((h) => h.type === r.type && h.id === r.id && h.exhibition === r.exhibition)?.before, v = old && getAt(old, f.path)
-    out = (typeof v === 'string' && v.trim() && !gone.of(v) ? setAt(out!, f.path, v) : unsetAt(out!, f.path)) as T
+    out = (typeof v === 'string' && v.trim() && !gone.of(v) && !MARK.test(v) ? setAt(out!, f.path, v) : unsetAt(out!, f.path)) as T
   }
   return out
 }
@@ -214,8 +246,10 @@ async function forget(q: Tx, museum: string, e: EndRow) {
     await q.run("UPDATE sd_jobs SET state = 'stopped', steps = steps || $2::jsonb, updated_at = $3 WHERE id = $1 AND state IN ('waiting', 'running', 'paused')", [r.job, json([{ at: nowIso(), text: 'Stopped: a maker took back a story it had read.' }]), nowIso()])
   }
 }
-/** One more place of a story that is gone: a person says that this came from it. */
-export async function addPrints(q: Tx, m: MuseumInfo, e: EndRow, p: PlaceRow): Promise<void> {
+/** One more place of a story that is gone: a person says that this came from it. The caller cleans what is kept. */
+export async function addPrints(q: Tx, m: MuseumInfo, e: EndRow, p: PlaceRow): Promise<EndRow> {
   const more = (await comeFrom(q, m, p, null)).flatMap(printsOf)
-  await q.run('UPDATE sd_story_ends SET prints = $2 WHERE story = $1', [e.story, json([...new Set([...e.prints, ...more])])])
+  const prints = [...new Set([...e.prints, ...more])]
+  await q.run('UPDATE sd_story_ends SET prints = $2 WHERE story = $1', [e.story, json(prints)])
+  return { ...e, prints }
 }
