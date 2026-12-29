@@ -13,12 +13,12 @@ const FONT = "font-family:'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,san
 interface Press { words: string; to: string }
 interface Parts { to: string; subject: string; lines: string[]; press?: Press; after?: string[]; ask?: string | null }
 /** An address to be read and copied. A line ends after a “/” or the “#”, never inside a word or a name; only the long secret of a link may break where nothing else fits. */
-export const shownAddress = (to: string) => `<a href="${esc(to)}" style="color:#2340b8;text-decoration:underline">${(to.match(/^[a-z]+:\/\/[^/]*\/?|[^/#]+[/#]?|[/#]/gi) ?? []).map((s) => `<span style="${s.length > 40 ? 'overflow-wrap:break-word' : 'white-space:nowrap'}">${esc(s)}</span>`).join('<wbr>')}</a>`
+export const shownAddress = (to: string) => `<a href="${esc(to)}" style="color:#2340b8;text-decoration:underline">${(to.match(/^[a-z]+:\/\/[^/]*\/?|[^/#]+[/#]?|[/#]/gi) ?? []).map((s) => `<span style="${s.length > 40 ? 'display:inline-block;max-width:100%;overflow-wrap:break-word' : 'white-space:nowrap'}">${esc(s)}</span>`).join('<wbr>')}</a>`
 const button = (p: Press) => `<p style="margin:24px 0"><a href="${esc(p.to)}" style="display:inline-block;background:#2340b8;color:#ffffff;text-decoration:none;font-size:16px;line-height:22px;font-weight:600;padding:12px 22px;border-radius:8px">${esc(p.words)}</a></p>`
 /** The page all letters share: the head, what it says, the foot. `body` and `foot` are written already. */
 const page = (subject: string, head: string, body: string, foot: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f4f5f7;${FONT}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
+<body style="margin:0;padding:0;background:#f4f5f7;${FONT}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;background:#f4f5f7"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
 <tr><td bgcolor="#28308c" style="padding:20px 24px;background:#28308c;background-image:linear-gradient(100deg,#12163a 0%,#28308c 42%,#6a2360 74%,#9a3626 100%);color:#ffffff;font-size:18px;font-weight:700;${FONT}">Sutradhar</td></tr>
 <tr><td style="padding:32px 24px 16px;overflow-wrap:break-word;${FONT}"><h1 style="margin:0 0 16px;font-size:24px;line-height:31px;color:#15171c">${esc(head)}</h1>
 ${body}</td></tr>
