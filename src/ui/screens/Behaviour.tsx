@@ -5,6 +5,7 @@ import { Loaded } from '../controls/State'
 import { useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { behaves } from '../lib/settings'
+import { madeHere } from '../lib/shape'
 import { Title } from '../shell/Title'
 import { One } from './Settings'
 
@@ -29,8 +30,8 @@ export function Behaviour() {
                 </section>
               ))}
             </div>
-            {!own.length ? <p>What can be changed of how this museum behaves stands with everything else: sky, sound, walking and more.</p> : null}
-            <div><Link className={own.length ? 'btn' : 'btn main'} href={href(museum, 'everything')}>Everything that can be changed<Icon name="next" size={18} /></Link></div>
+            {!own.length ? <p>{madeHere(m) ? 'How this museum behaves is fixed in its own program.' : 'What can be changed of how this museum behaves stands with everything else: sky, sound, walking and more.'}</p> : null}
+            {madeHere(m) ? null : <div><Link className={own.length ? 'btn' : 'btn main'} href={href(museum, 'everything')}>Everything that can be changed<Icon name="next" size={18} /></Link></div>}
           </>
         )
       }}
