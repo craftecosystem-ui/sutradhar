@@ -90,7 +90,7 @@ const letters = () => page.evaluate(() => {
   }
   return found.slice(0, 3).join('; ')
 })
-// a word of a table that is broken in its middle, and a chosen tab that is cut at the edge of its line
+// a word of a table that is broken in its middle, a chosen tab that is cut at the edge of its line, a name on a mark of the plan
 const broken = () => page.evaluate(() => {
   const found = []
   for (const td of document.querySelectorAll('td, tbody th')) {
@@ -101,6 +101,14 @@ const broken = () => page.evaluate(() => {
     }
   }
   for (const e of document.querySelectorAll('.pages [aria-current], [role=tab][aria-selected=true]')) { const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); if (a.width && (a.left < b.left - 1 || a.right > b.right + 1)) found.push('cut: ' + e.textContent) }
+  // on a plan nothing written lies on a mark
+  for (const plan of document.querySelectorAll('.planframe svg')) {
+    const marks = [...plan.querySelectorAll('circle, rect')].filter((e) => e.getAttribute('fill') !== 'transparent').map((e) => e.getBoundingClientRect())
+    for (const t of plan.querySelectorAll('text')) {
+      const b = t.getBoundingClientRect(), up = t.hasAttribute('transform'), one = up ? b.width / t.childElementCount : b.height / t.childElementCount, air = one * 0.2, dx = up ? air : 1, dy = up ? 1 : air
+      if (marks.some((m) => m.left < b.right - dx && m.right > b.left + dx && m.top < b.bottom - dy && m.bottom > b.top + dy)) found.push('on a mark: ' + t.textContent)
+    }
+  }
   return found.slice(0, 4).join('; ')
 })
 // at the end of a page nothing lies under the tray; what a box of its own hides does not count

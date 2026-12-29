@@ -102,15 +102,16 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
     const all = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(all, px)
     return [new Map(spread(all, px * (r * 2 + 2)).map((s) => [s.id, s])), r] as const
   }, [stands, px])
+  const spaces = useMemo(() => parts(rooms), [rooms])
   // the marks as they lie when the letters have this size: a name goes beside them
   const names = useMemo(() => {
-    const k = letters / 13.5, free = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(free, k)
-    return labels(parts(rooms), letters, [
+    const k = (letters / 13.5) * 1.12 /* they are laid out anew only now and then: a mark may be so much larger until then */, free = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(free, k)
+    return labels(spaces, letters, [
       ...spread(free, k * (r * 2 + 2)).map((s) => around1(s.x, s.y, k * (r + 1.5))),
       ...stands.flatMap((s) => (s.wall ? along(s.wall.from, s.wall.to, k * 4) : [])),
       ...m.doors.filter((d) => ids.has(d.between[0]) || ids.has(d.between[1])).map((d) => around1(d.at[0], d.at[1], k * 4.5)),
-    ])
-  }, [rooms, letters, stands, m, ids])
+    ], [all.x, all.y, all.x + all.w, all.y + all.h])
+  }, [spaces, letters, stands, m, ids, all])
   const red = new Set(bad.map((b) => b.stand))
   const colour = (t: Stand) => (red.has(t.id) ? RED : on.get(t.id)?.length ? BROWN : FLOOR)
   const said = (t: Stand) => `${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title || r.id).join(', ') || 'empty'}`
@@ -153,6 +154,7 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
                 </g>
               )
             })}
+            {show === 'all' ? names.map((l) => (l.to ? <line key={l.id} x1={l.x} y1={l.y} x2={l.to[0]} y2={l.to[1]} stroke={INK} strokeWidth={px} pointerEvents="none" /> : null)) : null}
             {show === 'all'
               ? names.map((l) => (
                   <text key={l.id} transform={l.upright ? `rotate(-90 ${l.x} ${l.y})` : undefined} fontSize={l.size} textAnchor="middle" dominantBaseline="central" fill={INK} stroke={FLOOR} strokeWidth={px * 4} paintOrder="stroke" pointerEvents="none">

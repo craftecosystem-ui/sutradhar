@@ -110,7 +110,7 @@ const DESCRIBED = () => {
 }
 const priced = async (k) => {
   if (!(await k.page.evaluate(() => document.body.innerText.includes('Have the picture described')))) await k.click('Words', '.fold button'); await k.wait(300)
-  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('sent to Google')
+  await k.click('Have the picture described'); await k.wait(700); await k.quiet(); await k.has('at most ₹0.4'); await k.has('This picture, with the title of its record, is sent to Google')
 }
 const SEEN = (k, where) => k.page.waitForFunction((w) => { const i = document.querySelector(w + ' .pictured img'); return !!i && i.complete && i.naturalWidth > 0 }, { timeout: 20000 }, where)
 export const DOOR = 'http://localhost:3401' // tests/ui/look/museum.mjs
