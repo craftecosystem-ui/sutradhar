@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 7bcc62f | 1542 | 1523 | 0 | 19 | 0 | 21 |
 | hand-block | 6ff23bf | 1125 | 1108 | 0 | 17 | 0 | 11 |
-| metal | 5b63c4d | 1202 | 1162 | 0 | 40 | 0 | 15 |
+| metal | 375c5dd | 1202 | 1162 | 0 | 40 | 0 | 15 |
 | stone | 5aa1f2c | 1809 | 1779 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
