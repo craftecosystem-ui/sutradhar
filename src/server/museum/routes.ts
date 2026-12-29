@@ -114,7 +114,7 @@ export const museumRoutes: Route[] = [
   { method: 'POST', path: '/museums/:m/files', for: 'works', agents: 'draft', writes: null, files: true, run: files.start },
   { method: 'POST', path: '/museums/:m/files/done', for: 'works', agents: 'draft', writes: 'files', run: files.done },
   { method: 'PATCH', path: '/museums/:m/files/:id', for: 'works', agents: 'draft', writes: 'values', run: files.note },
-  { method: 'DELETE', path: '/museums/:m/files/:id', for: 'works', agents: 'never', writes: 'files', run: files.remove },
+  { method: 'DELETE', path: '/museums/:m/files/:id', for: 'works', agents: 'draft', writes: 'files', run: files.remove },
   { method: 'GET', path: '/museums/:m/files/bytes/:folder/:name', for: 'read', agents: 'read', writes: null, run: files.bytes },
   { method: 'PUT', path: '/museums/:m/files/bytes/:folder/:name', for: 'works', agents: 'draft', writes: null, files: true, run: files.putBytes },
 
@@ -140,7 +140,7 @@ export const museumRoutes: Route[] = [
   { method: 'GET', path: '/museums/:m/tasks', for: 'read', agents: 'read', writes: null, run: work.tasks },
   { method: 'POST', path: '/museums/:m/tasks', for: 'read', agents: 'propose', writes: 'tasks', run: work.addTask },
   { method: 'PATCH', path: '/museums/:m/tasks/:id', for: 'read', agents: 'propose', writes: 'tasks', run: work.patchTask },
-  { method: 'DELETE', path: '/museums/:m/tasks/:id', for: 'read', agents: 'never', writes: 'tasks', run: work.deleteTask },
+  { method: 'DELETE', path: '/museums/:m/tasks/:id', for: 'read', agents: 'draft', writes: 'tasks', run: work.deleteTask },
   { method: 'GET', path: '/museums/:m/jobs', for: 'read', agents: 'read', writes: null, run: work.jobs },
   { method: 'POST', path: '/museums/:m/jobs', for: 'read', agents: 'never', writes: 'jobs', run: work.addJob },
   { method: 'PATCH', path: '/museums/:m/jobs/:id', for: 'read', agents: 'propose', writes: 'jobs', run: work.patchJob },

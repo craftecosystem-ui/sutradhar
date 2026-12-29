@@ -405,12 +405,13 @@ export interface CheckAnswer {
 /**
  * Made ready by an agent (or a person), waiting for somebody's press; it has no effect by itself. publication: open the publishing
  * screen with `ids`, `note` and `wished` filled in, show `changed`, and publish as always; then PATCH { state: 'done' }.
+ * house: take `house` into the window “How this museum writes”; whoever may write its words saves it there, then PATCH { state: 'done' }.
  * rules: show `adds` and `takesAway`; an owner presses PUT /rules { on: rules }, then PATCH { state: 'done' }. Not wanted: { state: 'set_aside' }.
  */
-export interface Prepared { id: string; museum: string; kind: 'publication' | 'rules'; by: string; agent: string | null; why: string; note: string; /** When it should go out, if that was said. */ wished: string | null; ids: number[]; rules: string[] | null; at: string; state: 'waiting' | 'done' | 'set_aside'; /** How many of its changes still wait, and how many of those nobody has taken yet: they must be taken before they can be published. */ waiting: number; untaken: number }
+export interface Prepared { id: string; museum: string; kind: 'publication' | 'rules' | 'house'; by: string; agent: string | null; why: string; note: string; /** When it should go out, if that was said. */ wished: string | null; ids: number[]; rules: string[] | null; at: string; state: 'waiting' | 'done' | 'set_aside'; /** How many of its changes still wait, and how many of those nobody has taken yet: they must be taken before they can be published. */ waiting: number; untaken: number }
 /** Something that is not as it was when it was prepared. */
-export interface PreparedDifference { what: 'gone' | 'value' | 'record' | 'check' | 'rules'; change: number | null; title: string; message: string }
-export interface PreparedNow extends Prepared { changed: PreparedDifference[]; /** The checks as they are now, of the changes that still wait. */ check: CheckAnswer | null; adds: string[]; takesAway: string[] }
+export interface PreparedDifference { what: 'gone' | 'value' | 'record' | 'check' | 'rules' | 'house'; change: number | null; title: string; message: string }
+export interface PreparedNow extends Prepared { changed: PreparedDifference[]; /** The checks as they are now, of the changes that still wait. */ check: CheckAnswer | null; /** Of a wish for how the museum writes. */ house: HouseText | null; adds: string[]; takesAway: string[] }
 export interface PublishBody { ids: number[]; note?: string; /** Later: an ISO time. */ at?: string; digest: string }
 export interface Batch {
   number: number
@@ -845,7 +846,8 @@ export interface Routine { id: string; /** "links": it looks at the links (LinkC
 export type RoutineBody = Partial<Pick<Routine, 'does' | 'name' | 'request' | 'when' | 'limit' | 'on'>>
 
 /** GET|PUT /museums/:m/house (right `words`): what every agent and every translation here is told. `never`: stays as it is, in every language. `in`: language → the word to use. */
-export interface House { style: string; glossary: Term[]; base: string; by: string | null; at: string | null }
+export interface HouseText { style: string; glossary: Term[] }
+export interface House extends HouseText { base: string; by: string | null; at: string | null }
 export interface Term { word: string; about: string; never: boolean; in: Record<string, string> }
 
 /**

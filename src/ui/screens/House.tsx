@@ -13,6 +13,7 @@ import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { firstLang } from '../lib/translate'
 import { know, useGet } from '../lib/useGet'
+import { endPrepared, PreparedPart } from './PreparedPart'
 import { when } from '../lib/when'
 
 interface Draft { style: string; glossary: Term[]; base: string }
@@ -53,6 +54,8 @@ function Inside({ museum, m, h, lang: first, onClose, onSaved, again }: { museum
   const [most, setMost] = useState(FEW)
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
+  // a wish that was taken into the fields: it is done with when this is saved
+  const [taken, setTaken] = useState<string | null>(null)
   const changed = JSON.stringify([d.style, d.glossary]) !== JSON.stringify([h.style, h.glossary]), late = d.base !== h.base
   useEffect(() => { if (writes) keepDraft(museum, changed ? d : null) }, [writes, museum, changed, d])
   const langs = m.languages.filter((l) => l.id !== 'en'), l = langs.find((x) => x.id === lang) ?? firstLang(langs)
@@ -65,6 +68,7 @@ function Inside({ museum, m, h, lang: first, onClose, onSaved, again }: { museum
     try {
       const n = await api<Kept>(path(['museums', museum, 'house']), { method: 'PUT', body: { ...d, glossary: d.glossary.filter((t) => t.word.trim() || t.about.trim() || Object.values(t.in).some((x) => x.trim())) } })
       keepDraft(museum, null)
+      if (taken) await endPrepared(museum, taken, 'done').catch(() => undefined)
       onSaved(n)
       toast('Saved. Agents and translations follow it from now on.')
       onClose()
@@ -86,6 +90,7 @@ function Inside({ museum, m, h, lang: first, onClose, onSaved, again }: { museum
           <button type="button" className="btn small" onClick={() => setD({ ...d, base: h.base })}>Keep mine</button>
         </div>
       ) : null}
+      <PreparedPart museum={museum} kind="house" opens={writes ? 'Take it into the fields' : null} onOpen={(p) => { if (p.house) { setD({ ...p.house, base: h.base }); setTaken(p.id) } }} />
       <LongField label="Its manner" note="For example: short sentences, no praise, a maker’s name before the work." rows={5} maxLength={5000} readOnly={!writes} value={d.style} onText={(style) => setD({ ...d, style })} />
       <div className="line">
         <h3 className="grow">Its words</h3>

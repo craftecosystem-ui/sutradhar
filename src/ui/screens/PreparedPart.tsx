@@ -1,5 +1,5 @@
 'use client'
-/** What an agent has made ready: it waits here until a person opens it, looks, and presses. */
+/** What an agent or a person has made ready: it waits here until a person opens it, looks, and presses. */
 import { useState } from 'react'
 import type { Prepared, PreparedNow } from '../../shared/types'
 import { useToast } from '../controls/Toast'
@@ -11,7 +11,7 @@ import { count, when } from '../lib/when'
 export const endPrepared = (museum: string, id: string, state: 'done' | 'set_aside') => api<Prepared>(path(['museums', museum, 'prepared', id]), { method: 'PATCH', body: { state } }).finally(() => refresh(path(['museums', museum, 'prepared'])))
 
 /** `onOpen`: takes it over into the screen, where the usual button is. `names`: how the rules are called. */
-export function PreparedPart({ museum, kind, onOpen, names, opens }: { museum: string; kind: Prepared['kind']; onOpen: (p: PreparedNow) => void; names?: (id: string) => string; /** What the button that takes it over is called. */ opens: string }) {
+export function PreparedPart({ museum, kind, onOpen, names, opens }: { museum: string; kind: Prepared['kind']; onOpen: (p: PreparedNow) => void; names?: (id: string) => string; /** What the button that takes it over is called; null: this person may only look. */ opens: string | null }) {
   const me = useMe()
   const toast = useToast()
   const got = useGet<{ items: Prepared[] }>(path(['museums', museum, 'prepared']))
@@ -31,14 +31,14 @@ export function PreparedPart({ museum, kind, onOpen, names, opens }: { museum: s
   const called = (ids: string[]) => ids.map((x) => names?.(x) ?? x).join('; ')
   return (
     <section aria-labelledby={`ready-${kind}`} className="stack">
-      <h2 id={`ready-${kind}`}>{kind === 'rules' ? 'Other rules are wished for' : 'Made ready, waiting for a person'}</h2>
+      <h2 id={`ready-${kind}`}>{kind === 'rules' ? 'Other rules are wished for' : kind === 'house' ? 'Another way of writing is wished for' : 'Made ready, waiting for a person'}</h2>
       {list.map((p) => {
         const now = seen?.id === p.id ? seen : null
         return (
           <div key={p.id} className="stack tight" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
             <div className="line">
               <span className="grow wrap" style={{ flexBasis: 260 }}>
-                <b>{p.note || (kind === 'rules' ? 'Rules before publishing' : count(p.waiting, 'change'))}</b>
+                <b>{p.note || (kind === 'rules' ? 'Rules before publishing' : kind === 'house' ? 'Its manner and its words' : count(p.waiting, 'change'))}</b>
                 <br />
                 <span className="mute small">
                   {[p.agent ? `${p.agent}, for ${p.by}` : p.by, when(p.at), p.wished ? `wished for ${when(p.wished)}` : ''].filter(Boolean).join(' · ')}
@@ -47,7 +47,7 @@ export function PreparedPart({ museum, kind, onOpen, names, opens }: { museum: s
               <button type="button" className="btn" disabled={!!busy} onClick={() => void run(p.id, async () => setSeen(now ? null : await api<PreparedNow>(path(['museums', museum, 'prepared', p.id]))))}>
                 {busy === p.id ? 'Checking' : now ? 'Close' : 'Look at it'}
               </button>
-              {p.by === me.person.email || may(me, museum, kind === 'rules' ? 'people' : 'publish') ? (
+              {p.by === me.person.email || may(me, museum, kind === 'rules' ? 'people' : kind === 'house' ? 'words' : 'publish') ? (
                 <button type="button" className="btn" disabled={!!busy} onClick={() => void run(p.id, async () => void (await endPrepared(museum, p.id, 'set_aside')))}>
                   Set aside
                 </button>
@@ -69,11 +69,11 @@ export function PreparedPart({ museum, kind, onOpen, names, opens }: { museum: s
                   </div>
                 ) : null}
                 {now.untaken ? <p className="bad">{count(now.untaken, 'change')} of these nobody has taken yet. Take or refuse them under “Walk and review” first.</p> : null}
-                <div>
+                {opens ? <div>
                   <button type="button" className="btn main" onClick={() => (onOpen(now), setSeen(null))}>
                     {opens}
                   </button>
-                </div>
+                </div> : null}
               </>
             ) : null}
           </div>

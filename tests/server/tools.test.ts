@@ -6,7 +6,7 @@ import { ROUTES } from '../../src/server/api/routes'
 import { listTools, TOOLS } from '../../src/server/agent/tools'
 import { FOR_PEOPLE, WITHOUT } from '../../src/server/agent/without'
 import { before, serve, today, token, type Served } from './connector'
-import { fullWorld, grant, photograph } from './museums'
+import { fullWorld, grant, item, photograph } from './museums'
 import { ask, OWNER, signIn } from './world'
 
 let db: Db, s: Served, me: string, all: string
@@ -137,5 +137,19 @@ test('the bin: an agent sees nothing of visitors in it, and puts back only what 
   assert.equal((await c.callTool({ name: 'take_from_bin', arguments: { museum: 'clay', id: hidden } }) as Out).isError, true)
   assert.ok(!(await c.callTool({ name: 'take_from_bin', arguments: { museum: 'clay', id: items[0].id } }) as Out).isError)
   assert.ok((await ask('GET', '/museums/clay/tasks', me)).body.items.some((x: { id: string }) => x.id === t.body.id))
+  await c.close()
+})
+
+test('an agent puts a task and a file nothing uses into the bin; a file in use, and anything for good, is a person’s', async () => {
+  const t = await ask('POST', '/museums/stone/tasks', me, { title: 'Sweep the steps' }), c = await today(s.url, all), bin = async (kind: string, id: string, by = c) => (await by.callTool({ name: 'put_in_bin', arguments: { museum: 'stone', kind, id } })) as Out
+  const file = (id: string) => db.run("INSERT INTO media (id, folder, stored_name, filename, mime, size, created_at, site) VALUES ($1, 'artworks', $2, $3, 'image/jpeg', 5, now(), 'stone')", [id, `${id}-0a1b2c3d.jpg`, `${id}.jpg`])
+  await file('loose'); await file('worn'); await item(db, 'stone-mountain', 'objects', 'wearer', { id: 'wearer', title: 'The wearer', kind: 'stone-piece', height: 1, visible: true, material: 'Marble', text: '', slot: 'n9', image: '/uploads/artworks/worn-0a1b2c3d.jpg' })
+  assert.ok(!(await bin('task', t.body.id)).isError); assert.ok(!(await bin('file', 'loose')).isError)
+  const no = await bin('file', 'worn'); assert.ok(no.isError); assert.match(no.content[0].text!, /The wearer.*A person decides/)
+  const items = (await ask('GET', '/museums/stone/bin', me)).body.items as { id: string; item: string; title: string }[]
+  assert.deepEqual(items.map((x) => x.item).sort(), [t.body.id, 'loose'].sort())
+  for (const x of items) assert.equal((await ask('POST', `/museums/stone/bin/${x.id}/gone`, `Bearer ${all}`, { title: x.title })).body.error, 'person_only', 'nothing for good')
+  const less = await today(s.url, await token(db, OWNER, ['read', 'propose'])); assert.equal((await bin('file', 'worn', less)).isError, true, 'only a connection that may write drafts'); await less.close()
+  assert.equal((await ask('DELETE', '/museums/stone/files/worn', me)).status, 200, 'a person may, and it can be put back')
   await c.close()
 })

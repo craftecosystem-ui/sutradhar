@@ -20,7 +20,7 @@ import { api, ApiError, path, words } from '../lib/api'
 import { change, takeBack } from '../lib/edits'
 import { sayMade } from '../lib/made'
 import { Pictured } from './guide/Described'
-import { may, mayTakeBack, useMe, useOutbox, openDrafts } from '../lib/me'
+import { may, mayTakeBack, mayWork, useMe, useOutbox, openDrafts } from '../lib/me'
 import { recordHref, useManifest, useMuseumId } from '../lib/museum'
 import { editOf } from '../lib/record'
 import { cssUrl } from '../lib/safeUrl'
@@ -34,6 +34,7 @@ import { count, tomorrow, tonight, when } from '../lib/when'
 import { SaveState, Title } from '../shell/Title'
 import { href } from '../lib/pages'
 import { onlyKey } from './content/PublishThis'
+import { MakeReady } from './MakeReady'
 import { endPrepared, PreparedPart } from './PreparedPart'
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
@@ -101,6 +102,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
   const [clash, setClash] = useState<Clash[] | null>(null)
   const [look, setLook] = useState<number | null>(null)
   const [drop, setDrop] = useState(false)
+  const [make, setMake] = useState(false)
   // what an agent made ready and this person has opened: it is done when these changes go out
   const [ready, setReady] = useState<string | null>(null)
   // led here by one record: only its changes are ticked, also when others bring more meanwhile, until somebody ticks by hand
@@ -193,10 +195,11 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
                 <button type="button" className="btn" disabled={!!busy || !on.length} onClick={() => void run('check', async () => void (await check()))}>
                   {busy === 'check' ? 'Checking' : 'Check'}
                 </button>
-                {held ? null : <><button type="button" className="btn" aria-pressed={later} disabled={!publishes} onClick={() => setLater(!later)}>
+                {!held && mayWork(me, museum) ? <button type="button" className={'btn' + (publishes ? '' : ' main')} disabled={!!busy || !on.length || !!state.edits.length} onClick={() => setMake(true)}>Make ready</button> : null}
+                {held || !publishes ? null : <><button type="button" className="btn" aria-pressed={later} onClick={() => setLater(!later)}>
                   Later
                 </button>
-                <button type="button" className="btn main" disabled={!publishes || !!busy || !on.length || !!state.edits.length} onClick={() => void publish()}>
+                <button type="button" className="btn main" disabled={!!busy || !on.length || !!state.edits.length} onClick={() => void publish()}>
                   {busy === 'publish' ? 'Publishing' : later ? 'Publish then' : 'Publish now'}
                 </button></>}
               </>
@@ -222,7 +225,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
           setReady(p.id)
         }}
       />
-      {!publishes && !held && changes.length ? <p className="mute">You may look and check here. Somebody with the right to publish makes it public.</p> : null}
+      {!publishes && !held && changes.length ? <p className="mute">{mayWork(me, museum) ? 'You may check here and make it ready. Somebody with the right to publish makes it public.' : 'You may look and check here. Somebody with the right to publish makes it public.'}</p> : null}
       {state.edits.length ? <p className="mute">Some changes are still on their way to the draft. Publishing waits for them.</p> : null}
       {changes.length && !on.length ? <p className="mute">Nothing is ticked. Tick what shall go out.</p> : null}
       {only && on.length && on.length < changes.length ? <p className="mute">Only what was changed in “{on[0].title || on[0].item}” is ticked. {count(changes.length - on.length, 'other change')} {changes.length - on.length === 1 ? 'stays' : 'stay'} a draft.</p> : null}
@@ -232,7 +235,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
       <div role="status">{slow ? 'The museum’s whole check goes on. It can take a minute.' : ''}</div>
       {changes.length ? (
         <>
-          {later || publishes ? (
+          {publishes ? (
             <div className="line end">
               {later ? (
                 <>
@@ -283,6 +286,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
         </Empty>
       )}
       {clash ? <Conflict title="Changed in the museum’s studio meanwhile" who={clash[0].by ?? undefined} clashes={clash.map((x) => { const f = fieldOf(m, x.type, x.path); return { label: `${x.title}: ${f?.label ?? (x.path || 'the whole record')}`, mine: say(x.yours, f), theirs: say(x.theirs, f) } })} onClose={() => setClash(null)} onKeep={(k) => void settle(k)} /> : null}
+      {make ? <MakeReady museum={museum} what={{ kind: 'publication', ids, note }} onClose={() => setMake(false)} /> : null}
       {drop ? (
         <Sure title={`Forget ${count(mine.length, 'change')}?`} yes="Forget them" danger onClose={() => setDrop(false)} onYes={async () => { await takeBack(museum, mine); again() }}>
           <p>They leave the draft. Nothing changes for visitors.{mine.length < on.length ? ` The other ${on.length - mine.length} you chose are by somebody else and stay.` : ''}</p>

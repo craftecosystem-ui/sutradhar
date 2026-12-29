@@ -13,8 +13,8 @@ This file is the contract between the parts. Change it first, then the code.
 | Languages of the museums | 23 in each (English and the 22 scheduled languages of India) | the same |
 | Lines that can be changed | stone 1,779 of 1,809, clay 1,523 of 1,542, hand block 1,108 of 1,125, metal 1,134 of 1,174 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
-| Tools of the connector | 66: 44 read, 14 propose, 8 write drafts. The museum's own agent has 48 of them. 4 skills | `src/server/agent/kit` |
-| Routes of the API | 222. Agents may never use 157, read with 45, propose with 12, write drafts with 8 | `src/server/api/routes.ts` |
+| Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
+| Routes of the API | 222. Agents may never use 155, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
 | Migrations | 23, the newest `024_asking` (there is no `008`) | `src/server/db/migrations.ts` |
 
 ## Rules that are never bent

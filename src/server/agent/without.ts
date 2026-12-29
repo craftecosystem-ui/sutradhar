@@ -11,5 +11,7 @@ export const FOR_PEOPLE: Record<string, string> = {
   'POST /museums/:m/batches/:n/back': 'It changes what visitors see at once.',
   'DELETE /museums/:m/batches/:n': 'A person planned it, and a person calls it off.',
   'PUT /museums/:m/rules': 'These rules guard what agents make. An agent proposes others with wish_rules.',
+  'PUT /museums/:m/house': 'Every agent is told this, so no agent sets it. One proposes it with wish_house_style.',
+  'DELETE /museums/:m/presets/:id': 'Kept settings have no bin: once deleted they are gone for good. An agent can overwrite its own with save_preset.',
   'PUT /museums/:m/readings/:type/:id/:lang': '“Read and right” is a person’s word that they have read it. From an agent it would mean nothing. reading_marks shows what is still to be read.',
 }

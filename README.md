@@ -157,7 +157,7 @@ the 22 scheduled languages of India. The lines that cannot be changed have their
 |---|---|---|
 | Screens | Next.js 16.5 (App Router), React 19, plain CSS with tokens, own controls | `app/sutradhar`, `src/ui` |
 | API | One entry for each route, with the right it needs and what agents may do with it | `src/server/api` |
-| Connector | MCP over streamable HTTP, OAuth 2.1 with PKCE; 66 tools, 4 skills | `src/server/agent` |
+| Connector | MCP over streamable HTTP, OAuth 2.1 with PKCE; 68 tools, 4 skills | `src/server/agent` |
 | Data | Postgres 17 online, PGlite on a computer and in most tests; own tables begin with `sd_` | `src/server/db` |
 | Museums | Manifest, gate and ledger, made by script from each repository | `museums`, `scripts/museums` |
 | Proof | Types, rules, tests, build; every screen photographed and checked in Chrome | `tests`, `.github/workflows` |

@@ -1,6 +1,6 @@
 /** What every agent and every translation of a museum is told: its manner of writing, and its words that stay or are always said the same way. */
 import 'server-only'
-import type { House, Term } from '@/shared/types'
+import type { House, HouseText, Term } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { json, nowIso, type Q } from '../db'
 import { bad, clash } from '../errors'
@@ -26,8 +26,9 @@ function readTerms(m: MuseumInfo, v: unknown): Term[] {
     return { word, about: text(x?.about, `${at}.about`, 300), never, in: Object.fromEntries(said) as Record<string, string> }
   })
 }
+export const readHouse = (m: MuseumInfo, b: Record<string, unknown>): HouseText => ({ style: text(b.style, 'style', 5000), glossary: readTerms(m, b.glossary ?? []) })
 async function put(c: Call): Promise<House> {
-  const b = await c.json(), m = c.museum.id, style = text(b.style, 'style', 5000), glossary = readTerms(c.museum, b.glossary ?? [])
+  const b = await c.json(), m = c.museum.id, { style, glossary } = readHouse(c.museum, b)
   await c.db.tx(async (q) => {
     await q.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [72_2707, m])
     const was = await houseOf(q, m)

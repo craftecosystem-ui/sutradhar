@@ -135,7 +135,7 @@ test('an agent proposes, and nothing a visitor sees moves; what it wrote says wh
 
 test('publishing, deleting for good, money and access are refused to every agent, at every address', async () => {
   const t = `Bearer ${await tokenOf('read propose draft')}`, never = ROUTES.filter((r) => r.agents === 'never' && r.for !== 'open').map((r) => `${r.method} ${r.path}`)
-  for (const must of ['POST /museums/:m/publish', 'POST /museums/:m/batches/:n/back', 'DELETE /museums/:m/batches/:n', 'DELETE /museums/:m/files/:id', 'DELETE /museums/:m/comments/:id', 'PATCH /museums/:m/comments/:id', 'PATCH /museums/:m/prints/:id', 'GET /museums/:m/enquiries', 'POST /people', 'PATCH /people', 'DELETE /people', 'PATCH /roles', 'POST /connect/:id', 'DELETE /connections/:id', 'PATCH /me'])
+  for (const must of ['POST /museums/:m/publish', 'POST /museums/:m/batches/:n/back', 'DELETE /museums/:m/batches/:n', 'DELETE /museums/:m/comments/:id', 'PATCH /museums/:m/comments/:id', 'PATCH /museums/:m/prints/:id', 'GET /museums/:m/enquiries', 'POST /people', 'PATCH /people', 'DELETE /people', 'PATCH /roles', 'POST /connect/:id', 'DELETE /connections/:id', 'PATCH /me'])
     assert.ok(never.includes(must), must)
   await ask('GET', '/museums', t) // the first use of a token is noted on it
   const was = await photograph(db)

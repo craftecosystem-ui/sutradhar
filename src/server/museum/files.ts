@@ -183,9 +183,11 @@ export async function note(c: Call): Promise<FileRow> {
 
 /** Into the bin. Its bytes stay where they are until an owner removes it for good. */
 export async function remove(c: Call): Promise<{ ok: true }> {
-  const r = await one(c), { shown, waiting } = await usesOf(c.db, c.museum, r), a = actorOf(c.who, c.museum.id), m = c.museum.id
+  const r = await one(c), { uses, shown, waiting } = await usesOf(c.db, c.museum, r), a = actorOf(c.who, c.museum.id), m = c.museum.id
   if (shown) return clash('Visitors are looking at this now. Publish the museum without it first.')
   if (waiting) return clash('A change that waits uses this file. Publish it or take it back first.')
+  // for a connection the rule is stricter: a person weighs what loses its picture
+  if (c.who.agent && uses.length) return clash(`“${uses[0].title}” uses this file. A person decides about it.`)
   await c.db.tx(async (q) => {
     await toBin(q, m, a, { kind: 'file', item: r.id, title: r.filename, says: r.folder === 'deepzoom' ? 'With all its tiles.' : '' }, [['id = $1 AND site = $2', [r.id, m]], ['museum = $1 AND scope = $2 AND key = $3', [m, NOTES, r.id]]])
     await studioLog(q, m, a, { action: 'media.delete', kind: 'media', id: r.id, line: `Deleted “${r.filename}” from the media library` })

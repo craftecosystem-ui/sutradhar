@@ -85,4 +85,4 @@ An owner can make a helper: a program with a key of its own that works while nob
 
 ## For who builds a program
 
-MCP over streamable HTTP at `/agent`, OAuth 2.1 with PKCE; the program is named by its metadata address or by registration. `/agent/server-card` says what there is before anybody connects. 66 tools and 4 skills (curating, labels, translating, checking). The details: [PLAN.md](PLAN.md#api-all-under-sutradharapi-json-errors--error-message-field-). What the directories of Claude and ChatGPT ask: [LISTING.md](LISTING.md).
+MCP over streamable HTTP at `/agent`, OAuth 2.1 with PKCE; the program is named by its metadata address or by registration. `/agent/server-card` says what there is before anybody connects. 68 tools and 4 skills (curating, labels, translating, checking). The details: [PLAN.md](PLAN.md#api-all-under-sutradharapi-json-errors--error-message-field-). What the directories of Claude and ChatGPT ask: [LISTING.md](LISTING.md).

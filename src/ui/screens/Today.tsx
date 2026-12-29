@@ -128,7 +128,7 @@ function Inside({ m }: { m: MuseumCard }) {
   const mine = [...Map.groupBy([...(drafts.data?.items ?? [])].filter((c) => c.by === me.person.email).sort((a, b) => b.id - a.id), (c) => `${c.type}/${c.exhibition ?? ''}/${c.item}`).values()].slice(0, 5)
   const first = man && kinds(man).find((t) => t.many && may(me, m.id, needs(man, t)))
   const waits = m.counts.drafts > 0
-  const ready = useGet<{ items: Prepared[] }>(path(['museums', m.id, 'prepared'])).data?.items.filter((p) => p.state === 'waiting' && (p.kind === 'publication' || may(me, m.id, 'people'))) ?? []
+  const ready = useGet<{ items: Prepared[] }>(path(['museums', m.id, 'prepared'])).data?.items.filter((p) => p.state === 'waiting' && (p.kind === 'publication' || may(me, m.id, p.kind === 'house' ? 'words' : 'people'))) ?? []
   return (
     <>
       <header className="today-head" style={{ backgroundImage: cssUrl(m.picture) }}>
@@ -154,7 +154,7 @@ function Inside({ m }: { m: MuseumCard }) {
       {asks || ready.length || more.length ? (
         <div className="line also">
           {asks ? <Link className="btn" href={to('/people')}><Icon name="person" size={18} />{asks} {asks === 1 ? 'person asks for access' : 'people ask for access'}</Link> : null}
-          {ready.length ? <Link className="btn" href={href(m.id, ready.some((p) => p.kind === 'publication') ? 'publishing' : 'tasks')}><Icon name="publish" size={18} />{ready.length} made ready for your yes</Link> : null}
+          {ready.length ? <Link className="btn" href={href(m.id, ready.some((p) => p.kind === 'publication') ? 'publishing' : ready.some((p) => p.kind === 'house') ? 'languages' : 'tasks')}><Icon name="publish" size={18} />{ready.length} made ready for your yes</Link> : null}
           {more.map(([n, what, slug]) => <Link key={slug} className="btn" href={href(m.id, slug)}><Icon name={PICTURE[slug]} size={18} />{n.toLocaleString('en-IN')} {what}</Link>)}
         </div>
       ) : null}

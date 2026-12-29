@@ -81,3 +81,29 @@ test('refused: what does not wait, a time gone by, another museum’s change, to
   for (let i = 0; i < 25; i++) if ((await call('prepare_publication', { museum: 'clay', ids: [id], why: 'x' })).isError) { assert.ok(i > 10); return }
   assert.fail('there is no end to it')
 })
+
+test('how the museum writes is only wished for: a person saves it, and hears when it was changed meanwhile', async () => {
+  await db.run("UPDATE sd_prepared SET state = 'set_aside' WHERE state = 'waiting'")
+  const house = async () => (await ask('GET', '/museums/clay/house', me)).body as { style: string; glossary: { word: string }[]; base: string }
+  const p = await fine('wish_house_style', { museum: 'clay', style: 'Short sentences.', glossary: [{ word: 'Surahi', never: true }], why: 'The labels differ' })
+  assert.deepEqual([p.kind, p.house?.style, p.house?.glossary[0].word, p.changed], ['house', 'Short sentences.', 'Surahi', []]); assert.deepEqual([(await house()).style, (await house()).base], ['', 'none'], 'nothing is told to anybody yet')
+  await refused('wish_house_style', { museum: 'clay', glossary: [{ word: 'Pot', in: { xx: 'x' } }], why: 'x' }, /no language/)
+  await grant(db, 'looks@example.org', 'clay', 'viewer'); const looks = await signIn(db, 'looks@example.org')
+  assert.equal((await ask('PATCH', `/museums/clay/prepared/${p.id}`, looks, { state: 'done' })).status, 403)
+  assert.equal((await ask('PUT', '/museums/clay/house', me, { style: 'Plain words.', glossary: [], base: 'none' })).status, 200)
+  assert.deepEqual(what((await ask('GET', `/museums/clay/prepared/${p.id}`, me)).body as PreparedNow), ['house'])
+  await refused('wish_house_style', { museum: 'clay', style: 'Plain words.', why: 'x' }, /writes already/)
+  assert.equal((await ask('PUT', '/museums/clay/house', me, { ...p.house, base: (await house()).base })).status, 200)
+  assert.equal((await ask('PATCH', `/museums/clay/prepared/${p.id}`, me, { state: 'done' })).body.state, 'done'); assert.equal((await house()).style, 'Short sentences.')
+})
+
+test('the same by hand: a curator makes a publication ready and asks for rules, and neither happens by it', async () => {
+  await grant(db, 'curator@example.org', 'clay', 'curator'); const cur = await signIn(db, 'curator@example.org'), id = await draft('a2', 'By hand'), n = await batches()
+  const p = (await ask('POST', '/museums/clay/prepared', cur, { kind: 'publication', ids: [id], note: 'By hand', why: 'For Monday' })).body as PreparedNow
+  assert.deepEqual([p.agent, p.by, p.note, p.state], [null, 'curator@example.org', 'By hand', 'waiting'])
+  const r = await ask('POST', '/museums/clay/prepared', cur, { kind: 'rules', on: ['second'], why: 'Two pairs of eyes' }); assert.equal(r.status, 201)
+  assert.equal((await ask('PUT', '/museums/clay/rules', cur, { on: ['second'] })).status, 403)
+  assert.equal(await batches(), n); assert.equal((await publish(me, 'clay', [id])).status, 200)
+  const list = (await ask('GET', '/museums/clay/prepared', me)).body.items as PreparedNow[]
+  assert.equal(list.find((x) => x.id === p.id)?.state, 'done')
+})
