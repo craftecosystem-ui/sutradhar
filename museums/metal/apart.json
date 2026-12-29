@@ -438,6 +438,7 @@
    "src/metal/engine/house.ts#TO_BELLS",
    "src/metal/engine/house.ts#UNDER",
    "src/metal/engine/house.ts#VOICE",
+   "src/metal/engine/house.ts#WALL",
    "src/metal/engine/inward.ts#FLOOR",
    "src/metal/engine/inward.ts#NEAR",
    "src/metal/engine/inward.ts#OPEN",
