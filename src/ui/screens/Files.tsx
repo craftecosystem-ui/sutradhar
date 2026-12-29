@@ -140,7 +140,9 @@ function Focus({ museum, f, pic, mayWrite }: { museum: string; f: FileAnswer; pi
   const [at, setAt] = useState<Spot | null>(null)
   const [busy, setBusy] = useState(false)
   const now = at ?? start
-  const save = async (v: Spot | null) => {
+  const save = async (to: Spot | null) => {
+    // a place set before may be finer than a museum takes
+    const v = to && (to.map((x) => Math.round(x * 1000) / 1000) as Spot)
     setBusy(true)
     try {
       const r = await change(museum, [{ type: 'value', id: LINE, path: scope, base: line!.base!, ...(v ? { value: v } : { op: 'unset' as const }) }])
