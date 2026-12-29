@@ -1,6 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { BinList } from '../Bin'
+import { BinList, GONE } from '../Bin'
+import { arrange, moment } from '../../../shared/order'
+import { useList } from '../../lib/useList'
+import { Order, Usual } from '../../shell/Order'
 import type { Manifest } from '../../../shared/manifest'
 import type { TrashItem } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
@@ -16,6 +19,7 @@ import { when } from '../../lib/when'
 export function Trash({ museum, manifest, onClose, onBack }: { museum: string; manifest: Manifest; onClose: () => void; onBack: () => void }) {
   const toast = useToast()
   const [busy, setBusy] = useState('')
+  const by = useList('trash', '', null), { sort, down } = by.said
   const got = useGet<{ items: TrashItem[] }>(path(['museums', museum, 'trash']))
   const back = async (t: TrashItem) => {
     setBusy(t.type + t.id)
@@ -36,7 +40,8 @@ export function Trash({ museum, manifest, onClose, onBack }: { museum: string; m
         {({ items }) =>
           items.length ? (
             <div className="rows">
-              {items.map((t) => (
+              {items.length > 1 ? <div className="filters"><Order ways={GONE} begin="made.down" list={by} /><Usual list={by} /></div> : null}
+              {arrange(items, { made: (t) => moment(t.at), name: (t) => t.title || t.id, by: (t) => t.by, kind: (t) => typeName(manifest, t.type) }, sort, !!down).map((t) => (
                 <div key={`${t.exhibition}/${t.type}/${t.id}`} className="line" style={{ padding: '10px 0' }}>
                   <span className="grow">
                     <span className="bold wrap">{t.title || t.id}</span>

@@ -9,8 +9,11 @@ import { api, words } from '../lib/api'
 import { to } from '../lib/base'
 import { mayAnywhere, useMe } from '../lib/me'
 import { know, refresh, useGet } from '../lib/useGet'
-import { rolesOf, shown, toCsv, VIEWS, type View } from '../lib/roster'
+import { rolesOf, shown, toCsv, VIEWS } from '../lib/roster'
 import { count, dayOf } from '../lib/when'
+import { arrange, moment, type By } from '../../shared/order'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual, type Way } from '../shell/Order'
 import { Title } from '../shell/Title'
 import { AddPeople } from './people/AddPeople'
 import { Decide } from './people/Decide'
@@ -20,6 +23,8 @@ export const RIGHT: Record<Right, string> = { read: 'Read everything', works: 'E
 export const STATE: Record<PersonRow['state'], string> = { active: 'Active', waiting: 'Waiting', refused: 'Refused', suspended: 'Suspended', ended: 'Time is over' }
 export const called = (p: PersonRow) => (p.pattern.startsWith('@') ? 'Everybody at ' + p.pattern.slice(1) : p.name || p.pattern)
 const STEP = 100
+const WAYS: Way[] = [{ key: 'own', name: 'As they are listed' }, { key: 'name', name: 'Name', ...NAME }, { key: 'made', name: 'Added', ...TIME }, { key: 'seen', name: 'Last here', ...TIME }, { key: 'by', name: 'Added by', ...NAME }, { key: 'state', name: 'State' }]
+const BY: By<PersonRow> = { name: called, made: (p) => moment(p.addedAt), seen: (p) => moment(p.lastSeen), by: (p) => p.addedBy, state: (p) => STATE[p.state] }
 
 export function People() {
   const gives = mayAnywhere(useMe(), 'people')
@@ -50,13 +55,10 @@ function Inside({ d }: { d: Answer }) {
   const [adding, setAdding] = useState(false)
   const [one, setOne] = useState<string | null>(null)
   const [ask, setAsk] = useState<{ p: PersonRow; take: boolean } | null>(null)
-  const [q, setQ] = useState('')
-  const [view, setView] = useState<View>('all')
-  const [museum, setMuseum] = useState('')
-  const [role, setRole] = useState('')
+  const by = useList('people', 'view museum role'), { museum = '', role = '', sort, down } = by.said, view = VIEWS.find((v) => v.value === by.said.view)?.value ?? 'all'
   const [most, setMost] = useState(STEP)
   const name = (id: string) => (id === '*' ? 'every museum' : (d.museums.find((m) => m.id === id)?.name ?? id))
-  const list = shown(d.people, { words: useDeferredValue(q), view, museum, role })
+  const list = arrange(shown(d.people, { words: useDeferredValue(by.text), view, museum, role }), BY, sort, !!down)
   const waiting = d.people.filter((p) => p.state === 'waiting').sort((a, b) => (a.askedAt ?? '').localeCompare(b.askedAt ?? ''))
   const open = d.people.find((p) => p.pattern === one)
   const roleName = (id: string) => d.roles.find((r) => r.id === id)?.name ?? id
@@ -117,19 +119,21 @@ function Inside({ d }: { d: Answer }) {
         </section>
       ) : null}
       <section className="stack" aria-label="Everybody on the list">
-        <Segments label="Which people" options={VIEWS.filter((v) => v.value === 'all' || v.value === view || shown(d.people, { words: '', view: v.value, museum: '', role: '' }).length)} value={view} onPick={setView} />
+        <Segments label="Which people" options={VIEWS.filter((v) => v.value === 'all' || v.value === view || shown(d.people, { words: '', view: v.value, museum: '', role: '' }).length)} value={view} onPick={(v) => by.put({ view: v === 'all' ? '' : v })} />
         <div className="line end">
           <div style={{ flex: '2 1 240px', maxWidth: 380 }}>
-            <TextField label="Find by name, address or note" type="search" value={q} onText={setQ} />
+            <TextField label="Find by name, address or note" type="search" value={by.text} onText={by.type} />
           </div>
           {d.museums.length > 1 ? (
             <div style={{ flex: '1 1 180px', maxWidth: 260 }}>
-              <SelectField label="Museum" value={museum} empty="All" options={d.museums.map((m) => ({ value: m.id, label: m.name }))} onPick={setMuseum} />
+              <SelectField label="Museum" value={museum} empty="All" options={d.museums.map((m) => ({ value: m.id, label: m.name }))} onPick={(v) => by.put({ museum: v })} />
             </div>
           ) : null}
           <div style={{ flex: '1 1 150px', maxWidth: 220 }}>
-            <SelectField label="Role" value={role} empty="All" options={d.roles.map((r) => ({ value: r.id, label: r.name }))} onPick={setRole} />
+            <SelectField label="Role" value={role} empty="All" options={d.roles.map((r) => ({ value: r.id, label: r.name }))} onPick={(v) => by.put({ role: v })} />
           </div>
+          <Order ways={WAYS} begin="own" list={by} />
+          <Usual list={by} />
           <div role="status" className="mute" style={{ minHeight: 44, display: 'flex', alignItems: 'center' }}>
             {list.length} of {d.people.length - waiting.length}
           </div>

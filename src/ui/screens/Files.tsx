@@ -21,25 +21,27 @@ import { api, path, words } from '../lib/api'
 import { may, useMe } from '../lib/me'
 import { recordHref, useMuseumId } from '../lib/museum'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
-import { refresh, useGet, useLate } from '../lib/useGet'
+import { refresh, useGet } from '../lib/useGet'
 import { size, when } from '../lib/when'
 import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual, type Way } from '../shell/Order'
 import { useSide } from '../shell/side'
 import { Title } from '../shell/Title'
 
 const KINDS = [{ value: 'model', label: '3D model' }, { value: 'image', label: 'Picture' }, { value: 'video', label: 'Video' }, { value: 'audio', label: 'Sound' }, { value: 'other', label: 'Other' }]
+const WAYS: Way[] = [{ key: 'made', name: 'Added', ...TIME }, { key: 'name', name: 'Name', ...NAME }, { key: 'size', name: 'Size', down: 'largest first', up: 'smallest first' }, { key: 'kind', name: 'Kind' }]
 export function Files() {
   const museum = useMuseumId()
+  return <Inside key={museum} museum={museum} />
+}
+function Inside({ museum }: { museum: string }) {
   const me = useMe()
   const url = useSearchParams()
-  const [q, setQ] = useState('')
-  const late = useLate(q.trim())
-  const [kind, setKind] = useState('')
-  const [folder, setFolder] = useState('')
+  const list = useList('files.' + museum, 'kind folder use'), { q = '', kind = '', folder = '', use = '', sort = '', down = '' } = list.said, setFolder = (v: string) => list.put({ folder: v }), idle = use === 'idle'
   const [made, setMade] = useState<string[]>([])
   const [on, setOn] = useState<string | null>(url.get('id'))
   const [turn, setTurn] = useState(0)
-  const [idle, setIdle] = useState(false)
   const [asks, setAsks] = useState(false)
   const o = useFileOptions(museum)
   const into = useSide()
@@ -55,12 +57,14 @@ export function Files() {
       <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main drop museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
       <LookOnly museum={museum} />
       <div className="filters">
-        <Seek label="Find a file" hint="Name of the file" value={q} onText={setQ} />
+        <Seek label="Find a file" hint="Name of the file" value={list.text} onText={list.type} />
         {folders.length ? <Pill label="Folder" empty="Every folder" value={folder} options={folders.map((f) => ({ value: f, label: f }))} onPick={setFolder} /> : null}
-        <Pill label="Kind" empty="Every kind" value={kind} options={KINDS} onPick={setKind} />
-        <Pill label="Use" empty="Used or not" value={idle ? 'idle' : ''} options={[{ value: 'idle', label: 'Only what nobody uses' }]} onPick={(v) => setIdle(v === 'idle')} />
+        <Pill label="Kind" empty="Every kind" value={kind} options={KINDS} onPick={(v) => list.put({ kind: v })} />
+        <Pill label="Use" empty="Used or not" value={idle ? 'idle' : ''} options={[{ value: 'idle', label: 'Only what nobody uses' }]} onPick={(v) => list.put({ use: v })} />
+        <Order ways={WAYS} begin="made.down" list={list} />
+        <Usual list={list} />
       </div>
-      <FileGrid museum={museum} query={{ q: late, kind, folder, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} begin={<Beginning title="No files yet" act={<div className="line" style={{ justifyContent: 'center' }}>{writes && !look ? <Uploads museum={museum} onDone={sent} /> : null}<Link className="btn" href={href(museum, 'content')}>See the works and their pictures</Link></div>}>{writes && !look ? 'Drop pictures, sounds or models anywhere on this page, or choose them from this computer. ' : ''}The pictures the museum came with stand with its works.</Beginning>} />
+      <FileGrid museum={museum} query={{ q, kind, folder, sort, down, ...(idle ? { unused: '1' } : {}) }} chosen={on ?? ''} onPick={(f) => setOn(f.id)} turn={turn} begin={<Beginning title="No files yet" act={<div className="line" style={{ justifyContent: 'center' }}>{writes && !look ? <Uploads museum={museum} onDone={sent} /> : null}<Link className="btn" href={href(museum, 'content')}>See the works and their pictures</Link></div>}>{writes && !look ? 'Drop pictures, sounds or models anywhere on this page, or choose them from this computer. ' : ''}The pictures the museum came with stand with its works.</Beginning>} />
       {on ? (
         <SidePanel into={into} title="File" onClose={() => setOn(null)}>
           <div className="side-body">

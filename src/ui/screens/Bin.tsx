@@ -8,10 +8,15 @@ import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
 import { refresh, useGet } from '../lib/useGet'
 import { when } from '../lib/when'
+import { arrange, moment } from '../../shared/order'
+import { Pill } from '../controls/Select'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual, type Way } from '../shell/Order'
 
 const KIND: Record<BinKind, string> = { file: 'File', exhibition: 'Exhibition', story: 'Story', task: 'Task', copy: 'Safety copy', comment: 'Comment', print: 'Print', enquiry: 'Order or enquiry' }
 const BACK: Partial<Record<BinKind, string>> = { exhibition: ' It is hidden until you show it.', print: ' It waits to be looked at again.' }
 
+export const GONE: Way[] = [{ key: 'made', name: 'Deleted', ...TIME }, { key: 'name', name: 'Name', ...NAME }, { key: 'by', name: 'By whom', ...NAME }, { key: 'kind', name: 'Kind' }]
 /** What was deleted. `kinds`: only these, where a screen shows only these; the whole bin stands on System. */
 export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: readonly BinKind[]; onBack: () => void }) {
   const toast = useToast()
@@ -19,6 +24,7 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
   const got = useGet<{ items: BinItem[] }>(key)
   const [busy, setBusy] = useState('')
   const [ask, setAsk] = useState<BinItem | null>(null)
+  const by = useList('bin', 'kind', null), { sort, down } = by.said
   const back = async (x: BinItem) => {
     setBusy(x.id)
     try {
@@ -35,12 +41,20 @@ export function BinList({ museum, kinds, onBack }: { museum: string; kinds?: rea
     <>
       <Loaded got={got} what="Reading the bin">
         {({ items }) => {
-          const list = kinds ? items.filter((x) => kinds.includes(x.kind)) : items
+          const all = kinds ? items.filter((x) => kinds.includes(x.kind)) : items, there = [...new Set(all.map((x) => x.kind))], kind = there.find((k) => k === by.said.kind) ?? ''
+          const list = arrange(all.filter((x) => !kind || x.kind === kind), { made: (x) => moment(x.at), name: (x) => x.title, by: (x) => x.by, kind: (x) => KIND[x.kind] }, sort, !!down)
           return !list.length ? (
             <p>The bin is empty.</p>
           ) : (
             <div className="rows">
               <LookOnly museum={museum} />
+              {all.length > 1 ? (
+                <div className="filters">
+                  {there.length > 1 ? <Pill label="Kind" value={kind} empty="Every kind" options={there.map((k) => ({ value: k, label: KIND[k] }))} onPick={(v) => by.put({ kind: v })} /> : null}
+                  <Order ways={GONE} begin="made.down" list={by} />
+                  <Usual list={by} />
+                </div>
+              ) : null}
               {list.map((x) => (
                 <div key={x.id} className="line" style={{ padding: '10px 0' }}>
                   <span className="grow wrap" style={{ flexBasis: 200 }}>

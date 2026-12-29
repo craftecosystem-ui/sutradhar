@@ -34,6 +34,8 @@ test('in the address stand the choices of this list, beside what else is there; 
   assert.equal(saidIn(new URLSearchParams('all=1'), keys), null)
   assert.deepEqual(saidIn(new URLSearchParams('all=1&sort=name&down=1'), keys), { sort: 'name', down: '1' })
   assert.equal(renewed('?all=1&sort=name&down=1', keys, { state: 'live' }), 'all=1&state=live'); assert.equal(renewed('?sort=name', keys, {}), '')
+  // two lists on one page do not take each other's words
+  assert.deepEqual(saidIn(new URLSearchParams('sort=name&past.sort=made'), keys, 'past.'), { sort: 'made' }); assert.equal(renewed('?sort=name', keys, { sort: 'made' }, 'past.'), 'sort=name&past.sort=made')
   assert.equal(lineOf({ state: 'live', sort: 'name', q: 'bell', down: '' }), 'sort=name&state=live')
 })
 test('both directions of a way have their words', () => assert.deepEqual(waysOf([{ key: 'opened', name: 'Opened', ...TIME }, { key: 'name', name: 'Name', ...NAME }, { key: 'own', name: 'Own order' }]).map((x) => `${x.value}: ${x.label}`), ['opened.down: Opened, newest first', 'opened: Opened, oldest first', 'name: Name, A to Z', 'name.down: Name, Z to A', 'own: Own order']))

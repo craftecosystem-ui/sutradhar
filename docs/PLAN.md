@@ -118,6 +118,26 @@ What a museum keeps for its admins (stone: lifting a hold) needs editor or owner
 Museums stand everywhere with the one that opened last first, then those that have not opened, the newest first (`src/shared/order.ts`, for the server, the screen and the connector). `GET /museums?sort&down&state&craft&q` gives another order: `opened`, `name`, `changed` (the last change drafted or published here), `made`, `works`, `own`; without `down=1` the smallest, oldest or A first. What is not known is last both ways. The owners’ own order is `PATCH /museums/:m { place }`. A museum opens on the day it first goes live, or on the day `PATCH … { opened }` says.
 How a list is sorted and narrowed stands in the address and is kept with the person (`prefs.lists`, `src/ui/lib/useList.ts`), but for the words typed; an address that says something goes first, and “As usual” takes it all back. Proved in `tests/server/order.test.ts`, `tests/ui/order.test.ts` and the scene `museums`.
 
+Every other list takes `sort`, `down=1` and mostly `q` in the same way, and the connector's tools have the same arguments. Another `sort` than these is refused; what is not known is last both ways. Without `sort` each list stands as it always did.
+
+| List | `sort` | Narrowed by |
+|---|---|---|
+| `…/records` | `title`, `changed`, `changedBy`, `room`, `stand`, `state`, the path of a field | type, room, state, `by` (who changed it last), empty, q |
+| `…/files` | `name`, `made`, `size`, `kind` | kind, folder, unused, q |
+| `…/changes` | `made`, `changed`, `name`, `by`, `kind`, `state` | state, job, mine, by, type, q |
+| `…/batches` | `made` | state, by, q |
+| `…/points` | `made`, `changed`, `by`, `room`, `kind`, `state` | room, state, mends, job, by, q |
+| `…/tasks` | `name`, `made`, `changed`, `due`, `who`, `by` | column, who, q |
+| `…/jobs` | `made`, `changed`, `name`, `by`, `state` | state, by, q |
+| `…/stories` | `made`, `changed`, `name`, `length`, `state` | state, lang, q |
+| `…/comments` | `made`, `name` | hidden, q |
+| `…/prints` | `made`, `name`, `kind`, `state` | status, q |
+| `…/enquiries` | `made`, `changed`, `name`, `kind`, `state` | state, q |
+| `…/bin`, `…/trash` | `made` (when it was deleted), `name`, `by`, `kind` | the bin: kind |
+| `/log` | `made` | museum, by, kind, id, agent, q |
+
+When a work was first made is not kept by the museums, so works cannot be sorted by it. Proved in `tests/server/lists.test.ts` and the scenes `files`, `content-changed` and `tasks`.
+
 `GET /museums/:m/manifest` · `GET /museums/:m/records?type&q&room&state&cursor` · `GET /museums/:m/records/:type/:id` (published, draft, where each value comes from)
 `POST /museums/:m/changes` `{ edits: [{ type, id, path, value, base }], proposal? }` · `GET /museums/:m/changes?state` · `POST /museums/:m/changes/decide` `{ ids, take }` · `DELETE /museums/:m/changes/:id`
 

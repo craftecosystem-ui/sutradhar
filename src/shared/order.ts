@@ -36,3 +36,12 @@ export const hasWords = (text: string, q: string) => { const t = text.toLowerCas
 export const narrowed = <T extends Pick<MuseumCard, 'name' | 'craft' | 'state'>>(all: readonly T[], { state, craft, q }: MuseumLook): T[] =>
   all.filter((m) => (!state || m.state === state) && (!craft || m.craft.toLowerCase() === craft.toLowerCase()) && (!q || hasWords(`${m.name} ${m.craft} ${MUSEUM_STATE[m.state]}`, q)))
 export const look = <T extends Sortable & Pick<MuseumCard, 'craft' | 'state'>>(all: readonly T[], l: MuseumLook): T[] => inOrder(narrowed(all, l), l.sort, l.down)
+
+/** A list that is there whole, by one of its ways: a text by its letters, a number by its size (a time is one). Without `sort`: as it came. */
+export type By<T> = Record<string, (x: T) => string | number | null | undefined>
+export function arrange<T>(all: readonly T[], by: By<T>, sort?: string | null, down = false): T[] {
+  const of = sort && Object.hasOwn(by, sort) ? by[sort] : null, compare = (a: string | number, b: string | number) => (typeof a === 'number' && typeof b === 'number' ? a - b : byName(String(a), String(b)))
+  return of ? [...all].sort((a, b) => known(of(a) === '' ? null : of(a), of(b) === '' ? null : of(b), compare, down)) : [...all]
+}
+/** A moment as a number, to be sorted by. */
+export const moment = (x: string | null | undefined) => (x ? Date.parse(x) : null)

@@ -13,17 +13,17 @@ import { know } from './useGet'
 
 export type Said = Record<string, string>
 /** What of an address or of a kept line belongs to this list; null: nothing. */
-export function saidIn(q: URLSearchParams, keys: readonly string[]): Said | null {
-  const all = keys.flatMap((k) => { const v = q.get(k); return v ? [[k, v] as const] : [] })
+export function saidIn(q: URLSearchParams, keys: readonly string[], before = ''): Said | null {
+  const all = keys.flatMap((k) => { const v = q.get(before + k); return v ? [[k, v] as const] : [] })
   return all.length ? Object.fromEntries(all) : null
 }
 /** The line that is kept, without the words typed; '' when all is as usual. */
 export const lineOf = (said: Said) => new URLSearchParams(Object.entries(said).filter(([k, v]) => v && k !== 'q').sort(([a], [b]) => (a < b ? -1 : 1))).toString()
 /** The address with this list's part of it renewed and all else left as it was. */
-export function renewed(search: string, keys: readonly string[], said: Said): string {
+export function renewed(search: string, keys: readonly string[], said: Said, before = ''): string {
   const n = new URLSearchParams(search)
-  for (const k of keys) if (said[k]) n.set(k, said[k])
-    else n.delete(k)
+  for (const k of keys) if (said[k]) n.set(before + k, said[k])
+    else n.delete(before + k)
   return n.toString()
 }
 
@@ -37,23 +37,27 @@ export interface List {
   other: boolean
   usual: () => void
 }
-/** `name`: under which it is kept. `filters`: the names in the address beside sort, down and q; a list of literals. */
-export function useList(name: string, filters: string): List {
-  const me = useMe(), url = useSearchParams()
+/** `name`: under which it is kept. `filters`: the names in the address beside sort, down and q; a list of literals. `at`: where the address
+ * names it, for one of several lists on a page: "past" gives `past.sort`. null: not in the address, for a list in a dialog.
+ * A list of one museum has the museum in its name, and the screen a key: what narrows it is not there in another one. */
+export function useList(name: string, filters: string, at: string | null = ''): List {
+  const me = useMe(), url = useSearchParams(), before = at ? at + '.' : '', here = at === null
   const keys = useMemo(() => ['sort', 'down', 'q', ...filters.split(' ').filter(Boolean)], [filters])
   const [kept, setKept] = useState(me.prefs.lists?.[name] ?? '')
-  const said = useMemo(() => saidIn(new URLSearchParams(url), keys) ?? saidIn(new URLSearchParams(kept), keys) ?? {}, [url, kept, keys])
+  const [own, setOwn] = useState<Said | null>(null)
+  const said = useMemo(() => own ?? (here ? null : saidIn(new URLSearchParams(url), keys, before)) ?? saidIn(new URLSearchParams(kept), keys) ?? {}, [own, here, url, kept, keys, before])
   const [text, setText] = useState(said.q ?? '')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined), turn = useRef(0), now = useRef(said)
   useEffect(() => { now.current = said }, [said])
   useEffect(() => () => clearTimeout(timer.current), [])
   const write = useCallback((next: Said) => {
     now.current = next
-    const s = renewed(window.location.search, keys, next)
+    if (here) return setOwn(next)
+    const s = renewed(window.location.search, keys, next, before)
     if (s !== window.location.search.slice(1)) window.history.replaceState(null, '', window.location.pathname + (s ? '?' + s : ''))
-  }, [keys])
+  }, [keys, here, before])
   // opened as it was left: the address says so too, or a copied link would show another order
-  useEffect(() => { if (!saidIn(new URLSearchParams(window.location.search), keys) && Object.keys(now.current).length) write(now.current) }, [keys, write])
+  useEffect(() => { if (!here && !saidIn(new URLSearchParams(window.location.search), keys, before) && Object.keys(now.current).length) write(now.current) }, [keys, write, here, before])
   const put = useCallback((p: Said) => {
     const next = Object.fromEntries(Object.entries({ ...now.current, ...p }).filter(([, v]) => v)), line = lineOf(next), mine = ++turn.current
     write(next)

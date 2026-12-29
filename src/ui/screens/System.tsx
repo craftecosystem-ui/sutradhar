@@ -13,6 +13,9 @@ import { STATE, useManifest, useMuseum, useMuseumId } from '../lib/museum'
 import { safeUrl } from '../lib/safeUrl'
 import { know, refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { useList } from '../lib/useList'
+import { Order, TIME, Usual } from '../shell/Order'
+import { Seek } from '../shell/Seek'
 import { when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { Copies } from './system/Copies'
@@ -108,22 +111,24 @@ function Inside({ m }: { m: Museum }) {
         <Privacy museum={m.id} />
         <Outside museum={m.id} />
       </div>
-      <Log museum={m.id} />
+      <Log key={m.id} museum={m.id} />
     </>
   )
 }
 function Log({ museum }: { museum: string }) {
-  const [agents, setAgents] = useState(false)
-  const [by, setBy] = useState('')
-  const l = usePages<LogEntry>(path(['log'], { museum, by, agent: agents ? '1' : '' }))
+  const list = useList('log.' + museum, 'by agent', 'log'), { q = '', by = '', agent = '', sort = '', down = '' } = list.said
+  const l = usePages<LogEntry>(path(['log'], { museum, by, agent, q, sort, down }))
   // whoever did one of the last two hundred things can be chosen
   const people = [...new Set((useGet<{ items: LogEntry[] }>(path(['log'], { museum, limit: 200 })).data?.items ?? []).flatMap((e) => e.by ?? []))].sort()
   return (
     <section aria-labelledby="lo" className="stack">
       <h2 id="lo">Who did what</h2>
-      <div className="line">
-        <Pill label="Person" empty="Everybody" value={by} options={people.map((x) => ({ value: x, label: x }))} onPick={setBy} />
-        <Tick label="Only what agents did" checked={agents} onFlip={setAgents} />
+      <div className="filters">
+        <Seek label="Find what was done" hint="Words of a line" value={list.text} onText={list.type} />
+        <Pill label="Person" empty="Everybody" value={by} options={people.map((x) => ({ value: x, label: x }))} onPick={(v) => list.put({ by: v })} />
+        <Order ways={[{ key: 'made', name: 'Done', ...TIME }]} begin="made.down" list={list} />
+        <Usual list={list} />
+        <Tick label="Only what agents did" checked={!!agent} onFlip={(v) => list.put({ agent: v ? '1' : '' })} />
       </div>
       {l.data ? (
         l.data.length ? (
@@ -140,7 +145,7 @@ function Log({ museum }: { museum: string }) {
             ))}
           </ol>
         ) : (
-          <p>Nothing yet.</p>
+          <p>{q || by || agent ? 'Nothing fits.' : 'Nothing yet.'}</p>
         )
       ) : l.error ? (
         <Refused error={l.error} again={l.again} />

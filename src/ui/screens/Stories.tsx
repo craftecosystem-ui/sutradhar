@@ -28,6 +28,9 @@ import { PutStory } from './stories/Put'
 import { TakeOff, takeOffNow } from './stories/TakeOff'
 import { refresh, useGet, type Got } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual } from '../shell/Order'
 import { count, dayOf, when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { apiAt } from '../lib/base'
@@ -42,9 +45,9 @@ export function Stories() {
 function Inside({ museum, m }: { museum: string; m: Manifest }) {
   const url = useSearchParams()
   const works = may(useMe(), museum, 'works')
-  const [state, setState] = useState<StoryState | ''>('')
+  const list = useList('stories.' + museum, 'state lang'), { q = '', state = '', lang = '', sort = '', down = '' } = list.said
   const [asks, setAsks] = useState(false)
-  const l = usePages<Story>(works ? path(['museums', museum, 'stories'], { state }) : null)
+  const l = usePages<Story>(works ? path(['museums', museum, 'stories'], { q, state, lang, sort, down }) : null)
   const invites = useGet<{ items: Invite[] }>(works ? path(['museums', museum, 'invites']) : null)
   if (!works)
     return (
@@ -59,9 +62,15 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       <Title right={<><Bin museum={museum} kinds={['story']} onBack={l.again} /><button type="button" className="btn main" onClick={() => setAsks(true)}>Ask a maker</button></>}>Stories from makers</Title>
       <TakeOff museum={museum} />
       <p>A maker speaks on their own telephone by your link, or tells you in person. Nothing is shown to visitors before the maker has said yes.</p>
-      <div className="filters"><Pill label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={setState} /></div>
+      <div className="filters">
+        <Seek label="Find a story" hint="What it is about, or its words" value={list.text} onText={list.type} />
+        <Pill label="Show" value={state} empty="All stories" options={(Object.keys(STATES) as StoryState[]).map((s) => ({ value: s, label: STATES[s] }))} onPick={(v) => list.put({ state: v })} />
+        <Pill label="Language" value={lang} empty="Every language" options={m.languages.map((x) => ({ value: x.id, label: x.name }))} onPick={(v) => list.put({ lang: v })} />
+        <Order ways={[{ key: 'made', name: 'Told', ...TIME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'name', name: 'What it is about', ...NAME }, { key: 'length', name: 'Length', down: 'longest first', up: 'shortest first' }]} begin="made.down" list={list} />
+        <Usual list={list} />
+      </div>
       {l.data?.map((s) => <One key={s.id} museum={museum} m={m} s={s} invite={invites.data?.items.find((i) => i.id === s.invite)} open={s.id === first} again={l.again} />)}
-      {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? (state ? <p>No story is in this state.</p> : <Beginning title="No story yet" act={<button type="button" className="btn" onClick={() => setAsks(true)}><Icon name="plus" size={18} />Make a link for a maker</button>}>A maker opens it on a telephone and speaks of a work.</Beginning>) : null}
+      {l.error ? <Refused error={l.error} again={l.again} /> : !l.data ? <Wait /> : !l.data.length ? (q || state || lang ? <p>No story fits.</p> : <Beginning title="No story yet" act={<button type="button" className="btn" onClick={() => setAsks(true)}><Icon name="plus" size={18} />Make a link for a maker</button>}>A maker opens it on a telephone and speaks of a work.</Beginning>) : null}
       {l.next ? (
         <div>
           <button type="button" className="btn" disabled={l.busy} onClick={l.more}>

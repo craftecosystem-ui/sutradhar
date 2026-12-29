@@ -264,6 +264,9 @@ export type RecordState =
 
 /** A row of the table on Content. */
 export interface RecordRow {
+  /** In lists: when it was last changed and by whom, the drafts in it counted too. */
+  changedAt?: string | null
+  changedBy?: string | null
   type: string
   id: string
   exhibition: string | null
@@ -284,11 +287,12 @@ export interface RecordRow {
   updatedBy: string | null
 }
 /**
- * GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit&sort&down&empty
- * `sort`: title, room, stand, state or the path of a field; `down=1` turns it round. `empty`: the path of a field that has no
+ * GET /museums/:m/records?type&q&room&state&exhibition&cursor&limit&sort&down&empty&by
+ * `sort`: title, room, stand, state, changed, changedBy (the last change, drafts counted) or the path of a field; `down=1` turns it round; `by`: only what this address changed last. `empty`: the path of a field that has no
  * value of its own, also in a language ("i18n.ta.title").
  */
-export type Records = Page<RecordRow>
+/** `people`: who changed the records asked for last, before `by` is looked at. */
+export type Records = Page<RecordRow> & { people?: string[] }
 
 /** Where the value of a field comes from. */
 export type ValueFrom =

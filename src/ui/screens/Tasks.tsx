@@ -18,12 +18,22 @@ import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { dayOf } from '../lib/when'
 import { Title } from '../shell/Title'
+import { arrange, hasWords, moment, type By } from '../../shared/order'
+import { Pill } from '../controls/Select'
+import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual, type Way } from '../shell/Order'
 import { Remarks } from './Remarks'
 import { RulesPart } from './RulesPart'
 
-
+const WAYS: Way[] = [{ key: 'own', name: 'As they were put' }, { key: 'due', name: 'Until', up: 'soonest first', down: 'latest first' }, { key: 'name', name: 'Name', ...NAME }, { key: 'who', name: 'Who', ...NAME }, { key: 'made', name: 'Written', ...TIME }, { key: 'changed', name: 'Last changed', ...TIME }]
+const BY: By<Task> = { due: (t) => moment(t.due), name: (t) => t.title, who: (t) => t.who, made: (t) => moment(t.at), changed: (t) => moment(t.updatedAt) }
 export function Tasks() {
   const museum = useMuseumId()
+  return <Inside key={museum} museum={museum} />
+}
+function Inside({ museum }: { museum: string }) {
+  const by = useList('tasks.' + museum, 'who'), { q = '', who = '', sort, down } = by.said
   const toast = useToast()
   const key = path(['museums', museum, 'tasks'])
   const got = useGet<{ items: Task[] }>(key)
@@ -55,9 +65,16 @@ export function Tasks() {
         {({ items }) => !items.length ? (
           <Beginning title="No task yet" act={<button type="button" className="btn" onClick={() => setOpen('new')}><Icon name="plus" size={18} />Write the first one</button>}>What is to be done, by whom and until when. A mark in a room or a finding of the check can become one too.</Beginning>
         ) : (
+          <>
+          <div className="filters">
+            <Seek label="Find a task" hint="Words of it, or a name" value={by.text} onText={by.type} />
+            <Pill label="Who" value={who} empty="Everybody" options={[...new Set(items.flatMap((t) => t.who || []))].sort().map((x) => ({ value: x, label: x }))} onPick={(v) => by.put({ who: v })} />
+            <Order ways={WAYS} begin="own" list={by} />
+            <Usual list={by} />
+          </div>
           <div className="board">
             {COLUMNS.map((c, n) => {
-              const list = items.filter((t) => columnOf(t) === n).sort((a, b) => a.sort - b.sort || b.at.localeCompare(a.at))
+              const list = arrange(items.filter((t) => columnOf(t) === n && (!who || t.who === who) && hasWords(`${t.title} ${t.who ?? ''}`, q)).sort((a, b) => a.sort - b.sort || b.at.localeCompare(a.at)), BY, sort, !!down)
               return (
                 <section key={c.id} aria-labelledby={'col-' + c.id} style={{ borderTop: `3px solid ${c.line}` }}>
                   <h2 id={'col-' + c.id}>
@@ -85,6 +102,7 @@ export function Tasks() {
               )
             })}
           </div>
+          </>
         )}
       </Loaded>
       <RulesPart museum={museum} />

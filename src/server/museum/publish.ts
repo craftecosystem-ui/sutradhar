@@ -18,6 +18,8 @@ import { askValues, isValue } from './controls'
 import { copyBefore } from './copies'
 import { apply, byRecord, conflictOf, isStale, lockMuseum, openChanges, type ChangeRow } from './drafts'
 import { actorOf, log, type Actor } from './log'
+import type { Param } from '../db'
+import { isDown, orderOf, wordsIn } from './order'
 import { labelOf, same, stable, titleOf } from './paths'
 import { gateFor, tryClean, type Held } from './records'
 import { findMuseum, lookOnly, type MuseumInfo } from './registry'
@@ -370,9 +372,10 @@ const toBatch = (b: BatchRow, live: number | null): Batch => ({
   records: b.held.map((h) => ({ type: h.type, id: h.id, title: h.title, op: h.op })),
 })
 export async function batches(c: Call): Promise<Batches> {
-  const before = Number(c.url.searchParams.get('cursor')) || 1e9
+  const p = c.url.searchParams, up = !!orderOf(p, { made: 'number' }, 'number') && !isDown(p), params: Param[] = [c.museum.id, Number(p.get('cursor')) || (up ? 0 : 1e9)], put = (v: string) => { params.push(v); return `$${params.length}` }
+  const more = [...(p.get('state') ? [`state = ${put(p.get('state')!)}`] : []), ...(p.get('by') ? [`by_email = ${put(p.get('by')!)}`] : []), ...wordsIn(p, 'number, note, held::text', put)].map((x) => ' AND ' + x).join('')
   const [rows, last] = await Promise.all([
-    c.db.query<BatchRow>('SELECT * FROM sd_batches WHERE museum = $1 AND number < $2 ORDER BY number DESC LIMIT 51', [c.museum.id, before]),
+    c.db.query<BatchRow>(`SELECT * FROM sd_batches WHERE museum = $1 AND number ${up ? '>' : '<'} $2${more} ORDER BY number ${up ? 'ASC' : 'DESC'} LIMIT 51`, params),
     c.db.one<{ n: number | null }>("SELECT max(number) AS n FROM sd_batches WHERE museum = $1 AND state = 'published'", [c.museum.id]),
   ])
   // something in it was changed or taken back since: it would only fail when its hour comes

@@ -21,6 +21,9 @@ import { href } from '../lib/pages'
 import { cssUrl } from '../lib/safeUrl'
 import { useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual } from '../shell/Order'
 import { count, stay, when } from '../lib/when'
 import { Title } from '../shell/Title'
 import { boxOf, outlineOf } from './RoomPlan'
@@ -218,8 +221,8 @@ const Foot = ({ l, none }: { l: { data: unknown[] | undefined; next: string | nu
 )
 function Comments({ museum }: { museum: string }) {
   const me = useMe()
-  const [which, setWhich] = useState('')
-  const l = usePages<VisitorComment>(path(['museums', museum, 'comments'], { hidden: which }))
+  const list = useList('comments.' + museum, 'hidden', 'comments'), { q = '', hidden = '', sort = '', down = '' } = list.said
+  const l = usePages<VisitorComment>(path(['museums', museum, 'comments'], { hidden, q, sort, down }))
   const { busy, act } = useActs(l.again)
   const [ask, setAsk] = useState<VisitorComment | null>(null)
   const look = useLookOnly(museum)
@@ -227,7 +230,12 @@ function Comments({ museum }: { museum: string }) {
   const at = (c: VisitorComment) => path(['museums', museum, 'comments', c.id])
   return (
     <>
-      <div className="filters"><Pill label="Show" value={which} empty="All comments" options={[{ value: '0', label: 'Seen by visitors' }, { value: '1', label: 'Hidden' }]} onPick={setWhich} /></div>
+      <div className="filters">
+        <Seek label="Find a comment" hint="Name, or words of it" value={list.text} onText={list.type} />
+        <Pill label="Show" value={hidden} empty="All comments" options={[{ value: '0', label: 'Seen by visitors' }, { value: '1', label: 'Hidden' }]} onPick={(v) => list.put({ hidden: v })} />
+        <Order ways={[{ key: 'made', name: 'Written', ...TIME }, { key: 'name', name: 'Name', ...NAME }]} begin="made.down" list={list} />
+        <Usual list={list} />
+      </div>
       <div className="rows">
         {l.data?.map((c) => (
           <article key={c.id} className="line" style={{ padding: '14px 0', alignItems: 'flex-start' }}>
@@ -251,7 +259,7 @@ function Comments({ museum }: { museum: string }) {
           </article>
         ))}
       </div>
-      <Foot l={l} none="No comments." />
+      <Foot l={l} none={q || hidden ? 'No comment fits.' : 'No comments.'} />
       {ask ? <Sure title={`Put the comment by ${ask.name} in the bin?`} yes="Put in the bin" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>Visitors no longer see it. It can be put back from the bin.</p></Sure> : null}
     </>
   )
@@ -259,8 +267,9 @@ function Comments({ museum }: { museum: string }) {
 const PRINT = { pending: 'Waits', approved: 'On the wall', rejected: 'Not shown' }
 function Prints({ museum }: { museum: string }) {
   const me = useMe()
-  const [which, setWhich] = useState('pending')
-  const l = usePages<VisitorPrint>(path(['museums', museum, 'prints'], { status: which }))
+  // those that wait are shown first; “all” is what was chosen instead
+  const list = useList('prints.' + museum, 'status', 'prints'), { q = '', status = 'pending', sort = '', down = '' } = list.said, which = status === 'all' ? '' : status
+  const l = usePages<VisitorPrint>(path(['museums', museum, 'prints'], { status: which, q, sort, down }))
   const { busy, act } = useActs(l.again)
   const [ask, setAsk] = useState<VisitorPrint | null>(null)
   const look = useLookOnly(museum)
@@ -269,7 +278,12 @@ function Prints({ museum }: { museum: string }) {
   const set = (p: VisitorPrint, status: VisitorPrint['status'], said: string) => act(p.id, () => api(at(p), { method: 'PATCH', body: { status } }), said)
   return (
     <>
-      <div className="filters"><Pill label="Show" value={which} empty="All prints" options={Object.entries(PRINT).map(([value, label]) => ({ value, label }))} onPick={setWhich} /></div>
+      <div className="filters">
+        <Seek label="Find a print" hint="Name or motif" value={list.text} onText={list.type} />
+        <Pill label="Show" value={which} empty="All prints" options={Object.entries(PRINT).map(([value, label]) => ({ value, label }))} onPick={(v) => list.put({ status: v === 'pending' ? '' : v || 'all' })} />
+        <Order ways={[{ key: 'made', name: 'Sent', ...TIME }, { key: 'name', name: 'Name', ...NAME }, { key: 'kind', name: 'Motif', ...NAME }]} begin="made.down" list={list} />
+        <Usual list={list} />
+      </div>
       <div className="cards" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 24 }}>
         {l.data?.map((p) => (
           <article key={p.id} className="stack tight">
@@ -290,20 +304,25 @@ function Prints({ museum }: { museum: string }) {
           </article>
         ))}
       </div>
-      <Foot l={l} none={which === 'pending' ? 'No print waits.' : 'No prints.'} />
+      <Foot l={l} none={q ? 'No print fits.' : which === 'pending' ? 'No print waits.' : 'No prints.'} />
       {ask ? <Sure title="Put this print in the bin?" yes="Put in the bin" danger onClose={() => setAsk(null)} onYes={async () => { await api(at(ask), { method: 'DELETE' }); l.again() }}><p>It can be put back from the bin.</p></Sure> : null}
     </>
   )
 }
 const ENQUIRY = { new: 'New', answered: 'Answered', closed: 'Closed' }
 function Enquiries({ museum }: { museum: string }) {
-  const [which, setWhich] = useState('')
-  const l = usePages<Enquiry>(path(['museums', museum, 'enquiries'], { state: which }))
+  const list = useList('enquiries.' + museum, 'state', 'enquiries'), { q = '', state = '', sort = '', down = '' } = list.said
+  const l = usePages<Enquiry>(path(['museums', museum, 'enquiries'], { state, q, sort, down }))
   return (
     <>
-      <div className="filters"><Pill label="Show" value={which} empty="All" options={Object.entries(ENQUIRY).map(([value, label]) => ({ value, label }))} onPick={setWhich} /></div>
+      <div className="filters">
+        <Seek label="Find an order or enquiry" hint="Name, number or words" value={list.text} onText={list.type} />
+        <Pill label="Show" value={state} empty="All" options={Object.entries(ENQUIRY).map(([value, label]) => ({ value, label }))} onPick={(v) => list.put({ state: v })} />
+        <Order ways={[{ key: 'made', name: 'Sent', ...TIME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'name', name: 'Name', ...NAME }]} begin="made.down" list={list} />
+        <Usual list={list} />
+      </div>
       {l.data?.map((e) => <OneEnquiry key={e.id + e.updatedAt} museum={museum} e={e} again={l.again} />)}
-      <Foot l={l} none="No orders and no enquiries." />
+      <Foot l={l} none={q || state ? 'No order and no enquiry fits.' : 'No orders and no enquiries.'} />
     </>
   )
 }

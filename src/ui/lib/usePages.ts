@@ -14,11 +14,13 @@ interface S<T> {
   total: number | undefined
   error: ApiError | null
   busy: boolean
+  /** Who can be chosen, where the list says so. */
+  people?: string[]
 }
-type A<T> = { do: 'ask' } | { do: 'got'; key: string; page: Page<T>; more: boolean } | { do: 'failed'; error: ApiError; fresh: boolean }
+type A<T> = { do: 'ask' } | { do: 'got'; key: string; page: Page<T> & { people?: string[] }; more: boolean } | { do: 'failed'; error: ApiError; fresh: boolean }
 function reduce<T>(s: S<T>, a: A<T>): S<T> {
   if (a.do === 'ask') return { ...s, busy: true, error: null }
-  if (a.do === 'got') return { key: a.key, items: a.more ? [...(s.items ?? []), ...a.page.items] : a.page.items, next: a.page.next, total: a.page.total ?? (a.more ? s.total : undefined), error: null, busy: false }
+  if (a.do === 'got') return { key: a.key, items: a.more ? [...(s.items ?? []), ...a.page.items] : a.page.items, next: a.page.next, total: a.page.total ?? (a.more ? s.total : undefined), people: a.page.people ?? s.people, error: null, busy: false }
   return { ...s, items: a.fresh ? undefined : s.items, error: a.error, busy: false }
 }
 /** The lists shown last. Signing out loads the page anew, so nothing of a person stays here. */
@@ -66,5 +68,5 @@ export function usePages<T>(key: string | null, turn: unknown = 0) {
   const more = useCallback(() => {
     if (key && next && !busy && !error && shown === key) run(join(key, 'cursor=' + encodeURIComponent(next)), key, true)
   }, [key, next, busy, error, shown, run])
-  return { data: s.items, next, total: s.total, error, busy, more, again: bump }
+  return { data: s.items, next, total: s.total, people: s.people, error, busy, more, again: bump }
 }

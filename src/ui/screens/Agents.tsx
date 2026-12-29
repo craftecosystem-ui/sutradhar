@@ -16,6 +16,10 @@ import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
+import { Pill } from '../controls/Select'
+import { Seek } from '../shell/Seek'
+import { useList } from '../lib/useList'
+import { NAME, Order, TIME, Usual } from '../shell/Order'
 import { sayMade } from '../lib/made'
 import { Pictured } from './guide/Described'
 import { count, when } from '../lib/when'
@@ -49,7 +53,8 @@ export function Agents() {
   const unsure = (!paid && !services.error) || (!!key && !asks)
   const own = able && (who || 'own') === 'own'
   const [turn, setTurn] = useState(0)
-  const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
+  const asked = useList('jobs.' + museum, 'state', 'jobs'), { q = '', state = '', sort = '', down = '' } = asked.said
+  const l = usePages<Job>(path(['museums', museum, 'jobs'], { q, state, sort, down }), turn)
   const props = useGet<Page<Change>>(path(['museums', museum, 'changes'], { state: 'proposed', limit: 500 }))
   const open = Map.groupBy(props.data?.items ?? [], (c) => c.job ?? '')
   const [ask, setAsk] = useState('')
@@ -144,6 +149,14 @@ export function Agents() {
           </p>
         ) : null}
       </form>
+      {l.data?.length || q || state ? (
+        <div className="filters">
+          <Seek label="Find a task" hint="Words of it, or an agent" value={asked.text} onText={asked.type} />
+          <Pill label="State" value={state} empty="Any state" options={Object.entries(SAID).map(([value, label]) => ({ value, label: capital(label) }))} onPick={(v) => asked.put({ state: v })} />
+          <Order ways={[{ key: 'made', name: 'Asked', ...TIME }, { key: 'changed', name: 'Last changed', ...TIME }, { key: 'name', name: 'What was asked', ...NAME }]} begin="made.down" list={asked} />
+          <Usual list={asked} />
+        </div>
+      ) : null}
       {l.data ? (
         l.data.length ? (
           <div className="agent-tasks-room"><div className={'cols agent-tasks' + (picked ? ' picked' : '')}>
@@ -171,6 +184,8 @@ export function Agents() {
               </div>
             ) : null}
           </div></div>
+        ) : q || state ? (
+          <p>No task fits.</p>
         ) : (
           <Beginning title="Nothing has been asked yet">An agent looks, and proposes. Nothing in the museum changes until you take its proposal and publish it.</Beginning>
         )

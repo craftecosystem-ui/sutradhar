@@ -10,6 +10,7 @@ import { json, nowIso, type Db, type Param, type Q } from '../db'
 import { bad, clash, HttpError, notFound, notReady } from '../errors'
 import { toBin } from './bin'
 import { actorOf, log, studioLog, type Actor } from './log'
+import { fromOf, named, orderOf } from './order'
 import type { MuseumInfo } from './registry'
 import { titleOf } from './paths'
 import { onShow, hasReleases } from './release'
@@ -76,14 +77,15 @@ export async function list(c: Call): Promise<FilePage> {
   if (p.get('folder')) and('folder = ?', p.get('folder'))
   if (q) and("lower(filename) LIKE ? ESCAPE '\\'", `%${q.replace(/[\\%_]/g, '\\$&')}%`)
   if (p.get('unused') === '1') { const ids = await unusedOf(c.db, c.museum); and('id IN (SELECT jsonb_array_elements_text(?::jsonb))', json(ids)) }
+  const order = orderOf(p, { name: named('filename'), made: 'created_at', size: 'size', kind: 'mime' }, 'created_at DESC, id DESC'), from = order ? fromOf(p) : 0
   const total = (await c.db.one<{ n: number }>(`SELECT count(*) AS n FROM media WHERE ${where.join(' AND ')}`, params))!.n
-  if (p.get('cursor')) {
+  if (p.get('cursor') && !order) {
     const [at, id] = Buffer.from(p.get('cursor')!, 'base64url').toString().split(' ')
     if (!id || Number.isNaN(Date.parse(at))) return bad('That page cannot be found.', 'cursor')
     and('(created_at, id) < (?::timestamptz, ?)', at, id)
   }
-  const rows = await c.db.query<Row>(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id DESC LIMIT ${limit + 1}`, params), page = rows.slice(0, limit), ids = page.map((r) => r.id), n = await notes(c.db, c.museum.id, ids), made = await madeOf(c.db, c.museum.id, ids), last = page.at(-1)
-  return { items: page.map((r) => ({ ...toRow(c.museum.id, r, n.get(r.id)), ...(made.has(r.id) ? { made: made.get(r.id) } : {}) })), next: rows.length > limit && last ? Buffer.from(`${last.created_at} ${last.id}`).toString('base64url') : null, total }
+  const rows = await c.db.query<Row>(`SELECT * FROM media WHERE ${where.join(' AND ')} ORDER BY ${order ?? 'created_at DESC, id DESC'} LIMIT ${limit + 1} OFFSET ${from}`, params), page = rows.slice(0, limit), ids = page.map((r) => r.id), n = await notes(c.db, c.museum.id, ids), made = await madeOf(c.db, c.museum.id, ids), last = page.at(-1)
+  return { items: page.map((r) => ({ ...toRow(c.museum.id, r, n.get(r.id)), ...(made.has(r.id) ? { made: made.get(r.id) } : {}) })), next: rows.length > limit && last ? (order ? String(from + limit) : Buffer.from(`${last.created_at} ${last.id}`).toString('base64url')) : null, total }
 }
 
 /** Every text in `v` that names the file, with its place. */

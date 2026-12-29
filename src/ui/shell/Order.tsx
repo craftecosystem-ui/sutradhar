@@ -12,8 +12,8 @@ export const waysOf = (ways: readonly Way[]) => ways.flatMap((w) => {
   const up = { value: w.key, label: w.up ? `${w.name}, ${w.up}` : w.name }, down = { value: w.key + '.down', label: `${w.name}, ${w.down}` }
   return !w.down ? [up] : w.up === NAME.up ? [up, down] : [down, up]
 })
-export function Order({ ways, begin, list }: { ways: readonly Way[]; begin: string; list: List }) {
+export function Order({ ways, begin, list }: { ways: readonly Way[]; begin: string; list: Pick<List, 'said' | 'put'> }) {
   const all = waysOf(ways), { sort, down } = list.said
   return <Pill label="Sort" search={false} empty={all.find((x) => x.value === begin)?.label ?? 'As usual'} value={sort ? sort + (down ? '.down' : '') : ''} options={all.filter((x) => x.value !== begin)} onPick={(v) => list.put({ sort: v.replace(/\.down$/, ''), down: v.endsWith('.down') ? '1' : '' })} />
 }
-export const Usual = ({ list }: { list: List }) => (list.other ? <button type="button" className="btn" onClick={(e) => { (e.currentTarget.parentElement?.querySelector('.pillmain') as HTMLElement | null)?.focus({ preventScroll: true }); list.usual() }}><Icon name="undo" size={18} />As usual</button> : null)
+export const Usual = ({ list }: { list: Pick<List, 'other' | 'usual'> }) => (list.other ? <button type="button" className="btn" onClick={(e) => { (e.currentTarget.parentElement?.querySelector('.pillmain') as HTMLElement | null)?.focus({ preventScroll: true }); list.usual() }}><Icon name="undo" size={18} />As usual</button> : null)

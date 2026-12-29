@@ -19,6 +19,7 @@ import { toBin } from './bin'
 import { ID, keep, readEdit } from './changes'
 import { addPrints, consentOf, endStory, goneOf, needConsent, putPlace, toConsent, writeConsent, type ConsentRow, type EndRow, type PlaceRow } from './consent'
 import { lockMuseum } from './drafts'
+import { named, orderOf, wordsIn } from './order'
 import { labelOf, placeOf, titleOf } from './paths'
 import { placeIn } from './records'
 import { readAll, readOne, typesOf } from './stores'
@@ -43,10 +44,13 @@ const FIELDS = 'to_jsonb(k) AS consent, s.id, s.museum, s.invite, i.title, i.lan
 async function list(c: Call): Promise<Page<Story>> {
   const p = c.url.searchParams, state = p.get('state'), params: Param[] = [c.museum.id], where = ['s.museum = $1']
   if (state) { if (!['sent', 'shown', 'yes', 'no'].includes(state)) return bad('“state” is sent, shown, yes or no.', 'state'); params.push(state); where.push('s.state = $2') }
+  if (p.get('lang')) { params.push(p.get('lang')); where.push(`i.lang = $${params.length}`) }
+  where.push(...wordsIn(p, 's.text, i.title', (v) => { params.push(v); return `$${params.length}` }))
+  const order = orderOf(p, { made: 's.at', changed: 'coalesce(s.answered_at, s.at)', name: named('i.title'), length: 's.seconds', state: 's.state' }, 's.at DESC, s.id') ?? 's.at DESC, s.id'
   // a program gets only what the maker has said yes to, and has allowed programs to read
   if (c.who.agent) where.push("s.state = 'yes' AND k.uses ? 'agents'")
   const total = Number((await c.db.one<{ n: number }>(`SELECT count(*) AS n ${FROM} WHERE ${where.join(' AND ')}`, params))!.n), skip = Math.max(0, Math.trunc(Number(p.get('cursor')) || 0))
-  const rows = await c.db.query<StoryRow>(`SELECT ${FIELDS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY s.at DESC, s.id LIMIT 50 OFFSET ${skip}`, params)
+  const rows = await c.db.query<StoryRow>(`SELECT ${FIELDS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 50 OFFSET ${skip}`, params)
   // and no address of anybody, nor what was noted beside
   const forAgent = (s: Story): Story => ({ ...s, answer: null, consent: s.consent && { ...s.consent, said: '', by: s.consent.by && 'Somebody who works here' } })
   return { items: rows.map(toStory).map((s) => (c.who.agent ? forAgent(s) : s)), next: skip + rows.length < total && rows.length ? String(skip + rows.length) : null, total }
