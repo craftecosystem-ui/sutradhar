@@ -10,7 +10,8 @@ import { ask, OWNER, signIn } from './world'
 
 const M = '/museums/clay', KEY = 'sk_' + 'e'.repeat(40) + 'wxyz', VOICE = Buffer.from('a voice nobody else may hear')
 const frame = () => { const b = Buffer.alloc(417); b.set([0xff, 0xfb, 0x90, 0]); return b }, MP3 = Buffer.concat(Array.from({ length: 10 }, frame))
-let db: Db, me: string, sent: { url: string; form: FormData | null; body: Record<string, unknown> | null }[] = [], answer: (() => Promise<Response>) | null = null
+const sent: { url: string; form: FormData | null; body: Record<string, unknown> | null }[] = []
+let db: Db, me: string, answer: (() => Promise<Response>) | null = null
 const files = memoryFiles(), heard = () => sent.filter((x) => x.form), made = () => sent.filter((x) => x.url.includes('/sound-generation'))
 const story = async (uses: string[], key: string) => {
   const i = await ask('POST', `${M}/invites`, me, { title: 'The first pot', maker: 'Asha', lang: 'hi', link: false }); assert.equal(i.status, 201, JSON.stringify(i.body))

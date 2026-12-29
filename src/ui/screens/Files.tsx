@@ -181,7 +181,7 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
         return (
           <div className="stack">
             <h2>{f.name}</h2>
-            {pic && f.folder !== 'deepzoom' ? <Focus key={f.id} museum={museum} f={f} pic={link!} mayWrite={mayWrite} /> : pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
+            {pic && f.folder !== 'deepzoom' ? <Focus key={'focus ' + f.id} museum={museum} f={f} pic={link!} mayWrite={mayWrite} /> : pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
             {f.mime.startsWith('video/') && link ? <Film key={link} src={link} label={f.name} /> : null}
             {f.mime.startsWith('audio/') && link ? <Sound src={link} label={f.name} /> : null}
             {f.made ? <p className="notice">Made by a machine: {f.made.model}{f.made.voice ? `, the voice ${f.made.voice}` : ''}, {when(f.made.at)}.{f.made.taken ? ` Taken by ${f.made.taken}.` : f.made.how === 'sound' ? '' : ' No person has taken it yet.'}</p> : null}
