@@ -8,6 +8,7 @@ import { migrate } from '../../src/server/db/migrate'
 import { setDb } from '../../src/server/db'
 import { prepareLocal } from '../../src/server/dev/prepare'
 import { ask, OWNER, signIn } from './world'
+import { serve, today, token } from './connector'
 import { base, change, ownContent, photograph, publish, settled } from './museums'
 
 let db: Db, me: string
@@ -123,4 +124,23 @@ test('metal: opening hour, film and a setting go out together with all its works
   const p = await publish(me, m, [...ids(await change(me, m, 'opening', 'opening', 'hour', 'night')), ...ids(await change(me, m, 'film', 'film', 'stops', stops.map((s, i) => (i === 1 ? { ...s, say: 'Another sentence.' } : s)))), ...ids(await change(me, m, 'value', 'map.view', 'museum', 'plan'))])
   assert.equal(p.status, 200, JSON.stringify(p.body).slice(0, 500)); assert.deepEqual(await seen(), [own.sculptures.length, 'night', 'Another sentence.', 'plan'])
   const back = await settled(me, m, await ask('POST', `/museums/${m}/batches/${p.body.number - 1}/back`, me)); assert.equal(back.status, 200, JSON.stringify(back.body)); assert.deepEqual(await seen(), was)
+})
+
+test('metal: a film as long as its museum allows is changed by hand, proposed by an agent, published, read and brought back, with all a stop can turn', async () => {
+  const m = 'metal', own = ownContent(m).film[0].stops as { t: number }[], fields = ((await ask('GET', `/museums/${m}/manifest`, me)).body as Manifest).types.find((t) => t.id === 'film')!.fields, most = Number(fields.find((f) => f.path === 'stops')!.help!.match(/and (\d+)\./)![1])
+  const { gong: _g, strike: _s, cut: _c, sky: _w, say: _y, ...end } = own.at(-1) as Record<string, unknown> & { t: number }, has = (k: string) => fields.some((f) => f.path === 'stops[].' + k)
+  const long = [...own, ...Array.from({ length: most - own.length }, (_, i) => ({ ...end, t: end.t + 2 * (i + 1), ...(has('sky') && i % 9 === 0 ? { sky: 'storm' } : {}), ...(has('cut') && i % 9 === 1 ? { cut: true } : {}), ...(has('strike') && i % 9 === 2 ? { strike: true } : {}) }))]
+  const said = (say: string) => long.map((s, i) => (i === most - 1 ? { ...s, say } : s)), read = async () => (await ask('GET', `/museums/${m}/records/film/film`, me)).body
+  const hand = await change(me, m, 'film', 'film', 'stops', said('By hand.')); assert.equal(hand.status, 200, JSON.stringify(hand.body).slice(0, 400)); assert.deepEqual((await read()).draft.stops, said('By hand.'))
+  const out = await publish(me, m, hand.body.changes.map((c: { id: number }) => c.id)); assert.equal(out.status, 200, JSON.stringify(out.body).slice(0, 400)); assert.deepEqual((await read()).published.stops, said('By hand.'))
+  const at = await serve(), c = await today(at.url, await token(db, OWNER)), tool = async (name: string, args: object) => { const r = await c.callTool({ name, arguments: { museum: m, ...args } }); assert.ok(!r.isError, JSON.stringify(r).slice(0, 500)); return r.structuredContent as Record<string, any> }
+  try {
+    const now = await tool('read_record', { type: 'film', id: 'film' }); assert.deepEqual((now.published ?? now.item).stops, said('By hand.'))
+    const p = await tool('propose_changes', { why: 'A longer end', edits: [{ type: 'film', id: 'film', path: 'stops', value: said('By an agent.'), base: now.base }] }), id = p.changes[0].id
+    assert.equal((await ask('POST', `/museums/${m}/changes/decide`, me, { ids: [id], take: true })).status, 200)
+    const again = await publish(me, m, [id]); assert.equal(again.status, 200, JSON.stringify(again.body).slice(0, 400)); assert.deepEqual((await read()).published.stops, said('By an agent.'))
+    // one more than the museum allows is refused by the museum's own rule, in its own words
+    const over = await change(me, m, 'film', 'film', 'stops', [...long, { ...end, t: long.at(-1)!.t + 2 }]); assert.notEqual(over.status, 200); assert.match(JSON.stringify(over.body), new RegExp(`between 2 and ${most} stops`))
+    assert.equal((await settled(me, m, await ask('POST', `/museums/${m}/batches/${again.body.number - 1}/back`, me))).status, 200); assert.deepEqual((await read()).published.stops, said('By hand.'))
+  } finally { await c.close(); await at.close() }
 })

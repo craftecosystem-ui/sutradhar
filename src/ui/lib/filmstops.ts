@@ -1,5 +1,5 @@
 /** The stops of a walk that the museum's build brings, as entries of its list: to begin changing from them, never from an empty film. */
-import type { Field, WalkStop } from '../../shared/manifest'
+import { TURNS, type Field, type WalkStop } from '../../shared/manifest'
 import type { Json } from '../../shared/types'
 import { withAt } from './value'
 
@@ -13,7 +13,7 @@ export function entriesOf(stops: readonly WalkStop[], deep: readonly Field[]): J
     e = withAt(e, points[0].path, s.eye as Json)
     if (points[1]) e = withAt(e, points[1].path, s.looksAt as Json)
     if (text && s.text) e = withAt(e, text.path, s.text)
-    for (const k of ['hour', 'sky', 'cut'] as const) if (has(k) && s[k]) e = withAt(e, k, s[k] as Json)
+    for (const k of TURNS) if (has(k) && s[k]) e = withAt(e, k, s[k] as Json)
     return e
   })
 }

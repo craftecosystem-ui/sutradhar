@@ -4,7 +4,7 @@
  * museum's own studio and not published stays theirs, and stays unpublished.
  */
 import 'server-only'
-import type { ContentType, Item } from '@/shared/manifest'
+import { TURNS, type ContentType, type Item } from '@/shared/manifest'
 import type { Json } from '@/shared/types'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { builtOf, differing, hasBuild, inReleases, isShown, layOver, liveRelease, overOf, type Snapshot } from './built'
@@ -59,7 +59,7 @@ export function bundledFilm(m: MuseumInfo): Json {
   const own = ownRecords(m)?.film?.[0]?.stops
   if (Array.isArray(own)) return own as Json
   const w = m.manifest?.walks.find((x) => x.kind === 'film')
-  return (w?.stops ?? []).map((s) => ({ t: s.t ?? 0, p: s.eye ?? [0, 0, 0], l: s.looksAt ?? [0, 0, 0], ...(s.text ? { say: s.text } : {}), ...(s.hour ? { hour: s.hour } : {}), ...(s.sky ? { sky: s.sky } : {}), ...(s.cut ? { cut: true } : {}) })) as Json
+  return (w?.stops ?? []).map((s) => ({ t: s.t ?? 0, p: s.eye ?? [0, 0, 0], l: s.looksAt ?? [0, 0, 0], ...(s.text ? { say: s.text } : {}), ...Object.fromEntries(TURNS.flatMap((k) => (s[k] ? [[k, s[k]]] : []))) })) as Json
 }
 
 export interface Overlay { type: ContentType; id: string; next: Item | null }

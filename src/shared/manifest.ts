@@ -239,9 +239,14 @@ export const WalkStop = z.strictObject({
   /** A film: the weather from here on, and whether the picture jumps here instead of gliding. */
   sky: z.string().optional(),
   cut: z.boolean().optional(),
+  /** A film of The Great Bell: the storey its gong stands at, and whether it is struck. */
+  gong: z.string().optional(),
+  strike: z.boolean().optional(),
   shows: z.strictObject({ type: Id, id: Id }).optional(),
 })
 export type WalkStop = z.infer<typeof WalkStop>
+/** What a stop of a film may turn beside the eye; in the museum's own record it has the same names. */
+export const TURNS = ['hour', 'sky', 'cut', 'gong', 'strike'] as const
 export const Walk = z.strictObject({
   id: Id,
   name: Text,

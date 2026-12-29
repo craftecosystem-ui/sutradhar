@@ -9,7 +9,7 @@ import { FILM_MAX, normalizePiece, RANGE, TEXT_MAX } from '../src/metal/content/
 import { FILM_STOPS } from '../src/metal/content/film'
 import { ceilingAt, hasPlace } from '../src/metal/content/fit'
 import { bundledContent, bundledPieces, missingModels } from '../src/metal/content/seed'
-import { LICENSES } from '../src/metal/content/types'
+import * as TYPES from '../src/metal/content/types'
 import { AVAILABILITY, CATEGORIES, CURRENCIES, LIMITS } from '../src/metal/market/types'
 import { placesFor, staying, wordsAt } from '../src/metal/tour/stops'
 import { NAMES, zoneNamed } from '../src/metal/world/base'
@@ -19,6 +19,8 @@ import { SITE } from '../src/site'
 import { exhibitionRow, exhibitionsType, makersType, option, without } from './facts-gallery.mjs'
 import { fewer, wound } from './rings.mjs'
 
+const { LICENSES } = TYPES, STOREYS = TYPES.STOREYS /* since the film of the whole house: an earlier commit has neither weather, jumps nor the gong in its film */
+const TURNS = ['hour', 'sky', 'cut', 'gong', 'strike']
 const STANDS = { plinth: 'Plinth', floor: 'On the floor' }
 const LICENCE = { CC0: 'Free to use. No credit required, but we give it.', 'CC BY 4.0': 'Free to use with credit and a link to the original.', Workshop: 'Made or lent by the workshop, shown with its permission.' }
 const HOURS = [option('day', 'Day'), option('gold', 'Evening'), option('night', 'Night')]
@@ -69,9 +71,10 @@ export default function facts({ at }) {
       text('stops', 'Stops', 'list', 'Words', { required: true, help: `Between 2 and ${FILM_MAX}. The first is at 0 seconds.`, readBy: [at('src/metal/engine/film.ts', 'KEYS[KEYS.length - 1].t')] }),
       text('stops[].t', 'At', 'number', 'Rules', { required: true, unit: 's', min: 0, max: 1800, step: 0.5 }), text('stops[].p', 'Camera', 'point', 'Place', { required: true, unit: 'm', min: -400, max: 400 }), text('stops[].l', 'Looks at', 'point', 'Place', { required: true, unit: 'm', min: -400, max: 400 }),
       text('stops[].say', 'Spoken line', 'text', 'Words', { maxLength: 240 }), text('stops[].hour', 'Hour turns to', 'choice', 'Light', { options: HOURS, readBy: [at('src/metal/engine/film.ts', 'KEYS[k].hour')] }),
-      // since the film of the whole house: an earlier commit has neither, and does not read them
-      ...(FILM_STOPS.some((s) => s.sky) ? [text('stops[].sky', 'Weather turns to', 'choice', 'Light', { options: SKIES, readBy: [at('src/metal/engine/film.ts', 'KEYS[k].sky')] })] : []),
-      ...(FILM_STOPS.some((s) => s.cut) ? [text('stops[].cut', 'Jumps here, without a way', 'switch', 'Rules', { readBy: [at('src/metal/engine/film.ts', 'KEYS[k].cut')] })] : []),
+      ...(STOREYS ? [
+        text('stops[].sky', 'Weather turns to', 'choice', 'Light', { options: SKIES, readBy: [at('src/metal/engine/film.ts', 'KEYS[k].sky')] }), text('stops[].cut', 'Jumps here, without a way', 'switch', 'Rules', { readBy: [at('src/metal/engine/film.ts', 'KEYS[k].cut')] }),
+        text('stops[].gong', 'The gong stands at', 'choice', 'Place', { options: STOREYS.map((s) => option(s, big(s))), help: 'Between two stops with different storeys it rides.', readBy: [at('src/metal/content/course.ts', 'k.gong === undefined')] }), text('stops[].strike', 'The gong is struck', 'switch', 'Rules', { readBy: [at('src/metal/engine/film.ts', 'k.strike && k.t > was')] }),
+      ] : []),
     ] },
     { id: 'opening', name: 'Opening hour', plural: 'Opening hour', store: { table: 'content_items', collection: 'stone-settings', id: 'opening' }, kept: [{ path: 'title', why: 'What the studio calls the record.' }], many: false, of: 'exhibition', shows: 'release', settingsOnly: true, titlePath: 'title', bundled: 1, fields: [text('hour', 'The hour a visit begins in', 'choice', 'Light', { required: true, options: [option('local', 'The visitor’s own'), ...HOURS], readBy: [at('src/metal/ui/StoneApp.tsx', 'opensAt(readLink().hour, content.opening)')] })] },
     { id: 'introduction', name: 'Introduction', plural: 'Introduction', store: { table: 'exhibitions', column: 'exhibition_text' }, many: false, of: 'exhibition', shows: 'release', settingsOnly: true, titlePath: 'title', kept: [{ path: 'kicker', why: 'The server asks for this text; the museum does not show it.' }], blank: { kicker: '', title: '', subtitle: '', intro: '' }, fields: [
@@ -139,7 +142,7 @@ export default function facts({ at }) {
     types, settings, levels: levels.sort((a, b) => a[1] - b[1]).map(([id, y]) => ({ id, name: big(id), y: cm(y) })), rooms, doors, stands,
     standKinds: Object.entries(STANDS).map(([id, name]) => ({ id, name })),
     walks: [
-      { id: 'film', name: 'Film', kind: 'film', type: 'film', stops: FILM_STOPS.map((s, i) => { const room = zoneUnder(s.p[0], s.p[2], s.p[1]); return { id: `film-${i + 1}`, title: s.say ?? `Stop ${i + 1}`, ...(s.say ? { text: s.say } : {}), ...(known.has(room) ? { room } : {}), t: s.t, eye: s.p, looksAt: s.l, ...(s.hour ? { hour: s.hour } : {}), ...(s.sky ? { sky: s.sky } : {}), ...(s.cut ? { cut: true } : {}) } }), readBy: [at('src/metal/engine/film.ts', 'KEYS[KEYS.length - 1].t')] },
+      { id: 'film', name: 'Film', kind: 'film', type: 'film', stops: FILM_STOPS.map((s, i) => { const room = zoneUnder(s.p[0], s.p[2], s.p[1]); return { id: `film-${i + 1}`, title: s.say ?? `Stop ${i + 1}`, ...(s.say ? { text: s.say } : {}), ...(known.has(room) ? { room } : {}), t: s.t, eye: s.p, looksAt: s.l, ...Object.fromEntries(TURNS.flatMap((k) => (s[k] ? [[k, s[k]]] : []))) } }), readBy: [at('src/metal/engine/film.ts', 'KEYS[KEYS.length - 1].t')] },
       { id: 'walk', name: 'Guided walk', kind: 'walk', stops: walk },
     ],
     links: [{ opens: 'gallery', pattern: '/gallery{exhibition}' }, { opens: 'room', pattern: '/gallery{exhibition}#zone={id}', readBy: [at('src/metal/ui/session.ts', "h.get('zone')")] }, { opens: 'sculptures', pattern: '/gallery{exhibition}#object={id}', readBy: [at('src/metal/ui/session.ts', "h.get('object')")] }, { opens: 'listings', pattern: '/bazaar/{id}' }, { opens: 'makers', pattern: '/makers/{id}' }],
