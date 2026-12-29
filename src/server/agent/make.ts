@@ -36,6 +36,7 @@ import type { AgentService, Picture } from './companies'
 import { barred } from '../museum/consent'
 import { mustAsk, whyNotAsk } from './askers'
 import { hold, letGo, noRoom, round, settle, type Paid, type Tokens } from './money'
+import { heardRoutes } from './heard'
 import { join } from './mp3'
 import { atMost, cuts, doubts, groups, nameOf as companyOf, translate, translates, translateTrouble, Unreadable, whole, type Job as Turn, type Lines, type TranslateService } from './translate'
 import { choose, SERVICES, keyFor, voiceFor, type Chosen } from './services'
@@ -125,7 +126,7 @@ interface Plan { tasks: Task[]; skipped: Estimate['skipped'] }
 async function plan(q: Q, m: MuseumInfo, b: Record<string, unknown>, who: Pick<Call, 'access'>): Promise<Plan> {
   if (b.kind === 'translate') return planTranslation(q, m, b)
   if (b.kind === 'describe') return planPictures(q, m, b, who)
-  if (b.kind !== 'guide') return b.kind === 'listen' ? notReady('This is not built yet. When it is, only recordings go out whose maker has agreed that a company’s computer writes them down.') : bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
+  if (b.kind !== 'guide') return bad('“kind” is “guide”, “translate” or “describe”.', 'kind')
   const { refs, langs, base, there } = readWhat(m, b)
   const voices = new Map<string, Chosen | string>(await Promise.all(langs.map(async (l) => [l, await voiceFor(q, m.id, l)] as const))), nameOf = (l: string) => there.find((x) => x.id === l)?.name ?? l
   const made = b.again === true ? [] : await q.query<{ type: string; item: string; exhibition: string | null; path: string; hash: string }>('SELECT d.type, d.item, d.exhibition, d.path, d.hash FROM sd_made d JOIN media f ON f.id = d.file AND f.site = d.museum WHERE d.museum = $1 AND d.how = $2', [m.id, 'voice'])
@@ -576,4 +577,5 @@ export const makeRoutes: Route[] = [
   { method: 'GET', path: `${M}/voices`, for: 'read', agents: 'never', writes: null, run: voices },
   { method: 'POST', path: `${M}/voices/hear`, for: 'works', agents: 'never', fresh: true, writes: 'jobs', run: hear },
   { method: 'GET', path: `${M}/guide`, for: 'read', agents: 'never', writes: null, run: guide },
+  ...heardRoutes,
 ]

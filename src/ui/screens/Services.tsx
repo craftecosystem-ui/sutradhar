@@ -49,7 +49,7 @@ export function Services({ museum }: { museum: string | null }) {
       <p>{museum ? 'With a key of the museum’s own, people can ask an agent on any page here. The work is paid by use, to the company whose key it is.' : 'A museum uses these unless it has a key of its own.'}</p>
       <Loaded got={got} what="Reading the services">
         {(s) => {
-          const usable = s.items.filter((x) => x.usable), keys = usable.filter((x) => x.key || x.shared), uses = s.uses.filter((u) => u.offers.length)
+          const usable = s.items.filter((x) => x.usable), keys = usable.filter((x) => x.key || x.shared), uses = s.uses.filter((u) => u.offers.length || (u.use === 'listen' && u.allowed))
           return (
             <>
               {!s.ready ? <p role="alert">This server cannot keep a key safe yet: SUTRADHAR_SEAL is not set.</p> : null}
@@ -84,7 +84,7 @@ export function Services({ museum }: { museum: string | null }) {
                       ) : null}
                       <span className="s">{busy === u.use ? 'One moment' : u.usable ? `Now ${u.offers.find((o) => o.service === u.service)?.name ?? u.service}, ${u.model}` : u.why}</span>
                       {u.allowed !== null ? (
-                        <Tick swing label="It may also be sent what makers and visitors said" checked={u.allowed} disabled={!owner || !!busy} onFlip={(v) => void use(u, { allowed: v })} />
+                        <Tick swing label={u.use === 'listen' ? 'Recordings of makers may be sent there' : 'It may also be sent what makers and visitors said'} note={u.use === 'listen' ? `The voice is sent to ${u.offers.find((o) => o.service === u.service)?.name ?? 'the company'}, only of makers who have agreed to it. A person corrects the words.` : undefined} checked={u.allowed} disabled={!owner || !!busy} onFlip={(v) => void use(u, { allowed: v })} />
                       ) : null}
                       {u.use === 'guide' && museum ? <Voices museum={museum} use={u} owner={owner} busy={!!busy} onUse={(b) => void use(u, b)} /> : null}
                     </div>

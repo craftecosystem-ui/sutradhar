@@ -14,7 +14,7 @@ import { actorOf, log } from '../museum/log'
 import { COMPANIES, isCompany, type AgentService, type Trouble } from './companies'
 import { ALL, moneyOf, readLimit, setLimit, spending } from './money'
 import { SARVAM_TRANSLATES } from './translate'
-import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
+import { EFFECT, SCRIBE, SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
 interface Def {
   name: string
@@ -41,12 +41,13 @@ const forSpeech = (id: SpeechService, more: Pick<Def, 'sends' | 'looks' | 'from'
   return { ...more, name: c.name, key: /^[!-~]{20,300}$/, uses: { guide: c.models }, price: c.price, probe: c.probe, list: c.list, trouble: speechTrouble }
 }
 const sarvamDef = (d: Def): Def => ({ ...d, uses: { ...d.uses, translate: [SARVAM_TRANSLATES] }, price: (m) => (m === SARVAM_TRANSLATES ? '₹2 for 1,000 letters, without GST' : d.price(m)) })
+const elevenDef = (d: Def): Def => ({ ...d, uses: { ...d.uses, sounds: EFFECT.models, listen: SCRIBE.models }, price: (m) => (EFFECT.models.includes(m) ? EFFECT.price : SCRIBE.models.includes(m) ? SCRIBE.price : d.price(m)) })
 const AGENT_SENDS = (name: string) => `What you ask, and the records and pictures the agent reads for it, are sent to ${name}.`
 export const SERVICES: Record<Service, Def> = {
   anthropic: forAgents('anthropic', { sends: AGENT_SENDS('Anthropic'), looks: 'sk-ant-…', from: 'https://platform.claude.com/settings/keys' }),
   openai: forAgents('openai', { sends: AGENT_SENDS('OpenAI'), looks: 'sk-…', from: 'https://platform.openai.com/api-keys' }),
   google: forAgents('google', { sends: `${AGENT_SENDS('Google')} Use a key of a project with billing: with Google’s free tier, Google uses what is sent to improve its products, and people there may read it.`, looks: 'one long word', from: 'https://aistudio.google.com/api-keys' }),
-  elevenlabs: forSpeech('elevenlabs', { sends: 'The texts you have spoken are sent to ElevenLabs. Its sounds may be used by a museum only with a paid plan there.', looks: 'one long word', from: 'https://elevenlabs.io/app/developers/api-keys' }),
+  elevenlabs: elevenDef(forSpeech('elevenlabs', { sends: 'The texts you have spoken, and the sounds you describe, are sent to ElevenLabs; recordings of makers only when an owner has allowed it and the maker has agreed. Its sounds may be used by a museum only with a paid plan there.', looks: 'one long word', from: 'https://elevenlabs.io/app/developers/api-keys' })),
   sarvam: sarvamDef(forSpeech('sarvam', { sends: 'The texts you have spoken or translated are sent to Sarvam, in India.', looks: 'one long word', from: 'https://indus.sarvam.ai' })),
 }
 const IDS = Object.keys(SERVICES) as Service[]

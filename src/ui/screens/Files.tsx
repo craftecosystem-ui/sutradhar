@@ -22,6 +22,7 @@ import { FileGrid, kindOf } from '../fields/FileGrid'
 import { Uploads, useFileOptions } from '../fields/Uploads'
 import { api, path, words } from '../lib/api'
 import { change } from '../lib/edits'
+import { MakeSound } from './files/MakeSound'
 import { may, useMe } from '../lib/me'
 import { recordHref, useMuseumId } from '../lib/museum'
 import { cssUrl, safeUrl } from '../lib/safeUrl'
@@ -45,6 +46,7 @@ export function Files() {
   const [turn, setTurn] = useState(0)
   const [idle, setIdle] = useState(false)
   const [asks, setAsks] = useState(false)
+  const [sounds, setSounds] = useState(false)
   const o = useFileOptions(museum)
   const into = useSide()
   const writes = may(me, museum, 'works')
@@ -56,7 +58,7 @@ export function Files() {
   }
   return (
     <>
-      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><Uploads main drop museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
+      <Title right={writes ? <><Bin museum={museum} kinds={['file']} onBack={() => setTurn((n) => n + 1)} />{look ? null : <><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setAsks(true)}>New folder</button><button type="button" className="btn" disabled={!o.data?.ready} onClick={() => setSounds(true)}>Make a sound</button><Uploads main drop museum={museum} folder={folder || undefined} onDone={sent} /></>}</> : null}>Files</Title>
       <LookOnly museum={museum} />
       <div className="filters">
         <Seek label="Find a file" hint="Name of the file" value={q} onText={setQ} />
@@ -72,6 +74,7 @@ export function Files() {
           </div>
         </SidePanel>
       ) : null}
+      {sounds ? <MakeSound museum={museum} onClose={() => setSounds(false)} onMade={(id) => { setSounds(false); setTurn((n) => n + 1); setOn(id) }} /> : null}
       {asks ? <Folder has={folders} onClose={() => setAsks(false)} onMake={(f) => { setMade([...made, f]); setFolder(f); setAsks(false) }} /> : null}
     </>
   )
@@ -181,7 +184,7 @@ function One({ museum, id, mayWrite, mayDelete, onGone }: { museum: string; id: 
             {pic && f.folder !== 'deepzoom' ? <Focus key={f.id} museum={museum} f={f} pic={link!} mayWrite={mayWrite} /> : pic ? <div className="pic" role="img" aria-label={'The picture ' + f.name} style={{ aspectRatio: '4 / 3', backgroundImage: pic, backgroundSize: 'contain', backgroundRepeat: 'no-repeat' }} /> : null}
             {f.mime.startsWith('video/') && link ? <Film key={link} src={link} label={f.name} /> : null}
             {f.mime.startsWith('audio/') && link ? <Sound src={link} label={f.name} /> : null}
-            {f.made ? <p className="notice">Made by a machine: {f.made.model}{f.made.voice ? `, the voice ${f.made.voice}` : ''}, {when(f.made.at)}.{f.made.taken ? ` Taken by ${f.made.taken}.` : ' No person has taken it yet.'}</p> : null}
+            {f.made ? <p className="notice">Made by a machine: {f.made.model}{f.made.voice ? `, the voice ${f.made.voice}` : ''}, {when(f.made.at)}.{f.made.taken ? ` Taken by ${f.made.taken}.` : f.made.how === 'sound' ? '' : ' No person has taken it yet.'}</p> : null}
             <dl className="rows">
               {[['Kind', kindOf(f)], ['Size', size(f.size)], ['Folder', f.folder || 'None'], ['Here since', when(f.at)]].map(([k, v]) => (
                 <div key={k} className="line" style={{ padding: '8px 0' }}>

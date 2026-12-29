@@ -1,6 +1,7 @@
 /**
  * The companies that speak a text, and what each asks for it. Read on 25 December 2026:
  *   ElevenLabs  https://elevenlabs.io/docs/api-reference/text-to-speech/convert and …/text-to-dialogue/convert, …/docs/overview/models, https://elevenlabs.io/pricing/api
+ *               on 29 December 2026 …/speech-to-text/convert and …/text-to-sound-effects/convert, and their prices on the same page
  *   Sarvam      https://docs.sarvam.ai/api-reference/text-to-speech/convert, https://docs.sarvam.ai/api/getting-started/pricing
  */
 import 'server-only'
@@ -34,7 +35,7 @@ export const setSpeech = (f?: typeof fetch) => { send = f ?? ((...a) => fetch(..
 const SAY_MS = 120_000
 
 async function call(company: string, url: string, headers: Record<string, string>, ms: number, body?: unknown): Promise<Response> {
-  const r = await send(url, { method: body ? 'POST' : 'GET', headers: { ...headers, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
+  const r = await send(url, { method: body ? 'POST' : 'GET', headers: { ...headers, ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}) }, body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms), redirect: 'error' })
   if (r.ok) return r
   // its words may repeat what was sent: only the code is kept
   const e = (await r.json().catch(() => null)) as { detail?: { code?: string; status?: string; request_id?: string }; error?: { code?: string; request_id?: string } } | null
@@ -82,6 +83,21 @@ const eleven: Speaker = {
     return [Buffer.from(await r.arrayBuffer())]
   },
 }
+
+/** Writing down speech: dollars for an hour of sound, without tax. Without a language it finds it out by itself. */
+export const SCRIBE = { models: ['scribe_v2'], price: '$0.2 for an hour of sound, without tax', rupees: (seconds: number) => (seconds / 3600) * 0.2 * config.rupeesPerDollar }
+const HEARS = new Set(['en', 'as', 'bn', 'gu', 'hi', 'kn', 'ml', 'mr', 'ne', 'or', 'pa', 'sd', 'ta', 'te', 'ur'])
+export async function scribe(key: string, model: string, s: { bytes: Buffer; mime: string; lang: string }): Promise<{ text: string; seconds: number }> {
+  const f = new FormData()
+  f.set('model_id', model); f.set('tag_audio_events', 'false'); f.set('file', new Blob([new Uint8Array(s.bytes)], { type: s.mime }), 'recording')
+  if (HEARS.has(s.lang)) f.set('language_code', s.lang)
+  const r = (await (await call('ElevenLabs', `${ELEVEN}/v1/speech-to-text`, { 'xi-api-key': key }, SAY_MS, f)).json()) as { text?: unknown; audio_duration_secs?: unknown }
+  return { text: typeof r.text === 'string' ? r.text.trim() : '', seconds: Number(r.audio_duration_secs) || 0 }
+}
+/** Sound effects: dollars for a minute, without tax, and the longest at once. */
+export const EFFECT = { models: ['eleven_text_to_sound_v2'], price: '$0.12 for a minute of sound, without tax', most: 30, rupees: (seconds: number) => (seconds / 60) * 0.12 * config.rupeesPerDollar }
+export const effect = async (key: string, model: string, s: { text: string; seconds: number; loop: boolean }): Promise<Buffer> =>
+  Buffer.from(await (await call('ElevenLabs', `${ELEVEN}/v1/sound-generation?output_format=mp3_44100_128`, { 'xi-api-key': key }, SAY_MS, { text: s.text, duration_seconds: s.seconds, loop: s.loop, model_id: model })).arrayBuffer())
 
 /* ------------------------------------------------------------------ Sarvam */
 const SARVAM = 'https://api.sarvam.ai', INDIAN = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', mr: 'mr-IN', or: 'od-IN', pa: 'pa-IN', ta: 'ta-IN', te: 'te-IN' }

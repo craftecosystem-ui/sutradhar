@@ -25,6 +25,7 @@ import { RadioField } from '../controls/Radio'
 import { AddTold, Allowed, NoteAnswer, NoteConsent } from './stories/Consent'
 import { PageWords, usePageWords } from './stories/PageWords'
 import { PutStory } from './stories/Put'
+import { WriteDown } from './stories/WriteDown'
 import { TakeOff, takeOffNow } from './stories/TakeOff'
 import { refresh, useGet, type Got } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
@@ -76,7 +77,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
   )
 }
 const tongue = (m: Manifest, id: string) => m.languages.find((l) => l.id === id)?.name ?? id
-type Act = 'consent' | 'answer' | 'put' | 'other' | 'bin' | 'back'
+type Act = 'listen' | 'consent' | 'answer' | 'put' | 'other' | 'bin' | 'back'
 function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifest; s: Story; /** The link it came by; undefined while it is read, and when it is gone. */ invite?: Invite; open: boolean; again: () => void }) {
   const toast = useToast()
   const [text, setText] = useState(s.text)
@@ -134,6 +135,7 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
         )}
         {c ? <LongField label="In words" lang={s.lang} dir="auto" value={text} maxLength={8000} note={s.state === 'yes' ? 'The maker said yes to these words. If you change them, the maker is asked again.' : 'As the maker will read it, in their own language.'} onText={setText} /> : s.text ? <blockquote className="wrap side-value" lang={s.lang} dir="auto">{s.text}</blockquote> : null}
         <div className="line">
+          {c?.uses.includes('listen') && s.seconds && s.state === 'sent' ? <button type="button" className="btn" disabled={busy} onClick={() => setAct('listen')}>Have it written down</button> : null}
           {c ? (
             <button type="button" className="btn" disabled={busy || !changed} onClick={() => void put({ text: text.trim() }, 'Kept.')}>
               Keep the words
@@ -168,6 +170,7 @@ function One({ museum, m, s, invite, open, again }: { museum: string; m: Manifes
           />
         </div>
         {c && !used ? <p className="mute small">{s.state === 'yes' ? 'The maker has not allowed that these words are shown on the website.' : 'The words can be put into a work once the maker has said yes.'}</p> : null}
+        {act === 'listen' ? <WriteDown at={at} has={!!text.trim()} onClose={() => setAct(null)} onWords={(w) => { setText(w); setAct(null) }} /> : null}
         {act === 'consent' ? <NoteConsent museum={museum} invite={{ id: s.invite, title: s.title, maker: invite?.maker ?? '', lang: s.lang, consent: c }} onClose={() => setAct(null)} onDone={() => { refresh(path(['museums', museum, 'invites'])); done() }} /> : null}
         {act === 'answer' ? <NoteAnswer museum={museum} story={s} onClose={() => setAct(null)} onDone={done} /> : null}
         {act === 'put' || act === 'other' ? <PutStory museum={museum} m={m} story={s} other={act === 'other'} onClose={() => setAct(null)} /> : null}

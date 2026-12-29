@@ -800,19 +800,25 @@ export interface RecordRef { type: string; id: string; exhibition?: string | nul
  *   guide      the text at `path` (left out: the main one; "stops[].text": of every stop) spoken in `langs`: a sound in the library, and a proposal where the museum has a field for it
  *   translate  the words of `records` into `langs`, with the glossary: proposals, marked as not read
  *   describe   what the pictures of `records` show, as the text for who cannot see them: proposals
- *   listen     `stories` written down; only those of makers who agreed, and only once an owner has allowed `listen`
  *              `paths`: only these fields ("title", "stops[].text"). What has a translation already is left out unless `again`; what waits as a draft or proposal always
  *              Only pictures without a text, or with one a machine wrote that nobody has changed since (`again`), in the museum's first language; the others follow by `translate`. Under the day's limits of the museum's own agent (AgentLimits): then the job is paused
- * Today `guide` (right `works`), `translate` (right `words` or `works`), and `describe` (right `works`, for listed settings `settings`); `listen` answers 501 not_ready.
+ * Today `guide` (right `works`), `translate` (right `words` or `works`), and `describe` (right `works`, for listed settings `settings`). Speech is written down, and sounds are made from a description, at once: PaidOffer, Heard, KeptSound.
  */
 export type MakeBody =
   | { kind: 'guide'; records: RecordRef[]; langs: string[]; path?: string; again?: boolean }
   | { kind: 'translate'; records: RecordRef[]; langs: string[]; paths?: string[]; again?: boolean }
   | { kind: 'describe'; records: RecordRef[]; again?: boolean }
-  | { kind: 'listen'; stories: string[] }
 /** `rupees`: what it will cost at most, by today's prices, without tax: send it back as `most`. `by`: at which company. `skipped`: what is left out, and why (`again` takes what has been spoken already). `room` false: the month's limit does not allow it, `why` says so. */
 export interface Estimate { rupees: number; sounds: number; /** To be described. */ pictures: number; /** Of a translation: records, each counted once for a language. */ records: number; pieces: number; by: { service: Service; model: string; rupees: number }[]; sends: string; skipped: { title: string; lang: string | null; why: string }[]; room: boolean; why: string | null }
 export type MakeStart = MakeBody & { /** What the person saw and agreed to, in rupees. It stops there. */ most: number }
+/**
+ * GET /museums/:m/stories/:id/listen and GET /museums/:m/effects?seconds=: may it be done now, what is sent to whom, and what it costs at most.
+ * Then POST the same address with `most`: { most } → Heard (the words are not kept: a person corrects them and keeps them), { text, seconds, loop?, most } → KeptSound.
+ * A recording goes out only when an owner has allowed `listen` for this museum and this maker has agreed to it. By people only.
+ */
+export interface PaidOffer { ok: boolean; why: string | null; sends: string; rupees: number }
+export interface Heard { text: string; rupees: number }
+export interface KeptSound { file: string; rupees: number }
 /** Everything a machine made says so. In FileAnswer and in Change; `taken`: the person who took it. */
 export interface MadeBy { how: 'voice' | 'sound' | 'picture' | 'translation' | 'description' | 'transcript'; service: Service; model: string; voice: string | null; at: string; taken: string | null }
 /** GET /museums/:m/guide?type&id&exhibition: the spoken guides there are. `read` false: no field of the museum plays it yet. `old`: the text was changed since. */
@@ -1226,6 +1232,10 @@ export interface Api {
   'POST /museums/:m/make': Job
   'GET /museums/:m/voices': { items: Voice[] }
   'POST /museums/:m/voices/hear': VoiceSample
+  'GET /museums/:m/stories/:id/listen': PaidOffer
+  'POST /museums/:m/stories/:id/listen': Heard
+  'GET /museums/:m/effects': PaidOffer
+  'POST /museums/:m/effects': KeptSound
   'GET /museums/:m/guide': { items: Guide[] }
   'GET /museums/:m/jobs/:id': JobAnswer
   'POST /museums/:m/jobs/:id/say': JobAnswer
