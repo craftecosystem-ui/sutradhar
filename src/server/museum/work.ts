@@ -67,6 +67,7 @@ export async function addPoint(c: Call): Promise<Point> {
   c.status = 201
   return toPoint(r)
 }
+const STATE_SAYS: Record<string, string> = { open: 'Opened a point again', working: 'Took a point in hand', proposed: 'Proposed something for a point', done: 'A point is mended', left: 'Left a point as it is' }
 export async function patchPoint(c: Call): Promise<Point> {
   working(c)
   const b = await c.json(4 * 1024 * 1024), a = by(c)
@@ -80,7 +81,7 @@ export async function patchPoint(c: Call): Promise<Point> {
       `UPDATE sd_points SET room = $3, verdict = $4, kind = $5, words = $6, mends = $7, place = $8, look = $9, hour = $10, quality = $11, record = $12, state = $13, updated_at = $14${x.picture === undefined ? '' : ', picture = $15'}
        WHERE museum = $1 AND id = $2 RETURNING ${POINT}, picture`,
       [c.museum.id, was.id, x.room, x.verdict, x.kind, x.words, x.mends, jsonOrNull(x.place), jsonOrNull(x.look), x.hour, x.quality, jsonOrNull(x.record), x.state, nowIso(), ...(x.picture === undefined ? [] : [x.picture])]))!
-    if (x.state !== was.state) await log(q, c.museum.id, a, 'point', `Set a point to ${x.state}: ${x.words.slice(0, 200)}`, { kind: 'point', id: was.id })
+    if (x.state !== was.state) await log(q, c.museum.id, a, 'point', `${STATE_SAYS[x.state] ?? 'Changed a point'}: ${x.words.slice(0, 200)}`, { kind: 'point', id: was.id })
     return toPoint(r)
   })
 }

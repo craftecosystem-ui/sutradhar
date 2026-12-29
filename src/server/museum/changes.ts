@@ -251,7 +251,8 @@ export async function listChanges(c: Call): Promise<Page<Change>> {
   }
   const days = new Map<number, string>()
   if (page.some((x) => x.state === 'draft')) for (const b of await c.db.query<{ change_ids: number[]; planned_for: string }>("SELECT change_ids, planned_for FROM sd_batches WHERE museum = $1 AND state = 'planned'", [c.museum.id])) for (const i of b.change_ids) days.set(Number(i), b.planned_for)
-  return { items: page.map((x) => ({ ...toChange(c.museum, x, stale.get(String(x.id)) ?? false), ...(x.state === 'draft' && days.has(Number(x.id)) ? { planned: days.get(Number(x.id)) } : {}) })), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
+  const { stoodAt } = await import('./everything'), now = await stoodAt(c.db, c.museum, page.map((x) => ({ ...x, id: Number(x.id) })))
+  return { items: page.map((x) => ({ ...toChange(c.museum, x, stale.get(String(x.id)) ?? false), ...(now.has(Number(x.id)) ? { now: now.get(Number(x.id)) } : {}), ...(x.state === 'draft' && days.has(Number(x.id)) ? { planned: days.get(Number(x.id)) } : {}) })), next: rows.length > limit ? String(page.at(-1)!.id) : null, total }
 }
 
 /** Takes proposals as drafts, or refuses them. */

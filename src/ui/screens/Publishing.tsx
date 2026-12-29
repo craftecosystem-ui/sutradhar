@@ -41,7 +41,7 @@ const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000
 export const fieldOf = (m: Manifest | undefined, type: string, p: string): Field | undefined => (m && typeOf(m, type)?.fields.find((f) => f.path === p || (f.translations && new RegExp('^' + f.translations.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{lang\\}', '[A-Za-z-]+') + '$').test(p)))) || undefined
 const OP: Partial<Record<Change['op'], string>> = { create: 'New', delete: 'Taken away', restore: 'Put back' }
 const joined = (c: Change, t: ContentType | undefined, k: 'label' | 'before' | 'after') => putBack(c, t)?.map((x) => x[k]).join('; ')
-export const sayBefore = (c: Change, f?: Field, t?: ContentType) => joined(c, t, 'before') ?? (c.op === 'create' ? 'Not there' : c.op === 'delete' ? 'On show' : c.op === 'restore' ? 'As it is' : say(c.before, f))
+export const sayBefore = (c: Change, f?: Field, t?: ContentType) => joined(c, t, 'before') ?? (c.op === 'create' ? 'Not there' : c.op === 'delete' ? 'On show' : c.op === 'restore' ? 'As it is' : c.now ? c.now.says ?? say(c.now.value, f) : say(c.before, f))
 export const sayAfter = (c: Change, f?: Field, t?: ContentType) => joined(c, t, 'after') ?? (OP[c.op] ?? (c.op === 'unset' ? 'Not set here' : say(c.after, f)))
 
 async function readAll(museum: string): Promise<Change[]> {

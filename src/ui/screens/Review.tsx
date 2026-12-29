@@ -241,7 +241,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
               ))}
             </div>
           ) : null}
-          {pin ? <One key={pin.key} pin={pin} busy={busy} put={put} onHand={() => void hand()} onDrop={() => { hold(pins.filter((p) => p.key !== pin.key)); setSel(null) }} /> : <p>Nothing is pointed at in this room yet.</p>}
+          {pin ? <One key={pin.key} pin={pin} busy={busy} put={put} onHand={() => void hand()} onDrop={() => { hold(pins.filter((p) => p.key !== pin.key)); setSel(null) }} /> : given.some((p) => p.state !== 'done' && p.state !== 'left') ? null : <p>{given.length ? 'Nothing is open in this room.' : 'Nothing is pointed at in this room yet.'}</p>}
         </section>
       </div>
       <section aria-labelledby="gi" className="stack">
@@ -282,7 +282,7 @@ function Spot({ m, room, pins, given, sel, onAdd, onPick }: { m: Manifest; room:
         ref={ref}
         viewBox={`${x0} ${z0} ${x1 - x0} ${z1 - z0}`}
         role="img"
-        aria-label={`${room.name} from above, with ${pins.length + given.length} points`}
+        aria-label={`${room.name} from above, with ${pins.length + given.filter((p) => p.state !== 'done' && p.state !== 'left').length} points`}
         style={{ display: 'block', width: '100%', maxHeight: '60dvh', color: 'var(--ink)' }}
         onClick={(e) => {
           const t = ref.current?.getScreenCTM()
@@ -299,9 +299,9 @@ function Spot({ m, room, pins, given, sel, onAdd, onPick }: { m: Manifest; room:
             <title>{t.name ?? t.id}</title>
           </rect>
         ))}
-        {given.map((p) => {
+        {given.filter((p) => p.state !== 'done' && p.state !== 'left').map((p) => {
           const at = xz(p.place)
-          return at ? <circle key={p.id} cx={at[0]} cy={at[1]} r={s} fill={COLOUR[p.verdict] ?? 'var(--mute)'} stroke="var(--paper)" strokeWidth={s * 0.2} opacity={p.state === 'done' ? 0.5 : 1} /> : null
+          return at ? <circle key={p.id} cx={at[0]} cy={at[1]} r={s} fill={COLOUR[p.verdict] ?? 'var(--mute)'} stroke="var(--paper)" strokeWidth={s * 0.2} /> : null
         })}
         {pins.map((p, i) => (
           <g key={p.key}>

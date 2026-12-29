@@ -315,3 +315,11 @@ test('the most important place of a picture: of a file of this museum, a draft l
   assert.ok(!(r as { isError?: boolean }).isError, r.content[0].text); assert.deepEqual((await look(F, at)).draft.value, [0.1, 0.2]); assert.deepEqual((await look(F, at)).value, [0.25, 0.75])
   await ask('DELETE', `${M}/changes/${r.structuredContent.focusChange}`, me); await c.close(); await s.close()
 })
+
+test('a list of changes says what visitors get now where a draft sets something for the first time', async () => {
+  const now = async (id: string, at: string, v: unknown) => { const r = await set(id, at, v); assert.equal(r.status, 200, JSON.stringify(r.body)); const n = r.body.changes[0].id, x = (await ask('GET', `${M}/changes?limit=200`, me)).body.items.find((y: { id: number }) => y.id === n); await ask('DELETE', `${M}/changes/${n}`, me); return [x.before, x.now] }
+  await db.run("DELETE FROM sd_values WHERE museum = 'clay' AND key IN ('light.strength', 'walk.sway', 'look.colour')")
+  assert.deepEqual(await now('walk.sway', 'museum', 0.3), [null, { value: 0.15, says: null }]); assert.deepEqual(await now('light.strength', 'room:hall;hour:night', 0.7), [null, { value: 0.5, says: null }], 'its own at night')
+  await out(await set('light.strength', 'museum', 1.3)); assert.deepEqual(await now('light.strength', 'room:hall', 0.7), [null, { value: 1.3, says: null }], 'what holds for the whole museum')
+  assert.deepEqual(await now('light.strength', 'museum', 0.7), [1.3, undefined])
+})

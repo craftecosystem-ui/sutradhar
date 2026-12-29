@@ -200,6 +200,7 @@ async function end(c: Call) {
 export const agentRoutes: Route[] = [
   { method: 'GET', path: '/connect/:id', for: 'signed-in', agents: 'never', writes: null, run: see },
   { method: 'POST', path: '/connect/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: answer },
+  { method: 'GET', path: '/agent-tools', for: 'signed-in', agents: 'never', writes: null, run: async () => ({ items: (await import('./tools')).sayTools() }) },
   { method: 'GET', path: '/connections', for: 'signed-in', agents: 'never', writes: null, run: list },
   { method: 'DELETE', path: '/connections/:id', for: 'signed-in', agents: 'never', fresh: true, writes: 'access', run: end },
   ...connectorRoutes,

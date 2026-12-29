@@ -13,6 +13,7 @@ import { useMuseumId } from '../lib/museum'
 import { Held, StopAll } from '../shell/Stop'
 import { useMe } from '../lib/me'
 import { Title } from '../shell/Title'
+import { Actions } from './agents/Actions'
 import { HelpersPart } from './HelpersPart'
 import { keptTo } from './LimitsPart'
 import { Services } from './Services'
@@ -103,6 +104,7 @@ export function Connections() {
           <ol>{how.steps.map((x) => <li key={x}>{x}</li>)}</ol>
           <p>When it signs in you choose what it may do: read the museum, propose changes, or write into your draft without asking. To change that later, disconnect it and connect it again.</p>
           <p><b>Always left to a person:</b> publishing, deleting for good, money, and who has access.</p>
+          <Actions />
           <p className="mute">{how.note}</p>
         </Dialog>
       ) : null}

@@ -1,6 +1,7 @@
 'use client'
 /** An agent’s program asks to be connected. The person sees who asks and where the answer goes, and chooses how much it may do. */
 import { useState } from 'react'
+import { Actions } from './agents/Actions'
 import type { AgentScope, ConnectAsk, ConnectionLimits } from '../../shared/types'
 import { RadioField } from '../controls/Radio'
 import { Loaded } from '../controls/State'
@@ -69,6 +70,7 @@ function Ask({ a }: { a: ConnectAsk }) {
       <p>
         <b>Always left to a person:</b> publishing, deleting for good, money, and who has access. It never gets more than your own role allows.
       </p>
+      <Actions />
       <div role="alert" className="bad bold">
         {wrong}
       </div>

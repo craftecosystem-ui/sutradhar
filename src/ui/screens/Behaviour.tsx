@@ -1,6 +1,9 @@
 'use client'
+import Link from 'next/link'
+import { Icon } from '../controls/icons'
 import { Loaded } from '../controls/State'
 import { useManifest, useMuseumId } from '../lib/museum'
+import { href } from '../lib/pages'
 import { behaves } from '../lib/settings'
 import { Title } from '../shell/Title'
 import { One } from './Settings'
@@ -26,7 +29,8 @@ export function Behaviour() {
                 </section>
               ))}
             </div>
-            {!own.length ? <p>How this museum behaves is fixed in its own program.</p> : null}
+            {!own.length ? <p>What can be changed of how this museum behaves stands with everything else: sky, sound, walking and more.</p> : null}
+            <div><Link className={own.length ? 'btn' : 'btn main'} href={href(museum, 'everything')}>Everything that can be changed<Icon name="next" size={18} /></Link></div>
           </>
         )
       }}

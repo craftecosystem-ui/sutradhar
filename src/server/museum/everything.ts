@@ -3,10 +3,12 @@ import 'server-only'
 import { AREAS, offered, REACHES, type Line } from '@/shared/control'
 import type { ContentType, Item } from '@/shared/manifest'
 import { isScope, nearest, readScope, type At, type Row } from '@/shared/reach'
-import type { ControlLine, Controls, Json } from '@/shared/types'
+import type { Change, ControlLine, Controls, Json } from '@/shared/types'
 import type { Call } from '../api/call'
 import type { Route } from '../api/call'
+import type { Q } from '../db'
 import { bad, notReady } from '../errors'
+import type { MuseumInfo } from './registry'
 import { holds, ownValue, rightsFor, rowsOf, sayScope, VALUE, valuesOfMuseum, type ValueType } from './controls'
 import { apply, baseOf, byRecord, keyOf, openChanges } from './drafts'
 import { manyRoutes } from './many'
@@ -75,6 +77,21 @@ export async function linesAt(c: Pick<Call, 'db' | 'who' | 'museum' | 'access'>,
     }
   }
   return Promise.all([...t.lines.values()].filter(wanted).map(one))
+}
+/** For a list of changes: what visitors get now where a draft sets something for the first time. By id of the change; what nobody can say in one value is told in words. */
+export async function stoodAt(q: Q, m: MuseumInfo, list: readonly { id: number; type: string; item: string; path: string; before: Json; state: string }[]): Promise<Map<number, NonNullable<Change['now']>>> {
+  const t = valuesOfMuseum(m), mine = list.filter((x) => x.type === VALUE && (x.before === null || x.before === undefined) && ['draft', 'proposed'].includes(x.state)), out = new Map<number, NonNullable<Change['now']>>()
+  if (!t || !mine.length) return out
+  const rows = await q.query<Row>("SELECT scope, key, json FROM sd_values WHERE museum = $1 OR (museum = '*' AND starts_with(scope, '*'))", [m.id])
+  for (const x of mine) {
+    const l = t.lines.get(x.item), at = readScope(x.path)
+    if (!l || !at) continue
+    const other = !!l.english && !!at.lang && at.lang !== 'en', good: Row[] = []
+    for (const r of rows) if (r.key === l.id && (!other || readScope(r.scope)?.lang) && (await holds(q, m, l, r))) good.push(r)
+    const now = nearest(good, l.id, at)
+    out.set(x.id, now ? { value: now.json as Json, says: null } : other ? { value: null, says: 'The museum’s own in this language' } : plain(ownValue(l, at)))
+  }
+  return out
 }
 const at_ = (item: Item | null, path: string) => (item ? getAt(item, path) : undefined)
 export const everythingRoutes: Route[] = [{ method: 'GET', path: '/museums/:m/controls', for: 'read', agents: 'read', writes: null, run: controls }, ...manyRoutes]

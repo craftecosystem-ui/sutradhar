@@ -369,6 +369,8 @@ export interface Change {
   batch: number | null
   /** Overtaken by a save in the museum's own studio. */
   stale: boolean
+  /** Only in a list: `before` is null since nothing was set at this very place, and visitors get this. `says`: where that is not one value. */
+  now?: { value: Json; says: string | null }
   /** Only in a list, and only of a draft: it is in a publication that is planned for then. `?planned=0` leaves these out; `counts.drafts` does not count them. */
   planned?: string
   by: string
@@ -729,6 +731,8 @@ export interface OwnKeyBody { company?: AgentCompany; key?: string; model?: stri
 export type Service = 'anthropic' | 'openai' | 'google' | 'elevenlabs' | 'sarvam'
 /** agent: the museum's own agent. texts: short texts. translate. pictures: describing pictures. guide: the spoken guide. sounds: effects. listen: writing down speech. backgrounds: made pictures, for backgrounds only. */
 export type Use = 'agent' | 'texts' | 'translate' | 'pictures' | 'guide' | 'sounds' | 'listen' | 'backgrounds'
+/** One action of an agent. `scope`: what a connection must be allowed for it. */
+export interface ToolSaid { name: string; title: string; scope: AgentScope; does: string }
 /** A key is never shown again: only its last four signs. */
 export interface ServiceKey { last4: string; by: string; at: string }
 export interface ServiceState {
@@ -1235,6 +1239,7 @@ export interface Api {
   'GET /museums/:m/stories/:id/listen': PaidOffer
   'POST /museums/:m/stories/:id/listen': Heard
   'GET /museums/:m/effects': PaidOffer
+  'GET /agent-tools': { items: ToolSaid[] }
   'POST /museums/:m/effects': KeptSound
   'GET /museums/:m/guide': { items: Guide[] }
   'GET /museums/:m/jobs/:id': JobAnswer

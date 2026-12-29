@@ -4,7 +4,7 @@
  * agent may ask and has no tool for is in without.ts, with the reason, and a test holds the two against the routes.
  */
 import 'server-only'
-import type { AgentScope } from '@/shared/types'
+import type { AgentScope, ToolSaid } from '@/shared/types'
 import { handle } from '../api/handle'
 import { BASE } from '@/shared/base'
 import { config } from '../config'
@@ -32,6 +32,8 @@ export const listTools = (o: { for?: 'own' } = {}) => TOOLS.filter((t) => o.for 
 }))
 const takes = (t: Tool): Schema => ({ type: 'object', properties: t.input, ...(t.required ? { required: t.required } : {}), additionalProperties: false })
 const gives = (t: Tool): Schema => (t.others ? { ...t.output, properties: { notice: { type: 'string' }, ...(t.output.properties as Schema) } } : t.output)
+/** GET /agent-tools: every action an agent has, for a person who wants to know before connecting one. */
+export const sayTools = (): ToolSaid[] => TOOLS.map((t) => ({ name: t.name, title: t.title, scope: t.scope, does: t.description }))
 export const waitsAsTask = (name: string) => TOOLS.some((t) => t.name === name && t.tasks)
 export const titleOf = (name: string) => TOOLS.find((t) => t.name === name)?.title ?? name
 export const scopeOf = (name: string): AgentScope | undefined => TOOLS.find((t) => t.name === name)?.scope
