@@ -10,7 +10,7 @@ export const APART = [
   [/\/(models|architecture|making|materials|exhibits|furniture|amenities|deepzoom|games)\//, /./, 'Shape and matter of things that are drawn by code: their measures fit each other.'],
   [/\/world\/|design\/plan|\/config\/(layout|satellites|museum|plan|grandObjects|spectacleObjects|.*generated|objects|exhibits|sourced|workshop)/, /./, 'Places and measures of the building and its fittings, from which the light is drawn beforehand.'],
   [/\/(analytics|live|live-visitors|share|staff|debug|utils|xr)\//, /./, 'How messages, codes and devices are handled; what a person could want of it has its own line.'],
-  [/\/(engine|lighting|effects|navigation|aloft|sutradhar)\//, /./, 'Measures of the engine: how soon, how near, how many. What they are for has its own line.'],
+  [/\/(engine|lighting|effects|navigation|interaction|aloft|sutradhar)\//, /./, 'Measures of the engine: how soon, how near, how many. What they are for has its own line.'],
   [/\/(sound|media|sky)\//, /./, 'How a sound or the sun is reckoned. Loudness, echo and hour have their own lines.'],
   [/\/(i18n|content)\//, /./, 'Words and rules for them; the words themselves are under Languages and at each work.'],
   [/\/(ui|closer|tour|trail|spectacle|market|a11y)\//, /./, 'Measures and drawings of the panels.'],

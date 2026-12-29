@@ -8,9 +8,9 @@
  "address": "https://clay-traditions.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
-  "ref": "main",
-  "commit": "7bcc62fcdbad973ba95063a62802050077d3abf7",
-  "digest": "ab99b5f3270aef9539e3e7446969cad954b88f767f9a4935ffe51ed4b0dfe06f"
+  "ref": "08caa26cafc055300e00740b9a1ce3ac48c94b2c",
+  "commit": "08caa26cafc055300e00740b9a1ce3ac48c94b2c",
+  "digest": "79f0f4254c82a76a7afce8110e80a9920119a10c8d9237a7fdc7d62e55eba10a"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -517,7 +517,7 @@
      "control": "choice",
      "group": "Media",
      "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}],
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":508,"text":"if (!el || cfg.audio.mode === 'none') return"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":509,"text":"if (!el || cfg.audio.mode === 'none') return"}]
     },
     {
      "path": "audio.volume",
@@ -530,7 +530,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 601,
+       "line": 602,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -544,7 +544,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 601,
+       "line": 602,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -557,7 +557,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 601,
+       "line": 602,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -571,7 +571,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 601,
+       "line": 602,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -585,7 +585,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 600,
+       "line": 601,
        "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
       }
      ]
@@ -615,7 +615,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"field","says":"only a curved screen does","path":"screen"},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":637,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":638,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
     },
     {
      "path": "activationDistance",
@@ -624,14 +624,14 @@
      "group": "Rules",
      "unit": "m",
      "when": {"path":"playback","in":["proximity","click"]},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":441,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":442,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
     },
     {
      "path": "zone",
      "label": "Plays while somebody is in",
      "control": "room",
      "group": "Rules",
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":440,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":441,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
     },
     {
      "path": "kind",
@@ -643,8 +643,8 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 88,
-       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+       "line": 89,
+       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.src, cfg.cropAspect)"
       }
      ]
     },
@@ -684,8 +684,8 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 88,
-       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect)"
+       "line": 89,
+       "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.src, cfg.cropAspect)"
       }
      ]
     }
@@ -953,7 +953,7 @@
      "label": "Credit: who made the model",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":370,"text":"return line ?? `${o.credit.title ?? o.title} — ${o.credit.author} (CC BY 4.0)`"}]
+     "readBy": [{"file":"src/museum/exhibits/WallGraphics.tsx","line":375,"text":"return line ?? `${o.credit.title ?? o.title} — ${o.credit.author} (CC BY 4.0)`"}]
     },
     {
      "path": "credit.source",
@@ -1188,7 +1188,7 @@
      "readBy": [
       {
        "file": "src/museum/models/credits.tsx",
-       "line": 43,
+       "line": 44,
        "text": "return str(config, 'layout', 'credits') === 'partners' ? <PartnersPanel config={config} /> : <LimestoneCredits config={config} />"
       }
      ]
@@ -3082,7 +3082,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":2.4},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":27,"text":"const W = Math.max(0.3, numProp(p, 'width', 2.4))"}]
+     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":33,"text":"const W = Math.max(0.3, numProp(p, 'width', 2.4))"}]
     },
     {
      "path": "props.depth",
@@ -3093,7 +3093,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":0.9},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":28,"text":"const D = Math.max(0.3, numProp(p, 'depth', 0.9))"}]
+     "readBy": [{"file":"src/museum/exhibits/plinthLabels.ts","line":34,"text":"const D = Math.max(0.3, numProp(p, 'depth', 0.9))"}]
     },
     {
      "path": "props.height",
@@ -3113,7 +3113,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":false},
      "when": {"path":"kind","in":["wine-plinth"]},
-     "readBy": [{"file":"src/museum/models/winePlinth.tsx","line":53,"text":"const vitrine = config.props?.vitrine === true || config.props?.vitrine === 'true'"}]
+     "readBy": [{"file":"src/museum/models/winePlinth.tsx","line":56,"text":"const vitrine = config.props?.vitrine === true || config.props?.vitrine === 'true'"}]
     },
     {
      "path": "props.curveR",
@@ -6499,6 +6499,12 @@
   {"what":"objects: props.fired","why":"Objects of the build have it (clay-shelf), but the museum's form does not offer it. It is kept when they are saved."},
   {"what":"objects: props.height","why":"Objects of the build have it (podium), but the museum's form does not offer it. It is kept when they are saved."},
   {"what":"objects: props.of","why":"Objects of the build have it (sourced-model), but the museum's form does not offer it. It is kept when they are saved."},
+  {"what":"objects: props.plate","why":"Objects of the build have it (wine-plinth), but the museum's form does not offer it. It is kept when they are saved."},
+  {
+   "what": "objects: props.railOffset",
+   "why": "Objects of the build have it (wine-plinth), but the museum's form does not offer it. It is kept when they are saved."
+  },
+  {"what":"objects: props.railTop","why":"Objects of the build have it (wine-plinth), but the museum's form does not offer it. It is kept when they are saved."},
   {
    "what": "objects: props.roughness",
    "why": "Objects of the build have it (podium, round-plinth), but the museum's form does not offer it. It is kept when they are saved."

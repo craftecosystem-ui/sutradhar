@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 7bcc62fcdbad973ba95063a62802050077d3abf7. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 08caa26cafc055300e00740b9a1ce3ac48c94b2c. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -5437,7 +5437,7 @@ var sphereWell = [
   }
 ];
 var DW2 = MUSEUM.hallwayWall;
-var WINE = { depth: 0.9, width: 2.4, height: 1.3, steps: 2, railDepth: 0.1 };
+var WINE = { depth: 0.9, width: 2.4, height: 1.3, steps: 2, railDepth: 0.1, plate: 0.18, railTop: 0.91, railOffset: 0.2 };
 var WINE_LAMPS = KEY.lobeR - 0.22;
 var WINE_R = WINE_LAMPS - 0.06 - (WINE.depth + WINE.railDepth * 2) / 2;
 var HALL_END = MUSEUM.drum.dNotchDeg;
@@ -5461,7 +5461,7 @@ var wineHall = [
     // the plinth and its label rail in front
     footprint: [WINE.width, WINE.depth + WINE.railDepth * 2],
     height: WINE.height,
-    props: { steps: WINE.steps, width: WINE.width, depth: WINE.depth, height: WINE.height, vitrine: WINE_VITRINES.has(i) },
+    props: { steps: WINE.steps, width: WINE.width, depth: WINE.depth, height: WINE.height, plate: WINE.plate, railTop: WINE.railTop, railOffset: WINE.railOffset, vitrine: WINE_VITRINES.has(i) },
     zone: "hallway-d",
     alt: WINE_VITRINES.has(i) ? "A stepped plinth in deep wine-red lacquer under a glass hood, with a brass label rail in front." : "An open stepped plinth in deep wine-red lacquer, with a brass label rail in front."
   })),
@@ -9322,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "7bcc62fcdbad973ba95063a62802050077d3abf7" }),
+    about: Object.freeze({ museum: "clay", commit: "08caa26cafc055300e00740b9a1ce3ac48c94b2c" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

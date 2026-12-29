@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at 6ff23bffab88f729e5fc5643e7f7a501fd250ec5. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/i18n/languages.ts
@@ -798,6 +798,34 @@ var TRAIL = [
   { id: "m8", motif: "teardrop", ink: "#7c2419", position: [MUSEUM.wings.courtyard.maxX - 0.035, 1.3, -31.6], facing: "W", zone: "courtyard" }
 ];
 
+// src/museum/config/panelTexts.ts
+var PANEL_TEXTS = {
+  "info-history": "Printing with carved wooden blocks is found in many parts of India, above all in Rajasthan and Gujarat. Patterned Indian cottons were once traded by sea to Egypt, most of them made in the north-west and shipped from the ports of Gujarat. Tests at Oxford date the oldest of those examined to the 11th century. The long red and blue cloth on the east wall of this court was made in India in the 14th or 15th century.",
+  "info-dyes": "Blue comes from the leaves of indigo plants and holds on cotton without help. Red comes from madder and related plants and needs a mordant, a substance that binds the dye to the cloth. Alum as a mordant gives pinks and reds; iron together with tannin gives dark tones and black. Yellow comes from many plants, among them turmeric and pomegranate, but it fades in light or washes out.",
+  "info-technique": "The pattern stands raised on the face of a carved wooden block. The block is dipped in colour and pressed onto the cloth by hand. A design in several colours takes a set of blocks, each carved to line up exactly with the block printed just before it. A block can also print a mordant, which fixes the dye later, or a paste that keeps the dye out.",
+  "info-process": "First the block is carved in hard wood. The cotton is washed and, in Bagru near Jaipur, treated with myrobalan, whose tannin draws the mordant to the cloth. The colour is mixed as a paste, printed block by block and left to rest for three or four days. To finish, the cloth is washed, dyed and washed again.",
+  "info-gallery-d": "Five of the framed textiles in this gallery are by Ramjan of Balotra, Rajasthan, printed with mud resist and natural dyes in the tradition of the Luni River. The other three were made in India between the 17th and the 19th century. They belong to Cooper Hewitt and the Art Institute of Chicago. The map on the wall shows India in relief.",
+  "printing-table-1": "The table is covered with a thick pad made of several layers of heavy cloth, and the fabric to be printed is spread on top. In Bagru, some printers sit on the floor at a low bench. Others walk around a long, high table of about six metres, the length of this one.",
+  "printing-table-2": "The tray at the end of the table holds the colour. In a printer’s tray, layers of jute and cotton make a pad that spreads the colour evenly. The block is pressed on this pad and then stamped on the cloth. Each colour has a tray of its own, and in Bagru the trays stand on a trolley that moves around the table.",
+  "printing-table-3": "A pattern in several colours is printed in several rounds. In Bagru the outline usually comes first, in an iron paste that shows black at once. A second printer can then easily set the filling block in its place. Sometimes the background is printed before the outline.",
+  "printing-table-4": "The tray on this table holds a dark colour. The black of Bagru prints is called syahi. It is made from rusted iron, such as old horseshoe nails, with jaggery and gum, left to ferment. On cloth treated with myrobalan it turns a deep black.",
+  "dye-vat-indigo": "Indigo dye is made from the leaves of indigo plants. In Bagru the folded cloth is lowered into the vat until the dye covers it, and is then gently opened out. The blue forms when the cloth is lifted out and meets the air. One dip gives a pale sky blue, so for a dark blue the cloth is dipped and aired several times.",
+  "dye-vat-madder": "The dye in madder gives red where the cloth was printed with alum and black where it was printed with iron. Both colours come out of the same bath. In Bagru the dyeing usually takes half a day, and the cloth is then spread on the ground to dry.",
+  "block-shelf-1": "A printing block must be of very hard wood to last through years of use. Teak is the usual choice, and blocks are also carved from shisham, or Indian rosewood. The most highly valued blocks traditionally come from Pethapur in Gujarat. A wooden handle is fixed to the back.",
+  "block-shelf-2": "One design can take several blocks: one for the outline, others for the filling and the background, and often separate ones for the border. In Bagru there are square, rectangular, round and oval blocks. One kind is a quarter of a circle.",
+  "block-shelf-3": "The printers of Bagru report that some workshops there have kept their blocks for 300 years. Not every block is solid: one in the V&A in London, made in India in the 19th century, is pierced with air holes. Old cloths show how large blocks were. On Indian cottons found in Egypt, the rectangular ones typically measure about 14 centimetres.",
+  "wash-tank": "After dyeing, printed cloth can still carry resist paste and loose dye. In Bagru it lies in a large tank for three to four hours, until the paste is soft. Then it is beaten on a flat stone slab, usually where water flows. This tank has a sloping wooden board for the beating.",
+  "pigment-station": "Some pastes mixed for printing show their final colour only later. The alum paste for red, called begar in Bagru, turns red only in the dye bath. Dabu, the mud paste, brings no colour of its own: it is clay, lime, gum and wheat flour, and keeps the dye out. Every family has its own recipe for it and keeps it secret.",
+  "workshop-drying-line": "Printed cloth is not dyed at once. In Bagru it first rests for at least three or four days, so that the printed paste can sink into the fibres. The longer it rests, the better the result. Then it is washed in running water and goes to the dye bath.",
+  "fabric-rolls": "Bagru prints are mostly on cotton, and sometimes on a mix of cotton and silk. New cloth carries starch, oil and dust and has to be cleaned before the colour can sink in evenly. In the old way it lay overnight in cow dung and water. Then it was washed, wetted and dried on open ground for three to six days, until it was white.",
+  "carving-bench": "A printing block begins as a plank of wood. Carving it is a skilled craft, shared by several people who each know one stage of the work. The pattern is cut with steel chisels of different widths. On this bench lie a block, a row of chisels and a mallet, with uncut pieces of wood on the shelf below.",
+  "drying-line-1": "Three of these cloths have a cream ground. In Bagru that tint is given before any printing. The cloth is steeped in water with powdered myrobalan, called harda, then squeezed and dried flat on the ground. Once dry, it is folded and beaten with a wooden mallet to shake out the loose powder.",
+  "drying-line-2": "On the red cloth the stars have stayed pale. A dyer can do this in two ways: by leaving the mordant off the pattern, so that the red does not hold there, or by covering the pattern with a paste that keeps the dye out. On the other cloths it is the pattern that has taken the colour, and the ground is pale.",
+  "drying-line-3": "Two of these cloths have red patterns with black outlines. In Bagru printing the outline is stamped in iron paste and the filling in alum paste. One dye bath then brings out both colours: black from the iron, red from the alum.",
+  "drying-line-4": "Two of these cloths have a pale pattern on blue. In Rajasthan such patterns are printed in dabu, a sticky paste made with clay. Sawdust is strewn over it, and the cloth dries in the sun before it goes into the indigo. The paste keeps the blue out and is washed off at the end.",
+  "water-channel": "In Bagru, printed cloth is rinsed in running water before it is dyed, to carry away the mordant it has not taken up. Printers settled there some 300 years ago, probably drawn above all by the water. The Sanjaria river gave them a steady stream for washing and wide sandy banks for drying."
+};
+
 // src/museum/config/objects.ts
 var KIND_SET = {
   "printing-table": true,
@@ -1163,8 +1191,8 @@ var SCENE_OBJECTS = [
     height: 0.86,
     props: { motif, ink, printed: [0.62, 0.4, 0.8, 0.25][i] },
     interactive: true,
-    zone: "workshop",
-    placeholder: true
+    description: [PANEL_TEXTS["printing-table-1"], PANEL_TEXTS["printing-table-2"], PANEL_TEXTS["printing-table-3"], PANEL_TEXTS["printing-table-4"]][i],
+    zone: "workshop"
   })),
   ...[
     ["dye-vat-indigo", "Dye Vat — Indigo", 24.4, 1.3, 0.95, "#1f2d52"],
@@ -1181,8 +1209,8 @@ var SCENE_OBJECTS = [
     props: { liquid },
     interactive: true,
     inspectable: true,
-    zone: "workshop",
-    placeholder: true
+    ...id === "dye-vat-indigo" || id === "dye-vat-madder" ? { description: PANEL_TEXTS[id] } : { placeholder: true },
+    zone: "workshop"
   })),
   ...[4.2, 8, 11.8].map((z, i) => ({
     id: `block-shelf-${i + 1}`,
@@ -1194,16 +1222,16 @@ var SCENE_OBJECTS = [
     height: 2.4,
     interactive: true,
     inspectable: true,
-    zone: "workshop",
-    placeholder: true
+    description: [PANEL_TEXTS["block-shelf-1"], PANEL_TEXTS["block-shelf-2"], PANEL_TEXTS["block-shelf-3"]][i],
+    zone: "workshop"
   })),
-  { id: "wash-tank", title: "Wash Tank", kind: "wash-tank", position: [25.2, 0, 3.6], footprint: [2.6, 1.1], height: 0.8, interactive: true, zone: "workshop", placeholder: true },
-  { id: "pigment-station", title: "Pigment Station", kind: "pigment-station", position: [14.8, 0, WS.minZ + 0.65], footprint: [2.2, 0.8], height: 0.9, interactive: true, inspectable: true, zone: "workshop", placeholder: true },
-  { id: "workshop-drying-line", title: "Drying Line", kind: "drying-line", position: [16.4, 0, 7], footprint: [4.6, 0.4], height: 2.6, props: { cloths: 4, images: "/artworks/study-14.jpg,/artworks/drape-03.jpg,/artworks/study-11.jpg,/artworks/study-15.jpg" }, interactive: true, zone: "workshop", placeholder: true },
+  { id: "wash-tank", title: "Wash Tank", kind: "wash-tank", position: [25.2, 0, 3.6], footprint: [2.6, 1.1], height: 0.8, interactive: true, description: PANEL_TEXTS["wash-tank"], zone: "workshop" },
+  { id: "pigment-station", title: "Pigment Station", kind: "pigment-station", position: [14.8, 0, WS.minZ + 0.65], footprint: [2.2, 0.8], height: 0.9, interactive: true, description: PANEL_TEXTS["pigment-station"], inspectable: true, zone: "workshop" },
+  { id: "workshop-drying-line", title: "Drying Line", kind: "drying-line", position: [16.4, 0, 7], footprint: [4.6, 0.4], height: 2.6, props: { cloths: 4, images: "/artworks/study-14.jpg,/artworks/drape-03.jpg,/artworks/study-11.jpg,/artworks/study-15.jpg" }, interactive: true, description: PANEL_TEXTS["workshop-drying-line"], zone: "workshop" },
   { id: "workshop-vitrine", title: "Block Vitrine", kind: "vitrine", position: [26, 0, 7.2], footprint: [1.8, 0.9], height: 0.92, props: { motifs: "diamond,teardrop,leaf-trail" }, interactive: true, description: VITRINE_TEXT, zone: "workshop", placeholder: true },
   { id: "workshop-film-bench", title: "Bench", kind: "garden-bench", position: [13.6, 0, 3], rotationDeg: 90, footprint: [2.4, 0.5], zone: "workshop" },
-  { id: "fabric-rolls", title: "Cloth Rolls", kind: "fabric-rolls", position: [12.6, 0, 19.2], footprint: [2, 0.9], height: 1.4, interactive: true, zone: "workshop", placeholder: true },
-  { id: "carving-bench", title: "Block Carving Bench", kind: "carving-bench", position: [29.2, 0, 16.8], rotationDeg: -90, footprint: [2, 0.9], height: 0.85, interactive: true, inspectable: true, zone: "workshop", placeholder: true },
+  { id: "fabric-rolls", title: "Cloth Rolls", kind: "fabric-rolls", position: [12.6, 0, 19.2], footprint: [2, 0.9], height: 1.4, interactive: true, description: PANEL_TEXTS["fabric-rolls"], zone: "workshop" },
+  { id: "carving-bench", title: "Block Carving Bench", kind: "carving-bench", position: [29.2, 0, 16.8], rotationDeg: -90, footprint: [2, 0.9], height: 0.85, interactive: true, description: PANEL_TEXTS["carving-bench"], inspectable: true, zone: "workshop" },
   { id: "workshop-stool-1", title: "Stool", kind: "stool", model: cc02("wooden_stool_01"), modelScale: 1, position: [28.3, 0, 16.8], rotationDeg: 15, footprint: [0.45, 0.45], height: 0.44, zone: "workshop", credit: PH3("Kuutti Siitonen", "wooden_stool_01") },
   { id: "workshop-stool-2", title: "Stool", kind: "stool", model: cc02("wooden_stool_01"), modelScale: 1, position: [14.8, 0, -0.3], rotationDeg: -20, footprint: [0.45, 0.45], height: 0.44, zone: "workshop", credit: PH3("Kuutti Siitonen", "wooden_stool_01") },
   { id: "workshop-bucket", title: "Wooden bucket", kind: "vessel", model: cc02("wooden_bucket_01"), modelScale: 1, position: [27.1, 0, 3.4], rotationDeg: 60, footprint: [0.4, 0.4], height: 0.55, zone: "workshop", credit: PH3("James Ray Cock", "wooden_bucket_01") },
@@ -1272,8 +1300,8 @@ var SCENE_OBJECTS = [
     height: 2.6,
     props: { cloths: 4, images },
     interactive: true,
-    zone: "courtyard",
-    placeholder: true
+    description: [PANEL_TEXTS["drying-line-1"], PANEL_TEXTS["drying-line-2"], PANEL_TEXTS["drying-line-3"], PANEL_TEXTS["drying-line-4"]][i],
+    zone: "courtyard"
   })),
   ...[
     ["plant-bed-west-s", CY.minX + 0.7, -8, 8],
@@ -1293,7 +1321,7 @@ var SCENE_OBJECTS = [
     zone: "courtyard",
     placeholder: true
   })),
-  { id: "water-channel", title: "Rinsing Channel", kind: "water-channel", position: [D3.workshopToCourtyard.x, 0, CY.minZ + 0.8], footprint: [10, 0.9], height: 0.35, interactive: true, zone: "courtyard", placeholder: true },
+  { id: "water-channel", title: "Rinsing Channel", kind: "water-channel", position: [D3.workshopToCourtyard.x, 0, CY.minZ + 0.8], footprint: [10, 0.9], height: 0.35, interactive: true, description: PANEL_TEXTS["water-channel"], zone: "courtyard" },
   ...[
     [14.2, -28.8, 6.5],
     [27, -28.8, 6],
@@ -1595,7 +1623,7 @@ var FIELDS = {
     { path: "position", label: "Position [x, y, z] (m)", type: "vec3", group: "Placement" },
     num("rotationDeg", "Rotation (°)", "Placement", 1),
     { path: "zone", label: "Zone", type: "select", group: "Placement", options: ZONE_IDS, optionLabels: Object.fromEntries(ZONE_NAMES) },
-    { path: "interactive", label: "Clickable (info panel)", type: "checkbox", group: "Flags" },
+    { path: "interactive", label: "Clickable (info panel)", type: "checkbox", group: "Flags", hint: "The panel opens only when there is a description or a link." },
     { path: "inspectable", label: "Inspectable in 3D viewer", type: "checkbox", group: "Flags" },
     { path: "props", label: "Model settings", type: "props", group: "Display", hint: "Settings of the built-in model. Empty fields use the model’s default." },
     placeholder
@@ -2665,22 +2693,20 @@ var EXHIBITS = [
 ];
 
 // src/museum/config/infographics.ts
-var PENDING = "";
 var INFOGRAPHICS = [
-  { id: "info-history", kicker: "01", title: "Regional History", body: PENDING, icon: "map", placement: { surface: "product-wall", at: -3.6 }, width: 1.45, height: 1.95, placeholder: true },
-  { id: "info-dyes", kicker: "02", title: "Natural Dyes", body: PENDING, icon: "dye", placement: { surface: "product-wall", at: -1.2 }, width: 1.45, height: 1.95, placeholder: true },
-  { id: "info-technique", kicker: "03", title: "Technique", body: PENDING, icon: "block", placement: { surface: "product-wall", at: 1.2 }, width: 1.45, height: 1.95, placeholder: true },
+  { id: "info-history", kicker: "01", title: "Regional History", body: PANEL_TEXTS["info-history"], icon: "map", placement: { surface: "product-wall", at: -3.6 }, width: 1.45, height: 1.95 },
+  { id: "info-dyes", kicker: "02", title: "Natural Dyes", body: PANEL_TEXTS["info-dyes"], icon: "dye", placement: { surface: "product-wall", at: -1.2 }, width: 1.45, height: 1.95 },
+  { id: "info-technique", kicker: "03", title: "Technique", body: PANEL_TEXTS["info-technique"], icon: "block", placement: { surface: "product-wall", at: 1.2 }, width: 1.45, height: 1.95 },
   {
     id: "info-process",
     kicker: "04",
     title: "Process",
-    body: PENDING,
+    body: PANEL_TEXTS["info-process"],
     steps: ["Block", "Cloth", "Colour", "Print", "Finish"],
     icon: "process",
     placement: { surface: "product-wall", at: 3.6 },
     width: 1.45,
-    height: 1.95,
-    placeholder: true
+    height: 1.95
   },
   // Key panel for the salon hang in Gallery A-south (the seven fragments carry no individual labels; each opens its
   // own details). They are open-access museum pieces (sourcedTextiles.ts), so this text names only what they share.
@@ -2705,7 +2731,7 @@ var INFOGRAPHICS = [
     }
   },
   // Gallery D introduction, on the east wall just north of the doorway from Gallery A.
-  { id: "info-gallery-d", kicker: "Gallery D", title: "Regional Gallery", body: PENDING, icon: "map", placement: { surface: "gallery-d-east", at: -12.4 }, width: 1.2, height: 1.62, placeholder: true }
+  { id: "info-gallery-d", kicker: "Gallery D", title: "Regional Gallery", body: PANEL_TEXTS["info-gallery-d"], icon: "map", placement: { surface: "gallery-d-east", at: -12.4 }, width: 1.2, height: 1.62 }
 ];
 var EXHIBITION_TITLE = {
   kicker: "A Virtual Exhibition",
@@ -3576,7 +3602,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "6ff23bffab88f729e5fc5643e7f7a501fd250ec5" }),
+    about: Object.freeze({ museum: "hand-block", commit: "e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
