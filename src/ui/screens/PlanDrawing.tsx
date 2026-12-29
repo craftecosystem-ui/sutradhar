@@ -96,22 +96,23 @@ function Drawn({ m, rooms, show, stand, room, bad, on, onStand, onRoom }: Props)
   }
   // names are laid out anew only when they would become a good deal larger or smaller
   const letters = 1.25 ** Math.round(Math.log(px * 13.5) / Math.log(1.25))
+  // and so are the places of the marks, as for the largest they become until then: so no mark ever comes under a name
+  const k = (letters / 13.5) * 1.12
   const ids = useMemo(() => new Set(rooms.map((r) => r.id)), [rooms])
   const stands = useMemo(() => m.stands.filter((s) => ids.has(s.room)), [m, ids])
   const [spot, half] = useMemo(() => {
-    const all = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(all, px)
-    return [new Map(spread(all, px * (r * 2 + 2)).map((s) => [s.id, s])), r] as const
-  }, [stands, px])
+    const all = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(all, k)
+    return [new Map(spread(all, k * (r * 2 + 2)).map((s) => [s.id, s])), r] as const
+  }, [stands, k])
   const spaces = useMemo(() => parts(rooms), [rooms])
-  // the marks as they lie when the letters have this size: a name goes beside them
+  // a name goes beside the marks
   const names = useMemo(() => {
-    const k = (letters / 13.5) * 1.12 /* they are laid out anew only now and then: a mark may be so much larger until then */, free = stands.filter((s) => !s.wall).map((s) => ({ id: s.id, x: s.at[0], y: s.at[2] })), r = markSize(free, k)
     return labels(spaces, letters, [
-      ...spread(free, k * (r * 2 + 2)).map((s) => around1(s.x, s.y, k * (r + 1.5))),
+      ...[...spot.values()].map((s) => around1(s.x, s.y, k * (half + 1.5))),
       ...stands.flatMap((s) => (s.wall ? along(s.wall.from, s.wall.to, k * 4) : [])),
       ...m.doors.filter((d) => ids.has(d.between[0]) || ids.has(d.between[1])).map((d) => around1(d.at[0], d.at[1], k * 4.5)),
     ], [all.x, all.y, all.x + all.w, all.y + all.h])
-  }, [spaces, letters, stands, m, ids, all])
+  }, [spaces, letters, k, spot, half, stands, m, ids, all])
   const red = new Set(bad.map((b) => b.stand))
   const colour = (t: Stand) => (red.has(t.id) ? RED : on.get(t.id)?.length ? BROWN : FLOOR)
   const said = (t: Stand) => `${t.name ?? t.id}: ${on.get(t.id)?.map((r) => r.title || r.id).join(', ') || 'empty'}`

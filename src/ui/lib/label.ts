@@ -132,19 +132,21 @@ export function labels(rooms: readonly Space[], size: number, marks: readonly Bo
     else number(r, cx, cy, 1)
   })
   if (full.length) {
-    // beside the rooms: the nearest free piece of paper, with a line to the room
-    const [x0, y0, x1, y1] = paper, step = size * 0.6, out: Box[] = []
+    // beside the room: the nearest free piece of paper, with a line to the room; rather on none than on another room
+    const [x0, y0, x1, y1] = paper, step = size * 0.6, out: { b: Box; more: number }[] = []
     for (let x = x0 + size; x <= x1 - size; x += step) for (let y = y0 + size; y <= y1 - size; y += step) {
       const b = small(x, y, 1)
-      if (!marks.some((d) => touch(b, d)) && ![[x, y], [b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([px, py]) => order.some((_, i) => on(i, px, py)))) out.push(b)
+      if (!marks.some((d) => touch(b, d))) out.push({ b, more: [[x, y], [b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].some(([px, py]) => order.some((_, i) => on(i, px, py))) ? size * 3 : 0 })
     }
     for (const { r, spots } of full) {
       let best: { x: number; y: number; to: [number, number] } | null = null, far = Infinity
       const edge = spots.length ? spots : r.outline.flat().map((p): [number, number] => [p[0], p[1]])
-      for (const b of out) {
+      // the line runs through no name either
+      const open = (x: number, y: number, [a, b]: [number, number]) => Array.from({ length: 24 }, (_, i) => (i + 1) / 24).every((t) => !done.some((d) => x + (a - x) * t > d.box[0] && x + (a - x) * t < d.box[2] && y + (b - y) * t > d.box[1] && y + (b - y) * t < d.box[3]))
+      for (const { b, more } of out) {
         if (!alone(b)) continue
         const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2
-        for (const p of edge) { const d = Math.hypot(p[0] - x, p[1] - y); if (d < far) { far = d; best = { x, y, to: p } } }
+        for (const p of edge) { const d = Math.hypot(p[0] - x, p[1] - y) + more; if (d < far && d - more > size * 1.2 && open(x, y, p)) { far = d; best = { x, y, to: p } } }
       }
       if (best) number(r, best.x, best.y, 1, best.to)
     }
