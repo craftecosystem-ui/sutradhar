@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 5aa1f2c09d536b4221802e7b04a03cb923280b76. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 9828eed2fff2d58abb1496c31c4bc812407908a0. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -812,29 +812,37 @@ var DEEP = tierStar(WELL.tiers);
 var LANE = { k: "poly", p: [[0, C2[1] - tierR(4)], [2.4, C2[1] - tierR(4) + 2.4], [2.4, C2[1] - 6], [-2.4, C2[1] - 6], [-2.4, C2[1] - tierR(4) + 2.4]] };
 var WELL_STAIR = { z0: WELL.zc + WELL.pit, z1: WELL.zc + WELL.pit - 21, drop: WELL.tiers * WELL.tierH - 0.6 };
 var flight = (_, z) => -WELL_STAIR.drop * Math.min(1, Math.max(0, (WELL_STAIR.z0 - z) / (WELL_STAIR.z0 - WELL_STAIR.z1)));
+var FLIGHT = {
+  w: 1.05,
+  /** so far its treads go on beyond what one walks on */
+  kerb: 0.12,
+  /** how far a landing and a flight with its margin stand out from the wall */
+  deep: 1.17,
+  risers: 13,
+  tread: 0.25
+};
 var CROSSINGS = (() => {
-  const out = [], w = 1.05;
+  const out = [], { w, deep: D, risers, tread } = FLIGHT, run = (risers - 1) * tread, E = 0.05, T = Math.tan(rad(22.5));
   for (let t = 0; t < WELL.tiers; t++) {
     const v = starPoints(C2, tierR(t), WELL.turns);
     for (let e = 0; e < 16; e++) {
       const pt = e % 2 ? (e + 1) % 16 : e, A = v[pt], B = v[e % 2 ? e : e + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], m2 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
       let n = [-u[1], u[0]];
       if ((C2[0] - m2[0]) * n[0] + (C2[1] - m2[1]) * n[1] < 0) n = [-n[0], -n[1]];
-      const at2 = (s, d) => [A[0] + u[0] * s + n[0] * d, A[1] + u[1] * s + n[1] * d], south = pt === 8, first = south ? 5.3 : pt === 0 ? 1.45 : 1.1, last = L - 0.05, reach = t === WELL.tiers - 1 ? 2.5 : 2.2, y0 = -t * WELL.tierH, y1 = y0 - WELL.tierH;
-      const go = (s, k, mid, far2 = reach) => {
-        const a = at2(s + k * 0.35, 0.5), b = at2(mid - k * 0.42, far2), l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = 0.3 / l, p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], before = (q) => ((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) / l, tip = k === 1 && !south && !(pt === 0 && t === WELL.tiers - 1), all = tip ? [at2(-0.05, -0.05), at2(s + 1.5, -0.05), at2(s + 1.5, 1.25), at2(1.25, 1.25)] : [at2(s, -0.05), at2(s + k * 1.5, -0.05), at2(s + k * 1.5, 1.25), at2(s, 1.25)];
-        const top = all.flatMap((q, i) => {
-          const r = all[(i + 1) % 4], m3 = before(q), o = before(r), cut = [q[0] + (r[0] - q[0]) * m3 / (m3 - o), q[1] + (r[1] - q[1]) * m3 / (m3 - o)];
-          return [...m3 <= 0 ? [q] : [], ...m3 <= 0 !== o <= 0 ? [cut] : []];
-        });
-        out.push({ tier: t, face: e, top, lip: [top[0], top[1]], out: n, p, q: b, w, y0, y1 });
+      const at2 = (s, d) => [A[0] + u[0] * s + n[0] * d, A[1] + u[1] * s + n[1] * d], y0 = -t * WELL.tierH, y1 = y0 - WELL.tierH, south = pt === 8, beside = 5.3, pair = L >= 2 * (D + run) + 0.8;
+      const go = (from, s, k, top) => out.push({ tier: t, face: e, from, top, lip: [top[0], top[1]], out: n, p: at2(s - k * tread / 2, w / 2), q: at2(s + k * (run + tread / 2), w / 2), w, y0, y1 });
+      const point = () => go("point", D, 1, [at2(-E, -E), at2(D, -E), at2(D, D)]);
+      const corner = (whole) => {
+        const g = whole ? T : 0;
+        go("corner", L - D, -1, [at2(L - E * g, -E), at2(L - D, -E), at2(L - D, D), at2(L + D * g, D)]);
       };
-      if (pt === 0 && t === WELL.tiers - 1) go(2.9, 1, last + 0.1, 0.62);
-      else if (last - first > 4.2) {
-        const mid = (first + last) / 2;
-        go(first, 1, mid);
-        go(last, -1, mid);
-      } else if (last - first > 2.7) go(last, -1, Math.max(first + 0.35, last - 4.2));
+      const alone = e === 6 || e === 9;
+      if (south) {
+        if (L - beside >= D + run + 0.9) go("main", beside + D, 1, [at2(beside, -E), at2(beside + D, -E), at2(beside + D, D), at2(beside, D)]);
+      } else if (pair) {
+        point();
+        corner(!alone);
+      } else if (!(pt === 0 && t === WELL.tiers - 1)) point();
     }
   }
   return out;
@@ -1135,7 +1143,7 @@ var NORTH_LAMPS = [
 var TIER_DIYAS = TIERS.slice(0, 4).flatMap((s, t) => {
   const q = swell(outline(s).rings()[0], 0.35), tops = byTier[t], out = [];
   q.forEach((a, i) => {
-    const b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 1.1));
+    const b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / (t ? 1.5 : 1.1)));
     for (let k = 0; k < n; k++) {
       const f = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f;
       if (z > C2[1] && Math.abs(x) < WELL.stair + 0.5 || z < C2[1] && Math.abs(x) < 4.4 || tops.some((c) => c.top.holds(x, z, -0.55)) || t && strips.some((c) => c.c.tier === t - 1 && c.way.holds(x, z, -0.2))) continue;
@@ -1144,6 +1152,25 @@ var TIER_DIYAS = TIERS.slice(0, 4).flatMap((s, t) => {
   });
   return out;
 });
+var FLANK_DIYAS = [...CROSSINGS.flatMap((c, i) => {
+  if (c.from === "main") {
+    const [, , a, b2] = c.top;
+    return [{ at: [(a[0] + b2[0]) / 2 + c.out[0] * 0.38, c.y1, (a[1] + b2[1]) / 2 + c.out[1] * 0.38] }];
+  }
+  const J = c.top.at(-1), mate = c.tier < WELL.tiers - 1 && CROSSINGS.find((o, k) => k > i && o.tier === c.tier && o.from === c.from && Math.hypot(o.top.at(-1)[0] - J[0], o.top.at(-1)[1] - J[1]) < 0.01);
+  if (!mate) return [];
+  const b = [c.out[0] + mate.out[0], c.out[1] + mate.out[1]], l = Math.hypot(b[0], b[1]), on = (d, y) => [J[0] + b[0] / l * d, y, J[1] + b[1] / l * d];
+  if (c.from === "point" && Math.abs(J[0]) < 0.5 && J[1] < C2[1]) return [];
+  const fans = [];
+  if (c.from === "corner") for (const x of [c, mate]) {
+    const l2 = Math.hypot(x.q[0] - x.p[0], x.q[1] - x.p[1]), D = [(x.q[0] - x.p[0]) / l2, (x.q[1] - x.p[1]) / l2];
+    for (const s of [-0.75, 0.85]) fans.push({ at: [x.p[0] + D[0] * s + x.out[0] * (x.w / 2 + FLIGHT.kerb + 0.4), c.y1, x.p[1] + D[1] * s + x.out[1] * (x.w / 2 + FLIGHT.kerb + 0.4)] });
+  }
+  return [...fans, c.from === "point" ? { at: on(0.42, c.y1) } : { at: on(0.12, c.y0 - 1.245), bracket: on(0.04, c.y0 - 1.25) }];
+}), ...[2, 3].flatMap((t) => [-1, 1].map((k) => {
+  const [x, z] = starPoints(C2, tierR(t), WELL.turns)[8], s = 4.6 * Math.SQRT1_2, d = 0.34 * Math.SQRT1_2;
+  return { at: [x + k * (s - d), -(t + 1) * WELL.tierH, z - s - d] };
+}))];
 var NORTH_BENCHES = [
   ...[-1, 1].map((s, i) => ({ id: `hall-${i + 1}`, zone: "hall", at: onH(HALL.r - 0.4, s * 62), yaw: s * 62 + 180 })),
   ...[-1, 1].map((s, i) => ({ id: `stepwell-${i + 1}`, zone: "stepwell", at: on2(WELL.r1 - 0.42, s * 93), yaw: s * 93 + 180 })),
@@ -1527,7 +1554,7 @@ var DAWN_SILLS = [
 var DAWN_BOWLS = [...DAWN_RIM, ...DAWN_SILLS];
 var MOON_BOWLS = [[-36.91, 1.33, -116.54, 0.6], [-46.31, 1.33, -101.5, 0.7], [-49.8, 1.33, -85.62, 0.6], [-47.56, 1.33, -68.02, 0.65], ...alongWater("moon", [0.31], 0.9)];
 var ALTAR_BOWLS = [[-0.78, 0.06, -4.8, 0.5], [-0.41, 0.06, -4.71, 0.6], [0.02, 0.06, -4.68, 0.6], [0.4, 0.06, -4.7, 0.6], [0.79, 0.06, -4.79, 0.5], [-0.88, 3.087, M.z - MONO.cella + 0.18, 0.5], [0.88, 3.087, M.z - MONO.cella + 0.18, 0.5], [-3.655, 1.46, M.z - 0.215, 0.6], [3.655, 1.46, M.z + 0.22, 0.6]];
-var DIYAS = [...TIER_DIYAS, ...ALTAR_BOWLS, ...WALK_BOWLS.map(([x, y, z]) => [x, y, z, 0.2]), ...DAWN_BOWLS, ...MOON_BOWLS];
+var DIYAS = [...TIER_DIYAS, ...FLANK_DIYAS.map((d) => d.at), ...ALTAR_BOWLS, ...WALK_BOWLS.map(([x, y, z]) => [x, y, z, 0.2]), ...DAWN_BOWLS, ...MOON_BOWLS];
 {
   const q = moat(MONO.moatIn - 0.3), L = q.map((a, i) => {
     const b = q[(i + 1) % q.length];
@@ -3515,7 +3542,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "5aa1f2c09d536b4221802e7b04a03cb923280b76" }),
+    about: Object.freeze({ museum: "stone", commit: "9828eed2fff2d58abb1496c31c4bc812407908a0" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

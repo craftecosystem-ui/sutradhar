@@ -184,7 +184,7 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
     for (const [g, { fields }] of Object.entries(declared.SETTINGS)) for (const [k, f] of Object.entries(fields)) {
       const asks = [`setting('${g}', '${k}'`, ...['rows', 'set', 'r', 'w', 'await settled()'].map((x) => `settingIn(${x}, '${g}', '${k}'`)], named = [`setting('${g}', key`, `settingIn(rows, '${g}', key`, `settingIn(rows, '${g}', \``, `['${g}', key`]
       // a line for each stop of a tour: one small reader, which puts the name of the stop behind the point
-      if (k.includes('.')) named.push(`line(\`${k.split('.')[0]}.\${`)
+      if (k.includes('.')) named.push(`line(\`${k.split('.')[0]}.\${`, `setting('${g}', \`${k.split('.')[0]}.\${`)
       // only a file that holds one of the words is read line by line: a museum with a line for each of its texts has more than a thousand
       const where = (words, says) => code.files.filter((x) => !DECLARES.test(x) && words.some((w) => code.text(x).includes(w))).flatMap((x) => { const i = code.lines(x).findIndex((l) => says(l, x)); return i < 0 ? [] : [code.evidence(x, i + 1)] })
       let read = where([...asks, ...(g === 'search' ? [`w.${k}`] : [])], (l) => asks.some((x) => l.includes(x)) || (g === 'search' && l.includes(`w.${k}`)))

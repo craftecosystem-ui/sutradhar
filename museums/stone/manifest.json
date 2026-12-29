@@ -8,9 +8,9 @@
  "address": "https://carved-mountain.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
-  "ref": "main",
-  "commit": "5aa1f2c09d536b4221802e7b04a03cb923280b76",
-  "digest": "7a2d6d21befdb0c4d39a56259c9760fb89055475f429175dd8675620ab12c5f1"
+  "ref": "9828eed2fff2d58abb1496c31c4bc812407908a0",
+  "commit": "9828eed2fff2d58abb1496c31c4bc812407908a0",
+  "digest": "400b8fef464a3d074e1df752ba353d12e1eb65ac9bef1b48658817c37e12b9c1"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -99,7 +99,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 951,
+        "line": 955,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
        }
       ]
@@ -120,7 +120,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1852,
+        "line": 1856,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -141,7 +141,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1852,
+        "line": 1856,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -155,7 +155,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":958,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
+     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":962,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
     },
     {
      "path": "tint",
@@ -169,7 +169,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 957,
+        "line": 961,
         "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
        }
       ]
@@ -324,7 +324,7 @@
      "readBy": [
       {
        "file": "app/page.tsx",
-       "line": 51,
+       "line": 52,
        "text": "const ours = lang === 'en' ? texts : undefined, title = w.title ?? (ours?.title || h('site.name')), fresh = works.filter((p) => NEW.has(p.id)).length, value: Partial<Record<string, string>> = lang ==="
       }
      ]
@@ -335,7 +335,7 @@
      "control": "text",
      "group": "Words",
      "help": "In English. Empty: the museum’s own line.",
-     "readBy": [{"file":"app/page.tsx","line":162,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}]
+     "readBy": [{"file":"app/page.tsx","line":163,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}]
     },
     {
      "path": "intro",
@@ -4317,7 +4317,7 @@
    "readBy": [
     {
      "file": "app/page.tsx",
-     "line": 51,
+     "line": 52,
      "text": "const ours = lang === 'en' ? texts : undefined, title = w.title ?? (ours?.title || h('site.name')), fresh = works.filter((p) => NEW.has(p.id)).length, value: Partial<Record<string, string>> = lang ==="
     }
    ],
@@ -4331,7 +4331,7 @@
    "control": "text",
    "group": "Words",
    "help": "In English. Empty: the museum’s own line.",
-   "readBy": [{"file":"app/page.tsx","line":162,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
+   "readBy": [{"file":"app/page.tsx","line":163,"text":"<p className=\"lp-hero__sub\">{ours?.subtitle || w.sub}</p>"}],
    "id": "introduction-subtitle",
    "heading": "Words at the door",
    "type": "introduction"
