@@ -100,9 +100,16 @@ export async function findMuseum(q: Q, id: string): Promise<MuseumInfo> {
   return row?.own || KNOWN[id] || fromFile(id) ? put(id, row) : notFound('There is no such museum.')
 }
 
-/** The records the museum's own build brings (content.json), by type; null: not made. */
+const brought = new Map<string, { at: number; all: Record<string, Item[]> }>()
+/** The records the museum's own build brings (content.json), by type; null: not made. Read once and shared: nobody changes them in place. */
 export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | null {
-  try { return JSON.parse(fs.readFileSync(path.join(home(), m.id, 'content.json'), 'utf8')) as Record<string, Item[]> } catch { return null }
+  try {
+    const file = path.join(home(), m.id, 'content.json'), at = fs.statSync(file).mtimeMs, had = brought.get(file)
+    if (had?.at === at) return had.all
+    const all = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, Item[]>
+    brought.set(file, { at, all })
+    return all
+  } catch { return null }
 }
 
 export const gateUrl = (id: string) => pathToFileURL(path.join(home(), id, 'gate.mjs')).href

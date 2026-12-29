@@ -59,8 +59,13 @@ export async function withBuilt(q: Q, m: MuseumInfo, t: ContentType, ex: string 
   const own = builtOf(m, t)
   if (!own.length) return rows
   if (!t.many) {
+    const { id: _id, ...item } = own[0], part = s.table === 'content_items' && inReleases(m) ? ({ film: 'stops', opening: 'hour' } as const)[s.id as 'film' | 'opening'] : undefined
+    if (rows.length && part && rows[0].item) {
+      // saved, and the build's own again when it was published: it goes on with the build
+      const live = await liveRelease(q, m, ex), key = (s as { id: string }).id as 'film' | 'opening'
+      if (live?.over && live.over[key] === undefined && same(rows[0].item[part] ?? null, live.content[key])) return [{ ...rows[0], item: { ...rows[0].item, [part]: item[part] } }]
+    }
     if (rows.length) return rows
-    const { id: _id, ...item } = own[0]
     return [{ id: t.id, item: { ...item, id: t.id }, stamp: 'new', at: null, by: null, sort: 0, built: true }]
   }
   // in the other museums visitors read the rows themselves: what has none is not on show there

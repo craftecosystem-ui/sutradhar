@@ -71,7 +71,7 @@ export async function compose(q: Q, m: MuseumInfo, ex: string, over: Overlay[], 
   // nothing published yet: visitors have the build's own pieces. A release from before the museums kept the curators' changes apart holds an older build
   const own = new Map(pieces ? builtOf(m, pieces).map((p) => [p.id, p]) : []), row = new Map(stored.map((s) => [s.id, s])), old = live && !(await liveRelease(q, m, ex))?.over, tidy = (p: Item) => { const c = pieces && clean(pieces, p); return c && isShown(c) ? [c] : [] }
   const untouched = (id: string) => { const b = own.get(id), s = row.get(id)?.item; return b && s && !Object.keys(differing(b, s)).length ? b : undefined }
-  const base = live ? (old ? [...live.pieces.flatMap((p) => { const b = untouched(p.id); return b ? tidy(b) : [p] }), ...stored.flatMap((s) => (s.built && !live.pieces.some((p) => p.id === s.id) ? tidy(s.item!) : []))] : live.pieces) : own.size ? [...own.values()].flatMap(tidy) : stored.flatMap((s) => { const p = pieces && clean(pieces, s.item!); return p && isShown(p) ? [p] : [] })
+  const base = live ? (old ? [...live.pieces.flatMap((p) => { const b = untouched(p.id); return b ? tidy(b) : [p] }), ...stored.flatMap((s) => (untouched(s.id) && !live.pieces.some((p) => p.id === s.id) ? tidy(s.item!) : []))] : live.pieces) : own.size ? [...own.values()].flatMap(tidy) : stored.flatMap((s) => { const p = pieces && clean(pieces, s.item!); return p && isShown(p) ? [p] : [] })
   const mine = over.filter((o) => partOf(m, o.type) === 'pieces'), changed = new Set(mine.map((o) => o.id))
   const now = [...base.filter((p) => !changed.has(p.id) && !held.has(p.id)), ...mine.flatMap((o) => (o.next && isShown(o.next) ? [o.next] : []))]
     .sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9))
@@ -79,6 +79,8 @@ export async function compose(q: Q, m: MuseumInfo, ex: string, over: Overlay[], 
     const t = typeFor(p), o = t && over.find((x) => x.type.id === t.id)
     if (o) return (o.next?.[key] as Json) ?? otherwise()
     if (!live && t && builtOf(m, t).length) return otherwise()
+    // an older release holds the film and the hour of its build; what nobody ever saved follows the build
+    if (old && t && builtOf(m, t).length && !(await q.one('SELECT 1 FROM content_items ci JOIN exhibitions e ON e.id = ci.exhibition_id WHERE e.site = $1 AND ci.exhibition_id = $2 AND ci.collection = $3 AND ci.id = $4', [m.id, ex, (t.store as { collection: string }).collection, (t.store as { id: string }).id]))) return otherwise()
     return live ? live[p] : (((t && (await readOne(q, m, t, ex, t.id)).item?.[key]) as Json | undefined) ?? otherwise())
   }
   const texts = async () => {
@@ -140,12 +142,20 @@ export async function toBuild(q: Tx, m: MuseumInfo, ex: string, actor: Actor): P
       continue
     }
     const s = t.store as { collection: string; id?: string }
+    // what was deleted is on show again, and so it is a record again
+    if (part === 'pieces') for (const d of await q.query<{ item_id: string }>("SELECT item_id FROM (SELECT DISTINCT ON (item_id) item_id, op FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3 ORDER BY item_id, id DESC) x WHERE op = 'delete'", [m.id, ex, s.collection])) {
+      const b = built.get(d.item_id)
+      if (!b) continue
+      await q.run("INSERT INTO content_revisions (site, exhibition_id, collection, item_id, op, json, actor_id, actor_email, created_at) VALUES ($1, $2, $3, $4, 'restore', $5, $6, $7, $8)", [m.id, ex, s.collection, b.id, json(b), actor.id, actor.email, at])
+      out.push({ type: t.id, id: b.id, exhibition: ex, title: titleOf(t, b, b.id), op: 'restore', before: null, after: b })
+    }
     for (const r of await readAll(q, m, t, ex)) {
       if (r.built || !r.item || r.item.held === true) continue
       const b = built.get(r.id), rid = t.many ? r.id : (s.id ?? t.id), after: Item | null = b ? { ...b, id: r.id } : t.many ? { ...r.item, visible: false } : null
       if (!after || (!b && r.item.visible === false)) continue
       const changed = !same({ ...r.item, id: r.id }, after), touched = await q.one('SELECT 1 FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3 AND item_id = $4 LIMIT 1', [m.id, ex, s.collection, rid])
       if (!changed && !touched) continue // the seed of a build: it follows the build already
+      if (b) await q.run("UPDATE sd_changes SET base = 'new' WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed')", [m.id, t.id, r.id, ex])
       if (b) await q.run('DELETE FROM content_items ci USING exhibitions e WHERE e.id = ci.exhibition_id AND e.site = $1 AND ci.exhibition_id = $2 AND ci.collection = $3 AND ci.id = $4', [m.id, ex, s.collection, rid])
       else await q.run('UPDATE content_items ci SET json = $5, updated_at = $6, updated_by = $7 FROM exhibitions e WHERE e.id = ci.exhibition_id AND e.site = $1 AND ci.exhibition_id = $2 AND ci.collection = $3 AND ci.id = $4', [m.id, ex, s.collection, rid, json(after), at, actor.email])
       await q.run("INSERT INTO content_revisions (site, exhibition_id, collection, item_id, op, json, actor_id, actor_email, created_at) VALUES ($1, $2, $3, $4, 'restore', $5, $6, $7, $8)", [m.id, ex, s.collection, rid, json({ ...after, id: rid }), actor.id, actor.email, at])

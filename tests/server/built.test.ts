@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
-import { gunzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { ask, OWNER, signIn } from './world'
 import { base, change, HOMES, item, ownContent, publish, realWorld } from './museums'
 
@@ -95,4 +95,23 @@ test('a work a curator put there of their own stays through it all, and a work t
   let r = await newest(m); assert.deepEqual([r.over.gone, r.content.pieces.some((p) => p.id === gone)], [[gone], false]); assert.equal((await ask('GET', `/museums/${m}/records/sculptures/${gone}`, me)).status, 404)
   await item(db, HOMES[m], 'objects', 'a-guest', { ...own[11], kind: 'stone-piece', id: 'a-guest', title: 'A guest' }, 900)
   await out(m, ids(await change(me, m, 'sculptures', 'a-guest', 'title', 'The guest'))); r = await newest(m); assert.deepEqual([r.over.added.map((p) => p.id), r.over.gone], [['a-guest'], [gone]])
+})
+
+test('what a review found: an old copy deletes no work, a deleted work is a record again, and a film nobody changed follows the build', async () => {
+  const m = 'stone', type = 'sculptures', own = ownContent(m)[type], gone = own.filter((p) => p.held !== true && p.visible !== false)[11].id
+  const back = await ask('POST', `/museums/${m}/build/back`, me, {}); assert.equal(back.status, 200, JSON.stringify(back.body)); assert.equal((await ask('GET', `/museums/${m}/records/${type}/${gone}`, me)).status, 200, 'visitors see it, and so do we')
+  // a copy of the time when the database knew fewer works
+  const c = await ask('POST', `/museums/${m}/copies`, me), row = (await db.one<{ b: string }>("SELECT encode(content, 'base64') AS b FROM sd_copies WHERE id = $1", [c.body.id]))!, all = JSON.parse(gunzipSync(Buffer.from(row.b, 'base64')).toString()) as { type: string; items: { id: string; title?: string }[] }[]
+  const works = all.find((k) => k.type === type)!; works.items = works.items.slice(0, 20); works.items[0].title = 'As it was then'
+  await db.run("UPDATE sd_copies SET content = decode($2, 'base64') WHERE id = $1", [c.body.id, gzipSync(JSON.stringify(all)).toString('base64')])
+  for (const x of (await ask('GET', `/museums/${m}/changes?limit=500`, me)).body.items) await ask('DELETE', `/museums/${m}/changes/${x.id}`, me)
+  const r = await ask('POST', `/museums/${m}/copies/${c.body.id}/back`, me); assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 300))
+  const without = new Set((await db.query<{ id: string }>("SELECT id FROM content_items WHERE exhibition_id = $1 AND collection = 'objects'", [HOMES[m]])).map((x) => x.id))
+  assert.deepEqual((r.body.changes as { op: string; item: string }[]).filter((x) => x.op === 'delete' && !without.has(x.item)), [], 'none that only the build brings')
+  // metal: its film was saved as an older build had it, and published unchanged
+  const film = ownContent('metal').film[0].stops as { say?: string }[], older = film.map((x, i) => (i ? x : { ...x, say: 'An older sentence.' }))
+  await item(db, HOMES.metal, 'stone-settings', 'film', { id: 'film', stops: older }, 0)
+  const n = await newest('metal'); assert.equal(n.over.film, undefined)
+  await db.run("UPDATE content_items SET json = $2 WHERE exhibition_id = $1 AND collection = 'stone-releases' AND id = (SELECT max(id) FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-releases')", [HOMES.metal, JSON.stringify({ ...n, content: { ...n.content, film: older } })])
+  assert.deepEqual((await ask('GET', '/museums/metal/records/film/film', me)).body.published.stops, film)
 })

@@ -117,7 +117,7 @@ async function back(c: Call): Promise<ChangesAnswer> {
     const add = (id: string, op: Edit['op'], value: Edit['value']) => { const s = now.get(id) ?? { id, item: null, stamp: 'new', at: null, by: null, sort: 0 }; edits.push({ t, id, ex: k.exhibition, path: '', op, value, base: baseOf(s, waits.filter((x) => x.type === t.id && x.item === id && x.exhibition === k.exhibition)), at: edits.length }) }
     if (isValue(t)) for (const [id, s] of now) if (rowsOf(id, s.item).length && !then.has(id)) then.set(id, { id })
     for (const [id, i] of then) { if (isValue(t) && !t.lines.has(id)) continue; const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }
-    if (t.many && !isValue(t)) for (const [id, s] of now) if (s.item && !then.has(id)) add(id, 'delete', null)
+    if (t.many && !isValue(t)) for (const [id, s] of now) if (s.item && !s.built && !then.has(id)) add(id, 'delete', null) // a copy from before did not know what only the build brings
   }
   if (!edits.length) return clash('Everything is as it was then.')
   for (const e of edits) mayEdit(c, e.t, '', e.op, e.id)
