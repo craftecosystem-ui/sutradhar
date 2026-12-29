@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from metal's own code at 3f8f28d6777aa557760042710fe8da7ad8d21378. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from metal's own code at 13b2c277f2dbd7a295baf1605996837818f9461c. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/metal/world/cases.ts
@@ -4018,6 +4018,14 @@ var MAP_WORDS = {
   "gong.opening": "The gates open",
   "gong.blocked": "Somebody stands in the gate",
   "gong.step": "Step onto it",
+  "gong.metres": "{n} m",
+  "gong.far": "To the gong, {n} metres",
+  "gong.walk": "On the way to the gong",
+  "gong.climb": "Up the last steps",
+  "gong.toCrown": "The gong stops at the Lamp. From there the last steps lead up to the Crown.",
+  "map.ride": "Take the gong to {floor}",
+  "map.look": "Show the plan of {floor}",
+  "map.rides": "Click a floor and the gong takes you there.",
   "gong.fade": "Fade instead of the ride",
   "gong.fade.note": "The view goes dark and comes back on the other floor. On by itself when motion is reduced"
 };
@@ -4120,6 +4128,8 @@ var en = {
   "half.west": "West half",
   "shut.title": "Not open yet",
   "shut.text": "{name} will open later. This is the first part of the museum.",
+  "gate.waits": "This floor cannot be fetched just now. The museum keeps trying.",
+  "gate.now": "Try now",
   "way.west": "Way up in the west wall",
   "way.east": "Way up in the east wall",
   "way.bells": "To the eight bells",
@@ -4132,6 +4142,18 @@ var en = {
   "way.nearest": "There is no way there on foot. We go as near as we can.",
   "way.none": "No way leads there on foot from here. Try from another room.",
   "gong.title": "The gong",
+  "gong.voice": "Hear your own voice",
+  "gong.voice.note": "Your voice stays on this device. It is not recorded and not sent.",
+  "gong.voice.asking": "Your browser asks for the microphone",
+  "gong.voice.on": "Stop the microphone",
+  "gong.voice.speak": "The microphone is on. Say something, then listen.",
+  "gong.voice.hears": "It hears you",
+  "gong.voice.answers": "The gong answers",
+  "gong.voice.waits": "Wait until the gong is quiet.",
+  "gong.voice.denied": "The microphone was not allowed, so the gong stays silent.",
+  "gong.voice.none": "No microphone was found.",
+  "gong.voice.lost": "The microphone is not free at the moment.",
+  "gong.voice.cannot": "This browser cannot do this.",
   "gong.alone": "The last part the gong goes alone. The last steps lead up to the dancer.",
   "bell.strike": "Strike the bell",
   "bell.note": "{name} sounds {note}",
@@ -4666,6 +4688,7 @@ var en = {
   "heard.clockwork": "a clock ticks",
   "heard.market": "the voices of a market, far off",
   "heard.hammer": "a hammer on an anvil",
+  "heard.gate": "the heavy gate of the gong",
   "heard.steps": "only your own steps",
   "heard.still": "almost silence",
   "heard.great": "one stroke of the great bell",
@@ -6081,7 +6104,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "metal", commit: "3f8f28d6777aa557760042710fe8da7ad8d21378" }),
+    about: Object.freeze({ museum: "metal", commit: "13b2c277f2dbd7a295baf1605996837818f9461c" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

@@ -154,6 +154,7 @@ under('rooms', () => {
   thing('decorLamps', 'Little oil lamps', { near: { clay: 'src/museum/config/diyas.ts#DIYA_SETS', stone: '$/world/plan.ts#WALK_BOWLS' }, met: /props\.(diya|festival|lamps).*$/, form: TIMES, words: ['diya', 'candles', 'Diwali'], wants: [R, H] })
   thing('water', 'Water: ripples and colour', { near: { clay: 'src/museum/materials/waterShader.ts#MAX_RIPPLES', stone: '$/engine/water.ts#BITS' }, form: TIMES, words: ['pool', 'waterfall', 'tank'], wants: [R] })
   thing('life', 'Birds, fish and moving things', { near: { stone: '$/engine/life.ts#PATCHES' }, form: YES, words: ['pigeons', 'birds'], wants: [M] })
+  thing('figures', 'Figures of people outside', { near: { metal: '$/engine/folk.ts~Crowd' }, form: YES, words: ['people', 'crowd', 'persons', 'statues on the bridge'], wants: [M] })
 })
 
 under('sky', () => {
@@ -238,6 +239,7 @@ under('sound', () => {
   g('music', 'Music', { near: { clay: 'src/museum/spectacle/music.ts#BASE_LEVEL' }, met: /props\.music.*$/, words: ['drone', 'tanpura'], wants: [R] })
   g('films', 'Films in the rooms', { near: { p: 'src/museum/media/videoAudio.ts~gain' }, met: /^videos\.(volume|audio.*|sound.*)$/, words: ['video'], wants: [W] })
   thing('guide', 'The spoken guide', { near: { p: 'src/museum/tour/engine.ts~narrationSupported', m: '$/ui/prefs.ts#prefs.voice' }, met: /^sound\.guide$/, form: YES, words: ['voice', 'narration'], wants: [M] })
+  thing('echo', 'One’s own voice in the gong', { near: { metal: '$/ui/GongVoice.tsx~export function GongVoice' }, form: YES, words: ['microphone', 'speak', 'own voice', 'record'], wants: [M] })
   thing('pace', 'Speed of the guide’s voice', { near: { p: 'src/museum/config/tour.ts#TOUR.narrationRate', m: '$/sound/narration.ts~rate' }, met: /^sound\.pace$/, form: num(0.6, 1.4, 0.05), wants: [L] })
   thing('voice', 'Which voice speaks', { near: { p: 'src/museum/tour/engine.ts~pickVoice', m: '$/tour/guide.ts~voice' }, form: { control: 'choice', options: [{ value: 'any', label: 'The device’s own' }, { value: 'female', label: 'A woman’s, where there is one' }, { value: 'male', label: 'A man’s, where there is one' }] }, wants: [L] })
   thing('captions', 'Words for what is heard', { near: { clay: 'src/museum/spectacle/captions.ts#STORE_KEY', m: '$/ui/prefs.ts#prefs.captions' }, met: /^ease\.captions$/, form: YES, words: ['captions', 'subtitles', 'deaf'], wants: [M] })

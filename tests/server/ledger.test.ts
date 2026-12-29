@@ -23,5 +23,6 @@ test('an ordinary sentence finds the line among the first three', () => {
     ['stone', 'make the hall brighter', 'rooms.light'], ['stone', 'it is too dark at night', 'sky.night'], ['stone', 'a larger moon', 'sky.moon'], ['stone', 'thunder and lightning less often', 'sky.lightning'], ['stone', 'make running faster', 'walking.run'],
     ['stone', 'quieter footsteps', 'sound.steps'], ['stone', 'camera height of the eyes', 'walking.eyes'], ['stone', 'field of view', 'walking.wide'], ['stone', 'colour of the walls', 'rooms.walls'], ['stone', 'allow visitors to write comments', 'visitors.comments'],
     ['stone', 'position of a sculpture', 'sculptures.place'], ['stone', 'picture quality on slow computers', 'quality.start'], ['clay', 'a larger moon', 'sky.moon'], ['clay', 'quieter footsteps', 'sound.steps'], ['clay', 'colour of the walls', 'rooms.walls'], ['clay', 'height of the eyes', 'walking.eyes'],
+    ['metal', 'remove the people outside the bell', 'rooms.figures'], ['metal', 'turn off the microphone', 'sound.echo'], ['metal', 'visitors hear their own voice', 'sound.echo'],
   ] as const) { const first = rank(of(m), q).slice(0, 3).map((l) => l.id); assert.ok(first.includes(id), `${m}, “${q}”: ${first.join(', ')}`) }
 })
