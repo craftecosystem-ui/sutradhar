@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 7bcc62f | 1542 | 1523 | 0 | 19 | 0 | 21 |
 | hand-block | 6ff23bf | 1125 | 1108 | 0 | 17 | 0 | 11 |
-| metal | 616d5f2 | 1174 | 1134 | 0 | 40 | 0 | 14 |
+| metal | 91bcd4f | 1174 | 1134 | 0 | 40 | 0 | 14 |
 | stone | 5aa1f2c | 1809 | 1779 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -1290,7 +1290,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rooms.light` | Brightness of the room | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:31 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | yes | museum/src/metal/engine/engine.ts:286 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | yes | museum/src/metal/engine/engine.ts:288 |
 | `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:37 |
 | `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
 | `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room |  | yes | museum/src/metal/sutradhar/light.ts:39 |
@@ -1321,7 +1321,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.hourChoice` | Visitors may choose the hour | as built |  |  | Every visitor may choose day, evening or night, always. The hour a visit begins in can be set. | museum/src/metal/ui/Menus.tsx:80 |
 | `sky.hours` | Which hours there are | as built |  |  | Day, evening and night. The light of each is drawn beforehand, so another hour needs a new drawing by the workshop. | museum/src/metal/ui/Menus.tsx:80 |
 | `sky.place` | The visitor’s own place, by permission | as built |  |  | It is asked only when a visitor presses for it among the hours, and stays on their device. In this release it cannot be taken away from here. | museum/src/metal/sky/place.ts:2 |
-| `sky.home` | Place whose sun is shown when none is known | as built |  |  | It is told from the time zone of the visitor’s device. In this release no other can be set from here. | museum/src/metal/ui/daylight.ts:10 |
+| `sky.home` | Place whose sun is shown when none is known | as built |  |  | It is told from the time zone of the visitor’s device. In this release no other can be set from here. | museum/src/metal/ui/daylight.ts:12 |
 | `sky.moon` | Size of the moon | as built |  |  | The light of the night is drawn for this moon. In this release it cannot be set from here. | museum/src/metal/engine/hours.ts:16 |
 | `sky.night` | How dark the night is | as built |  |  | The light of the night is drawn beforehand. “Brightness of the room” holds for every hour. | museum/src/metal/engine/hours.ts:62 |
 | `sky.rain` | Rain | as built |  |  | It rains only when a visitor asks for it, and stops when they choose a clear sky. It cannot be taken away from here in this release. | museum/src/metal/sky/sun.ts:6 |
@@ -1341,7 +1341,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:244 |
 | `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:274 |
 | `walking.jump` | Jumping | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:245 |
-| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:280 |
+| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:282 |
 | `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | yes | museum/src/metal/ui/Help.tsx:44 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | yes | museum/src/metal/engine/buzz.ts:7 |
@@ -1359,9 +1359,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | museum/src/metal/engine/post.ts:48 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:58 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:60 |
-| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:42 |
-| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:42 |
-| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:42 |
+| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:43 |
+| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:43 |
+| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:43 |
 
 ### Sound
 

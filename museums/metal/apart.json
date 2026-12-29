@@ -650,6 +650,7 @@
    "src/metal/ui/column.ts#BESIDE",
    "src/metal/ui/column.ts#GAP",
    "src/metal/ui/content.ts#NAMES",
+   "src/metal/ui/daylight.ts#AT",
    "src/metal/ui/framed.ts#REST",
    "src/metal/ui/mapParts.ts#CONE",
    "src/metal/ui/markShape.ts#BRASS",

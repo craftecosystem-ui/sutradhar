@@ -8,9 +8,9 @@
  "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
-  "ref": "616d5f2d45d4e5b2c68414fd1dd8f3eb080a75be",
-  "commit": "616d5f2d45d4e5b2c68414fd1dd8f3eb080a75be",
-  "digest": "6afd41ce22c3e43479fa347ffb023f958563b5bdaa2891ddb05c237cbcdead97"
+  "ref": "91bcd4fc48c16bcdc38ed5cc70f8f3c85e9b9b01",
+  "commit": "91bcd4fc48c16bcdc38ed5cc70f8f3c85e9b9b01",
+  "digest": "fea4719090a895bdab7b17a18a67fd87d8f093c49fb8ec2fdd968e05d78a4532"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -102,7 +102,7 @@
        {
         "file": "museum/src/metal/engine/works.ts",
         "line": 154,
-        "text": "const { piece: pc, slot, root, uniforms: u } = q, facing = seat(root, slot, pc.turn, spin); root.scale.setScalar(pc.height / (q.height || pc.height)); root.updateMatrixWorld(true)"
+        "text": "const { piece: pc, slot, root, uniforms: u } = q, k = pc.height / (q.height || pc.height); if (!spin) { const m = middleOf(slot, q.dims && [q.dims.w * k, q.dims.h * k, q.dims.d * k], q.tall, pc.turn, "
        }
       ]
      }
