@@ -8,9 +8,9 @@
  "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
-  "ref": "80d1b8198fc9b41273cbea4522ce136eae4ff7f7",
-  "commit": "80d1b8198fc9b41273cbea4522ce136eae4ff7f7",
-  "digest": "5ff9b28b3590e6a2e302ce08f8918a1b9db043037469fe8a521358ec8007dc58"
+  "ref": "b32632eea0d03d35998a1f45b44299c35b940042",
+  "commit": "b32632eea0d03d35998a1f45b44299c35b940042",
+  "digest": "6afd41ce22c3e43479fa347ffb023f958563b5bdaa2891ddb05c237cbcdead97"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -8953,7 +8953,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
-   "holds": 5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -9111,7 +9111,7 @@
    "kind": "plinth",
    "radius": 0.4,
    "tallest": 6.6,
-   "holds": 5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {"id":"hold-hand-32","name":"The Hold 32","room":"hold","at":[20.172,0.95,-47.711],"yaw":45,"kind":"plinth","radius":0.3,"tallest":6.6,"fits":["sculptures"]},
@@ -9136,7 +9136,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
-   "holds": 3,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {"id":"hold-hand-35","name":"The Hold 35","room":"hold","at":[26.856,0.95,-46.04],"yaw":15,"kind":"plinth","radius":0.35,"tallest":6.6,"fits":["sculptures"]},
@@ -9151,7 +9151,7 @@
    "kind": "plinth",
    "radius": 0.4,
    "tallest": 6.6,
-   "holds": 4,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -9163,7 +9163,7 @@
    "kind": "plinth",
    "radius": 0.35,
    "tallest": 6.6,
-   "holds": 5,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {
@@ -9175,7 +9175,7 @@
    "kind": "plinth",
    "radius": 0.3,
    "tallest": 6.6,
-   "holds": 2,
+   "holds": 6,
    "fits": ["sculptures"]
   },
   {

@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from metal's own code at 80d1b8198fc9b41273cbea4522ce136eae4ff7f7. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from metal's own code at b32632eea0d03d35998a1f45b44299c35b940042. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/metal/world/cases.ts
@@ -3032,6 +3032,59 @@ var besideAt = (stand, all = BESIDE) => ({ enlarged: all.enlarged.filter((e) => 
 
 // src/metal/content/cases.json
 var cases_default = {
+  "hold-hand": {
+    "hold-hand-31": {
+      case: [
+        1.56,
+        0.61,
+        0.76
+      ]
+    },
+    "hold-hand-33": {
+      case: [
+        1.46,
+        0.35,
+        0.66
+      ]
+    },
+    "hold-hand-34": {
+      case: [
+        1.26,
+        0.35,
+        0.66
+      ]
+    },
+    "hold-hand-38": {
+      case: [
+        2.86,
+        1.28,
+        0.76
+      ]
+    },
+    "hold-hand-39": {
+      case: [
+        2.36,
+        0.505,
+        0.66
+      ]
+    },
+    "hold-hand-40": {
+      case: [
+        0.96,
+        0.35,
+        0.56
+      ]
+    }
+  },
+  "hold-quiet": {
+    "hold-quiet-16": {
+      case: [
+        2.86,
+        2.18,
+        0.66
+      ]
+    }
+  },
   iron: {
     "iron-10": {
       case: [
@@ -6028,7 +6081,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "metal", commit: "80d1b8198fc9b41273cbea4522ce136eae4ff7f7" }),
+    about: Object.freeze({ museum: "metal", commit: "b32632eea0d03d35998a1f45b44299c35b940042" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
