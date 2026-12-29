@@ -99,7 +99,7 @@ Tasks are for people: who, what, by when. Stories come from makers, each with th
 2. "Check" asks the museum's own rules. What they refuse cannot go out; a warning you may read and pass.
 3. Untick what shall wait. Give it a name if you like.
 4. "Publish now", or "Later" for a day and an hour.
-5. To take back what just went out: "Undo", in the word that says it is on show, or later beside that publication in the list. To go further back: "Put back" beside an earlier one. Both are new publications, so nothing is lost.
+5. To take back what just went out: "Undo", in the word that says it is on show, or later beside that publication in the list. To go further back: "Put back" beside an earlier one. Both are new publications, so nothing is lost. In a museum with releases (stone, metal) "Back to what the museum’s build brings" takes every published change to works, walk, hour and introduction off the site; drafts and holds stay.
 
 ![One change ready to be published, and the texts still missing in each language](pictures/publishing.webp)
 
