@@ -415,6 +415,7 @@
    "src/metal/engine/pit.ts#GROUND",
    "src/metal/engine/pit.ts#PASSES",
    "src/metal/engine/pit.ts#SUNKEN",
+   "src/metal/engine/pit.ts#TOP",
    "src/metal/engine/plain.ts#NIGHT",
    "src/metal/engine/plain.ts#OPEN_AIR",
    "src/metal/engine/plain.ts#QUIET",
