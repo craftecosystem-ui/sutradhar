@@ -58,7 +58,9 @@ test('the walk: its stops are there to be changed, and one more does not take th
     if (type === 'tour') await db.run("UPDATE exhibitions SET tour = NULL WHERE site = $1", [m]); else await db.run("DELETE FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-settings' AND id = 'film'", [HOMES[m]])
     const r = (await ask('GET', `/museums/${m}/records/${type}/${type}`, me)).body, stops = r.draft?.stops as unknown[]
     assert.equal(stops?.length, (ownContent(m)[type][0].stops as unknown[]).length, `${m}: ${JSON.stringify(r).slice(0, 200)}`)
-    assert.equal((await change(me, m, type, type, 'stops', [...stops, stops.at(-1)])).status, 200)
+    // stone's film is as long as its program allows, 80 stops: there one makes room first
+    if (stops.length === 80) stops.pop()
+    const last = stops.at(-1) as { t?: number }, c = await change(me, m, type, type, 'stops', [...stops, type === 'tour' ? { ...last, id: 'one-more' } : { ...last, t: last.t! + 5 }]); assert.equal(c.status, 200, `${m}: ${JSON.stringify(c.body).slice(0, 400)}`)
     assert.equal(((await ask('GET', `/museums/${m}/records/${type}/${type}`, me)).body.draft.stops as unknown[]).length, stops.length + 1)
   }
 })

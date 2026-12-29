@@ -56,6 +56,15 @@ A museum reads, with `SUTRADHAR_VALUES=1`, one row for each line of the ledger (
 - Of what a visitor chooses for themselves, their own choice goes first.
 - After a museum's release: `npx tsx scripts/museums/ledger.mjs <repository> --ref <commit> --released <commit>`, then `--table`. That names the lines that release reads; before it, they are shown to nobody.
 
+## Releases and later builds
+
+A release row (`stone-releases`, stone and metal) holds `content`, the whole, and `over`: only what curators changed against the build. The museum lays `over` on the build that runs (`src/server/over.ts` there, `src/server/museum/built.ts` here), so a later build's works and corrected words arrive, and a curator's own field stays.
+
+- `over`: `{ v: 1, pieces: { id: { field: value or null } }, added: [works], gone: [ids], film?, opening?, texts? }`.
+- A release without `over` (before 30 December 2026) is shown as it was stored. Its next publication gets one, or "Back to what the museum’s build brings" sets the museum to release 0: the build itself.
+- A museum's program without `src/server/over.ts` ignores `over` and shows `content`: nothing is lost, but it stays as it was published.
+- After a museum's release, make `museums/<id>/content.json` from it again: Sutradhar knows a build by that file.
+
 ## Stone, since its release
 
 - Released on 25 December 2026; `museums/stone` is made from that commit. Its own check keeps `mount` and `grey`, and the spoken lines of its film have lasting names.

@@ -192,7 +192,7 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
     if (w && !gone.found(w.next, { type: x.type, exhibition: x.exhibition, id: x.item }, false).some((f) => f.e.story === x.story)) await q.run('UPDATE sd_story_places SET cleared_at = $2, batch = $3 WHERE id = $1', [x.id, at, number])
   }
   await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : undone(await undoes(q, m.id, p.exhibition, o.restored, number), o.restored, held, number))
-  return toBatch(row, number)
+  return toBatch(row, number, m)
 }
 /** The one publication that putting back `n` undoes; null: several. */
 async function undoes(q: Q, m: string, ex: string, n: number, number: number): Promise<number | null> {
