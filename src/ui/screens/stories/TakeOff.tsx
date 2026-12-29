@@ -114,7 +114,7 @@ export function TakeOff({ museum }: { museum: string }) {
           {x.places.length ? <ul className="plain">{x.places.map((p) => <li key={`${p.type}/${p.exhibition}/${p.id}/${p.path}`}>{where(p)}{KIND[p.kind] ? <span className="s">, {KIND[p.kind]}</span> : null}</li>)}</ul> : null}
           {x.confirm && !x.places.length ? (
             <>
-              {x.stood.length ? <p>They stood here: {x.stood.map((p, i) => <span key={`${p.type}/${p.exhibition}/${p.id}/${p.path}`}>{i ? '; ' : ''}{where(p)}</span>)}</p> : null}
+              {x.stood.length ? <><p>They stood here:</p><ul className="plain">{x.stood.map((p) => <li key={`${p.type}/${p.exhibition}/${p.id}/${p.path}`}>{where(p)}</li>)}</ul></> : null}
               <Looked look={x.look} />
               <div className="line">
                 {site ? <a className="btn main" href={site} target="_blank" rel="noreferrer">Open the museum<Icon name="out" size={18} /></a> : null}

@@ -75,6 +75,7 @@ const WINDOW_FROM = 80
 
 export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chosen, onChosen, order, onOrder, onEnd, minWidth = 640, empty, height, onOpen: opens, href, open, acts, onCells, onLeftOut, widths, onWidths }: TableProps<R>) {
   const box = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLTableElement>(null)
   const gid = useId()
   // in a sheet a press chooses the cell; the way into the record is at the end of the line
   const onOpen = onCells ? undefined : opens
@@ -97,11 +98,13 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
     const b = box.current
     if (!b) return
     const o = new ResizeObserver(() => {
-      setFits(b.clientWidth >= minWidth)
+      // also when a long word makes it wider than it was thought: then it is moved sideways in its own box
+      setFits(b.clientWidth >= minWidth && (sheet.current?.offsetWidth ?? 0) <= b.clientWidth + 1)
       const all = b.querySelectorAll<HTMLElement>('tr[data-row]')
       if (all.length > 1) setRowH((all[all.length - 1].getBoundingClientRect().bottom - all[0].getBoundingClientRect().top) / all.length)
     })
     o.observe(b)
+    if (sheet.current) o.observe(sheet.current)
     return () => o.disconnect()
   }, [tight, minWidth, long])
   useLayoutEffect(() => {
@@ -163,7 +166,6 @@ export function Table<R>({ label, rows, columns, id, title, tight, oneLine, chos
       requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(go)))
     }
   }
-  const sheet = useRef<HTMLTableElement>(null)
   const now = cell && cell.r < rows.length && cell.c < columns.length ? cell : null
   const picked = now ? area(from ?? now, now) : null
   const words = (at: Spot) => columns[at.c].text?.(rows[at.r]) ?? null

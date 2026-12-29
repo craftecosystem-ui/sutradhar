@@ -33,7 +33,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
     <>
       <Title right={madeHere(m) ? null : <Link className="btn" href={href(museum, 'everything')}>Everything that can be changed</Link>}>Settings</Title>
       <div className="cols">
-        <div style={{ flex: '1 1 220px', maxWidth: 300 }} className="stack">
+        <div className="stack beforehand">
           <div className="filters"><Seek label="Find a setting" hint="For example: light" value={q} onText={setQ} /></div>
           <div role="group" aria-label="Settings" className="pick">
             {all.map((h) => (

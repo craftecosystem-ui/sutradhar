@@ -129,7 +129,7 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
           {now !== undefined ? (
             <>
               <h2 className="wrap">
-                {k + 1}. {shots[k].name || 'No name yet'}
+                {k + 1}. {shots[k].name || unnamed(walk.kind === 'film')}
               </h2>
               {deep.filter((x) => !apart.has(x) && applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => (
                 <FieldControl key={k + x.path} {...p} field={x} record={now} source={undefined} wrong={undefined} value={at(now, x.path) as Json | undefined} onValue={(v) => put(stops.map((y, n) => (n === k ? withAt(y, x.path, v === '' ? undefined : v) : y)))} />
@@ -195,6 +195,8 @@ function Fixed({ m, walk }: { m: Manifest; walk: Walk }) {
   )
 }
 /** The way on the plan, the list of stops, and Play: it goes from stop to stop and shows the words of each. */
+/** Many moments of a film are only a turn of the eye: nothing is missing there. */
+const unnamed = (film: boolean) => (film ? 'Without words' : 'No name yet')
 function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can be drawn to another place. */ onPlace?: (x: number, z: number) => void; m: Manifest; shots: Shot[]; film: boolean; i: number; setI: (i: number) => void; side: React.ReactNode }) {
   const [runs, setRuns] = useState(false)
   const next = shots[i + 1]
@@ -251,7 +253,7 @@ function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can b
             <li key={n}>
               <button type="button" aria-pressed={n === i} onClick={() => { setRuns(false); setI(n) }}>
                 <span className="mute num" style={{ minWidth: 44 }}>{x.t !== undefined ? x.t + ' s' : n + 1}</span>
-                <span className="t">{x.name || 'No name yet'}</span>
+                <span className="t">{x.name || <span className="mute">{unnamed(film)}</span>}</span>
               </button>
             </li>
           ))}

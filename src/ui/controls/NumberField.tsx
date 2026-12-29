@@ -71,7 +71,7 @@ export function NumberField(p: NumberProps) {
         {wrong ? <Icon name="warn" size={16} /> : null}
         <span>{wrong}</span>
       </div>
-      <div id={id + 'n'}>
+      <div id={id + 'n'} className={p.note || p.source?.from ? undefined : 'hide'}>
         {p.note ? <div className="note">{p.note}</div> : null}
         {p.source ? <From {...p.source} label={p.label} /> : null}
       </div>

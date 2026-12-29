@@ -107,7 +107,7 @@ export function AccountSecond() {
         <form className="stack" onSubmit={send('confirm')}>
           <p>1. Open an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator or Aegis, and scan this.</p>
           <Qr text={start.link} />
-          <TextField label="Or write this key into the app" readOnly value={start.key} onFocus={(e) => e.target.select()} />
+          <TextField grows label="Or write this key into the app" readOnly value={start.key} onFocus={(e) => e.target.select()} />
           <p className="onphone">
             On this phone itself: <a href={start.link}>open it in the app</a>.
           </p>

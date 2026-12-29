@@ -15,6 +15,8 @@ export function when(iso: string | null | undefined, now = new Date()): string {
   if (days === -1) return 'tomorrow, ' + at
   return day.format(d) + ', ' + at
 }
+/** At the beginning of a sentence: "Today, 9:32 pm". */
+export const capital = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1)
 export const dayOf = (iso: string | null | undefined) => (iso && !Number.isNaN(Date.parse(iso)) ? day.format(new Date(iso)) : '')
 /** A day without an hour, "2026-12-29": the same day in every time zone. */
 export const dateOf = (d: string | null | undefined) => dayOf(d && d.length === 10 ? d + 'T12:00' : d)

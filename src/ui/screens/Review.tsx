@@ -7,7 +7,7 @@ import { FileButton } from '../controls/FileDrop'
 import { Tip } from '../controls/Tip'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { Manifest, Room } from '../../shared/manifest'
 import type { Point, PointState, Walk } from '../../shared/types'
 import { LongField, SelectField, TextField, Tick } from '../controls/Field'
@@ -41,6 +41,8 @@ const COLOUR: Record<string, string> = { wrong: 'var(--red)', right: 'var(--gree
 const STATE: Record<PointState, string> = { open: 'Open', working: 'Somebody works on it', proposed: 'A proposal waits', done: 'Done', left: 'Left as it is' }
 const isClient = () => () => undefined
 
+/** In rows of the same length, so that no mark stands alone: how many go into one when there is room for `most`. */
+const even = (n: number, most: number) => Math.ceil(n / Math.ceil(n / most))
 export function Review() {
   const museum = useMuseumId()
   const got = useManifest(museum)
@@ -172,7 +174,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
       >
         {room.name}
       </Title>
-      <div role="group" aria-label="Rooms walked" className="walked">
+      <div role="group" aria-label="Rooms walked" className="walked" style={{ '--few': even(m.rooms.length, 13), '--more': even(m.rooms.length, 26) } as CSSProperties}>
         {m.rooms.map((r) => {
           const w = last(r.id)
           return (
@@ -201,7 +203,7 @@ function Inside({ museum, m }: { museum: string; m: Manifest }) {
                 <button type="button" className="btn" onClick={() => { small(); setWalks(false) }}>
                   Back to the plan
                 </button>
-                <button type="button" className="btn" aria-pressed={large} onClick={() => { setList(window.innerWidth > 1100); setLarge(!large) }}>
+                <button type="button" className="btn" aria-pressed={large} onClick={() => { setList(window.innerWidth > 1100 && !!pin); setLarge(!large) }}>
                   {large ? 'Small again' : 'Large'}
                 </button>
                 {large ? <button type="button" className="btn" aria-expanded={list} onClick={() => setList(!list)}>{list ? 'Hide the points' : 'Show the points'}</button> : null}
@@ -366,7 +368,7 @@ function One({ pin, busy, put, onHand, onDrop }: { pin: Pin; busy: boolean; put:
       <SelectField label="What is it about" value={pin.kind} options={KINDS.map((k) => ({ value: k, label: k }))} onPick={(kind) => put({ kind })} />
       <LongField label="In your words" value={pin.words} maxLength={4000} onText={(w) => put({ words: w })} />
       {canListen() ? (
-        <div>
+        <div className="stack tight" style={{ alignItems: 'flex-start' }}>
           <button type="button" className="btn" aria-pressed={hears} onClick={speak}>
             {hears ? 'Stop listening' : 'Say it instead'}
           </button>

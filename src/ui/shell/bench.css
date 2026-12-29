@@ -134,6 +134,12 @@ html { scroll-padding-top: calc(var(--head) + 8px); scroll-padding-bottom: 88px;
 .beginning .lit { stroke: var(--accent); }
 .beginning p { max-width: 44ch; color: var(--mute); }
 .beginning .btn { margin-top: 10px; }
+.beginning .btn svg { margin-bottom: 0; color: inherit; }
+/* the list beside the settings; above them where they stand below one another */
+.beforehand { flex: 1 1 220px; max-width: 300px; }
+@media (max-width: 760px) { .beforehand { flex-basis: 100%; max-width: none; } }
+/* undo and redo belong together */
+.twosteps { display: inline-flex; flex: none; }
 .strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .strip a { display: flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 8px 12px; border-radius: var(--r2); background: var(--soft); color: var(--ink); text-decoration: none; }
 .strip a:hover { background: var(--over); }
@@ -198,14 +204,16 @@ button.side-pic .btn { position: absolute; inset-block-end: 10px; inset-inline-e
 .ask-box .line { flex-wrap: nowrap; }
 
 /* ---- the tray */
-.tray { position: sticky; bottom: calc(var(--foot) + 14px); z-index: 25; align-self: center; width: min(46rem, calc(100% - 32px)); margin: 0 auto 14px; border-radius: 14px; background: var(--raised); box-shadow: var(--float); animation: rise var(--calm) var(--ease); }
+.tray { container: tray / inline-size; position: sticky; bottom: calc(var(--foot) + 14px); z-index: 25; align-self: center; width: min(46rem, calc(100% - 32px)); margin: 0 auto 14px; border-radius: 14px; background: var(--raised); box-shadow: var(--float); animation: rise var(--calm) var(--ease); }
 .tray-bar { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 7px 8px; }
 .tray-face { display: inline-flex; align-items: center; gap: 8px; min-height: var(--h); padding: 0 10px 0 6px; border: 0; border-radius: var(--r2); background: none; color: var(--ink); font-size: var(--t2); cursor: pointer; white-space: nowrap; }
 .tray-face:hover { background: var(--over); }
 .tray-face b { font-weight: 640; }
 .tray-say { color: var(--mute); }
 .tray-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--h); padding: 2px 12px; border-radius: 99px; background: var(--tint); color: var(--accent); font-size: var(--t1); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.tray-state { min-width: 0; padding-inline: 8px; overflow: hidden; color: var(--mute); font-size: var(--t1); text-overflow: ellipsis; white-space: nowrap; }
+/* what is said is seen whole: in two lines rather than cut */
+.tray-state { min-width: 0; padding-inline: 8px; color: var(--mute); font-size: var(--t1); line-height: 1.25; }
+@container tray (max-width: 720px) { .tray-say { display: none; } }
 .tray-state.good { color: var(--green); font-weight: 560; }
 .tray-state.bad { color: var(--red); font-weight: 560; white-space: normal; }
 .tray-bar .btn { flex: none; }
@@ -277,7 +285,6 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
   .pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
   .agent { z-index: 48; inset: var(--head) 0 0; width: auto; border: 0; }
   .tray { bottom: calc(var(--foot) + 8px); width: calc(100% - 16px); margin-bottom: 8px; }
-  .tray-say { display: none; }
   .tray-bar { gap: 0; padding: 4px 6px; }
   .tray-bar .btn.quiet { width: var(--h); padding: 0; }
   .tray-bar .btn.quiet.quiet > .icon { margin: 0; }
@@ -326,7 +333,7 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .named { display: flex; align-items: center; min-width: 0; }
 .named .t { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
 /* on a narrow screen the other columns do not press the name into a column of letters: the table is moved sideways in its own box */
-@media (max-width: 1199.9px) { .table .named { min-width: 190px; } }
+@media (max-width: 1199.9px) { .table .named { min-width: 230px; } }
 /* a name that is pressed is not broken inside a word */
 .table .word { overflow-wrap: break-word; }
 .named .where { background: none; }
@@ -382,7 +389,10 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 
 /* the plan: its buttons lie in its corner, where no bar covers them */
 .planbox { position: relative; }
-.planbuttons { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; flex-direction: column; gap: 2px; padding: 3px; border-radius: var(--r2); background: var(--raised); box-shadow: var(--float); }
+@media (min-width: 760.1px) { .planbuttons.planbuttons { position: absolute; flex-direction: column; } }
+/* where it is narrow they would cover the rooms: there they stand in a line above */
+@media (max-width: 760px) { .planbox { display: flex; flex-direction: column; } .planbuttons.planbuttons { order: -1; align-self: flex-end; margin: 6px 6px 0; box-shadow: none; background: none; } }
+.planbuttons { inset-block-start: 10px; inset-inline-end: 10px; gap: 2px; padding: 3px; border-radius: var(--r2); background: var(--raised); box-shadow: var(--float); }
 
 /* ---- services paid with a key */
 .companies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
@@ -455,6 +465,8 @@ span.thumb { background-size: cover; background-position: center; }
   .vval { grid-column: 1; grid-row: 2; }
   .vrow > .icon:last-child { grid-column: 2; grid-row: 1; }
 }
+.notice.held { flex-wrap: wrap; }
+.notice.held > .grow { flex: 1 1 14rem; }
 .held p { margin: 2px 0 0; font-weight: 400; color: var(--ink); }
 .agent > .held { margin: 12px 16px 0; align-items: flex-start; flex-wrap: wrap; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 16px; }
@@ -490,7 +502,8 @@ span.thumb { background-size: cover; background-position: center; }
 .some .line > .num { width: 1.6rem; text-align: end; padding-inline-end: 6px; }
 .some .left { padding-inline-start: 1.9rem; }
 /* ---- the words of a museum */
-.terms > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 4px 12px; align-items: end; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+.terms > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; gap: 4px 12px; align-items: start; padding-block-end: 12px; border-block-end: 1px solid var(--line); }
+@media (min-width: 800.1px) { .terms > li > :not(.field) { margin-block-start: calc(1.4 * var(--t1) + 6px); } }
 @media (max-width: 800px) { .terms > li { grid-template-columns: minmax(0, 1fr) auto; } .terms > li > .field { grid-column: 1 / -1; } }
 /* ---- the talk about a job */
 .jobplan, .jobsaid { display: flex; flex-direction: column; gap: 8px; }

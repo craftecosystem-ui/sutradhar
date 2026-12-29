@@ -47,7 +47,7 @@ async function wantedOf(c: Asker, b: Record<string, unknown>): Promise<Wanted> {
   return { values: new Map(there.filter((x) => x.says === null || (drafts && x.draft)).map((x) => [x.id, drafts ? seen(x) : x.value])), copied: true }
 }
 
-async function fillIn(c: Asker, b: Record<string, unknown>): Promise<FillAnswer> {
+async function fillIn(c: Asker, b: Record<string, unknown>, everywhere = false): Promise<FillAnswer> {
   const to = texts(b.to, 'to', TARGETS) ?? bad('Say where to: “to” is a list of scopes.', 'to'), { values, copied } = await wantedOf(c, b), lines = valuesOfMuseum(c.museum)?.lines, edits: Edit[] = [], skipped: FillAnswer['skipped'] = []
   for (const at of to) if (!isScope(at) || at.startsWith('*')) return bad('A scope is “museum”, “room:<id>” and so on.', 'to')
   if (values.size * to.length > MOST) return bad(`That would be ${values.size * to.length} values; at most ${MOST} at once.`, 'to')
@@ -56,7 +56,8 @@ async function fillIn(c: Asker, b: Record<string, unknown>): Promise<FillAnswer>
     for (const [id, value] of values) {
       const l = now.get(id), no = (why: string) => skipped.push({ id, at, why })
       if (!l) { no(`${c.museum.name} has nothing called “${id}” to change.`); continue }
-      if (copied && same(seen(l), value) && l.says === null) continue
+      // one value for many museums: where it is so already there is nothing to publish
+      if ((copied || (everywhere && value !== null)) && same(seen(l), value) && l.says === null) continue
       try { edits.push(await readEdit(c, { ...(l.edit ?? { type: 'value', id, path: at }), op: value === null ? 'unset' : 'set', value, base: l.base ?? 'none' }, edits.length)) }
       catch (e) { if (!(e instanceof HttpError) || e.status >= 500) throw e; no(e.message) }
     }
@@ -74,7 +75,7 @@ async function fillAll(c: Call): Promise<FillAllAnswer> {
   const body = { values: b.values, to: b.to ?? ['museum'], why: b.why, proposal: b.proposal, dryRun: b.dryRun }
   for (const m of all) {
     // each museum by itself: what one refuses does not hold up the others, and is said
-    try { if (c.who.agent) await notStopped(c.db, m.id); items.push({ museum: m.id, problem: null, ...(await fillIn({ db: c.db, who: c.who, museum: m, access: c.who.rights.in(m.id) }, body)) }) }
+    try { if (c.who.agent) await notStopped(c.db, m.id); items.push({ museum: m.id, problem: null, ...(await fillIn({ db: c.db, who: c.who, museum: m, access: c.who.rights.in(m.id) }, body, true)) }) }
     catch (e) { if (!(e instanceof HttpError) || e.status >= 500) throw e; items.push({ museum: m.id, problem: e.message, changes: [], bases: {}, skipped: [] }) }
   }
   return { items }

@@ -39,10 +39,15 @@ export function Field({ label, note, wrong, must, children, className }: FieldTe
 }
 
 type Own = FieldText & { className?: string }
-export function TextField({ label, note, wrong, must, className, onText, ...rest }: Own & { onText?: (v: string) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'className'>) {
+/** `grows`: one line of text that is seen whole, over as many lines as it needs. Enter does what it does in every short field, and a new line becomes a space. */
+export function TextField({ label, note, wrong, must, className, onText, grows, ...rest }: Own & { onText?: (v: string) => void; grows?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'className'>) {
   return (
     <Field {...{ label, note, wrong, must, className }}>
-      {(t) => <input type="text" {...rest} {...t} className="in" onChange={(e) => onText?.(e.target.value)} />}
+      {(t) => grows ? <Growing {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} {...t} rows={1} className="in oneline" onChange={(e) => onText?.(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))} onKeyDown={(e) => {
+        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        if (!rest.readOnly) e.currentTarget.form?.requestSubmit()
+      }} /> : <input type="text" {...rest} {...t} className="in" onChange={(e) => onText?.(e.target.value)} />}
     </Field>
   )
 }
@@ -55,10 +60,10 @@ function grow(e: HTMLTextAreaElement) {
   e.style.height = `${e.scrollHeight + 2}px`
   for (const [p, top] of was) p.scrollTop = top
 }
-export function LongField({ label, note, wrong, must, className, onText, code, rows = 4, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
+/** It grows with its text; a browser that cannot do that by itself is helped, also when the field appears later or becomes narrower. */
+function Growing(p: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const box = useRef<HTMLTextAreaElement>(null)
-  // it grows with its text; a browser that cannot do that by itself is helped, also when the field appears later or becomes narrower
-  useLayoutEffect(() => { if (box.current) grow(box.current) }, [rest.value])
+  useLayoutEffect(() => { if (box.current) grow(box.current) }, [p.value])
   useEffect(() => {
     const e = box.current
     if (!e || CSS.supports('field-sizing', 'content')) return
@@ -67,9 +72,12 @@ export function LongField({ label, note, wrong, must, className, onText, code, r
     see.observe(e)
     return () => see.disconnect()
   }, [])
+  return <textarea {...p} ref={box} />
+}
+export function LongField({ label, note, wrong, must, className, onText, code, rows = 4, ...rest }: Own & { onText?: (v: string) => void; code?: boolean } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'className'>) {
   return (
     <Field {...{ label, note, wrong, must, className }}>
-      {(t) => <textarea {...rest} {...t} ref={box} rows={rows} style={{ '--rows': rows } as CSSProperties} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
+      {(t) => <Growing {...rest} {...t} rows={rows} style={{ '--rows': rows } as CSSProperties} className={'in words' + (code ? ' code' : '')} spellCheck={code ? false : undefined} onChange={(e) => onText?.(e.target.value)} />}
     </Field>
   )
 }

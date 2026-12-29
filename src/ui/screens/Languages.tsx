@@ -240,10 +240,10 @@ function Words({ museum, m, type, lang, r, edits, exhibition, next, onNext }: { 
         </button>
         <MakeButton quiet told={!r.published} small={false} museum={museum} kind="translate" onClick={() => setMake(true)}>Have it translated</MakeButton>
         {make ? <Make museum={museum} m={m} kind="translate" begin={[lang.id]} records={[{ type: type.id, id: r.id, exhibition }]} onClose={() => setMake(false)} /> : null}
-        <button type="button" className="btn" onClick={onNext}>
+        {next.id === lang.id ? null : <button type="button" className="btn" onClick={onNext}>
           Next language: {next.name}
           <Icon name="next" size={18} />
-        </button>
+        </button>}
         <div role="status" className="mute">
           {read ? `${read.by}, ${when(read.at)}. ` : old ? `${old.by} had read it, but words have changed since. ` : ''}
           {marked.error?.message}

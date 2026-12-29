@@ -36,7 +36,7 @@ function Inside({ museum }: { museum: string }) {
   return (
     <>
       <div className="line end">
-        <TextField className="grow" label="Read this museum from elsewhere" readOnly value={address} note={address ? 'What is published, with a key of this museum. ?type= says which kind.' : 'The server does not know its own address yet (SUTRADHAR_ADDRESS).'} />
+        <TextField grows className="grow" label="Read this museum from elsewhere" readOnly value={address} note={address ? 'What is published, with a key of this museum. ?type= says which kind.' : 'The server does not know its own address yet (SUTRADHAR_ADDRESS).'} />
         <button type="button" className="btn" disabled={!address} aria-label="Copy the address for reading" onClick={() => copy(address)}>
           Copy
         </button>

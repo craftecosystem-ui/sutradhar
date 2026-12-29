@@ -1,6 +1,7 @@
 'use client'
 /** Tabs with one stop for the Tab key; the arrows go from tab to tab and open them. The panel gets `panelId` and `tabId(value)`. */
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { intoLine } from '../lib/intoLine'
 
 export interface TabItem<T extends string> {
   value: T
@@ -10,6 +11,7 @@ export interface TabItem<T extends string> {
 export const tabId = (panelId: string, value: string) => `${panelId}-${value}`
 export function Tabs<T extends string>({ label, tabs, value, onPick, panelId }: { label: string; tabs: readonly TabItem<T>[]; value: T; onPick: (v: T) => void; panelId: string }) {
   const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => intoLine(box.current, box.current?.querySelector('[aria-selected=true]')), [value, tabs.length])
   return (
     <div
       ref={box}

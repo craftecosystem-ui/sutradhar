@@ -196,7 +196,7 @@ function Inside({ museum, m, t, rec, again, exhibition }: { museum: string; m: M
             {t.fields.some((f) => f.translations) ? (
               <Link className="btn" href={`${href(museum, 'languages')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(rec.id)}${exhibition ? '&exhibition=' + encodeURIComponent(exhibition) : ''}`}>
                 <Icon name="languages" size={18} />
-                Its words in {m.languages.filter((l) => l.id !== 'en').length} languages
+                Its words in {count(m.languages.filter((l) => l.id !== 'en').length, 'language')}
               </Link>
             ) : null}
             <Link className="btn" href={`${href(museum, 'agents')}?type=${encodeURIComponent(t.id)}&id=${encodeURIComponent(rec.id)}`}>

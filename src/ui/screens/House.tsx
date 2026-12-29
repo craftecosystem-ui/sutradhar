@@ -101,9 +101,9 @@ function Inside({ museum, m, h, lang: first, onClose, onSaved, again }: { museum
       <ul className="plain stack terms">
         {shown.slice(0, most).map(({ t, i }) => (
           <li key={i}>
-            <TextField label="Word" value={t.word} maxLength={100} readOnly={!writes} onText={(word) => put(i, { word })} />
-            {l ? <TextField label={`In ${l.name}`} lang={l.id} dir={l.dir} value={t.never ? t.word : (t.in[l.id] ?? '')} maxLength={100} readOnly={!writes || t.never} onText={(v) => { const { [l.id]: _, ...rest } = t.in; put(i, { in: v ? { ...rest, [l.id]: v } : rest }) }} /> : null}
-            <TextField label="What it means" value={t.about} maxLength={300} readOnly={!writes} onText={(about) => put(i, { about })} />
+            <TextField grows label="Word" value={t.word} maxLength={100} readOnly={!writes} onText={(word) => put(i, { word })} />
+            {l ? <TextField grows label={`In ${l.name}`} lang={l.id} dir={l.dir} value={t.never ? t.word : (t.in[l.id] ?? '')} maxLength={100} readOnly={!writes || t.never} onText={(v) => { const { [l.id]: _, ...rest } = t.in; put(i, { in: v ? { ...rest, [l.id]: v } : rest }) }} /> : null}
+            <TextField grows label="What it means" value={t.about} maxLength={300} readOnly={!writes} onText={(about) => put(i, { about })} />
             <Tick label="The same in every language" checked={t.never} disabled={!writes} onFlip={(never) => put(i, never ? { never, in: {} } : { never })} />
             {writes ? <IconButton icon="bin" label={`Take away ${t.word || 'this word'}`} onClick={() => setD({ ...d, glossary: d.glossary.filter((_, k) => k !== i) })} /> : null}
           </li>

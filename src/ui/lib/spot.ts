@@ -18,12 +18,14 @@ export function spotFor(size: { w: number; h: number }, view: { w: number; h: nu
 /** What can be pressed or filled in now, and the names of the fields, as it lies in the window; six pixels around it stay free as well. */
 export function thingsOn(page: Document, not: Element): Thing[] {
   const top = [...page.querySelectorAll('dialog[open]')].at(-1) ?? page.body
-  return [...top.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex="0"], [role=option], iframe, label, legend, .name')].flatMap((e) => {
+  return [...page.body.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary, [tabindex="0"], [role=option], iframe, label, legend, .name')].flatMap((e) => {
     if (not.contains(e) || e.closest('[inert]')) return []
+    // behind an open dialog it cannot be pressed now, but it is seen, and is there again when the dialog is closed
+    const far = !top.contains(e)
     const b = e.getBoundingClientRect()
     if (!b.width || !b.height || b.bottom < 0 || b.top > window.innerHeight) return []
     // a museum's picture or the plan is large: better there than on a button
     const large = e.tagName === 'IFRAME' || e.classList.contains('planframe') || e.classList.contains('inroom')
-    return [large ? { x: b.x, y: b.y, w: b.width, h: b.height, weight: 0.02 } : { x: b.x - 6, y: b.y - 6, w: b.width + 12, h: b.height + 12, weight: 1 }]
+    return [large ? { x: b.x, y: b.y, w: b.width, h: b.height, weight: far ? 0.002 : 0.02 } : { x: b.x - 6, y: b.y - 6, w: b.width + 12, h: b.height + 12, weight: far ? 0.1 : 1 }]
   })
 }

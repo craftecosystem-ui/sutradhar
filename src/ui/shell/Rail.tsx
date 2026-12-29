@@ -1,10 +1,11 @@
 'use client'
 /** Six places and the settings: at the side of a wide page, at the foot of a phone's. */
 import Link from 'next/link'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Manifest } from '../../shared/manifest'
 import type { MuseumCard } from '../../shared/types'
 import { may, useMe } from '../lib/me'
+import { intoLine } from '../lib/intoLine'
 import { href } from '../lib/pages'
 import { pagesOf, PLACES, placeOf, type Place } from '../lib/places'
 import { Drop } from './Head'
@@ -92,9 +93,11 @@ export function Pages({ museum, m, slug }: { museum: string; m: Manifest | undef
   const me = useMe()
   const p = placeOf(slug)
   const list = p ? pagesOf(p, m, (r) => may(me, museum, r), slug) : []
+  const line = useRef<HTMLElement>(null)
+  useLayoutEffect(() => intoLine(line.current, line.current?.querySelector('[aria-current]')), [slug, list.length])
   if (!p || list.length < 2) return null
   return (
-    <nav className="pages" aria-label={p.name}>
+    <nav ref={line} className="pages" aria-label={p.name}>
       {list.map((x) => (
         <Link key={x.slug} href={href(museum, x.slug)} prefetch={false} aria-current={x.slug === slug ? 'page' : undefined}>
           {x.tab}

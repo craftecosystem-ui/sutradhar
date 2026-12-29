@@ -24,9 +24,9 @@ export function StepButtons({ back, on, go }: StepsOf) {
     return () => window.removeEventListener('keydown', press)
   }, [back, on, go])
   return (
-    <>
+    <span className="twosteps">
       <IconButton icon="undo" label="Undo" keys="Ctrl Z" disabled={!back} onClick={() => go('back')} />
       <IconButton icon="redo" label="Redo" keys="Ctrl Shift Z" disabled={!on} onClick={() => go('on')} />
-    </>
+    </span>
   )
 }

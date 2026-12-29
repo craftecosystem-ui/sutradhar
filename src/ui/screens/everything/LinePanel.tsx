@@ -23,7 +23,7 @@ import { GuidePart } from '../guide/GuidePart'
 import { Make, MakeButton } from '../guide/Make'
 import { InMuseums } from './Copy'
 import { Effect } from './Effect'
-import { PlacePills } from './PlacePills'
+import { hasPlaces, PlacePills } from './PlacePills'
 import Link from 'next/link'
 
 type Way = { /** The other museums one may see. */ others: MuseumCard[]; museum: string; m: Manifest; l: ControlLine; scope: string; hours: readonly string[]; qualities: readonly string[]; onScope: (s: string) => void; /** The same line in the museum it is compared with. */ beside: { name: string; line: ControlLine } | null }
@@ -66,7 +66,7 @@ function Body({ others, museum, m, l, scope, hours, qualities, onScope, beside }
         {l.help ? <p className="s under">{l.help}</p> : null}
       </div>
       {!l.offered ? <Fixed museum={museum} l={l} /> : null}
-      {l.offered && (l.reach.length > 1 || (l.reach.length === 1 && l.reach[0] !== 'museum')) ? (
+      {l.offered && (hasPlaces(m, hours, qualities, l.reach) || at?.work) ? (
         <div className="stack tight">
           <span className="name">It holds for</span>
           <div className="line" style={{ gap: 8 }}>

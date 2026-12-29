@@ -229,6 +229,8 @@ test('many at once: from one place to others, as drafts; what cannot be set ther
   const again = await fill({ from: { at: 'room:hall;hour:night' }, to: ['room:court'], area: 'sky' }); assert.deepEqual(again.body.changes, []); await drop(r)
   const w = await fill({ values: { 'walk.speed': 1, 'light.strength': 9, 'no.such': 1, 'sky.baked': 1 }, to: ['room:hall'], dryRun: true })
   assert.deepEqual([w.body.changes, w.body.skipped.map((x: { id: string }) => x.id)], [[], ['walk.speed', 'light.strength', 'no.such', 'sky.baked']]); assert.match(w.body.skipped[1].why, /at most 2/)
+  const so = (await look('light.strength', 'museum')).value, every = (value: unknown) => ask('POST', '/controls/fill', me, { values: { 'light.strength': value }, museums: ['clay'], dryRun: true }).then((x) => x.body.items[0])
+  assert.deepEqual([(await every(so)).changes, (await every(so)).skipped], [[], []], 'so already: nothing to publish'); assert.equal((await every(1.1)).changes.length, 1)
   const t = await fill({ values: { 'light.strength': 1.1 }, to: ['museum', 'room:hall', 'room:court'], dryRun: true }); assert.deepEqual([t.body.dryRun, t.body.changes.length, t.body.changes[0].id], [true, 3, 0])
   assert.deepEqual((await ask('GET', `${M}/changes`, me)).body.items, waits, 'only tried')
   assert.equal((await fill({ values: { 'light.strength': 1 }, to: ['*'] })).status, 400); assert.equal((await fill({ values: { 'light.strength': 1 }, from: { at: 'museum' }, to: ['museum'] })).status, 400)

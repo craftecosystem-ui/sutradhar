@@ -54,7 +54,7 @@ export function NewMuseum() {
       <div className="cols">
         <div className="main stack" style={{ gap: 32 }}>
           <section className="stack" aria-labelledby="na">
-            <h2 id="na">Name</h2>
+            <h2 id="na">The museum</h2>
             <TextField label="Name" value={name} maxLength={80} onText={setName} />
             <TextField label="Craft" value={craft} maxLength={60} placeholder="For example: weaving" onText={setCraft} />
             <TextField label="Short name" value={id} spellCheck={false} note="Made from the name. It cannot be changed later." onText={setOwn} />

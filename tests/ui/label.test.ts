@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { test } from 'node:test'
-import { inside, labels } from '../../src/ui/lib/label'
+import { around1, inside, labels, type Box } from '../../src/ui/lib/label'
 
 const box = (id: string, name: string, x: number, y: number, w: number, h: number) => ({ id, name, outline: [[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]] })
 test('a name stays inside its room: in lines, upright, or not at all', () => {
@@ -32,4 +32,12 @@ test('the real museums: every room has its name or a number on the plan, and qui
     }
     assert.ok(performance.now() - began < 1500)
   }
+})
+test('a name goes beside the marks; where none is free it lies on as few as can be, and is still there', () => {
+  const room = box('h', 'Hall', 0, 0, 20, 20), marks: Box[] = [around1(10, 10, 1.5), around1(10, 4, 1.5)]
+  const wide = (p: { x: number; y: number; size: number }) => [p.x - p.size * 1.32, p.y - p.size * 0.6, p.x + p.size * 1.32, p.y + p.size * 0.6]
+  const [p] = labels([room], 2, marks), b = wide(p)
+  assert.deepEqual(p.lines, ['Hall']); assert.ok(marks.every((m) => m[2] <= b[0] + 1e-9 || m[0] >= b[2] - 1e-9 || m[3] <= b[1] + 1e-9 || m[1] >= b[3] - 1e-9), JSON.stringify([p, marks]))
+  const full = Array.from({ length: 100 }, (_, i) => around1((i % 10) * 2 + 1, Math.floor(i / 10) * 2 + 1, 0.9))
+  assert.deepEqual(labels([room], 2, full)[0].lines, ['Hall'])
 })

@@ -22,7 +22,7 @@ import { useList } from '../lib/useList'
 import { NAME, Order, TIME, Usual } from '../shell/Order'
 import { sayMade } from '../lib/made'
 import { Pictured } from './guide/Described'
-import { count, when } from '../lib/when'
+import { capital, count, when } from '../lib/when'
 import { Held, StopAll } from '../shell/Stop'
 import { Title } from '../shell/Title'
 import { AllHeld } from './content/TakeOver'
@@ -32,7 +32,6 @@ import { Talk, talks } from './agents/Talk'
 import { fieldOf, sayAfter, sayBefore } from './Publishing'
 
 const SAID: Record<JobState, string> = { waiting: 'waits for the agent', running: 'working', proposed: 'waits for you', done: 'done', failed: 'did not work', paused: 'paused', stopped: 'stopped' }
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1)
 /** Proposals that wait say more than what the agent last told of itself. */
 const sayJob = (j: Job, open: number) => (open && (j.state === 'waiting' || j.state === 'running') ? `${open} ${open === 1 ? 'waits' : 'wait'} for you` : SAID[j.state])
 export function Agents() {
@@ -118,7 +117,7 @@ export function Agents() {
       {plans ? <Routines museum={museum} able={!!key} onClose={() => setPlans(false)} /> : null}
       <form className="line end panel" onSubmit={(e) => void start(e)}>
         <div style={{ flex: '3 1 320px' }}>
-          <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: shorter labels" onText={setAsk} />
+          <TextField grows label="What should be done" value={ask} maxLength={2000} placeholder="For example: shorter labels" onText={setAsk} />
         </div>
         <div style={{ flex: '1 1 160px' }}>
           <SelectField label="Where" value={where === 'all' && !all ? '' : where} empty="This museum" options={[...(own && asks?.all ? [{ value: 'all', label: 'All museums' }] : []), ...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />
@@ -134,7 +133,7 @@ export function Agents() {
         {own && !all ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link className="btn small" href={href(museum, 'connections')}>Set it</Link></> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''}${all ? '' : ' “Try it first” costs too, and only says what it would do.'}`}
+            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link href={href(museum, 'connections')}>Set it</Link>.</> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''}${all ? '' : ' “Try it first” costs too, and only says what it would do.'}`}
             {all ? ' It looks into every museum, changes nothing, and answers here. Only owners of every museum see it.' : ''}
           </p>
         ) : live.length ? (
@@ -145,7 +144,7 @@ export function Agents() {
         {key && asks && !asks.may ? <p className="mute" style={{ flexBasis: '100%' }}>{asks.why}</p> : null}
         {!own && agents.data && !live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            No agent is connected to you yet. What you write here waits until one is. <Link className="btn small" href={href(museum, 'connections')}>Connect one</Link>
+            No agent is connected to you yet. What you write here waits until one is. <Link href={href(museum, 'connections')}>Connect one</Link>.
           </p>
         ) : null}
       </form>

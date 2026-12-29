@@ -1,6 +1,7 @@
 'use client'
 /** The voice of the spoken guide for each language. It is listened to before it is chosen. */
 import { useEffect, useRef, useState } from 'react'
+import { capital } from '../../lib/when'
 import type { Language } from '../../../shared/manifest'
 import type { UseBody, UseState, Voice, VoiceSample } from '../../../shared/types'
 import { Dialog } from '../../controls/Dialog'
@@ -83,7 +84,7 @@ function Choose({ museum, use, lang, onPick, onClose }: { museum: string; use: U
             return (
               <li key={v.id} className="line">
                 <button type="button" className="btn small" aria-pressed={on} aria-label={`${on ? 'Stop' : 'Listen to'} ${v.name}`} disabled={!text.trim() && !v.sample} onClick={() => void hear(v)}><Icon name={on ? 'stop' : 'play'} size={18} />{on ? (plays.state === 'comes' ? 'One moment' : 'Stop') : 'Listen'}</button>
-                <span className="grow wrap"><b>{v.name}</b>{now?.voice === v.id ? ' (chosen)' : ''}<br /><span className="s">{[v.about, v.langs.includes(lang.id) ? `tried in ${lang.name}` : `not tried in ${lang.name}`].filter(Boolean).join('. ')}</span></span>
+                <span className="grow wrap"><b>{v.name}</b>{now?.voice === v.id ? ' (chosen)' : ''}<br /><span className="s">{[v.about, v.langs.includes(lang.id) ? `tried in ${lang.name}` : `not tried in ${lang.name}`].filter((x) => !!x).map((x) => capital(String(x))).join('. ')}</span></span>
                 <button type="button" className="btn small" aria-label={`Take ${v.name}`} disabled={now?.voice === v.id} onClick={() => onPick(service, model, v)}>Take this voice</button>
               </li>
             )

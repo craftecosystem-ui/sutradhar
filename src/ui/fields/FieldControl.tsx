@@ -123,7 +123,7 @@ export function FieldControl(p: FieldProps) {
             // several sentences, which its museum sets as one line: seen whole, and a new line becomes a space
             <LongField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={(v) => onValue(v.replace(/\s*\n\s*/g, ' '))} />
           ) : (
-            <TextField {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
+            <TextField grows {...text} {...script} value={asText(value)} maxLength={f.maxLength} readOnly={readOnly} onText={onValue} />
           )}
           {link ? <a className="openlink" href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open in a new tab: ${f.label}`}>Open in a new tab</a> : null}
         </div>

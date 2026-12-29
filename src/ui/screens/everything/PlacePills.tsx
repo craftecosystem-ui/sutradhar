@@ -6,6 +6,9 @@ import { readScope } from '../../../shared/reach'
 import { Pill } from '../../controls/Select'
 import { scopeOf, word } from '../../lib/lines'
 
+/** Whether there is anything to choose at all: otherwise nothing is said above it either. */
+export const hasPlaces = (m: Manifest, hours: readonly string[], qualities: readonly string[], only: readonly Reach[]) =>
+  (only.includes('exhibition') && m.exhibitions.length > 1) || (only.includes('room') && m.rooms.length > 0) || (only.includes('hour') && hours.length > 0) || (only.includes('quality') && qualities.length > 0) || only.includes('lang')
 export function PlacePills({ m, scope, hours, qualities, onScope, only }: { m: Manifest; scope: string; hours: readonly string[]; qualities: readonly string[]; onScope: (scope: string) => void; /** Only what this value can differ by. */ only?: readonly Reach[] }) {
   const at = readScope(scope) ?? {}
   const has = (r: Reach) => !only || only.includes(r)

@@ -98,7 +98,7 @@ const DESCRIBED = () => {
   window.fetch = async (...a) => {
     const u = String(a[0]?.url ?? a[0]), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
     if (/hand-block\/services$/.test(u)) { const b = await (await real(...a)).json(); b.uses = [...b.uses.filter((x) => x.use !== 'pictures'), { use: 'pictures', name: 'What pictures show', usable: true, why: null, service: 'google', model: 'example', voices: {}, chosen: true, allowed: null, offers: [{ service: 'google', name: 'Google', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }] }]; return say(b) }
-    if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 0.4, sounds: 0, pictures: body.records.length, records: 0, pieces: 1, by: [], sends: 'These pictures, each with the title of its record, are sent to Google.', skipped: [], room: true, why: null }) }
+    if (/\/make\/estimate$/.test(u)) { window.asked.push(body); return say({ rupees: 0.4, sounds: 0, pictures: body.records.length, records: 0, pieces: 1, by: [], sends: (body.records.length === 1 ? 'This picture, with the title of its record, is' : 'These pictures, each with the title of its record, are') + ' sent to Google.', skipped: [], room: true, why: null }) }
     if (/\/make$/.test(u) || /\/changes\/decide$/.test(u)) { window.asked.push(body); return say(/make$/.test(u) ? job : { changes: [], bases: {} }) }
     if (/\/changes\/900002$/.test(u)) return say(offer)
     if (/\/jobs\/played/.test(u)) return say({ ...job, talk: [], writing: null, changes: { proposed: 1, draft: 0, published: 0 }, pausedBy: null })

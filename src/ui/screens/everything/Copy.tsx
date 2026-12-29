@@ -13,7 +13,7 @@ import { api, path, words } from '../../lib/api'
 import { AREA, sayPlace, sayValue } from '../../lib/lines'
 import { may, useMe } from '../../lib/me'
 import { refresh, useGet } from '../../lib/useGet'
-import { count, when } from '../../lib/when'
+import { capital, count, when } from '../../lib/when'
 
 const again = (museum: string) => { refresh(path(['museums', museum])); refresh('/museums') }
 type Skipped = FillAnswer['skipped']
@@ -112,7 +112,7 @@ export function Presets({ museum, m, scope, names, onUse, onClose }: { museum: s
         <ul className="plain rows" aria-label="Presets">
           {list.map((p) => (
             <li key={p.id} className="line">
-              <span className="grow wrap"><b>{p.name}</b><br /><span className="s">{count(Object.keys(p.values).length, 'value')}: {Object.keys(p.values).slice(0, 3).map(names).join(', ')}{Object.keys(p.values).length > 3 ? ' and more' : ''}. {when(p.at)}</span></span>
+              <span className="grow wrap"><b>{p.name}</b><br /><span className="s">{count(Object.keys(p.values).length, 'value')}: {Object.keys(p.values).slice(0, 3).map(names).join(', ')}{Object.keys(p.values).length > 3 ? ' and more' : ''}. {capital(when(p.at))}</span></span>
               <button type="button" className="btn small" aria-label={`Use: ${p.name}`} onClick={() => onUse(p)}>Use</button>
               {writes ? <button type="button" className="btn small quiet danger" aria-label={`Take away: ${p.name}`} onClick={() => setEnd(p)}><Icon name="bin" size={18} />Take away</button> : null}
             </li>

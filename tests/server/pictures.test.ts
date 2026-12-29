@@ -52,7 +52,7 @@ test('without a key nothing is sent; then the estimate says what it costs, where
   const none = await estimate(ids.slice(0, 1)); assert.equal(none.body.pictures, 0); assert.match(none.body.skipped[0].why, /There is no key/)
   assert.equal((await ask('PUT', `${M}/key`, me, { key: `sk-ant-${'k'.repeat(40)}wxyz`, limit: 5000 })).status, 200); const s = (await ask<Services>('GET', `${M}/services`, me)).body.uses.find((u) => u.use === 'pictures')!; assert.deepEqual([s.usable, s.service], [true, 'anthropic'])
   await empty(ids[0], 'By a person'); await empty(ids[1]); const e = (await estimate([ids[0], ids[1], 'no-such'])).body
-  assert.deepEqual([e.pictures, e.sounds, e.records, e.room], [1, 0, 0, true]); assert.ok(e.rupees > 0); assert.match(e.sends, /^These pictures, each with the title of its record, are sent to Anthropic/); assert.deepEqual(e.skipped.map((x) => x.why), ['A person has written a text for it.', 'There is no such record.'])
+  assert.deepEqual([e.pictures, e.sounds, e.records, e.room], [1, 0, 0, true]); assert.ok(e.rupees > 0); assert.match(e.sends, /^This picture, with the title of its record, is sent to Anthropic/); assert.deepEqual(e.skipped.map((x) => x.why), ['A person has written a text for it.', 'There is no such record.'])
   assert.equal((await estimate([ids[0]], { again: true })).body.pictures, 0, 'a person’s words are never done again')
   const l = await ask<Estimate>('POST', '/museums/stone/make/estimate', me, { kind: 'describe', records: [{ type: 'makers', id: 'x' }] }); assert.equal(l.body.pictures, 0); assert.equal(turns.length, 0); assert.equal(fetched.length, 0)
   await grant(db, 'looks@example.org', 'hand-block', 'viewer'); assert.equal((await estimate(ids, {}, await signIn(db, 'looks@example.org'))).status, 403)

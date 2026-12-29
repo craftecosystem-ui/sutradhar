@@ -96,7 +96,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading what was asked" />}
       </div>
       <form onSubmit={start}>
-        {none ? <p className="s">{key?.last4 ? asks?.why : 'No agent works here yet: connect one, or give the museum a key of its own.'} <Link className="btn small" href={href(museum, 'connections')}>Connections</Link></p> : null}
+        {none ? <p className="s">{key?.last4 ? asks?.why : 'No agent works here yet: connect one, or give the museum a key of its own.'} <Link href={href(museum, 'connections')}>Connections</Link></p> : null}
         <div className="ask-box">
           {here ? (
             <button type="button" className="chip" aria-pressed={!whole} onClick={() => setWhole(!whole)}>
@@ -133,7 +133,7 @@ function One({ museum, m, job, turn, busy, run, changed }: { changed: () => void
       <p className="asked">{job.request}</p>
       <div className="s">
         <span className={'state ' + job.state}>{SAID[job.state]}</span>
-        {`. ${job.agent ?? (job.own ? 'The museum’s own agent' : 'No agent yet')}, ${when(job.at)}${job.cost !== null ? `, ₹${job.cost}` : ''}`}
+        {` ${job.agent ?? (job.own ? 'The museum’s own agent' : 'No agent yet')}, ${when(job.at)}${job.cost !== null ? `, ₹${job.cost}` : ''}`}
       </div>
       {job.steps.length ? <ol className="steps">{job.steps.slice(-6).map((s, i, a) => <li key={i} className={live(job) && i === a.length - 1 ? 'now' : ''}>{s.text}</li>)}</ol> : null}
       {open.map((c) => {
