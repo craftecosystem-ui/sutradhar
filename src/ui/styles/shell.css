@@ -104,7 +104,9 @@
   .stage { flex: none; }
   .stage .view { min-height: 240px; }
   .inner { padding: 12px 16px; }
-  .details .tabs { padding-inline: 7px; }
+  .details .tabs { padding-inline: 9px; }
+  .details .tab { padding-inline: 7px; }
+  .details .tab::after { inset-inline: 7px; }
 }
 
 /* a maker's telephone (Tell.tsx): design/Phone.dc.html */

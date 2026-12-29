@@ -14,13 +14,14 @@
 .mark.ended { border-color: var(--amber); color: var(--amber); }
 .mark.active { border-color: var(--green); color: var(--green); }
 
-.roster .open { display: grid; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; align-content: center; overflow-wrap: anywhere; }
+.roster .open { display: grid; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; align-content: center; /* an address keeps its column as wide as itself */ overflow-wrap: break-word; }
 .roster .open .t { font-weight: 600; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
 .roster .open:hover .t { color: var(--accent); }
 .roster td .brief { display: none; }
 @media (max-width: 760px) {
   .roster thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .roster :is(tbody, tr) { display: block; }
+  .roster .open { grid-template-columns: minmax(0, 1fr); }
   .roster tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .roster :is(td, tbody th) { display: block; padding: 2px 4px; border: 0; }
   .roster td:empty { display: none; }
