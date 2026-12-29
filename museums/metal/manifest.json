@@ -8,9 +8,9 @@
  "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
-  "ref": "13b2c277f2dbd7a295baf1605996837818f9461c",
-  "commit": "13b2c277f2dbd7a295baf1605996837818f9461c",
-  "digest": "d4da4cd8ec3ac4e85d1b56f6fb4ae73a61a63cba2843f6cccc73bc0195bec62e"
+  "ref": "5b63c4dca4caeae698f3129278ead79ccc511576",
+  "commit": "5b63c4dca4caeae698f3129278ead79ccc511576",
+  "digest": "060bd796168ff9008a9af0dfdda6cf214ee56b393c9ee169ad782fc96367dafc"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -174,8 +174,8 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 21,
-       "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
+       "line": 24,
+       "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; this.pace = 1; this.waited = 0; "
       }
      ]
     },
@@ -192,7 +192,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 32,
+       "line": 36,
        "text": "let hr: Hour | null = null /* a film that names no hour is shown at the one the visitor has */; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"
       }
      ]
@@ -9257,8 +9257,8 @@
    "readBy": [
     {
      "file": "museum/src/metal/engine/film.ts",
-     "line": 21,
-     "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; set({ phase: 'film', open: null "
+     "line": 24,
+     "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; this.pace = 1; this.waited = 0; "
     }
    ]
   },
@@ -9439,7 +9439,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 123,
+     "line": 125,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -9450,7 +9450,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 123,
+     "line": 125,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]

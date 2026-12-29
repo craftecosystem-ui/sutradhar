@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from metal's own code at 13b2c277f2dbd7a295baf1605996837818f9461c. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from metal's own code at 5b63c4dca4caeae698f3129278ead79ccc511576. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/metal/world/cases.ts
@@ -4753,7 +4753,7 @@ var en = {
   "card.lamp": "A whole room shaped like an oil lamp, with small flames along its rim.",
   "card.crown": "A lotus of eight metals opens above the clouds, and in a ring of small flames Shiva dances.",
   "card.market": "A lane between walls of brass and copper vessels, with bright cloths and great scales overhead.",
-  "card.sky": "Walls like a meteorite cut open, its green and golden stones lit from behind.",
+  "card.sky": "The floor is a dial of 24 hours, with noon in the south, and a beam of light falls on the hour.",
   "card.field": "Between red walls folded like a blade, the hoe lies as carefully as the sword.",
   "card.name.body": "The Body",
   "card.name.lamp": "The Lamp",
@@ -6104,7 +6104,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "metal", commit: "13b2c277f2dbd7a295baf1605996837818f9461c" }),
+    about: Object.freeze({ museum: "metal", commit: "5b63c4dca4caeae698f3129278ead79ccc511576" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
