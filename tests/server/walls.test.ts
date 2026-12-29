@@ -161,6 +161,13 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
   await go('PUT', '/museums/:m/house', {}, { style: 'Short', base: 'none' })
   await go('PUT', '/museums/:m/stop', {}, { on: true, why: 'A test' }); await go('PUT', '/museums/:m/stop', {}, { on: false })
   await go('POST', '/museums/:m/voices/hear', {}, { ...say, lang: 'en', text: 'Hello' })
+  await go('POST', '/museums/:m/effects', {}, { text: 'A hammer', seconds: 1, most: 50 })
+  const who = (await ask('POST', `/museums/${m}/invites`, me, { title: 'Told', maker: 'A maker', lang: 'en', link: false })).body.invite.id as string, told = `told-${m}`
+  await ask('POST', `/museums/${m}/invites/${who}/consent`, me, { uses: ['listen'], how: 'told', said: 'Yes' }); await go('PUT', '/museums/:m/uses/:use', { use: 'listen' }, { allowed: true })
+  await db.run("INSERT INTO sd_stories (id, museum, invite, key, seconds, mime, sound, at) VALUES ($1, $2, $3, 'k', 5, 'audio/webm', '\\x00', now())", [told, m, who])
+  setSpeech(async () => Response.json({ text: 'As it was told', audio_duration_secs: 5 })); await go('POST', '/museums/:m/stories/:id/listen', { id: told }, { most: 50 })
+  await db.run('DELETE FROM sd_stories WHERE id = $1', [told]); await db.run('DELETE FROM sd_consents WHERE invite = $1', [who]); await db.run('DELETE FROM sd_invites WHERE id = $1', [who])
+  setSpeech(async () => new Response(new Uint8Array([0xff, 0xfb, 0x90, 0, ...new Uint8Array(413)])))
   // the two museums whose stops play a sound
   if (m === 'clay' || m === 'hand-block') {
     setSpeech(async () => Response.json({ voices: [{ voice_id: 'v1' }] })); await go('PUT', '/museums/:m/uses/:use', { use: 'guide' }, { voices: { en: say } })
