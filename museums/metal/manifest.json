@@ -8,9 +8,9 @@
  "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
-  "ref": "21c5acfb5eaf49fa23a917f14a0db86f4d31e18a",
-  "commit": "21c5acfb5eaf49fa23a917f14a0db86f4d31e18a",
-  "digest": "060bd796168ff9008a9af0dfdda6cf214ee56b393c9ee169ad782fc96367dafc"
+  "ref": "7e915332c3ada1b95f9c3c36bfbde66ee1398849",
+  "commit": "7e915332c3ada1b95f9c3c36bfbde66ee1398849",
+  "digest": "4e9a4faa94cf3adcc2437dc43f7cc9eebce3151fa82a18d93b2a08c66d8d5848"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -251,7 +251,7 @@
      "readBy": [
       {
        "file": "museum/app/page.tsx",
-       "line": 61,
+       "line": 62,
        "text": "const ours = lang === 'en' ? texts : undefined, sub = ours?.subtitle && ours.subtitle !== SITE.defaultExhibitionSubtitle ? ours.subtitle : t('door.line'), title = ours?.title || t('entry.name'), film "
       }
      ]
@@ -265,7 +265,7 @@
      "readBy": [
       {
        "file": "museum/app/page.tsx",
-       "line": 61,
+       "line": 62,
        "text": "const ours = lang === 'en' ? texts : undefined, sub = ours?.subtitle && ours.subtitle !== SITE.defaultExhibitionSubtitle ? ours.subtitle : t('door.line'), title = ours?.title || t('entry.name'), film "
       }
      ]
@@ -9388,7 +9388,7 @@
    "readBy": [
     {
      "file": "museum/app/page.tsx",
-     "line": 61,
+     "line": 62,
      "text": "const ours = lang === 'en' ? texts : undefined, sub = ours?.subtitle && ours.subtitle !== SITE.defaultExhibitionSubtitle ? ours.subtitle : t('door.line'), title = ours?.title || t('entry.name'), film "
     }
    ],
@@ -9405,7 +9405,7 @@
    "readBy": [
     {
      "file": "museum/app/page.tsx",
-     "line": 61,
+     "line": 62,
      "text": "const ours = lang === 'en' ? texts : undefined, sub = ours?.subtitle && ours.subtitle !== SITE.defaultExhibitionSubtitle ? ours.subtitle : t('door.line'), title = ours?.title || t('entry.name'), film "
     }
    ],
@@ -9439,7 +9439,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 125,
+     "line": 126,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -9450,7 +9450,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 125,
+     "line": 126,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
