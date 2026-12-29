@@ -69,7 +69,6 @@ export const INSTEAD = {
     [/^exhibitions\./, [X], 'Each exhibition has its own already.'],
     [/^makers\.(portrait|contact|website|shopUrl|commissionUrl|verified|placeholder|sort)$/, [L], 'It is not words: the same for every language.'],
     [/^rooms\.closed$/, [R], 'It is itself a list of rooms.'],
-    [/^sky\.sunset$/, [H], 'Only the evening sun has this colour, so there is no other hour to set it for.'],
     [/^quality\.finest$/, [Q], 'It is itself about one level of quality.'],
     [/^walks\.(first|second|third)$/, [L], 'The stops are places, not words. The name of the walk has its own languages.'],
     [/^look\.(headings|letters)$/, [L], 'This choice is for English. Every other language has letters that were chosen for its script and hold all its signs; the typefaces offered here have only Latin ones.'],

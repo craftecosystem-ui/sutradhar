@@ -6,7 +6,7 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | clay | 7bcc62f | 1542 | 1523 | 0 | 19 | 0 | 21 |
 | hand-block | 6ff23bf | 1125 | 1108 | 0 | 17 | 0 | 11 |
-| metal | 21c5acf | 1202 | 1162 | 0 | 40 | 0 | 15 |
+| metal | 7e91533 | 1231 | 1199 | 0 | 32 | 0 | 3 |
 | stone | 5aa1f2c | 1809 | 1779 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
@@ -15,13 +15,13 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 
 | Area | clay | hand-block | metal | stone |
 | --- | --- | --- | --- | --- |
-| Works | 0 of 346 | 0 of 186 | 0 of 37 | 0 of 39 |
+| Works | 0 of 346 | 0 of 186 | 0 of 38 | 0 of 39 |
 | Rooms | 0 of 14 | 0 of 13 | 0 of 21 | 0 of 26 |
-| Sky and weather | 0 of 33 | 0 of 19 | 0 of 12 | 0 of 17 |
+| Sky and weather | 0 of 33 | 0 of 19 | 0 of 15 | 0 of 17 |
 | Walking and camera | 0 of 18 | 0 of 16 | 0 of 17 | 0 of 18 |
 | Quality | 0 of 8 | 0 of 10 | 0 of 9 | 0 of 10 |
 | Sound | 0 of 17 | 0 of 13 | 0 of 17 | 0 of 17 |
-| Walks and films | 0 of 24 | 0 of 17 | 0 of 18 | 0 of 21 |
+| Walks and films | 0 of 24 | 0 of 17 | 0 of 43 | 0 of 21 |
 | Games, stations, workshop | 0 of 2 | 0 of 0 | 0 of 4 | 0 of 12 |
 | Map and menu | 0 of 5 | 0 of 5 | 0 of 11 | 0 of 11 |
 | Home page and door | 0 of 160 | 0 of 142 | 0 of 176 | 0 of 237 |
@@ -1265,18 +1265,19 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.held` | On hold (work) | its own in each | exhibition, work |  | yes | museum/src/admin/pages/content/stamps.ts:29 |
 | `sculptures.releaseNote` | Why the hold can be lifted (work) | its own in each | exhibition, work |  | yes | museum/src/admin/pages/stone/PieceEditor.tsx:181 |
 | `sculptures.dims` | Measured size of the model (work) | its own in each |  |  | It is measured from the file of the model. Its size in the room is set with its scale. | museum/src/admin/MediaPicker.tsx:54 |
-| `works.spoken` | Recording of its text | the voice of the device | work, lang |  | yes | museum/src/metal/sutradhar/shown.ts:92 |
-| `works.lampStrength` | Strength of its lamp | 1 | museum, exhibition, work | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
-| `works.lampWarmth` | Warmth of its lamp | 0 | museum, exhibition, work | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
+| `works.spoken` | Recording of its text | the voice of the device | work, lang |  | yes | museum/src/metal/sutradhar/shown.ts:103 |
+| `works.lampStrength` | Strength of its lamp | 1 | museum, exhibition, work, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
+| `works.lampWarmth` | Warmth of its lamp | 0 | museum, exhibition, work, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
 | `works.finish` | Shine of its surface | 1 | museum, exhibition, work |  | yes | museum/src/metal/sutradhar/light.ts:52 |
 | `works.tint` | Colour laid over its metal | as made | museum, exhibition, work |  | yes | museum/src/metal/sutradhar/light.ts:52 |
-| `works.lamp` | Its lamp | true | museum, exhibition, work | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
-| `works.press` | What a press on it does | panel | museum, exhibition, work |  | yes | museum/src/metal/sutradhar/shown.ts:89 |
-| `works.from` | Shown from | always | work |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
-| `works.until` | Shown until | always | work |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
-| `works.order` | Place in lists | 0 | work |  | yes | museum/src/metal/sutradhar/shown.ts:85 |
-| `works.related` | Works that belong with it | none | work |  | yes | museum/src/metal/sutradhar/shown.ts:90 |
-| `works.sale` | Where it can be bought | nowhere, or the bazaar of the museum | work |  | yes | museum/src/metal/sutradhar/shown.ts:91 |
+| `works.lamp` | Its lamp | true | museum, exhibition, work, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
+| `works.press` | What a press on it does | panel | museum, exhibition, work |  | yes | museum/src/metal/sutradhar/shown.ts:100 |
+| `works.from` | Shown from | always | work |  | yes | museum/src/metal/sutradhar/shown.ts:91 |
+| `works.until` | Shown until | always | work |  | yes | museum/src/metal/sutradhar/shown.ts:91 |
+| `works.order` | Place in lists | 0 | work |  | yes | museum/src/metal/sutradhar/shown.ts:96 |
+| `works.related` | Works that belong with it | none | work |  | yes | museum/src/metal/sutradhar/shown.ts:101 |
+| `works.sale` | Where it can be bought | nowhere, or the bazaar of the museum | work |  | yes | museum/src/metal/sutradhar/shown.ts:102 |
+| `pictures.focus` | Most important place of a picture | as made | work |  | yes | museum/src/metal/sutradhar/focus.ts:10 |
 | `works.picture` | Picture of a work | as built |  |  | Works here are vessels, bells and figures in the round. Each shows its own model, and its small pictures are made from it. | museum/src/metal/content/types.ts:9 |
 | `works.height` | Height at which it hangs or stands | as built |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | museum/src/metal/content/types.ts:9 |
 | `works.stand` | What it stands on or hangs in | as built |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | museum/src/metal/content/types.ts:9 |
@@ -1289,21 +1290,21 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `rooms.light` | Brightness of the room | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:31 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, quality | hour | yes | museum/src/metal/engine/engine.ts:381 |
-| `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:37 |
-| `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sutradhar/light.ts:39 |
-| `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room |  | yes | museum/src/metal/sutradhar/light.ts:39 |
-| `rooms.sounds` | Loudness of the room’s own sounds | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sound/index.ts:120 |
+| `rooms.light` | Brightness of the room | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:31 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, hour, quality |  | yes | museum/src/metal/engine/engine.ts:381 |
+| `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:37 |
+| `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
+| `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
+| `rooms.sounds` | Loudness of the room’s own sounds | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sound/index.ts:120 |
 | `rooms.echo` | Echo of the room | 1 | museum, exhibition, room |  | yes | museum/src/metal/sound/index.ts:120 |
 | `rooms.name` | Name of a room | its own name | room, lang |  | yes | museum/src/metal/i18n/core.ts:75 |
 | `rooms.line` | The line under its name | its own line | room, lang |  | yes | museum/src/metal/i18n/core.ts:75 |
 | `rooms.about` | What is told about a room | its own text | room, lang |  | yes | museum/src/metal/i18n/core.ts:75 |
-| `rooms.spoken` | Recording of what is told about a room | the voice of the device | room, lang |  | yes | museum/src/metal/sutradhar/shown.ts:93 |
-| `rooms.closed` | Rooms closed at present | none | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/pages.ts:11 |
-| `rooms.arrive` | Where one arrives | as built | room |  | yes | museum/src/metal/sutradhar/shown.ts:36 |
-| `rooms.turn` | Turned on arriving by | 0 | room |  | yes | museum/src/metal/sutradhar/shown.ts:36 |
-| `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:13 |
+| `rooms.spoken` | Recording of what is told about a room | the voice of the device | room, lang |  | yes | museum/src/metal/sutradhar/shown.ts:104 |
+| `rooms.closed` | Rooms closed at present | none | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/pages.ts:12 |
+| `rooms.arrive` | Where one arrives | as built | room |  | yes | museum/src/metal/sutradhar/shown.ts:38 |
+| `rooms.turn` | Turned on arriving by | 0 | room |  | yes | museum/src/metal/sutradhar/shown.ts:38 |
+| `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:14 |
 | `rooms.figures` | Figures of people outside the bell | false | museum, exhibition |  | yes | museum/src/metal/engine/folk.ts:7 |
 | `rooms.doors` | Doors open or closed | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | museum/src/metal/world/plan.ts:144 |
 | `rooms.signs` | Signs in a room | as built |  |  | They carry the name of the room they lead to and follow it when it is changed. | museum/src/metal/ui/Signs.ts:14 |
@@ -1315,17 +1316,20 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sky.sun` | Brightness round the sun | 1 | museum, exhibition | hour | yes | museum/src/metal/sutradhar/light.ts:64 |
-| `sky.sunset` | Glow of the evening | 1 | museum, exhibition |  | yes | museum/src/metal/sutradhar/light.ts:64 |
-| `sky.clouds` | Veil of cloud over the sky | 0 | museum, exhibition | hour | yes | museum/src/metal/sutradhar/light.ts:64 |
-| `sky.wind` | Speed of the clouds below | 1 | museum, exhibition | hour, room | yes | museum/src/metal/sutradhar/light.ts:64 |
+| `sky.sun` | Brightness round the sun | 1 | museum, exhibition, hour |  | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.sunset` | Glow of the evening | 1 | museum, exhibition, hour |  | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.clouds` | Veil of cloud over the sky | 0 | museum, exhibition, hour |  | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.wind` | Speed of the clouds below | 1 | museum, exhibition | hour, room | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.place` | Whose sun is shown | visitor | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:75 |
+| `sky.lat` | Place set here: north | 22.32 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:75 |
+| `sky.lon` | Place set here: east | 87.31 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:75 |
+| `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.moonPhase` | Phase of the moon | full | museum, exhibition |  | yes | museum/src/metal/sutradhar/light.ts:74 |
+| `sky.rain` | Visitors may choose rain and storm | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:77 |
+| `sky.weather` | Weather a visit begins with | clear | museum, exhibition |  | yes | museum/src/metal/ui/session.ts:145 |
 | `sky.hourChoice` | Visitors may choose the hour | as built |  |  | Every visitor may choose day, evening or night, always. The hour a visit begins in can be set. | museum/src/metal/ui/Menus.tsx:80 |
 | `sky.hours` | Which hours there are | as built |  |  | Day, evening and night. The light of each is drawn beforehand, so another hour needs a new drawing by the workshop. | museum/src/metal/ui/Menus.tsx:80 |
-| `sky.place` | The visitor’s own place, by permission | as built |  |  | It is asked only when a visitor presses for it among the hours, and stays on their device. In this release it cannot be taken away from here. | museum/src/metal/sky/place.ts:2 |
-| `sky.home` | Place whose sun is shown when none is known | as built |  |  | It is told from the time zone of the visitor’s device. In this release no other can be set from here. | museum/src/metal/ui/daylight.ts:12 |
-| `sky.moon` | Size of the moon | as built |  |  | The light of the night is drawn for this moon. In this release it cannot be set from here. | museum/src/metal/engine/hours.ts:16 |
 | `sky.night` | How dark the night is | as built |  |  | The light of the night is drawn beforehand. “Brightness of the room” holds for every hour. | museum/src/metal/engine/hours.ts:62 |
-| `sky.rain` | Rain | as built |  |  | It rains only when a visitor asks for it, and stops when they choose a clear sky. It cannot be taken away from here in this release. | museum/src/metal/sky/sun.ts:6 |
 | `sky.stormChance` | Chance of a storm in a visit | only when a visitor asks for it |  |  | A storm comes only when a visitor asks for it. | museum/src/metal/sky/sun.ts:6 |
 
 ### Walking and camera
@@ -1371,19 +1375,19 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.on` | Sound is on when one enters | true | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `sound.all` | Loudness of everything | 1 | museum, exhibition |  | yes | museum/src/metal/sound/index.ts:123 |
 | `sound.steps` | Footsteps | 1 | museum, exhibition, room |  | yes | museum/src/metal/sound/index.ts:120 |
-| `sound.wind` | Wind | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sound/index.ts:120 |
-| `sound.bells` | Bells, cymbals and the gong | 1 | museum, exhibition | room | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.wind` | Wind | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.bells` | Bells, cymbals and the gong | 1 | museum, exhibition, room |  | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.crickets` | Crickets at night | 1 | museum, exhibition, room | hour | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.rain` | Rain | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.thunder` | Thunder | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sound/index.ts:120 |
+| `sound.work` | Tools and fire of the workshop | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/games/kit.ts:110 |
 | `sound.guide` | The film and the guided walk begin with a voice | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `sound.pace` | Speed of the voice | 1 | museum, exhibition, lang |  | yes | museum/src/metal/sound/narration.ts:19 |
 | `sound.voice` | Which voice speaks | any | museum, exhibition, lang |  | yes | museum/src/metal/sound/voices.ts:8 |
 | `sound.captions` | What is heard is written, from the start | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `sound.captionStay` | How long such a line stays | 4 | museum, exhibition |  | yes | museum/src/metal/sound/captions.ts:33 |
-| `sound.echo` | Visitors may hear their own voice in the gong | true | museum, exhibition | room | yes | museum/src/metal/sutradhar/pages.ts:38 |
+| `sound.echo` | Visitors may hear their own voice in the gong | true | museum, exhibition | room | yes | museum/src/metal/sutradhar/pages.ts:39 |
 | `sound.hush` | How far everything falls while somebody speaks | 1 | museum, exhibition |  | yes | museum/src/metal/sound/index.ts:327 |
-| `sound.crickets` | Crickets at night | as built |  |  | They sing at night in the open air only. They have no loudness of their own here and follow “Loudness of everything”. | museum/src/metal/sound/crickets.ts:20 |
-| `sound.rain` | Rain | as built |  |  | It has no loudness of its own here and follows “Loudness of everything”. | museum/src/metal/sound/storm.ts:19 |
-| `sound.thunder` | Thunder | as built |  |  | It has no loudness of its own here and follows “Loudness of everything”. | museum/src/metal/sound/storm.ts:23 |
-| `sound.work` | Tools and fire of the workshop | as built |  |  | The hammers below and the sounds of the games have no loudness of their own here and follow “Loudness of everything”. Flames are among the sounds of a room, under “Loudness of a room’s own sounds”. | museum/src/metal/sound/captions.ts:7 |
 | `sound.quietHours` | When it is quiet | as built |  |  | No hour is quieter than another here; at night the crickets come to it. The loudness of each room can be set. | museum/src/metal/sound/index.ts:24 |
 
 ### Walks and films
@@ -1396,14 +1400,39 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `film.stops.l` | Looks at (film) | its own in each | exhibition |  | yes | museum/src/server/handlers/deepzoom.ts:185 |
 | `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | yes | museum/src/admin/pages/stone/FilmEditor.tsx:43 |
 | `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:36 |
-| `walks.on` | Offer the guided tour | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:37 |
+| `walks.on` | Offer the guided tour | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
+| `walks.main` | The short tour: its stops, and their order | all, as made | museum, exhibition |  | yes | museum/src/metal/tour/stops.ts:33 |
+| `walks.long` | The long tour: its stops | every ring, as made | museum, exhibition |  | yes | museum/src/metal/tour/long.ts:29 |
+| `walks.stay.link` | Least time at this stop: The last link | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.chain` | Least time at this stop: The Chain | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.gate` | Least time at this stop: The gate with the cymbals | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.hollow` | Least time at this stop: The hollow under the bell | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.copper` | Least time at this stop: The Copper Bell | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.round` | Least time at this stop: The Round | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.gong` | Least time at this stop: The gong | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.images` | Least time at this stop: The images | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.steps` | Least time at this stop: The steps | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.leaves` | Least time at this stop: The leaves before the dancer | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.stay.dancer` | Least time at this stop: The dancer | 0 | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:80 |
+| `walks.voice.link` | Recording for this stop: The last link | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.chain` | Recording for this stop: The Chain | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.gate` | Recording for this stop: The gate with the cymbals | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.hollow` | Recording for this stop: The hollow under the bell | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.copper` | Recording for this stop: The Copper Bell | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.round` | Recording for this stop: The Round | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.gong` | Recording for this stop: The gong | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.ride` | Recording for this stop: Up on the gong | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.images` | Recording for this stop: The images | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.steps` | Recording for this stop: The steps | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.leaves` | Recording for this stop: The leaves before the dancer | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
+| `walks.voice.dancer` | Recording for this stop: The dancer | the recording of its room, or the voice of the device | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/shown.ts:81 |
 | `walks.first` | Another walk: its stops | none | museum, exhibition |  | yes | museum/src/metal/tour/walks.ts:8 |
 | `walks.firstName` | Another walk: its name | it is not offered without a name | museum, exhibition, lang |  | yes | museum/src/metal/tour/walks.ts:8 |
 | `walks.second` | A second walk: its stops | none | museum, exhibition |  | yes | museum/src/metal/tour/walks.ts:9 |
 | `walks.secondName` | A second walk: its name | it is not offered without a name | museum, exhibition, lang |  | yes | museum/src/metal/tour/walks.ts:9 |
 | `walks.third` | A third walk: its stops | none | museum, exhibition |  | yes | museum/src/metal/tour/walks.ts:10 |
 | `walks.thirdName` | A third walk: its name | it is not offered without a name | museum, exhibition, lang |  | yes | museum/src/metal/tour/walks.ts:10 |
-| `walks.film` | Offer the film | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:37 |
+| `walks.film` | Offer the film | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
 | `walks.aloft` | Offer the view from above | true | museum, exhibition |  | yes | museum/src/metal/aloft/lift.ts:13 |
 | `walks.views` | High places to look down from | both | museum, exhibition |  | yes | museum/src/metal/aloft/Aloft.tsx:35 |
 | `walks.moments` | Moments shown in the help | all | museum, exhibition |  | yes | museum/src/metal/ui/Menus.tsx:167 |
@@ -1413,9 +1442,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `games.passport` | The passport and its seals | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:37 |
+| `games.passport` | The passport and its seals | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
 | `games.stamps` | Seals of the passport | all | museum, exhibition |  | yes | museum/src/metal/ui/passport.ts:8 |
-| `games.trail` | Trail for families and schools | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:37 |
+| `games.trail` | Trail for families and schools | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
 | `games.order` | Order of games and stations | as built |  |  | They are listed as one meets them on the way through the rooms. | museum/src/metal/ui/Todo.tsx:12 |
 
 ### Map and menu
@@ -1425,7 +1454,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `map.open` | Map at the start | wide | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:47 |
 | `map.view` | The map at first sight | dial | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `map.letters` | Size of the names on the map | 1 | museum, exhibition |  | yes | museum/src/metal/ui/Map.tsx:76 |
-| `map.label` | Short name of a room on the map | its own short name | room, lang |  | yes | museum/src/metal/sutradhar/shown.ts:31 |
+| `map.label` | Short name of a room on the map | its own short name | room, lang |  | yes | museum/src/metal/sutradhar/shown.ts:33 |
 | `map.colours` | Colour of the rooms on the map | as made | museum, exhibition |  | yes | museum/src/metal/sutradhar/look.ts:9 |
 | `map.here` | Colour of the visitor on the map | as made | museum, exhibition |  | yes | museum/src/metal/sutradhar/look.ts:9 |
 | `map.span` | How much the small map shows | 1 | museum, exhibition |  | yes | museum/src/metal/ui/Map.tsx:60 |
@@ -1439,50 +1468,50 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `opening.hour` | The hour a visit begins in (opening hour) | gold | exhibition |  | yes | museum/src/metal/ui/StoneApp.tsx:102 |
-| `introduction.title` | Title on the first page (introduction) | its own in each | exhibition |  | yes | museum/app/page.tsx:61 |
-| `introduction.subtitle` | Line under the title (introduction) | its own in each | exhibition |  | yes | museum/app/page.tsx:61 |
+| `introduction.title` | Title on the first page (introduction) | its own in each | exhibition |  | yes | museum/app/page.tsx:62 |
+| `introduction.subtitle` | Line under the title (introduction) | its own in each | exhibition |  | yes | museum/app/page.tsx:62 |
 | `introduction.intro` | Introduction of the guide (introduction) | its own in each | exhibition |  | yes | museum/app/guide/page.tsx:27 |
 | `exhibitions.title` | Title (exhibition) | its own in each | museum |  | yes | museum/src/museum/config/amenities.ts:14 |
 | `exhibitions.subtitle` | Subtitle (exhibition) | its own in each | museum |  | yes | museum/src/museum/config/infographics.ts:253 |
 | `exhibitions.slug` | Web address (exhibition) | its own in each | museum |  | yes | museum/src/museum/config/grandObjects/crafts.ts:66 |
 | `exhibitions.status` | Who can visit (exhibition) | its own in each | museum |  | yes | museum/src/museum/content/exhibition.ts:9 |
 | `exhibitions.sort` | Order in lists (exhibition) | its own in each | museum |  | yes | museum/src/museum/content/artisans.ts:14 |
-| `home.news` | Notice above everything | none | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:47 |
-| `home.newsFrom` | Notice from | at once | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:47 |
-| `home.newsUntil` | Notice until | it is taken away | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:47 |
-| `home.newsLink` | The notice leads to | nowhere | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:50 |
-| `home.picture` | Picture at the top | the great bell above the clouds | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:48 |
-| `home.film` | Film at the top | true | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:51 |
-| `home.sections` | What stands over the picture, and in what order | all, as made | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:51 |
-| `home.page` | Sections, and their order | all, as made | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:48 |
-| `home.cards` | Cards of rooms, and their order | all, in their groups | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:53 |
-| `home.features` | Cards of what one can do, and their order | all, in their groups | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:54 |
-| `home.tips` | Tips while the museum loads | all | museum, exhibition | lang | yes | museum/src/metal/ui/Threshold.tsx:65 |
+| `home.news` | Notice above everything | none | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:48 |
+| `home.newsFrom` | Notice from | at once | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:48 |
+| `home.newsUntil` | Notice until | it is taken away | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:48 |
+| `home.newsLink` | The notice leads to | nowhere | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:51 |
+| `home.picture` | Picture at the top | the great bell above the clouds | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:49 |
+| `home.film` | Film at the top | true | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:52 |
+| `home.sections` | What stands over the picture, and in what order | all, as made | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:52 |
+| `home.page` | Sections, and their order | all, as made | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:49 |
+| `home.cards` | Cards of rooms, and their order | all, in their groups | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:54 |
+| `home.features` | Cards of what one can do, and their order | all, in their groups | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:55 |
+| `home.tips` | Tips while the museum loads | all | museum, exhibition, lang |  | yes | museum/src/metal/ui/Threshold.tsx:65 |
 | `home.credits` | Page of credits | as built |  |  | It is made from the sources and licences of the works; those are set at each work. | museum/app/credits/page.tsx:25 |
 | `home.privacy` | Page of what the museum keeps | as built |  |  | It says what the program does. Words that differ from it would be untrue, so it changes with the program. | museum/app/privacy/page.tsx:11 |
-| `front.nav.…` | 6 texts: “The bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.enter` | Enter the bell | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.watch` | Watch the film | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.tour` | Take the guided tour | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.textGuide` | Accessible text guide | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.skip` | Skip to content | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.menuOpen` | Open menu | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.menuClose` | Close menu | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.sections` | Sections | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.language` | Language | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.top` | Back to top | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.scroll` | Scroll | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.facts.…` | 6 texts: “{n}, nearly all scanned from the real object” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
+| `front.nav.…` | 6 texts: “The bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.enter` | Enter the bell | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.watch` | Watch the film | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.tour` | Take the guided tour | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.textGuide` | Accessible text guide | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.skip` | Skip to content | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.menuOpen` | Open menu | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.menuClose` | Close menu | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.sections` | Sections | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.language` | Language | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.top` | Back to top | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.scroll` | Scroll | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.facts.…` | 6 texts: “{n}, nearly all scanned from the real object” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 | `front.about.…` | 5 texts: “A bell you can walk into.” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:743 |
-| `front.spaces.…` | 6 texts: “Explore the rooms” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.rooms.…` | 3 texts: “High above the clouds you cross a bridge between two chains, and the…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.exp.…` | 9 texts: “The experience” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.features.…` | 26 texts: “The gate is a pair of great cymbals. The left one carries a map of I…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.visit.…` | 12 texts: “Plan your visit” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.access.…` | 9 texts: “Accessibility & languages” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.close.…` | 6 texts: “Presented by” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.foot.…` | 7 texts: “Visit” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
-| `front.picture.…` | 48 texts: “Picture: The Chain” and so on | as in the museum | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:56 |
+| `front.spaces.…` | 6 texts: “Explore the rooms” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.rooms.…` | 3 texts: “High above the clouds you cross a bridge between two chains, and the…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.exp.…` | 9 texts: “The experience” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.features.…` | 26 texts: “The gate is a pair of great cymbals. The left one carries a map of I…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.visit.…` | 12 texts: “Plan your visit” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.access.…` | 9 texts: “Accessibility & languages” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.close.…` | 6 texts: “Presented by” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.foot.…` | 7 texts: “Visit” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
+| `front.picture.…` | 48 texts: “Picture: The Chain” and so on | as in the museum | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 
 ### Bazaar
 
@@ -1516,27 +1545,27 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `makers.verified` | Details are confirmed (maker) | its own in each | museum, work |  | yes | museum/src/museum/content/artisans.ts:12 |
 | `makers.placeholder` | Stand-in, not shown to visitors (maker) | its own in each | museum, work |  | yes | museum/src/museum/config/artworks.ts:34 |
 | `makers.sort` | Order in lists (maker) | its own in each | museum, work |  | yes | museum/src/museum/content/artisans.ts:14 |
-| `bazaar.on` | The bazaar is open | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:16 |
+| `bazaar.on` | The bazaar is open | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:17 |
 | `bazaar.order` | Place of a thing on the shelf | 0 | work |  | yes | museum/src/server/handlers/market.ts:61 |
-| `bazaar.categories` | Kinds of goods to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `bazaar.orders` | What can be ordered to be made | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `bazaar.stones` | Materials to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `bazaar.finishes` | Surfaces to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `bazaar.tallest` | Greatest height that can be ordered | 300 | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `bazaar.delivery` | Words on delivery and payment | Nothing is paid here. Send what you are interested in, and the workshop replies with price and delivery. | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
+| `bazaar.categories` | Kinds of goods to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `bazaar.orders` | What can be ordered to be made | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `bazaar.stones` | Materials to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `bazaar.finishes` | Surfaces to choose from | all | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `bazaar.tallest` | Greatest height that can be ordered | 300 | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `bazaar.delivery` | Words on delivery and payment | Nothing is paid here. Send what you are interested in, and the workshop replies with price and delivery. | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
 | `bazaar.paying` | Paying | as built |  |  | Money is for people: no payment is started or changed from here. | museum/src/metal/market/pay.ts:13 |
 
 ### Visitors
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `visitors.comments` | Guest book | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:68 |
+| `visitors.comments` | Guest book | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:70 |
 | `visitors.commentsHeld` | Entries wait until somebody has read them | true | museum, exhibition |  | yes | museum/src/server/handlers/comments.ts:66 |
 | `visitors.commentsLongest` | Longest entry | 1000 | museum, exhibition |  | yes | museum/src/metal/ui/GuestBook.tsx:11 |
 | `visitors.badWords` | More words that are masked | none | museum, exhibition |  | yes | museum/src/metal/live-visitors/protocol.ts:45 |
-| `visitors.enquiries` | Enquiries to the bazaar | true | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:39 |
-| `visitors.share` | Cards and links to send | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:65 |
-| `visitors.photo` | Taking photographs | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
+| `visitors.enquiries` | Enquiries to the bazaar | true | museum, exhibition |  | yes | museum/src/metal/market/Panel.tsx:40 |
+| `visitors.share` | Cards and links to send | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:67 |
+| `visitors.photo` | Taking photographs | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:39 |
 | `visitors.live` | Visits together | true | museum, exhibition |  | yes | museum/src/metal/live-visitors/live.ts:15 |
 | `visitors.liveMost` | How many visitors one sees | 40 | museum, exhibition |  | yes | museum/src/metal/live-visitors/lights.ts:31 |
 | `visitors.school` | Visits led by a guide of the museum | true | museum, exhibition |  | yes | museum/src/metal/live-visitors/Panels.tsx:13 |
@@ -1649,8 +1678,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `look.corners` | Roundness of corners | 1 | museum, exhibition |  | yes | museum/src/metal/sutradhar/look.ts:9 |
 | `look.headings` | Letters of the headings | own | museum, exhibition |  | yes | museum/src/metal/sutradhar/look.ts:9 |
 | `look.letters` | Letters of the text | own | museum, exhibition |  | yes | museum/src/metal/sutradhar/look.ts:9 |
-| `look.logo` | First logo | DC Handicrafts | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:28 |
-| `look.logoSecond` | Second logo | IIT Kharagpur | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:28 |
+| `look.logo` | First logo | DC Handicrafts | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:29 |
+| `look.logoSecond` | Second logo | IIT Kharagpur | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:29 |
 | `look.address` | Address of the museum | as built |  |  | An address is bought and joined by people. | museum/src/site.ts:1 |
 
 ## stone
