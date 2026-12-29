@@ -97,7 +97,7 @@ export function Search({ museum, onClose, inside }: { museum: string | null; onC
           aria-autocomplete="list"
           aria-activedescendant={rows[now] ? `${id}-${now}` : undefined}
           autoComplete="off"
-          placeholder={words ? 'Its title' : 'A work, a room, a file, or what to do'}
+          placeholder={words ? 'Its title' : 'A work, a room, a thing to do'}
           value={q}
           onChange={(e) => {
             setQ(e.target.value)

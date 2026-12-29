@@ -118,7 +118,7 @@ export function Agents() {
       {plans ? <Routines museum={museum} able={!!key} onClose={() => setPlans(false)} /> : null}
       <form className="line end panel" onSubmit={(e) => void start(e)}>
         <div style={{ flex: '3 1 320px' }}>
-          <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: make the labels in the Nave shorter" onText={setAsk} />
+          <TextField label="What should be done" value={ask} maxLength={2000} placeholder="For example: shorter labels" onText={setAsk} />
         </div>
         <div style={{ flex: '1 1 160px' }}>
           <SelectField label="Where" value={where === 'all' && !all ? '' : where} empty="This museum" options={[...(own && asks?.all ? [{ value: 'all', label: 'All museums' }] : []), ...(about ? [{ value: 'record', label: 'The record you came from' }] : []), ...(m?.rooms ?? []).map((r) => ({ value: r.id, label: r.name }))]} onPick={setWhere} />

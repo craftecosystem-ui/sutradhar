@@ -72,12 +72,12 @@ const sideways = () => page.evaluate(() => { const d = document.documentElement;
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
   const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
   return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
-// a hint in an empty field that is cut at its end
+// a hint in an empty field that is cut at its end (not by `clientWidth`: a field gives it without its padding)
 const cutHints = () => page.evaluate(() => {
   const pen = document.createElement('canvas').getContext('2d')
   return [...document.querySelectorAll('input[placeholder]')].filter((e) => !e.value && e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).flatMap((e) => {
     const c = getComputedStyle(e); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`
-    const has = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), needs = pen.measureText(e.placeholder).width
+    const has = e.getBoundingClientRect().width - ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + parseFloat(c[k]), 0), needs = pen.measureText(e.placeholder).width
     return needs > has + 1 ? [`“${e.placeholder}” needs ${Math.round(needs)}, has ${Math.round(has)}`] : []
   }).join(' | ') || null })
 // words pressed so narrow that they stand as a column of letters
