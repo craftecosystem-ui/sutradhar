@@ -272,7 +272,8 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
   .btn.new.new > .icon { margin: 0; }
   .filters { flex-wrap: nowrap; margin-inline: -16px; padding: 3px 16px; overflow-x: auto; scrollbar-width: none; }
   .filters > * { flex: none; }
-  .filters .find { flex: none; width: 190px; }
+  /* as wide as its hint: 52px are the glass and the edges, half an em is a letter and a little more */
+  .filters .find { flex: none; width: max(190px, calc(var(--hint, 0) * 0.52 * var(--t2) + 56px)); }
   .pictures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
   .agent { z-index: 48; inset: var(--head) 0 0; width: auto; border: 0; }
   .tray { bottom: calc(var(--foot) + 8px); width: calc(100% - 16px); margin-bottom: 8px; }

@@ -72,6 +72,14 @@ const sideways = () => page.evaluate(() => { const d = document.documentElement;
   const boxed = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (['auto', 'scroll', 'hidden'].includes(getComputedStyle(p).overflowX) && p !== document.body && p !== d) return true; return false }
   const e = [...document.querySelectorAll('body *')].filter((x) => x.getBoundingClientRect().right > d.clientWidth + 1 && !boxed(x)).at(-1)
   return `${d.scrollWidth} in ${d.clientWidth}: ${e?.tagName}.${e?.className} "${e?.textContent.slice(0, 40)}"` })
+// a hint in an empty field that is cut at its end
+const cutHints = () => page.evaluate(() => {
+  const pen = document.createElement('canvas').getContext('2d')
+  return [...document.querySelectorAll('input[placeholder]')].filter((e) => !e.value && e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).flatMap((e) => {
+    const c = getComputedStyle(e); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`
+    const has = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), needs = pen.measureText(e.placeholder).width
+    return needs > has + 1 ? [`“${e.placeholder}” needs ${Math.round(needs)}, has ${Math.round(has)}`] : []
+  }).join(' | ') || null })
 // words pressed so narrow that they stand as a column of letters
 const letters = () => page.evaluate(() => {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = []
@@ -138,11 +146,12 @@ for (const s of scenes) {
       report.push({ scene: s.name, width: w, unsure: r.incomplete.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => String(n.target)).slice(0, 6) })), console: [...said] })
       const over = await sideways(); if (over) note(s.name, w, 'sideways', over)
       const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin)
+      const cut = await cutHints(); if (cut) note(s.name, w, 'a hint is cut', cut)
       for (const t of await small(w)) note(s.name, w, 'small target', t)
       for (const t of said.filter((t) => !/status of 4(0[0-9]|10)|ERR_NAME_NOT_RESOLVED/.test(t))) note(s.name, w, 'console', t.slice(0, 300))
     }
     // 200 % of 1440, and the narrowest phone
-    for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over); const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin) }
+    for (const [w, h] of [[720, 450], [360, 740]]) { await page.setViewport({ width: w, height: h }); await go(s.at); if (s.act) await s.act(kit, w); const over = await sideways(); if (over) note(s.name, w, 'sideways', over); const thin = await letters(); if (thin) note(s.name, w, 'a column of letters', thin); const cut = await cutHints(); if (cut) note(s.name, w, 'a hint is cut', cut) }
     // by keyboard: every stop is seen and has a ring
     await page.setViewport({ width: 1440, height: 900 }); await go(s.at)
     const seen = new Set()
