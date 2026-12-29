@@ -8,8 +8,8 @@
  "address": "https://great-bell.vercel.app",
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
-  "ref": "91bcd4fc48c16bcdc38ed5cc70f8f3c85e9b9b01",
-  "commit": "91bcd4fc48c16bcdc38ed5cc70f8f3c85e9b9b01",
+  "ref": "242a7be9c983d96168562b783e28820f8c8f9190",
+  "commit": "242a7be9c983d96168562b783e28820f8c8f9190",
   "digest": "fea4719090a895bdab7b17a18a67fd87d8f093c49fb8ec2fdd968e05d78a4532"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
