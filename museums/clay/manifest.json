@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "219364859cd1e0f461a61c5067d3f448bdf976c6",
-  "digest": "ec4df8b0a61b61450bc8de5ccfb42b133fb8bc75becc4bcf2bc47cbab9324058"
+  "commit": "42799e6299506a6bc0dbe748a94aa7b6d10df750",
+  "digest": "ff3192bcfb76d3cc63c17100bc9a0977c817f26fd1484ede25ed6b605d9fdee3"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -2613,7 +2613,7 @@
      ],
      "inherited": {"from":"kind","value":"asis"},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":317,"text":"const finish = str(config, 'finish', entry.finish)"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":321,"text":"const finish = str(config, 'finish', entry.finish)"}]
     },
     {
      "path": "props.lod",
@@ -2622,7 +2622,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":320,"text":"const lodOn = config.props?.lod !== false"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":324,"text":"const lodOn = config.props?.lod !== false"}]
     },
     {
      "path": "props.height",

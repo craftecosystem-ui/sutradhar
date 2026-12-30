@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 219364859cd1e0f461a61c5067d3f448bdf976c6. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 42799e6299506a6bc0dbe748a94aa7b6d10df750. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -9322,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "219364859cd1e0f461a61c5067d3f448bdf976c6" }),
+    about: Object.freeze({ museum: "clay", commit: "42799e6299506a6bc0dbe748a94aa7b6d10df750" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
