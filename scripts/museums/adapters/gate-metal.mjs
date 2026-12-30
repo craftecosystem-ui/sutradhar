@@ -1,7 +1,6 @@
 /** The Great Bell's gate: its studio's rules (src/metal/content, src/metal/market), which run in the browser and again on its server. */
 import { checkContent, guardPiece, isOpening, isShown, normalizeFilm, normalizePiece } from '../src/metal/content/check'
-import { FILM_STOPS } from '../src/metal/content/film'
-import { bundledPieces } from '../src/metal/content/seed'
+import { bundledContent, bundledPieces } from '../src/metal/content/seed'
 import { normalizeListing, pieceRefusal, problems } from '../src/metal/market/rules'
 import { ask, gate, refuse, shared } from './gate.mjs'
 
@@ -22,7 +21,7 @@ const listing = (item) => ask(() => normalizeListing(item))
 export default gate({ sculptures: sculpture, film, opening, introduction: shared.introduction, listings: listing, makers: shared.makers, exhibitions: shared.exhibitions }, (content, { quick = false }) => {
   const out = [], pieces = []
   for (const p of content.sculptures ?? bundledPieces()) { try { pieces.push(normalizePiece(p)) } catch (e) { out.push({ level: 'block', on: String(p.id), type: 'sculptures', ...(e.field ? { field: e.field } : {}), message: e.message }) } }
-  const stops = content.film?.[0]?.stops ?? FILM_STOPS
+  const stops = content.film?.[0]?.stops ?? bundledContent().film
   for (const p of checkContent({ pieces, film: stops }, { routes: !quick })) {
     const single = p.on === 'film', whole = p.on === 'route' || p.on === 'collection'
     out.push({ ...p, ...(single ? { type: 'film', field: p.field?.replace(/^film/, 'stops') } : whole ? {} : { type: 'sculptures' }) })

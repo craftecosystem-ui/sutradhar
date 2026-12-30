@@ -6,7 +6,6 @@
  */
 import { ENGLISH, LANGS } from '../src/metal/i18n/core'
 import { FILM_MAX, normalizePiece, RANGE, TEXT_MAX } from '../src/metal/content/check'
-import { FILM_STOPS } from '../src/metal/content/film'
 import { ceilingAt, hasPlace } from '../src/metal/content/fit'
 import { bundledContent, bundledPieces, missingModels } from '../src/metal/content/seed'
 import * as TYPES from '../src/metal/content/types'
@@ -21,6 +20,8 @@ import { fewer, wound } from './rings.mjs'
 
 const { LICENSES } = TYPES, STOREYS = TYPES.STOREYS /* since the film of the whole house: an earlier commit has neither weather, jumps nor the gong in its film */
 const TURNS = ['hour', 'sky', 'cut', 'gong', 'strike']
+/** The film visitors see, by the museum's own word: content/film.ts has the short arrival beside it. */
+const FILM = bundledContent().film
 const STANDS = { plinth: 'Plinth', floor: 'On the floor' }
 const LICENCE = { CC0: 'Free to use. No credit required, but we give it.', 'CC BY 4.0': 'Free to use with credit and a link to the original.', Workshop: 'Made or lent by the workshop, shown with its permission.' }
 const HOURS = [option('day', 'Day'), option('gold', 'Evening'), option('night', 'Night')]
@@ -142,11 +143,11 @@ export default function facts({ at }) {
     types, settings, levels: levels.sort((a, b) => a[1] - b[1]).map(([id, y]) => ({ id, name: big(id), y: cm(y) })), rooms, doors, stands,
     standKinds: Object.entries(STANDS).map(([id, name]) => ({ id, name })),
     walks: [
-      { id: 'film', name: 'Film', kind: 'film', type: 'film', stops: FILM_STOPS.map((s, i) => { const room = zoneUnder(s.p[0], s.p[2], s.p[1]); return { id: `film-${i + 1}`, title: s.say ?? `Stop ${i + 1}`, ...(s.say ? { text: s.say } : {}), ...(known.has(room) ? { room } : {}), t: s.t, eye: s.p, looksAt: s.l, ...Object.fromEntries(TURNS.flatMap((k) => (s[k] ? [[k, s[k]]] : []))) } }), readBy: [at('src/metal/engine/film.ts', 'KEYS[KEYS.length - 1].t')] },
+      { id: 'film', name: 'Film', kind: 'film', type: 'film', stops: FILM.map((s, i) => { const room = zoneUnder(s.p[0], s.p[2], s.p[1]); return { id: `film-${i + 1}`, title: s.say ?? `Stop ${i + 1}`, ...(s.say ? { text: s.say } : {}), ...(known.has(room) ? { room } : {}), t: s.t, eye: s.p, looksAt: s.l, ...Object.fromEntries(TURNS.flatMap((k) => (s[k] ? [[k, s[k]]] : []))) } }), readBy: [at('src/metal/engine/film.ts', 'KEYS[KEYS.length - 1].t')] },
       { id: 'walk', name: 'Guided walk', kind: 'walk', stops: walk },
     ],
     links: [{ opens: 'gallery', pattern: '/gallery{exhibition}' }, { opens: 'room', pattern: '/gallery{exhibition}#zone={id}', readBy: [at('src/metal/ui/session.ts', "h.get('zone')")] }, { opens: 'sculptures', pattern: '/gallery{exhibition}#object={id}', readBy: [at('src/metal/ui/session.ts', "h.get('object')")] }, { opens: 'listings', pattern: '/bazaar/{id}' }, { opens: 'makers', pattern: '/makers/{id}' }],
     leftOver,
-    content: { sculptures: stripped, film: [{ id: 'film', title: 'Film', stops: FILM_STOPS }], opening: [{ id: 'opening', title: 'Opening hour', hour: bundledContent().opening }], listings: [], makers: [], exhibitions: [exhibitionRow(SITE)] },
+    content: { sculptures: stripped, film: [{ id: 'film', title: 'Film', stops: FILM }], opening: [{ id: 'opening', title: 'Opening hour', hour: bundledContent().opening }], listings: [], makers: [], exhibitions: [exhibitionRow(SITE)] },
   }
 }

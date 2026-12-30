@@ -144,3 +144,12 @@ test('metal: a film as long as its museum allows is changed by hand, proposed by
     assert.equal((await settled(me, m, await ask('POST', `/museums/${m}/batches/${again.body.number - 1}/back`, me))).status, 200); assert.deepEqual((await read()).published.stops, said('By hand.'))
   } finally { await c.close(); await at.close() }
 })
+
+test('metal: its film is the long one visitors see, and a publication of something else does not carry it', async () => {
+  const m = 'metal', own = ownContent(m), stops = own.film[0].stops as { t: number }[]; assert.ok(stops.length > 200 && stops.at(-1)!.t > 400, `${stops.length} stops, ${stops.at(-1)!.t} s`)
+  const id = own.sculptures[3].id, c = await change(me, m, 'sculptures', id, 'title', 'Beside the film'); assert.equal((await publish(me, m, c.body.changes.map((x: { id: number }) => x.id))).status, 200)
+  const last = await db.one<{ json: { over: { film?: unknown }; content: { film: unknown[] } } }>("SELECT json FROM content_items WHERE exhibition_id = 'metal-bell' AND collection = 'stone-releases' ORDER BY id DESC LIMIT 1")
+  // a film changed by the tests before may stand; one that is the build's own is not named in the release
+  const film = (await ask('GET', `/museums/${m}/records/film/film`, me)).body.published.stops as unknown[]
+  assert.equal(last!.json.over.film === undefined, JSON.stringify(film) === JSON.stringify(stops)); assert.deepEqual(last!.json.content.film, film); assert.ok(film.length > 200)
+})

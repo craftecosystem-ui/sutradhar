@@ -779,6 +779,12 @@ export const scenes = [
     await k.page.screenshot({ path: k.out + '/films-moved-1440.png' }); await clear(k)
   } },
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
+  // the longest film there is: every stop is in the list, and one that jumps shows it
+  { name: 'films-metal', museum: 'metal', at: '/m/metal/films', test: async (k) => {
+    const film = (await k.api('GET', '/museums/metal/manifest')).body.walks.find((w) => w.kind === 'film').stops, rows = await k.page.$$('ol.pick > li > *'), n = film.findIndex((s) => s.cut)
+    must(rows.length === film.length && film.length > 100, rows.length + ' rows for ' + film.length + ' stops'); must(n > 0, 'no stop jumps')
+    await rows[n].click(); await k.wait(300); await k.has('Jumps here, without a way'); await k.has('The gong stands at'); await k.page.screenshot({ path: k.out + '/films-metal-jump-1440.png' })
+  } },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
   { name: 'look', museum: 'hand-block', at: M + '/look' },
   // values of a room: set in their line, kept as a preset, used in another room, and the same in another museum

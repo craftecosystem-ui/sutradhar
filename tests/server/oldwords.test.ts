@@ -37,6 +37,10 @@ test('clay: every saved row with an old sentence reads as visitors read it; one 
   const list = JSON.stringify((await ask('GET', '/museums/clay/records?type=objects&limit=100', me)).body); for (const s of oldWords({ id: 'clay' })!) assert.ok(!list.includes(s), s)
   // a sentence by a person's own hand, also one that only begins like an old one
   await save('atlas-map', { description: `${ONCE['atlas-map']} And one more.` }); assert.equal((await see('atlas-map')).published.description, `${ONCE['atlas-map']} And one more.`)
+  // the sixth sentence was said at a stop of the tour
+  const stops = ownContent('clay').tour[0].stops as { id: string; text: string }[], said = 'Pieces made by potters of these traditions, under clay lanterns, with each maker’s village named once the workshop confirms it.'; assert.ok(oldWords({ id: 'clay' })!.has(said))
+  await db.run("UPDATE exhibitions SET tour = $2 WHERE site = 'clay' AND id = $1", [HOMES.clay, JSON.stringify([...stops].reverse().map((x) => (x.id === 'haat' ? { ...x, text: said } : x)))])
+  const tour = (await ask('GET', '/museums/clay/records/tour/tour', me)).body.published.stops as typeof stops; assert.deepEqual(tour.map((x) => x.id), stops.map((x) => x.id).reverse()); assert.deepEqual(new Map(tour.map((x) => [x.id, x.text])), new Map(stops.map((x) => [x.id, x.text])))
   // a change beside it is published, and the row has the new words from then on
   const c = await change(me, 'clay', 'objects', 'library-soils', 'title', 'Soils'); assert.equal(c.status, 200, JSON.stringify(c.body).slice(0, 300))
   assert.deepEqual(c.body.changes.map((x: { path: string }) => x.path), ['title'])
