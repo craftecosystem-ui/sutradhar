@@ -21,7 +21,7 @@ import { safeUrl } from '../lib/safeUrl'
 import { isStandIn } from '../lib/said'
 import { onStands } from '../lib/stands'
 import { useGet } from '../lib/useGet'
-import { applies, asText, at, num, readNumber, withAt } from '../lib/value'
+import { applies, asText, at, num, readNumber, typedAmong, withAt } from '../lib/value'
 import { wallFor } from '../lib/wall'
 import { FileField } from './FileField'
 import { OnPlanPoint } from './OnPlanPoint'
@@ -165,8 +165,8 @@ function PointField({ label, note, wrong, value, readOnly, onValue }: Part) {
             onText={(v) => {
               const next = text.map((x, k) => (k === i ? v : x))
               setPart(next)
-              const all = next.map((x) => readNumber(x, { label: '' }).value)
-              if (all.every((x) => x !== undefined)) onValue(all as number[])
+              const all = typedAmong(now, next, i)
+              if (all) onValue(all)
               else if (next.every((x) => !x.trim())) onValue(undefined)
             }}
           />

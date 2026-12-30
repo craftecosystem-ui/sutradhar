@@ -91,6 +91,8 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
   const turn = deep.find((f) => /yaw/i.test(f.path)), cross = crossOf(deep), point = deep.find((f) => f.control === 'point'), about = aboutOf(m, deep)
   const apart = new Set([cross?.x, cross?.z, about?.kind, about?.id, deep.find((f) => f.path === 'id')].filter(Boolean))
   const shots = stops.map((e): Shot => ({ name: entryName(e, deep), text: text ? String(at(e, text.path) ?? '') : '', at: placeOf(e, deep), looks: turn && typeof at(e, turn.path) === 'number' ? (at(e, turn.path) as number) : undefined, t: typeof at(e, 't') === 'number' ? (at(e, 't') as number) : undefined }))
+  // the slider of a moment goes as far as the film does; a later one can be typed. The chosen stop does not count, or the end would run away under the hand
+  const length = Math.max(0, ...walk.stops.map((s) => s.t ?? 0), ...shots.map((s, n) => (n === i ? 0 : (s.t ?? 0))))
   // no stop is written, yet the museum has a walk: its build brings it, and an own list would take its place whole
   if (!stops.length && walk.stops.length) {
     const from = entriesOf(walk.stops, deep)
@@ -131,7 +133,9 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
               <h2 className="wrap">
                 {k + 1}. {shots[k].name || unnamed(walk.kind === 'film')}
               </h2>
-              {deep.filter((x) => !apart.has(x) && applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => (
+              {deep.filter((x) => !apart.has(x) && applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => x.path === 't' && walk.kind === 'film' && length ? (
+                <NumberField key={k + x.path} label={x.label} note={x.help} unit={x.unit} min={x.min} max={x.max} slideTo={Math.min(length, x.max ?? length)} step={0.1} must={x.required} readOnly={p.readOnly} value={at(now, x.path) as number | undefined} onValue={(v) => change([[x.path, v]])} />
+              ) : (
                 <FieldControl key={k + x.path} {...p} field={x} record={now} source={undefined} wrong={undefined} value={at(now, x.path) as Json | undefined} onValue={(v) => put(stops.map((y, n) => (n === k ? withAt(y, x.path, v === '' ? undefined : v) : y)))} />
               ))}
               {about ? <About key={'about' + k} museum={museum} m={m} fields={about} record={now} readOnly={p.readOnly} onChange={change} /> : null}

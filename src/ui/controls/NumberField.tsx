@@ -20,6 +20,8 @@ export interface NumberProps {
   source?: Source
   /** What is used while the field is empty: the slider stands there. */
   usual?: number
+  /** Where the slider ends, when more may be typed than is of use to draw. */
+  slideTo?: number
 }
 /** The text stays as typed ("1.", "-") while it means the value; otherwise the value wins. */
 function useTyped(value: number | undefined, p: Pick<NumberProps, 'min' | 'max' | 'label'>) {
@@ -32,6 +34,7 @@ export function NumberField(p: NumberProps) {
   const id = useId()
   const t = useTyped(p.value, p)
   const wrong = t.wrong ?? p.wrong
+  const end = p.slideTo ?? p.max ?? 1
   const slides = p.min !== undefined && p.max !== undefined && !p.readOnly
   const input = (
     <span className="withunit">
@@ -97,11 +100,11 @@ export function NumberField(p: NumberProps) {
       <div className="slide">
         <input
           type="range"
-          style={{ '--at': `${(((p.value ?? p.usual ?? p.min ?? 0) - (p.min ?? 0)) / ((p.max ?? 1) - (p.min ?? 0) || 1)) * 100}%` } as CSSProperties}
+          style={{ '--at': `${Math.min(1, ((p.value ?? p.usual ?? p.min ?? 0) - (p.min ?? 0)) / (end - (p.min ?? 0) || 1)) * 100}%` } as CSSProperties}
           aria-label={p.label + ', slider'}
           aria-valuetext={(p.value ?? p.usual) === undefined ? 'Not set' : num((p.value ?? p.usual) as number) + (p.unit ? ' ' + p.unit : '')}
           min={p.min}
-          max={p.max}
+          max={end}
           step={p.step ?? 'any'}
           value={p.value ?? p.usual ?? p.min}
           onChange={(e) => {

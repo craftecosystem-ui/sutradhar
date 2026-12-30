@@ -68,5 +68,10 @@ export function readNumber(text: string, f: Pick<Field, 'min' | 'max' | 'label'>
   if (f.max !== undefined && n > f.max) return { value: undefined, wrong: `At most ${num(f.max)}.` }
   return { value: n }
 }
+/** Several numbers side by side, of which the text of one (`i`) is typed. The others stay to the last place, though a field shows only four. Null while one is no number. */
+export function typedAmong(now: readonly number[] | null, texts: readonly string[], i: number): number[] | null {
+  const all = texts.map((x, k) => (k !== i && now?.[k] !== undefined && x === num(now[k]) ? now[k] : readNumber(x, { label: '' }).value))
+  return all.every((x) => x !== undefined) ? (all as number[]) : null
+}
 /** Any value as the text of a field. */
 export const asText = (v: unknown) => (typeof v === 'string' ? v : v === undefined || v === null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v))

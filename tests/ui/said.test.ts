@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Manifest, Problem } from '../../src/shared/manifest'
+import { answerFor, dropAnswer, keepAnswer } from '../../src/ui/lib/checked'
 import { byKind, putBack, sorted, standIns, warnsOf } from '../../src/ui/lib/said'
 
 const p = (on: string, message: string, o: Partial<Problem> = {}): Problem => ({ level: 'warn', type: 'works', on, message, ...o })
@@ -11,6 +12,22 @@ test('only what belongs to the changes is said on Publishing, and only what is n
   assert.deepEqual(near.map((x) => x.message), ['Hindi: 5 of 8 texts missing', 'The title is long', 'No licence', 'The Nave cannot be reached'])
   assert.equal(far.length, 2)
   assert.deepEqual(warnsOf(all, c).map((x) => x.message), ['The title is long', 'The Nave cannot be reached'])
+})
+test('a missing translation is said where words were changed, not where a thing was only moved', () => {
+  const miss = [p('a', 'Hindi: 2 of 2 texts missing', { field: 'i18n.hi.title' })], of = (o: object) => sorted(miss, [{ type: 'works', item: 'a', path: 'x', ...o }]).near.length
+  assert.equal(of({ path: 'position', before: [1, 0, 2], after: [1, 0, 3] }), 0)
+  assert.equal(of({ path: 'turn', before: 421.2, after: 61.2 }), 0)
+  assert.equal(of({ path: 'title', before: null, after: 'A trowel' }), 1)
+  assert.equal(of({ path: '', before: null, after: { title: 'A trowel' } }), 1)
+  assert.equal(sorted([{ ...miss[0], level: 'block' }], [{ type: 'works', item: 'a', path: 'turn' }]).near.length, 1, 'what blocks is always said')
+})
+test('what the check said is carried over to the same changes only, and not for ever', () => {
+  const list = [{ id: 1, at: 'x' }, { id: 2, at: 'y' }] as never as Parameters<typeof keepAnswer>[1], a = { ok: true, whole: true, problems: [], conflicts: [], digest: 'd' } as never as Parameters<typeof keepAnswer>[2]
+  keepAnswer('stone', list, { ...a, whole: false }); assert.equal(answerFor('stone', list), null, 'half a check is none')
+  keepAnswer('stone', list, a); assert.equal(answerFor('stone', [...list].reverse()), a)
+  assert.equal(answerFor('clay', list), null); assert.equal(answerFor('stone', list.slice(1)), null)
+  assert.equal(answerFor('stone', [list[0], { id: 2, at: 'z' }] as never), null, 'changed since')
+  assert.equal(answerFor('stone', list, Date.now() + 11 * 60_000), null); dropAnswer('stone'); assert.equal(answerFor('stone', list), null)
 })
 test('the same thing said of many records is one line, what blocks comes first', () => {
   const k = byKind([p('a', 'Hindi: 5 of 8 texts missing'), p('b', 'Hindi: 2 of 3 texts missing'), p('c', 'No picture'), p('d', 'No licence', { level: 'block' })])

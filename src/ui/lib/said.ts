@@ -5,10 +5,13 @@ import { at, say } from './value'
 
 const here = (p: Problem, c: Pick<Change, 'item' | 'type'>) => c.item === p.on && (!p.type || p.type === c.type)
 export const atPlace = (p: Problem, c: Pick<Change, 'item' | 'type' | 'path'>) => here(p, c) && (!p.field || !c.path || p.field.split('[')[0] === c.path.split('[')[0])
+type Touched = Pick<Change, 'item' | 'type' | 'path'> & Partial<Pick<Change, 'before' | 'after'>>
+/** That a text lacks its translation concerns a change of words, or a whole record; not one that only moves the thing. */
+const ofWords = (p: Problem, c: Touched) => !p.field?.startsWith('i18n.') || !c.path || typeof c.before === 'string' || typeof c.after === 'string'
 /** `near`: blocks, speaks of a changed record, or of no record at all (a way that is closed). `far`: other records, which are no worse than before. */
-export function sorted(problems: readonly Problem[], changes: readonly Pick<Change, 'item' | 'type' | 'path'>[]): { near: Problem[]; far: Problem[] } {
+export function sorted(problems: readonly Problem[], changes: readonly Touched[]): { near: Problem[]; far: Problem[] } {
   const near: Problem[] = [], far: Problem[] = []
-  for (const p of problems) if (p.level === 'block' || !p.type || changes.some((c) => here(p, c))) near.push(p)
+  for (const p of problems) if (p.level === 'block' || !p.type || changes.some((c) => here(p, c) && ofWords(p, c))) near.push(p)
   else far.push(p)
   return { near, far }
 }

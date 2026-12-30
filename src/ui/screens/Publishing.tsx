@@ -35,6 +35,7 @@ import { at, say } from '../lib/value'
 import { atPlace, putBack, sorted, warnsOf } from '../lib/said'
 import { outcome, settled, wholeCheck } from '../lib/slow'
 import { comesBack, ended, namesOf, sayOf } from '../lib/publications'
+import { answerFor, dropAnswer, keepAnswer } from '../lib/checked'
 import { isMine } from '../lib/clash'
 import { sayUndone, undoPublication } from '../lib/undo'
 import { count, tomorrow, tonight, when } from '../lib/when'
@@ -120,7 +121,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
   const ids = on.map((c) => c.id)
   const mine = on.filter((c) => mayTakeBack(me, c))
   const mark = ids.join()
-  const checked = seen?.ids === mark ? seen.a : null
+  const checked = seen?.ids === mark ? seen.a : answerFor(museum, on)
   const held = useLookOnly(museum)
   const publishes = may(me, museum, 'publish') && !held
   const chosen = new Set(ids.map(String))
@@ -130,6 +131,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
     const part = (a: CheckAnswer) => (setSeen({ ids: mark, a }), setSlow(true))
     const a = await wholeCheck(museum, { ids }, part).finally(() => setSlow(false))
     setSeen({ ids: mark, a })
+    keepAnswer(museum, on, a)
     if (a.conflicts.length) setClash(a.conflicts)
     return a
   }
@@ -142,6 +144,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
       const b = e instanceof ApiError ? (e.body as { conflicts?: Clash[] } | undefined) : undefined
       if (b?.conflicts?.length) setClash(b.conflicts)
       setSeen(null)
+      dropAnswer(museum)
       setWrong(words(e))
     }
     setBusy(null)
@@ -177,6 +180,7 @@ function Inside({ museum, m, changes, again, onUndone }: { onUndone: () => void;
       if (k === 'mine') await change(museum, list.map((c) => ({ type: c.type, id: c.id, path: c.path, base: c.base, ...(c.exhibition ? { exhibition: c.exhibition } : {}), ...editOf(c.yours) })))
       else await takeBack(museum, list.flatMap((c) => (c.change ? [{ id: c.change }] : [])))
       setSeen(null)
+      dropAnswer(museum)
       again()
     } catch (e) {
       toast({ text: words(e), bad: true })

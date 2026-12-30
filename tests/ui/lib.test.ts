@@ -4,7 +4,7 @@ import { path } from '../../src/ui/lib/api'
 import { best, score, step } from '../../src/ui/lib/find'
 import { part, tick } from '../../src/ui/lib/rows'
 import { cssUrl, safeUrl } from '../../src/ui/lib/safeUrl'
-import { applies, at, readNumber, same, say, withAt } from '../../src/ui/lib/value'
+import { applies, at, readNumber, same, say, typedAmong, withAt } from '../../src/ui/lib/value'
 
 const B = 'https://cms.example/m/stone'
 test('links are http or https, nothing else', () => {
@@ -35,6 +35,14 @@ test('values at paths', () => {
   assert.ok(same({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] }))
   assert.ok(!same({ a: 1 }, { a: 1, b: undefined }))
   assert.ok(!same([], {}))
+})
+test('one number typed leaves the others to the last place, and is kept to the last place itself', () => {
+  const was = [23.79729838515303, 0, -18.99713371980081]
+  assert.deepEqual(typedAmong(was, ['23.445614172564564', '0', '-18.9971'], 0), [23.445614172564564, 0, -18.99713371980081])
+  assert.deepEqual(typedAmong([23.445614172564564, 0, -18.99713371980081], ['23.4456', '0', '-18.71638790128159'], 2), [23.445614172564564, 0, -18.71638790128159], 'the first is shown shorter and not touched')
+  assert.deepEqual(typedAmong([23.445614172564564, 0, 1], ['23.4456', '0', '1'], 0), [23.4456, 0, 1], 'typed so, it is meant so')
+  assert.equal(typedAmong(was, ['23.7973', '-', '-18.9971'], 1), null)
+  assert.deepEqual(typedAmong(null, ['1', '2,5', '3'], 2), [1, 2.5, 3])
 })
 test('values in words', () => {
   assert.equal(say(1.2000000000000002, { unit: 'm', control: 'number' }), '1.2 m')

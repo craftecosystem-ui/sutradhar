@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Reach } from '../../../shared/control'
 import type { Controls } from '../../../shared/types'
 import { Icon } from '../../controls/icons'
+import { Tip } from '../../controls/Tip'
 import { path } from '../../lib/api'
 import { holds, named, sayValue } from '../../lib/lines'
 import { useDrafts, useOutbox } from '../../lib/me'
@@ -33,11 +34,11 @@ export function ValuesHere({ museum, scope, reach, title }: { museum: string; sc
       <h4>{title}</h4>
       <div>
         {list.map(({ l, h }) => (
-          <Link key={l.id} className="foundrow" prefetch={false} href={`${all}&id=${encodeURIComponent(l.id)}`}>
-            <span className="grow cut" title={named(l)[0]}>{named(l)[0]}</span>
+          <Tip key={l.id} text={named(l)[0]}><Link className="foundrow" prefetch={false} href={`${all}&id=${encodeURIComponent(l.id)}`}>
+            <span className="grow cut">{named(l)[0]}</span>
             <span className={h.own ? 'num bold' : 'num s'}>{sayValue(l, h.value)}</span>
             <Icon name="next" size={18} />
-          </Link>
+          </Link></Tip>
         ))}
       </div>
       {lines.length > MOST ? <div><Link className="btn small" href={all}>All {lines.length} values of this room</Link></div> : null}

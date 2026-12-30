@@ -399,6 +399,15 @@ export const scenes = [
     must(r.draft.title === 'Typed in the editor' && r.published.title !== r.draft.title, 'what was typed is not in the draft')
     await k.page.reload(); await k.quiet(); await k.has('Typed in the editor')
   } },
+  // the list of changes opens over the page, the picture keeps its size; what the check said stands on Publishing too
+  { name: 'editor-tray', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: async (k) => { await clear(k); await draft(k) }, test: async (k) => {
+    const tall = () => k.page.$eval('.stage .view', (e) => Math.round(e.getBoundingClientRect().height)), was = await tall()
+    await k.page.click('.tray-face'); await k.wait(400); await k.page.screenshot({ path: k.out + '/editor-tray-open-1440.png' })
+    const now = await tall(), box = await k.page.$eval('.tray-list', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.height] }); must(was > 200 && now === was && box[0] >= 0 && box[1] > 40, 'the picture was ' + was + ' high, is ' + now + ', the list ' + box)
+    await k.click('Check', '.tray button'); await k.wait(1500); await k.quiet(); must(await tall() === was, 'the check makes the picture smaller')
+    await k.page.click('.tray-bar a.btn'); await k.page.waitForFunction(() => location.pathname.endsWith('/publishing')); await k.wait(800); await k.quiet()
+    must(!(await k.text()).includes('Not checked yet'), 'what was checked in the tray is not checked on Publishing'); await k.page.screenshot({ path: k.out + '/publishing-carried-1440.png' }); await clear(k)
+  } },
   { name: 'editor-place', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, act: async ({ click }) => click('Place', '[role=tab]') },
   { name: 'editor-museum', museum: 'hand-block', at: M + '/edit/artworks/' + ONE.id, before: async (k) => { k.held = await atDoor(k) }, after: async (k) => { await k.page.removeScriptToEvaluateOnNewDocument(k.held.identifier); k.held = null }, act: async ({ click }) => click('In the museum'), test: async (k) => {
     await k.click('In the museum'); await k.wait(800); const f = () => k.page.frames().find((x) => x.url().startsWith(DOOR) && x.parentFrame())
@@ -800,6 +809,7 @@ export const scenes = [
     const film = (await k.api('GET', '/museums/metal/manifest')).body.walks.find((w) => w.kind === 'film').stops, rows = await k.page.$$('ol.pick > li > button'), n = film.findIndex((s) => s.cut)
     must(rows.length === film.length && film.length > 100, rows.length + ' rows for ' + film.length + ' stops'); must(n > 0, 'no stop jumps')
     await rows[n].click(); await k.wait(300); await k.has('Jumps here, without a way'); await k.has('The gong stands at'); await k.page.screenshot({ path: k.out + '/films-metal-jump-1440.png' })
+    const slider = await k.page.$eval('.shots .side input[type=range]', (e) => [e.max, e.step]); must(Math.abs(slider[0] - film.at(-1).t) < 0.1 && slider[1] === '0.1', 'the slider of the moment goes to ' + slider + ', the film to ' + film.at(-1).t)
     // stop 150, far down: its fields are in the window and can be reached, on a wide screen and on a telephone
     for (const [w, h] of [[1440, 900], [390, 844]]) {
       await k.page.setViewport({ width: w, height: h }); await k.wait(400)

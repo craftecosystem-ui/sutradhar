@@ -8,6 +8,7 @@ import { typeOf } from '../../shared/manifest'
 import type { Change, CheckAnswer, RecordAnswer } from '../../shared/types'
 import { useToast } from '../controls/Toast'
 import { api, path, words } from '../lib/api'
+import { answerFor, keepAnswer } from '../lib/checked'
 import { isMine } from '../lib/clash'
 import { change, takeBack } from '../lib/edits'
 import { may, mayTakeBack, useMe, useOpenDrafts, useOutbox } from '../lib/me'
@@ -43,7 +44,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
   const list = useMemo(() => [...(drafts.data?.items ?? [])].sort((a, b) => b.id - a.id), [drafts.data])
   const n = drafts.data?.total ?? list.length
   const ids = list.map((c) => c.id).join()
-  const checked = seen?.ids === ids ? seen.a : null
+  const checked = seen?.ids === ids ? seen.a : answerFor(museum, list)
   const last = list.find((c) => mayTakeBack(me, c))
   if (!n && !state.edits.length) return null
   const bad = !state.kept || state.edits.some((e) => e.state === 'refused' || e.state === 'conflict')
@@ -65,6 +66,7 @@ export function Tray({ museum, m, proposals }: { museum: string; m: Manifest | u
       await box.flush()
       const a = await wholeCheck(museum, { ids: list.map((c) => c.id) }, (part) => setSeen({ ids, a: part }))
       setSeen({ ids, a })
+      keepAnswer(museum, list, a)
       if (sorted(a.problems, list).near.length || a.conflicts.length) setOpen(true)
     } catch (e) {
       toast({ text: words(e), bad: true })

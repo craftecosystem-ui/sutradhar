@@ -218,6 +218,11 @@ button.side-pic .btn { position: absolute; inset-block-end: 10px; inset-inline-e
 .tray-state.bad { color: var(--red); font-weight: 560; white-space: normal; }
 .tray-bar .btn { flex: none; }
 .tray-list { max-height: min(46dvh, 30rem); overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 6px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+/* beside a work the list opens upwards over the page: the picture keeps its size */
+@media (min-width: 1181px) and (min-height: 560px) {
+  .bench.whole .tray.open .tray-list { position: absolute; inset: auto 0 100%; border-radius: 14px 14px 0 0; background: var(--raised); box-shadow: var(--float); }
+  .bench.whole .tray.open { border-start-start-radius: 0; border-start-end-radius: 0; }
+}
 .tray-one .t { color: var(--ink); font-weight: 620; text-decoration: none; display: inline-flex; align-items: center; min-height: var(--h); }
 .tray-one .t:hover { color: var(--accent); }
 .tray-line { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto var(--h); gap: 4px 12px; align-items: center; min-height: var(--h); }
