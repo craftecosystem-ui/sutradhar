@@ -134,7 +134,7 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
                 {k + 1}. {shots[k].name || unnamed(walk.kind === 'film')}
               </h2>
               {deep.filter((x) => !apart.has(x) && applies(x, x.when && at(now, x.when.path) === undefined ? item : now)).map((x) => x.path === 't' && walk.kind === 'film' && length ? (
-                <NumberField key={k + x.path} label={x.label} note={x.help} unit={x.unit} min={x.min} max={x.max} slideTo={Math.min(length, x.max ?? length)} step={0.1} must={x.required} readOnly={p.readOnly} value={at(now, x.path) as number | undefined} onValue={(v) => change([[x.path, v]])} />
+                <NumberField key={k + x.path} label={x.label} note={x.help} unit={x.unit} min={x.min} max={x.max} slideTo={Math.min(length, x.max ?? length)} step={0.1} must={x.required && at(now, x.path) === undefined} readOnly={p.readOnly} value={at(now, x.path) as number | undefined} onValue={(v) => change([[x.path, v]])} />
               ) : (
                 <FieldControl key={k + x.path} {...p} field={x} record={now} source={undefined} wrong={undefined} value={at(now, x.path) as Json | undefined} onValue={(v) => put(stops.map((y, n) => (n === k ? withAt(y, x.path, v === '' ? undefined : v) : y)))} />
               ))}
@@ -160,9 +160,11 @@ function Edited({ museum, m, t, list, walk }: { museum: string; m: Manifest; t: 
                 <Icon name="plus" size={18} />
                 {now === undefined ? 'Add one' : 'Add one after it'}
               </button>
-              <IconButton icon="up" label="Earlier" disabled={k === 0} onClick={() => swap(k - 1)} />
-              <IconButton icon="down" label="Later" disabled={k >= stops.length - 1} onClick={() => swap(k + 1)} />
-              <IconButton icon="bin" label="Remove it" danger disabled={now === undefined} onClick={() => { put(stops.filter((_, n) => n !== k)); setI(Math.max(0, k - 1)) }} />
+              <div className="line" style={{ flexWrap: 'nowrap' }}>
+                <IconButton icon="up" label="Earlier" disabled={k === 0} onClick={() => swap(k - 1)} />
+                <IconButton icon="down" label="Later" disabled={k >= stops.length - 1} onClick={() => swap(k + 1)} />
+                <IconButton icon="bin" label="Remove it" danger disabled={now === undefined} onClick={() => { put(stops.filter((_, n) => n !== k)); setI(Math.max(0, k - 1)) }} />
+              </div>
             </div>
           )}
         </>

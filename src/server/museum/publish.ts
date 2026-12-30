@@ -171,8 +171,10 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
   if (o.planned !== undefined) await q.run('DELETE FROM sd_batches WHERE museum = $1 AND number = $2', [m.id, o.planned])
   const number = await nextNumber(q, m.id), held: Held[] = [], began = nowIso()
   await copyBefore(q, m, actor.email)
+  // put back to a time when visitors had what the build brings: then no release is made, and every later build is seen again
+  const follows = o.restored !== undefined && hasReleases(m) && hasBuild(m) && p.writes.some((w) => partOf(m, w.type)) && (await followedBuild(q, m.id, p.exhibition, o.restored))
   // made before the rows change: it reads what is on show
-  const release = hasReleases(m) && p.writes.some((w) => partOf(m, w.type)) ? await compose(q, m, p.exhibition, p.writes.map((w) => ({ type: w.type, id: w.id, next: visible(w) })), cleaner(await gateFor(m))) : null
+  const release = !follows && hasReleases(m) && p.writes.some((w) => partOf(m, w.type)) ? await compose(q, m, p.exhibition, p.writes.map((w) => ({ type: w.type, id: w.id, next: visible(w) })), cleaner(await gateFor(m))) : null
   for (const w of p.writes) {
     // on show still, and gone from the studio: only the release changes
     const stamp = w.off && !w.stored.item ? w.stored.stamp : await write(q, m, w, actor, { batch: number })
@@ -180,22 +182,39 @@ async function carryOut(q: Tx, m: MuseumInfo, p: Plan, actor: Actor, note: strin
     // what still waits on this record was made on the version we have just replaced, by us: it goes on from the new one
     await q.run(`UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed') AND base = $6`, [m.id, w.type.id, w.id, w.exhibition, stamp, w.stored.stamp])
   }
+  if (follows) for (const x of await goHome(q, m, p.exhibition, actor)) {
+    const h = held.find((y) => y.type === x.type && y.id === x.id && y.exhibition === x.exhibition)
+    if (h) h.after = x.after
+    else held.push({ ...x, since: { at: null, by: null, began } })
+  }
   const releaseNumber = release ? await storeRelease(q, m, p.exhibition, release, actor, note, o.restoredRelease) : null
   await bumpVersion(q)
   const ids = p.writes.flatMap((w) => w.changes), at = nowIso()
   if (ids.length) await q.run(`UPDATE sd_changes SET state = 'published', batch = $2, decided_by = $3, decided_at = $4 WHERE museum = $1 AND id IN (${ids.map((_, i) => `$${i + 5}`).join(', ')})`, [m.id, number, actor.email, at, ...ids])
   const row = (await q.one<BatchRow>(
     `INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, at, release, restored, change_ids, held, digest)
-     VALUES ($1, $2, $3, 'published', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`, [m.id, number, p.exhibition || null, note, actor.email, actor.id, at, releaseNumber, o.restored ?? null, json(ids), json(held), p.digest]))!
+     VALUES ($1, $2, $3, 'published', $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`, [m.id, number, p.exhibition || null, note, actor.email, actor.id, at, releaseNumber, o.restored ?? null, json(ids), json(held), follows ? BUILD : p.digest]))!
   const gone = await goneOf(q, m.id)
   if (gone?.open.length) for (const x of gone.open) {
     const w = p.writes.find((y) => y.type.id === x.type && y.id === x.item && y.exhibition === x.exhibition)
     if (w && !gone.found(w.next, { type: x.type, exhibition: x.exhibition, id: x.item }, false).some((f) => f.e.story === x.story)) await q.run('UPDATE sd_story_places SET cleared_at = $2, batch = $3 WHERE id = $1', [x.id, at, number])
   }
   // this publication has just written down what stood there before
-  if (gone) await erase(q, m, { of: p.writes.map((w) => ({ type: w.type.id, exhibition: w.exhibition, id: w.id })) })
+  if (gone) await erase(q, m, { of: held.map((h) => ({ type: h.type, exhibition: h.exhibition, id: h.id })) })
   await log(q, m.id, actor, o.restored === undefined ? 'publish' : 'put-back', o.restored === undefined ? `Published ${held.length} ${held.length === 1 ? 'record' : 'records'} (number ${number})${note ? `: ${note}` : ''}` : undone(await undoes(q, m.id, p.exhibition, o.restored, number), o.restored, held, number))
   return toBatch(row, number, m)
+}
+/** Did visitors have what the build brings after publication `n`? The last one up to it that made a release, or went back to the build, says so. */
+const followedBuild = async (q: Q, m: string, ex: string, n: number) =>
+  (await q.one<{ digest: string | null }>("SELECT digest FROM sd_batches WHERE museum = $1 AND state = 'published' AND number <= $2 AND exhibition = $3 AND (release IS NOT NULL OR digest = $4) ORDER BY number DESC LIMIT 1", [m, n, ex, BUILD]))?.digest === BUILD
+/** Visitors get what the build brings, and what waits on these records goes on from what they are now. */
+async function goHome(q: Tx, m: MuseumInfo, ex: string, actor: Actor) {
+  const done = await toBuild(q, m, ex, actor)
+  for (const x of done) {
+    const s = await readOne(q, m, typeIn(m, x.type), ex, x.id)
+    await q.run("UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed')", [m.id, x.type, x.id, ex, s.stamp])
+  }
+  return done
 }
 /** The one publication that putting back `n` undoes; null: several. */
 async function undoes(q: Q, m: string, ex: string, n: number, number: number): Promise<number | null> {
@@ -402,12 +421,7 @@ export async function backToBuild(c: Call): Promise<Batch> {
     if (!(await onShow(q, m, ex)).number) return clash('Visitors see what the build brings already.')
     if (await q.one("SELECT 1 FROM sd_batches WHERE museum = $1 AND state = 'planned' AND planned_for <= $2", [m.id, nowIso()])) return clash('A publication is being checked. Wait until it is through.')
     await copyBefore(q, m, actor.email)
-    const number = await nextNumber(q, m.id), began = nowIso(), done = await toBuild(q, m, ex, actor)
-    // what waits on these records goes on from what they are now
-    for (const x of done) {
-      const s = await readOne(q, m, typeIn(m, x.type), ex, x.id)
-      await q.run("UPDATE sd_changes SET base = $5 WHERE museum = $1 AND type = $2 AND item = $3 AND exhibition IS NOT DISTINCT FROM $4 AND state IN ('draft', 'proposed')", [m.id, x.type, x.id, ex, s.stamp])
-    }
+    const number = await nextNumber(q, m.id), began = nowIso(), done = await goHome(q, m, ex, actor)
     await bumpVersion(q)
     const held: Held[] = done.map((x) => ({ type: x.type, id: x.id, exhibition: x.exhibition, title: x.title, op: x.op, before: x.before, after: x.after, since: { at: null, by: null, began } }))
     const row = (await q.one<BatchRow>(`INSERT INTO sd_batches (museum, number, exhibition, state, note, by_email, by_id, at, release, restored, change_ids, held, digest) VALUES ($1, $2, $3, 'published', '', $4, $5, $6, NULL, NULL, '[]', $7, $8) RETURNING *`, [m.id, number, ex, actor.email, actor.id, nowIso(), json(held), BUILD]))!

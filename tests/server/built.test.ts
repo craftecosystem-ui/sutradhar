@@ -1,10 +1,14 @@
 /** What a museum's build brings and the database does not know: on show, in every draft, release and copy, and never lost by a publication. */
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { after, before, test } from 'node:test'
 import type { Db } from '../../src/server/db'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { ask, OWNER, signIn } from './world'
-import { base, change, HOMES, item, ownContent, publish, realWorld } from './museums'
+import { setMuseums } from '../../src/server/museum/registry'
+import { base, change, HOMES, item, ownContent, publish, realWorld, settled } from './museums'
 
 let db: Db, me: string
 before(async () => { db = await realWorld(); me = await signIn(db, OWNER) })
@@ -115,4 +119,29 @@ test('what a review found: an old copy deletes no work, a deleted work is a reco
   const n = await newest('metal'); assert.equal(n.over.film, undefined)
   await db.run("UPDATE content_items SET json = $2 WHERE exhibition_id = $1 AND collection = 'stone-releases' AND id = (SELECT max(id) FROM content_items WHERE exhibition_id = $1 AND collection = 'stone-releases')", [HOMES.metal, JSON.stringify({ ...n, content: { ...n.content, film: older } })])
   assert.deepEqual((await ask('GET', '/museums/metal/records/film/film', me)).body.published.stops, film)
+})
+
+test('put back to an entry that went back to the build: the museum follows its build again, and a newer build is seen', async () => {
+  const m = 'stone', type = TYPE[m], shown = ownContent(m)[type].filter((p) => p.held !== true && p.visible !== false), [work, other] = [shown[3], shown[4]]
+  const seen = async (id: string) => (await ask('GET', `/museums/${m}/records/${type}/${id}`, me)).body.published.title, put = async (n: number) => settled(me, m, await ask('POST', `/museums/${m}/batches/${n}/back`, me))
+  for (const x of (await ask('GET', `/museums/${m}/changes?limit=500`, me)).body.items) await ask('DELETE', `/museums/${m}/changes/${x.id}`, me)
+  const home = await ask('POST', `/museums/${m}/build/back`, me, {}); assert.ok([200, 409].includes(home.status), JSON.stringify(home.body))
+  const entry = (await ask('GET', `/museums/${m}/batches`, me)).body.items.find((b: { build?: boolean }) => b.build).number; assert.equal(await live(m), 0)
+  await out(m, ids(await change(me, m, type, work.id, 'title', 'A word for a moment'))); assert.ok((await live(m)) > 0); assert.equal(await seen(work.id), 'A word for a moment')
+  const back = await put(entry); assert.equal(back.status, 200, JSON.stringify(back.body).slice(0, 400)); assert.deepEqual([back.body.build, back.body.restored, back.body.release], [true, entry, null])
+  assert.equal(await live(m), 0, 'no release is on show: the museum gives what its build brings'); assert.equal(await seen(work.id), work.title)
+  assert.equal((await ask('GET', `/museums/${m}/batches`, me)).body.canBuild, false)
+  // the next build says something else about the same work
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'newer-build-')), file = path.join(dir, m, 'content.json')
+  fs.cpSync(path.join(process.cwd(), 'museums'), dir, { recursive: true })
+  const all = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, { id: string; title: string }[]>; all[type].find((p) => p.id === work.id)!.title = 'As the newer build says'; fs.writeFileSync(file, JSON.stringify(all))
+  setMuseums(dir)
+  try {
+    assert.equal(await seen(work.id), 'As the newer build says')
+    // also beside a publication of another work, and when that one is undone
+    const p = await out(m, ids(await change(me, m, type, other.id, 'title', 'Another word'))); assert.ok((await live(m)) > 0); assert.equal((await newest(m)).content.pieces.find((x) => x.id === work.id)!.title, 'As the newer build says')
+    const undo = await put(p.number - 1); assert.equal(undo.status, 200, JSON.stringify(undo.body).slice(0, 400)); assert.equal(await live(m), 0); assert.deepEqual([await seen(work.id), await seen(other.id)], ['As the newer build says', other.title])
+    // put back to a publication that had made a release: that is a release again
+    const then = await put(p.number); assert.equal(then.status, 200, JSON.stringify(then.body).slice(0, 400)); assert.ok(!then.body.build && then.body.release > 0); assert.equal(await seen(other.id), 'Another word')
+  } finally { setMuseums(undefined) }
 })
