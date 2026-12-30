@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
   "ref": "main",
-  "commit": "ec0763d6aa53b9ceaf12502ef9eac6b833e2141e",
-  "digest": "5840b025a374382cd3882333c716e19c281a3fa1f2b50bd04a3b915daeb8f63a"
+  "commit": "409815eb66869cabb26310808c42a66fd3f8b211",
+  "digest": "bd0d8b99bff03553771a00c077593b41a577c2244e74571ed10c49f59369018a"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -174,7 +174,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 88,
+       "line": 103,
        "text": "show(from = 0, then: (() => void) | null = null) { this.tour = true; from = this.from(from) ?? 0; this.weather = { was: weatherOf(get()), now: weatherOf(get()) }; this.hours = true; this.begin(from, K"
       }
      ]
@@ -192,7 +192,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 120,
+       "line": 135,
        "text": "let hr: Hour | null = null, sky: Weather | null = null; for (let k = 0; k < KEYS.length && KEYS[k].t <= this.t; k++) { if (KEYS[k].hour) hr = KEYS[k].hour!; if (KEYS[k].sky) sky = KEYS[k].sky! }"
       }
      ]
@@ -206,7 +206,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 120,
+       "line": 135,
        "text": "let hr: Hour | null = null, sky: Weather | null = null; for (let k = 0; k < KEYS.length && KEYS[k].t <= this.t; k++) { if (KEYS[k].hour) hr = KEYS[k].hour!; if (KEYS[k].sky) sky = KEYS[k].sky! }"
       }
      ]
@@ -219,7 +219,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 112,
+       "line": 127,
        "text": "private from(t: number): number | null { while (!this.open(t)) { let k = 0; while (k < KEYS.length && !(KEYS[k].cut && KEYS[k].t > t)) k++; if (k === KEYS.length) return null; t = KEYS[k].t } return t"
       }
      ]
@@ -257,7 +257,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 185,
+       "line": 203,
        "text": "if (this.t > was) for (const k of KEYS) if (k.strike && k.t > was && k.t <= this.t) tell({ k: 'struck' })"
       }
      ]
@@ -9823,7 +9823,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/engine/film.ts",
-     "line": 88,
+     "line": 103,
      "text": "show(from = 0, then: (() => void) | null = null) { this.tour = true; from = this.from(from) ?? 0; this.weather = { was: weatherOf(get()), now: weatherOf(get()) }; this.hours = true; this.begin(from, K"
     }
    ]

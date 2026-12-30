@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
   "ref": "main",
-  "commit": "62b3c1e674b8c310f8ab54e7fc33bb74d43542ce",
-  "digest": "1a7e430f87139b100af7b24edbb31d661dc81e4f7d97e46c955be10c7ac1fc70"
+  "commit": "a05b57d015d01b3db70fba1f36b04422a1032ca1",
+  "digest": "05cc9f27b2c5a8c7574150ec5799d8505b99d2ed6a7b5c4c014bd0486e161d87"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [

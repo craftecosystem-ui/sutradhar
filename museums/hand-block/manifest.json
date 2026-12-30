@@ -9,7 +9,7 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough",
   "ref": "main",
-  "commit": "ea4365e2323869a4b2e1d48a0c7cca7127d16152",
+  "commit": "13de4f7cd55acd9272a2eaaf85296e586adbb82f",
   "digest": "eee4954f011c1fed292f598e441e3c18a2246a7fbb470bf5488c93520b0d052e"
  },
  "publishing": {"mode":"at-once"},
