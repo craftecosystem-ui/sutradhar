@@ -98,7 +98,7 @@ export function labels(rooms: readonly Space[], size: number, marks: readonly Bo
     const [x0, y0, x1, y1] = boxes[n]
     return x > x0 && x < x1 && y > y0 && y < y1 && own[n][Math.floor(((x - x0) / (x1 - x0)) * CELLS) * CELLS + Math.floor(((y - y0) / (y1 - y0)) * CELLS)] === 1
   }
-  const small = (x: number, y: number, k: number): Box => [x - size * k * wide, y - size * k * 0.45, x + size * k * wide, y + size * k * 0.45]
+  const small = (x: number, y: number, k: number): Box => [x - size * k * wide, y - size * k * 0.6, x + size * k * wide, y + size * k * 0.6]
   const number = (r: Space, x: number, y: number, k: number, to?: [number, number]) => done.push({ p: { id: r.id, name: r.name, number: 0, lines: [], size: size * k, upright: false, x, y, ...(to ? { to } : {}) }, box: small(x, y, k) })
   order.forEach((r, n) => {
     const [x0, y0, x1, y1] = boxes[n], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2

@@ -8487,7 +8487,7 @@
    "id": "kumartuli-bench-4",
    "title": "Trowel",
    "kind": "sourced-model",
-   "position": [23.79729838515303,0,-18.99713371980081],
+   "position": [23.445614172564564,0,-18.71638790128159],
    "rotationDeg": 421.20000000000005,
    "props": {"slug":"ph-trowel-01","finish":"asis","lod":true},
    "zone": "theatre",

@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at ef3e46171d2113686dee48b42e55ec626e1ac102. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at ea4365e2323869a4b2e1d48a0c7cca7127d16152. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/i18n/languages.ts
@@ -3601,7 +3601,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "ef3e46171d2113686dee48b42e55ec626e1ac102" }),
+    about: Object.freeze({ museum: "hand-block", commit: "ea4365e2323869a4b2e1d48a0c7cca7127d16152" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

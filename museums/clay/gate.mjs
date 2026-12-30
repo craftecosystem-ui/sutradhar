@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 59ad15e92bff5c171c7477108d9c09bf824e3c82. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 27b3294fad8f8fb296b783aa82ee4cc1e4287896. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -5880,7 +5880,7 @@ var rooms = [
     { slug: "ph-folding-wooden-stool", dr: 0, da: 0, fp: [0.53, 0.55], h: 0.44 },
     { slug: "ph-wooden-bucket-01", dr: -0.7, da: 0.9, fp: [0.37, 0.34], h: 0.55 },
     { slug: "ph-wicker-basket-01", dr: 0.75, da: 1.1, fp: void 0, h: 0.12 },
-    { slug: "ph-trowel-01", dr: 0.75, da: 1.6, fp: void 0, h: 0.1 },
+    { slug: "ph-trowel-01", dr: 0.3, da: 1.6, fp: void 0, h: 0.1 },
     { slug: "ph-wooden-spoon", dr: 0.62, da: 1.85, fp: void 0, h: 0.03 },
     { slug: "ph-wooden-stool-01", dr: -0.55, da: -1.3, fp: [0.43, 0.44], h: 0.44 }
   ].map((d2, i) => ({
@@ -9322,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "59ad15e92bff5c171c7477108d9c09bf824e3c82" }),
+    about: Object.freeze({ museum: "clay", commit: "27b3294fad8f8fb296b783aa82ee4cc1e4287896" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

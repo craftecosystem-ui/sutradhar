@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 8f039ceed7e47830bb7ac0a584df2a94544b47cd. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 60738fbce8efad35dbf438e3d8c952444f38b08c. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -3635,7 +3635,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "8f039ceed7e47830bb7ac0a584df2a94544b47cd" }),
+    about: Object.freeze({ museum: "stone", commit: "60738fbce8efad35dbf438e3d8c952444f38b08c" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
