@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 08caa26cafc055300e00740b9a1ce3ac48c94b2c. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 59ad15e92bff5c171c7477108d9c09bf824e3c82. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -1550,12 +1550,12 @@ var ROOM_OBJECTS = [
     interactive: true,
     // the places are pinned (props.pins "lon,lat;…") once the workshop confirms them
     placeholder: true,
-    description: "The map of India, with the places where the traditions in this pavilion are made. The places are marked once the workshop confirms them.",
+    description: "A relief map of India.",
     zone: "atlas",
     alt: "A large relief map of India in a terracotta surround, lit evenly from above.",
     i18n: {
-      hi: { title: "निर्माण का मानचित्र — भारत", description: "भारत का मानचित्र, उन जगहों के साथ जहाँ इस मंडप की परंपराएँ बनती हैं। कार्यशाला की पुष्टि के बाद जगहें चिह्नित की जाएँगी।", alt: "टेराकोटा चौखटे में भारत का एक बड़ा उभरा मानचित्र, ऊपर से समान रोशनी में।" },
-      bn: { title: "নির্মাণের মানচিত্র — ভারত", description: "ভারতের মানচিত্র, যেখানে এই প্যাভিলিয়নের ঐতিহ্যগুলি তৈরি হয় সেই জায়গাগুলি সহ। কর্মশালা নিশ্চিত করলে জায়গাগুলি চিহ্নিত হবে।", alt: "পোড়ামাটির কাঠামোয় ভারতের একটি বড় উঁচু মানচিত্র, ওপর থেকে সমান আলোয়।" }
+      hi: { title: "निर्माण का मानचित्र — भारत", description: "भारत का उभरा हुआ मानचित्र।", alt: "टेराकोटा चौखटे में भारत का एक बड़ा उभरा मानचित्र, ऊपर से समान रोशनी में।" },
+      bn: { title: "নির্মাণের মানচিত্র — ভারত", description: "ভারতের একটি উঁচু মানচিত্র।", alt: "পোড়ামাটির কাঠামোয় ভারতের একটি বড় উঁচু মানচিত্র, ওপর থেকে সমান আলোয়।" }
     }
   },
   {
@@ -1680,7 +1680,7 @@ var ROOM_OBJECTS = [
     props: { cols: 12, rows: 5 },
     interactive: true,
     placeholder: true,
-    description: "Glass jars for soil and clay samples, lit from behind. The samples and their places are added as the workshop collects them.",
+    description: "Glass jars for soil and clay samples, lit from behind.",
     zone: "library",
     alt: "A wall of small glass jars in a timber rack, glowing from behind in a gradient of earth colours."
   },
@@ -1709,12 +1709,12 @@ var ROOM_OBJECTS = [
     props: { cols: 4, rows: 3, drawers: "" },
     interactive: true,
     placeholder: true,
-    description: "A cabinet of shallow drawers for sherds and samples. Each drawer is lit from inside when it is opened. Its contents are added as the workshop catalogues them.",
+    description: "A cabinet of shallow drawers for sherds and samples. Each drawer is lit from inside when it is opened.",
     zone: "library",
     alt: "A low clay-plastered cabinet of twelve shallow drawers with brass pulls; one drawer stands open, lit from inside.",
     i18n: {
-      hi: { title: "संग्रह की अलमारी", description: "ठीकरों और नमूनों के लिए उथली दराज़ों की अलमारी। खोलने पर हर दराज़ भीतर से रोशन होती है। इसकी सामग्री कार्यशाला की सूची बनने के साथ जोड़ी जाएगी।" },
-      bn: { title: "সংগ্রহের আলমারি", description: "খোলামকুচি আর নমুনার জন্য অগভীর দেরাজের আলমারি। খুললে প্রতিটি দেরাজ ভেতর থেকে আলোকিত হয়। কর্মশালা তালিকা করলে ভেতরের জিনিস যোগ হবে।" }
+      hi: { title: "संग्रह की अलमारी", description: "ठीकरों और नमूनों के लिए उथली दराज़ों की अलमारी। खोलने पर हर दराज़ भीतर से रोशन होती है।" },
+      bn: { title: "সংগ্রহের আলমারি", description: "খোলামকুচি আর নমুনার জন্য অগভীর দেরাজের আলমারি। খুললে প্রতিটি দেরাজ ভেতর থেকে আলোকিত হয়।" }
     }
   },
   ...[MID - 1.2, MID + 1.2].map((r, i) => ({
@@ -4223,7 +4223,7 @@ var SOURCED_REGISTRY = {
   },
   "ph-island-tree-02": {
     "url": "/models/sourced/ph-island-tree-02/ph-island-tree-02.glb",
-    "lod1": "/models/sourced/ph-island-tree-02/ph-island-tree-02.lod1.glb",
+    "lod1": "/models/sourced/ph-island-tree-02/ph-island-tree-02.lod1b.glb",
     "bbox": [
       -2.1039,
       58e-4,
@@ -5684,7 +5684,7 @@ var rooms = [
     },
     interactive: true,
     placeholder: true,
-    description: "Water pots, cups, lamps and bowls made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms them.",
+    description: "Water pots, cups, lamps and bowls made by potters of these traditions.",
     zone: "shop",
     alt: "A long curved timber shelf on the back wall, lit under every board, crowded with clay pots, cups and lamps."
   },
@@ -5720,7 +5720,7 @@ var rooms = [
     },
     interactive: true,
     placeholder: true,
-    description: "Water pots, cups, lamps and bowls made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms them.",
+    description: "Water pots, cups, lamps and bowls made by potters of these traditions.",
     zone: "shop",
     alt: "A curved timber shelf along the wall, lit under every board, crowded with clay pots, cups and lamps."
   })),
@@ -5736,7 +5736,7 @@ var rooms = [
       props: { motif: HAAT_PLAQUES.motifs[k % HAAT_PLAQUES.motifs.length], size: HAAT_PLAQUES.size },
       interactive: true,
       placeholder: true,
-      description: "Painted clay plaques made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms them.",
+      description: "Painted clay plaques made by potters of these traditions.",
       zone: "shop",
       alt: "A painted clay plaque hung on the wall."
     };
@@ -5814,7 +5814,7 @@ var rooms = [
           props: { form, clay: k === 1 ? "red" : k === 2 ? "black" : "terracotta", burnish: 0.4 },
           interactive: true,
           placeholder: true,
-          description: "Water pots, cups, lamps and bowls made by potters of these traditions. Each piece’s maker, village and price are given once the workshop confirms them.",
+          description: "Water pots, cups, lamps and bowls made by potters of these traditions.",
           zone: "shop",
           alt: "A clay pot on the table."
         };
@@ -9322,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "08caa26cafc055300e00740b9a1ce3ac48c94b2c" }),
+    about: Object.freeze({ museum: "clay", commit: "59ad15e92bff5c171c7477108d9c09bf824e3c82" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

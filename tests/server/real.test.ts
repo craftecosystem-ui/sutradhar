@@ -137,8 +137,8 @@ test('metal: a film as long as its museum allows is changed by hand, proposed by
   try {
     const now = await tool('read_record', { type: 'film', id: 'film' }); assert.deepEqual(now.published.stops, said('By hand.'))
     const p = await tool('propose_changes', { why: 'A longer end', proposal: true, edits: [{ type: 'film', id: 'film', path: 'stops', value: said('By an agent.'), base: now.base }] }), id = p.changes[0].id
-    assert.equal((await ask('POST', `/museums/${m}/changes/decide`, me, { ids: [id], take: true })).status, 200, p.changes[0].state)
-    const again = await publish(me, m, [id]); assert.equal(again.status, 200, JSON.stringify(again.body).slice(0, 400)); assert.deepEqual((await read()).published.stops, said('By an agent.'))
+    const took = await ask('POST', `/museums/${m}/changes/decide`, me, { ids: [id], take: true }); assert.equal(took.status, 200, p.changes[0].state)
+    const again = await publish(me, m, took.body.changes.map((x: { id: number }) => x.id)); assert.equal(again.status, 200, JSON.stringify(again.body).slice(0, 400)); assert.deepEqual((await read()).published.stops, said('By an agent.'))
     // one more than the museum allows is refused by the museum's own rule, in its own words
     const over = await change(me, m, 'film', 'film', 'stops', [...long, { ...end, t: long.at(-1)!.t + 2 }]); assert.notEqual(over.status, 200); assert.match(JSON.stringify(over.body), new RegExp(`between 2 and ${most} stops`))
     assert.equal((await settled(me, m, await ask('POST', `/museums/${m}/batches/${again.body.number - 1}/back`, me))).status, 200); assert.deepEqual((await read()).published.stops, said('By hand.'))

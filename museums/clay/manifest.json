@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "08caa26cafc055300e00740b9a1ce3ac48c94b2c",
-  "digest": "79f0f4254c82a76a7afce8110e80a9920119a10c8d9237a7fdc7d62e55eba10a"
+  "commit": "59ad15e92bff5c171c7477108d9c09bf824e3c82",
+  "digest": "3aafc287257718e16630f9cce10fb216aa1438fe2babf0e4cd5175c4ee4f0ead"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -2352,7 +2352,7 @@
      "readBy": [
       {
        "file": "src/museum/content/content.ts",
-       "line": 94,
+       "line": 95,
        "text": "const s = objects.find((o) => o && typeof o === 'object' && (o as { kind?: unknown }).kind === 'spectacle') as { props?: { layoutEpoch?: unknown } } | undefined"
       }
      ]
@@ -2613,7 +2613,7 @@
      ],
      "inherited": {"from":"kind","value":"asis"},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":313,"text":"const finish = str(config, 'finish', entry.finish)"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":317,"text":"const finish = str(config, 'finish', entry.finish)"}]
     },
     {
      "path": "props.lod",
@@ -2622,7 +2622,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":316,"text":"const lodOn = config.props?.lod !== false"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":320,"text":"const lodOn = config.props?.lod !== false"}]
     },
     {
      "path": "props.height",
@@ -3428,7 +3428,7 @@
      "readBy": [
       {
        "file": "src/museum/content/content.ts",
-       "line": 142,
+       "line": 151,
        "text": "TOUR_OVERRIDE.stops = !stale && Array.isArray(extra.tour) && extra.tour.length ? extra.tour : null"
       }
      ]
@@ -3694,7 +3694,7 @@
      "control": "colour",
      "group": "Light",
      "inherited": {"from":"museum","says":"the museum’s own colour"},
-     "readBy": [{"file":"src/museum/content/content.ts","line":143,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
+     "readBy": [{"file":"src/museum/content/content.ts","line":152,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}]
     }
    ],
    "blank": {"slug":"","title":"","subtitle":"","theme":{},"status":"draft","sort":0,"isDefault":false},
@@ -6006,7 +6006,7 @@
     {
      "id": "haat",
      "title": "The Haat",
-     "text": "Pieces made by potters of these traditions, under clay lanterns, with each maker’s village named once the workshop confirms it.",
+     "text": "Pieces made by potters of these traditions, under clay lanterns.",
      "room": "shop",
      "stays": 11,
      "stand": {"x":24.62,"z":4.341,"yaw":146,"pitch":4}
@@ -6121,7 +6121,7 @@
    "control": "colour",
    "group": "Light",
    "inherited": {"from":"museum","says":"the museum’s own colour"},
-   "readBy": [{"file":"src/museum/content/content.ts","line":143,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
+   "readBy": [{"file":"src/museum/content/content.ts","line":152,"text":"const accent = CURRENT_EXHIBITION.theme?.accent"}],
    "id": "accent",
    "heading": "Look",
    "type": "exhibitions"

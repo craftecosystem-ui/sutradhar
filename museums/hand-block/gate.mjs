@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at ef3e46171d2113686dee48b42e55ec626e1ac102. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/i18n/languages.ts
@@ -2769,7 +2769,6 @@ var RECEPTION_WELCOME = {
 };
 
 // src/museum/config/videos.ts
-var PORTRAIT_NOTE = "A short portrait film of the craft.";
 var FILM_NOTE = "A short film made for this exhibition.";
 var TH2 = MUSEUM.wings.theatre;
 var thZ = (TH2.minZ + TH2.maxZ) / 2;
@@ -2862,8 +2861,8 @@ var VIDEOS = [
   //    printing tables II and IV (placeholder: centre crops of the process films)
   {
     id: "maker-portrait-1",
-    title: "Meet the Maker — Portrait I",
-    description: PORTRAIT_NOTE,
+    title: "Printing with the Block",
+    description: FILM_NOTE,
     src: "/videos/process-film-1.webm",
     placement: { surface: "workshop-east", at: 12.15, centerHeight: 1.45 },
     kind: "portrait",
@@ -2880,8 +2879,8 @@ var VIDEOS = [
   },
   {
     id: "maker-portrait-2",
-    title: "Meet the Maker — Portrait II",
-    description: PORTRAIT_NOTE,
+    title: "Dyeing the Cloth",
+    description: FILM_NOTE,
     src: "/videos/process-film-2.webm",
     placement: { surface: "workshop-east", at: 16.45, centerHeight: 1.45 },
     kind: "portrait",
@@ -3602,7 +3601,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c" }),
+    about: Object.freeze({ museum: "hand-block", commit: "ef3e46171d2113686dee48b42e55ec626e1ac102" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

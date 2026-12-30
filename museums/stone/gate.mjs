@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at 9828eed2fff2d58abb1496c31c4bc812407908a0. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 8f039ceed7e47830bb7ac0a584df2a94544b47cd. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -1275,6 +1275,95 @@ var NORTH_SKIES = [
   { shape: disc(ANTE.c[0], ANTE.c[1], ANTE.mouth), grow: 1 }
 ];
 
+// src/stone/world/nightbowls.ts
+var NIGHT_BOWLS = [
+  [26.67, 1.6, -86.34, 0.8, "hall"],
+  [26.76, 1.6, -80.4, 0.95, "hall"],
+  [16.97, 1.62, -61.9, 0.7, "hall"],
+  [17.53, 1.62, -62.36, 0.8, "hall"],
+  [11.16, 1.6, -58.59, 0.8, "hall"],
+  [-11.16, 1.6, -58.59, 0.8, "hall"],
+  [-16.85, 1.6, -62.11, 0.8, "hall"],
+  [-26.67, 1.6, -79.66, 0.9, "hall"],
+  [-26.67, 1.6, -86.34, 0.9, "hall"],
+  [-17.29, 1.6, -103.55, 1, "hall"],
+  [-10.86, 1.6, -107.54, 1, "hall"],
+  [-5.05, 1.6, -109.36, 1, "hall"],
+  [5.05, 1.6, -109.36, 1, "hall"],
+  [10.86, 1.6, -107.54, 1, "hall"],
+  [17.29, 1.6, -103.55, 0.8, "hall"],
+  [14.94, 1.28, -43.71, 0.26, "court"],
+  [17.29, 1.28, -42.05, 0.17, "court"],
+  [29, 1.28, -34.97, 0.24, "court"],
+  [30.52, 1.28, -32.55, 0.26, "court"],
+  [39.72, 1.28, -18.92, 0.25, "court"],
+  [38.06, 1.28, 13.27, 0.24, "court"],
+  [14.68, 1.28, 35.13, 0.19, "court"],
+  [-14.92, 1.28, 35.72, 0.19, "court"],
+  [-38.64, 1.28, 13.53, 0.18, "court"],
+  [-39.13, 1.28, 10.68, 0.12, "court"],
+  [-39.13, 1.28, -18.68, 0.17, "court"],
+  [-38.05, 1.28, -21.29, 0.15, "court"],
+  [-30.96, 1.28, -32.98, 0.26, "court"],
+  [-17.29, 1.28, -42.05, 0.18, "court"],
+  [-14.92, 1.28, -43.72, 0.24, "court"],
+  [21.54, 1.5, -41.68, 0.15, "ring"],
+  [26.21, 1.231, -38.8, 0.43, "ring"],
+  [37.44, 1.5, -25.97, 0.18, "ring"],
+  [43.35, 1.231, -8.48, 0.71, "ring"],
+  [22.14, 1.231, 33.52, 0.6, "ring"],
+  [4.34, 1.5, 39.16, 0.18, "ring"],
+  [-4.48, 1.231, 39.35, 0.51, "ring"],
+  [-21.54, 1.5, 33.68, 0.21, "ring"],
+  [-37.45, 1.48, 18.21, 0.15, "ring"],
+  [-43.3, 1.48, -8.98, 0.21, "ring"],
+  [-42.32, 1.231, -14.39, 0.44, "ring"],
+  [-37.58, 1.231, -26.09, 0.37, "ring"],
+  [-26.57, 1.5, -38.33, 0.18, "ring"],
+  [-21.59, 1.231, -41.85, 0.65, "ring"],
+  [-5.05, 1.5, -47.11, 0.15, "ring"],
+  [5, 1.231, -47.3, 0.75, "ring"],
+  [21.39, 1.48, -48.58, 0.15, "ring"],
+  [26.56, 1.251, -45.85, 0.6, "ring"],
+  [32.18, 1.5, -41.68, 0.17, "ring"],
+  [44.22, 1.231, -25.96, 0.59, "ring"],
+  [48.35, 1.231, -14.06, 0.24, "ring"],
+  [49.21, 1.48, -7.77, 0.26, "ring"],
+  [48.41, 1.48, 6.06, 0.11, "ring"],
+  [46.87, 1.231, 11.54, 0.46, "ring"],
+  [26.64, 1.48, 37.58, 0.2, "ring"],
+  [21.32, 1.231, 40.53, 0.48, "ring"],
+  [4.67, 1.5, 45.34, 0.24, "ring"],
+  [-4.28, 1.231, 45.19, 0.6, "ring"],
+  [-21.39, 1.48, 40.54, 0.26, "ring"],
+  [-27.22, 1.231, 37.19, 0.47, "ring"],
+  [-49.16, 1.231, -8.58, 0.6, "ring"],
+  [-32.26, 1.231, -41.38, 0.32, "ring"],
+  [-25.66, 1.48, -46.19, 0.24, "ring"],
+  [-12.79, 1.48, -51.71, 0.15, "ring"],
+  [-6.14, 1.231, -52.97, 0.54, "ring"],
+  [5.55, 1.48, -53.06, 0.23, "ring"],
+  [22.31, 9.679, -41.43, 0.13, "upper"],
+  [25.58, 9.43, -39.29, 0.49, "upper"],
+  [32.15, 9.43, 25.44, 0.36, "upper"],
+  [21.59, 9.679, -48.41, 0.13, "upper"],
+  [32.3, 9.679, -41.35, 0.15, "upper"],
+  [44.45, 9.43, 17.48, 0.35, "upper"],
+  [41.03, 9.679, 23.48, 0.15, "upper"],
+  [37.15, 9.43, 28.55, 0.44, "upper"],
+  [12.21, 9.679, 43.84, 0.12, "upper"],
+  [8.69, 9.45, 44.79, 0.52, "upper"],
+  [-30.58, 9.43, 34.76, 0.31, "upper"],
+  [-47.59, 9.679, 9.13, 0.18, "upper"],
+  [-42.96, 9.679, -28.32, 0.16, "upper"],
+  [-38.92, 9.43, -34.39, 0.35, "upper"],
+  [-12.65, 9.679, -51.73, 0.12, "upper"],
+  [-6.65, 9.43, -52.93, 0.32, "upper"],
+  [31.53, 9.43, 23.43, 0.31, "upper"],
+  [-39.65, 9.43, 9.29, 0.17, "upper"],
+  [-13.07, 9.43, -43, 0.27, "upper"]
+];
+
 // src/stone/world/plan.ts
 var on13 = (r, az) => polar(C1, r, az);
 var tenth = ([x, z]) => [+x.toFixed(2), +z.toFixed(2)];
@@ -1554,7 +1643,7 @@ var DAWN_SILLS = [
 var DAWN_BOWLS = [...DAWN_RIM, ...DAWN_SILLS];
 var MOON_BOWLS = [[-36.91, 1.33, -116.54, 0.6], [-46.31, 1.33, -101.5, 0.7], [-49.8, 1.33, -85.62, 0.6], [-47.56, 1.33, -68.02, 0.65], ...alongWater("moon", [0.31], 0.9)];
 var ALTAR_BOWLS = [[-0.78, 0.06, -4.8, 0.5], [-0.41, 0.06, -4.71, 0.6], [0.02, 0.06, -4.68, 0.6], [0.4, 0.06, -4.7, 0.6], [0.79, 0.06, -4.79, 0.5], [-0.88, 3.087, M.z - MONO.cella + 0.18, 0.5], [0.88, 3.087, M.z - MONO.cella + 0.18, 0.5], [-3.655, 1.46, M.z - 0.215, 0.6], [3.655, 1.46, M.z + 0.22, 0.6]];
-var DIYAS = [...TIER_DIYAS, ...FLANK_DIYAS.map((d) => d.at), ...ALTAR_BOWLS, ...WALK_BOWLS.map(([x, y, z]) => [x, y, z, 0.2]), ...DAWN_BOWLS, ...MOON_BOWLS];
+var DIYAS = [...TIER_DIYAS, ...FLANK_DIYAS.map((d) => d.at), ...ALTAR_BOWLS, ...WALK_BOWLS.map(([x, y, z]) => [x, y, z, 0.2]), ...DAWN_BOWLS, ...MOON_BOWLS, ...NIGHT_BOWLS.map(([x, y, z, k]) => [x, y, z, k])];
 {
   const q = moat(MONO.moatIn - 0.3), L = q.map((a, i) => {
     const b = q[(i + 1) % q.length];
@@ -1567,7 +1656,11 @@ var DIYAS = [...TIER_DIYAS, ...FLANK_DIYAS.map((d) => d.at), ...ALTAR_BOWLS, ...
     if (z < MONO.z || Math.abs(x) > MONO.bridge + 0.4) DIYAS.push([x, 0, z]);
   }
 }
-for (const d of DIYAS) FLAMES.push([d[0], d[1] + 0.13, d[2], 0.42]);
+var CARVED_BOWLS = { upper: WALK_BOWLS, dawn: DAWN_BOWLS, moon: MOON_BOWLS, sanctum: ALTAR_BOWLS.filter((b) => b[1] > 1), court: DIYAS.filter((d) => d[1] === 0 && Math.hypot(d[0] - C1[0], d[2] - C1[1]) < MONO.moatOut * Math.SQRT2) };
+{
+  const small = new Map(NIGHT_BOWLS.map(([x, y, z, k]) => [`${x} ${y} ${z}`, 0.28 + 0.14 * k]));
+  for (const d of DIYAS) FLAMES.push([d[0], d[1] + 0.13, d[2], small.get(`${d[0]} ${d[1]} ${d[2]}`) ?? 0.42]);
+}
 var SLOTS = [];
 var slot = (id, zone, x, z, yaw, stand = "plinth", r = 0.42, y = stand === "plinth" ? 1 : stand === "low" ? 0.45 : stand === "altar" ? 1.1 : stand === "wall" ? 1.15 : 0.12, sunk = 0) => SLOTS.push({ id, zone, x, z, yaw, stand, y, r, ...sunk && { sunk } });
 slot("sanctum-1", "sanctum", 0, M.z - 1.9, 180, "altar", 0.8);
@@ -3542,7 +3635,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "9828eed2fff2d58abb1496c31c4bc812407908a0" }),
+    about: Object.freeze({ museum: "stone", commit: "8f039ceed7e47830bb7ac0a584df2a94544b47cd" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

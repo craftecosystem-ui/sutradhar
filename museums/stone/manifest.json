@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
   "ref": "main",
-  "commit": "9828eed2fff2d58abb1496c31c4bc812407908a0",
-  "digest": "427cd82d011483a8567cf2faf23dfa141e9f3432d20d8cc02489e4c8c7b57469"
+  "commit": "8f039ceed7e47830bb7ac0a584df2a94544b47cd",
+  "digest": "1a7e430f87139b100af7b24edbb31d661dc81e4f7d97e46c955be10c7ac1fc70"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -99,7 +99,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 955,
+        "line": 966,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
        }
       ]
@@ -120,7 +120,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1856,
+        "line": 1878,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -141,7 +141,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1856,
+        "line": 1878,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -155,7 +155,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":962,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
+     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":973,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
     },
     {
      "path": "tint",
@@ -169,7 +169,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 961,
+        "line": 972,
         "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
        }
       ]

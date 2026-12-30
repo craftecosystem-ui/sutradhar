@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
   "ref": "main",
-  "commit": "7e915332c3ada1b95f9c3c36bfbde66ee1398849",
-  "digest": "ed6c6ca62ce383db79d0824fdbd10675e78f4d3404a1391fcd786152fe80e55e"
+  "commit": "328818cbb7801f462df65582b9dc8184ac954c90",
+  "digest": "57d3cdc7d083cc1ac0a10c880218609bc558d65938423b1626c738c5a5a92b72"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -101,7 +101,7 @@
       "readBy": [
        {
         "file": "museum/src/metal/engine/works.ts",
-        "line": 166,
+        "line": 169,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, k = pc.height / (q.height || pc.height); if (!spin) { const m = middleOf(slot, q.dims && [q.dims.w * k, q.dims.h * k, q.dims.d * k], q.tall, pc.turn, "
        }
       ]
@@ -169,13 +169,13 @@
      "label": "Stops",
      "control": "list",
      "group": "Words",
-     "help": "Between 2 and 80. The first is at 0 seconds.",
+     "help": "Between 2 and 240. The first is at 0 seconds.",
      "required": true,
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 24,
-       "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; this.pace = 1; this.waited = 0; "
+       "line": 74,
+       "text": "show(from = 0, then: (() => void) | null = null) { this.tour = true; from = this.from(from) ?? 0; this.weather = { was: weatherOf(get()), now: weatherOf(get()) }; this.hours = true; this.begin(from, K"
       }
      ]
     },
@@ -192,8 +192,73 @@
      "readBy": [
       {
        "file": "museum/src/metal/engine/film.ts",
-       "line": 36,
-       "text": "let hr: Hour | null = null /* a film that names no hour is shown at the one the visitor has */; for (let k = 0; k <= i; k++) if (KEYS[k].hour) hr = KEYS[k].hour!"
+       "line": 106,
+       "text": "let hr: Hour | null = null, sky: Weather | null = null; for (let k = 0; k < KEYS.length && KEYS[k].t <= this.t; k++) { if (KEYS[k].hour) hr = KEYS[k].hour!; if (KEYS[k].sky) sky = KEYS[k].sky! }"
+      }
+     ]
+    },
+    {
+     "path": "stops[].sky",
+     "label": "Weather turns to",
+     "control": "choice",
+     "group": "Light",
+     "options": [{"value":"clear","label":"Clear"},{"value":"rain","label":"Rain"},{"value":"storm","label":"Storm"}],
+     "readBy": [
+      {
+       "file": "museum/src/metal/engine/film.ts",
+       "line": 106,
+       "text": "let hr: Hour | null = null, sky: Weather | null = null; for (let k = 0; k < KEYS.length && KEYS[k].t <= this.t; k++) { if (KEYS[k].hour) hr = KEYS[k].hour!; if (KEYS[k].sky) sky = KEYS[k].sky! }"
+      }
+     ]
+    },
+    {
+     "path": "stops[].cut",
+     "label": "Jumps here, without a way",
+     "control": "switch",
+     "group": "Rules",
+     "readBy": [
+      {
+       "file": "museum/src/metal/engine/film.ts",
+       "line": 98,
+       "text": "private from(t: number): number | null { while (!this.open(t)) { let k = 0; while (k < KEYS.length && !(KEYS[k].cut && KEYS[k].t > t)) k++; if (k === KEYS.length) return null; t = KEYS[k].t } return t"
+      }
+     ]
+    },
+    {
+     "path": "stops[].gong",
+     "label": "The gong stands at",
+     "control": "choice",
+     "group": "Place",
+     "help": "Between two stops with different storeys it rides.",
+     "options": [
+      {"value":"fire","label":"Fire"},
+      {"value":"mouth","label":"Mouth"},
+      {"value":"house","label":"House"},
+      {"value":"market","label":"Market"},
+      {"value":"field","label":"Field"},
+      {"value":"voice","label":"Voice"},
+      {"value":"body","label":"Body"},
+      {"value":"sky","label":"Sky"},
+      {"value":"lamp","label":"Lamp"}
+     ],
+     "readBy": [
+      {
+       "file": "museum/src/metal/content/course.ts",
+       "line": 26,
+       "text": "if (k.gong === undefined) return; const a = stops[was]; const from = was; was = i; if (!a || a.gong === k.gong || pieceOf(stops, i)[0] > from) return"
+      }
+     ]
+    },
+    {
+     "path": "stops[].strike",
+     "label": "The gong is struck",
+     "control": "switch",
+     "group": "Rules",
+     "readBy": [
+      {
+       "file": "museum/src/metal/engine/film.ts",
+       "line": 160,
+       "text": "if (this.t > was) for (const k of KEYS) if (k.strike && k.t > was && k.t <= this.t) tell({ k: 'struck' })"
       }
      ]
     }
@@ -9257,8 +9322,8 @@
    "readBy": [
     {
      "file": "museum/src/metal/engine/film.ts",
-     "line": 24,
-     "text": "play(from = 0, to = KEYS[KEYS.length - 1].t, then: (() => void) | null = null) { this.t = from; this.end = to; this.playing = true; this.then = then; this.hour = null; this.pace = 1; this.waited = 0; "
+     "line": 74,
+     "text": "show(from = 0, then: (() => void) | null = null) { this.tour = true; from = this.from(from) ?? 0; this.weather = { was: weatherOf(get()), now: weatherOf(get()) }; this.hours = true; this.begin(from, K"
     }
    ]
   },
@@ -9439,7 +9504,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 126,
+     "line": 130,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -9450,7 +9515,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 126,
+     "line": 130,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]

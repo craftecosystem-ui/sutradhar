@@ -4,10 +4,10 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 
 | Museum | Read at | Lines | Can be changed today | After its release | Not, with the reason | Open: no control and no reason | Of those that can: some reach still wanted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| clay | 08caa26 | 1543 | 1524 | 0 | 19 | 0 | 15 |
-| hand-block | e50d740 | 1127 | 1110 | 0 | 17 | 0 | 7 |
-| metal | 7e91533 | 1231 | 1199 | 0 | 32 | 0 | 3 |
-| stone | 9828eed | 1883 | 1853 | 0 | 30 | 0 | 0 |
+| clay | 59ad15e | 1543 | 1524 | 0 | 19 | 0 | 15 |
+| hand-block | ef3e461 | 1128 | 1111 | 0 | 17 | 0 | 7 |
+| metal | 328818c | 1236 | 1204 | 0 | 32 | 0 | 3 |
+| stone | 8f039ce | 1884 | 1854 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -21,13 +21,13 @@ A line is a kind of thing: “Title (artwork)” is one line and is changed in e
 | Walking and camera | 0 of 18 | 0 of 16 | 0 of 17 | 0 of 18 |
 | Quality | 0 of 8 | 0 of 10 | 0 of 9 | 0 of 10 |
 | Sound | 0 of 17 | 0 of 13 | 0 of 17 | 0 of 17 |
-| Walks and films | 0 of 24 | 0 of 17 | 0 of 43 | 0 of 94 |
+| Walks and films | 0 of 24 | 0 of 17 | 0 of 47 | 0 of 94 |
 | Games, stations, workshop | 0 of 2 | 0 of 0 | 0 of 4 | 0 of 12 |
 | Map and menu | 0 of 5 | 0 of 5 | 0 of 11 | 0 of 11 |
 | Home page and door | 0 of 160 | 0 of 142 | 0 of 176 | 0 of 237 |
 | Bazaar | 0 of 12 | 0 of 12 | 0 of 37 | 0 of 45 |
 | Visitors | 0 of 24 | 0 of 24 | 0 of 18 | 0 of 18 |
-| Languages | 0 of 865 | 0 of 655 | 0 of 811 | 0 of 1324 |
+| Languages | 0 of 865 | 0 of 656 | 0 of 812 | 0 of 1325 |
 | Search engines and sharing | 0 of 5 | 0 of 5 | 0 of 5 | 0 of 5 |
 | Look | 0 of 9 | 0 of 9 | 0 of 9 | 0 of 9 |
 
@@ -287,7 +287,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.turnReveal` | The light changes as one turns into the court (spectacle) | true | exhibition, work |  | yes | src/museum/lighting/atmosphere/turn.ts:123 |
 | `objects.props.music` | Loudness of the music (spectacle) | 0.6 | exhibition, work | room | yes | src/museum/spectacle/music.ts:318 |
 | `objects.props.ambience` | Loudness of the background sound (spectacle) | 0.8 | exhibition, work | room, hour | yes | src/museum/media/soundscape.ts:742 |
-| `objects.props.layoutEpoch` | Building it was placed in (spectacle) | 2 |  |  | The museum writes it itself, to know a record that was placed in an older building. | src/museum/content/content.ts:94 |
+| `objects.props.layoutEpoch` | Building it was placed in (spectacle) | 2 |  |  | The museum writes it itself, to know a record that was placed in an older building. | src/museum/content/content.ts:95 |
 | `objects.props.shaft` | Sunbeam through the roof (oculus light) | true | exhibition, work | room, hour | yes | src/museum/lighting/atmosphere/SunShaft.tsx:54 |
 | `objects.props.shaftStrength` | Strength of the sunbeam (oculus light) | 1 | exhibition, work | room, hour | yes | src/museum/lighting/atmosphere/SunShaft.tsx:53 |
 | `objects.props.motes` | Dust in the sunbeam (oculus light) | true | exhibition, work | room, hour | yes | src/museum/spectacle/mounts/atmosphere.tsx:59 |
@@ -301,8 +301,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.beacon` | The great lamp on the roof (diya field) | true | exhibition, work |  | yes | src/museum/lighting/atmosphere/Beacon.tsx:174 |
 | `objects.props.akashDeep` | The sky lamp on its pole (diya field) | true | exhibition, work |  | yes | src/museum/lighting/atmosphere/Beacon.tsx:80 |
 | `objects.props.slug` | Which model (sourced model) |  | exhibition, work |  | yes | src/museum/models/SceneObjects.tsx:57 |
-| `objects.props.finish.sourced-model` | Surface (sourced model) | asis | exhibition, work |  | yes | src/museum/models/sourcedModel.tsx:313 |
-| `objects.props.lod` | Lighter model from afar (sourced model) | true | exhibition, work |  | yes | src/museum/models/sourcedModel.tsx:316 |
+| `objects.props.finish.sourced-model` | Surface (sourced model) | asis | exhibition, work |  | yes | src/museum/models/sourcedModel.tsx:317 |
+| `objects.props.lod` | Lighter model from afar (sourced model) | true | exhibition, work |  | yes | src/museum/models/sourcedModel.tsx:320 |
 | `objects.props.height.ayyanar-horse` | Height (ayyanar horse) | 4.2 | exhibition, work |  | yes | src/museum/models/ayyanarHorse.tsx:369 |
 | `objects.props.paint` | Paint (ayyanar horse) | weathered | exhibition, work |  | yes | src/museum/models/ayyanarHorse.tsx:370 |
 | `objects.props.seed.ayyanar-horse` | Variation (ayyanar horse) | 1 | exhibition, work |  | yes | src/museum/models/ayyanarHorse.tsx:372 |
@@ -399,7 +399,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.arrive` | Where one arrives | as built | room |  | yes | src/museum/sutradhar/rooms.ts:14 |
 | `rooms.water` | Waves on the water | 1 | museum, exhibition, room |  | yes | src/museum/models/waterRill.tsx:93 |
 | `rooms.turn` | Turned on arriving by | 0 | room |  | yes | src/museum/sutradhar/rooms.ts:15 |
-| `rooms.order` | Order of the rooms on the page to read | as one walks | museum, exhibition |  | yes | app/guide/guideData.ts:122 |
+| `rooms.order` | Order of the rooms on the page to read | as one walks | museum, exhibition |  | yes | app/guide/guideData.ts:123 |
 | `rooms.doors` | Doors open or closed | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/museum/config/layout.ts:866 |
 | `rooms.signs` | Signs in a room | as built |  |  | They carry the name of the room they lead to and follow it when it is changed. | src/museum/exhibits/WallGraphics.tsx:221 |
 | `rooms.limits` | Where one can walk | as built |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | src/museum/navigation/collision.ts:23 |
@@ -508,7 +508,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tour.stops` | Stops (guided tour) | as the code has it | exhibition |  | yes | src/museum/content/content.ts:142 |
+| `tour.stops` | Stops (guided tour) | as the code has it | exhibition |  | yes | src/museum/content/content.ts:151 |
 | `tour.stops.id` | Id (guided tour) | its own in each | exhibition |  | yes | src/museum/config/accents.ts:27 |
 | `tour.stops.place` | Where one is (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/objects.ts:328 |
 | `tour.stops.title` | Title (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/amenities.ts:32 |
@@ -565,7 +565,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `exhibitions.slug` | Web address (exhibition) | its own in each | museum |  | yes | src/museum/config/grandObjects/crafts.ts:109 |
 | `exhibitions.status` | Who can visit (exhibition) | its own in each | museum |  | yes | src/museum/content/exhibition.ts:14 |
 | `exhibitions.sort` | Order in lists (exhibition) | its own in each | museum |  | yes | src/museum/content/artisans.ts:28 |
-| `exhibitions.theme.accent` | Accent colour (exhibition) | the museum’s own colour | museum |  | yes | src/museum/content/content.ts:143 |
+| `exhibitions.theme.accent` | Accent colour (exhibition) | the museum’s own colour | museum |  | yes | src/museum/content/content.ts:152 |
 | `home.news` | Notice above everything | none | museum, exhibition, lang |  | yes | app/landing/homePage.ts:21 |
 | `home.newsFrom` | Notice from | at once | museum, exhibition |  | yes | app/landing/homePage.ts:22 |
 | `home.newsUntil` | Notice until | it is taken away | museum, exhibition |  | yes | app/landing/homePage.ts:22 |
@@ -646,7 +646,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `visitors.counting` | Visits are counted | true | museum, exhibition |  | yes | src/museum/analytics/tracker.ts:188 |
 | `visitors.countingDays` | Days for which counts are kept | 0 | museum, exhibition |  | yes | src/server/handlers/curatorAnalytics.ts:322 |
 | `visitors.answer` | Answers to comments | as built |  |  | It is done at each comment, on Visitors, and is not a value of the museum. | src/server/handlers/comments.ts:143 |
-| `visitors.guidePage` | The museum as a page to read | as built |  |  | It is made from the rooms and works, so it follows every change by itself. | app/guide/guideData.ts:29 |
+| `visitors.guidePage` | The museum as a page to read | as built |  |  | It is made from the rooms and works, so it follows every change by itself. | app/guide/guideData.ts:30 |
 
 ### Languages
 
@@ -771,10 +771,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `artworks.placeholder` | Still needs content from the workshop (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:43 |
 | `artworks.metadata` | Other facts (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:93 |
 | `artworks.alt` | In words, for people who cannot see it (artwork) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:64 |
-| `artworks.spotlight.enabled` | Has its own light (artwork) | true | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:214 |
-| `artworks.spotlight.intensity` | Strength of its light (artwork) | the same as every picture | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:220 |
-| `artworks.spotlight.spread` | Width of its light (artwork) | 1 | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:218 |
-| `artworks.label` | Has its own label on the wall (artwork) | true | exhibition, work | lang | yes | src/museum/exhibits/Artwork.tsx:261 |
+| `artworks.spotlight.enabled` | Has its own light (artwork) | true | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:215 |
+| `artworks.spotlight.intensity` | Strength of its light (artwork) | the same as every picture | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:221 |
+| `artworks.spotlight.spread` | Width of its light (artwork) | 1 | exhibition, work |  | yes | src/museum/exhibits/Artwork.tsx:219 |
+| `artworks.label` | Has its own label on the wall (artwork) | true | exhibition, work | lang | yes | src/museum/exhibits/Artwork.tsx:262 |
 | `exhibits.title` | Title (exhibit) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:56 |
 | `exhibits.tradition` | Tradition (exhibit) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:48 |
 | `exhibits.artworkId` | Shown together with (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/exhibits.ts:24 |
@@ -818,22 +818,22 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `videos.placeholder` | Still needs content from the workshop (video) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:43 |
 | `videos.alt` | In words, for people who cannot see it (video) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:64 |
 | `videos.curveDeg` | Bend of a curved screen (video) | 30 | exhibition, work |  | yes | src/museum/media/screenMath.ts:25 |
-| `videos.audio.mode` | Sound (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:515 |
-| `videos.audio.volume` | Loudness (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:615 |
-| `videos.audio.refDistance` | Full loudness within (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:615 |
-| `videos.audio.rolloff` | How fast it fades with distance (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:615 |
-| `videos.audio.maxDistance` | Fades until (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:615 |
-| `videos.audio.speakers` | Places of the loudspeakers (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:614 |
+| `videos.audio.mode` | Sound (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:516 |
+| `videos.audio.volume` | Loudness (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:616 |
+| `videos.audio.refDistance` | Full loudness within (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:616 |
+| `videos.audio.rolloff` | How fast it fades with distance (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:616 |
+| `videos.audio.maxDistance` | Fades until (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:616 |
+| `videos.audio.speakers` | Places of the loudspeakers (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:615 |
 | `videos.audio.channels` | Channels in the file (video) | what the file says | exhibition, work |  | yes | src/museum/media/videoAudio.ts:231 |
 | `videos.audio.reverb` | Echo of the room (video) | its own in each | exhibition, work |  | yes | src/museum/media/videoAudio.ts:133 |
-| `videos.lightSpill` | The screen lights the room (video) | only a curved screen does | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:651 |
-| `videos.activationDistance` | Plays when somebody is within (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:448 |
-| `videos.zone` | Plays while somebody is in (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:447 |
-| `videos.kind` | Hangs or stands (video) | wall | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:91 |
+| `videos.lightSpill` | The screen lights the room (video) | only a curved screen does | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:652 |
+| `videos.activationDistance` | Plays when somebody is within (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:449 |
+| `videos.zone` | Plays while somebody is in (video) | its own in each | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:448 |
+| `videos.kind` | Hangs or stands (video) | wall | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:92 |
 | `videos.stand.x` | Its stand, east (video) | its own in each | exhibition, work |  | yes | src/museum/media/screenMath.ts:16 |
 | `videos.stand.z` | Its stand, south (video) | its own in each | exhibition, work |  | yes | src/museum/media/screenMath.ts:16 |
 | `videos.stand.rotationDeg` | Its stand turned by (video) | its own in each | exhibition, work |  | yes | src/museum/media/screenMath.ts:16 |
-| `videos.cropAspect` | Width of the upright picture for a height of 1 (portrait) | 0.5625 | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:91 |
+| `videos.cropAspect` | Width of the upright picture for a height of 1 (portrait) | 0.5625 | exhibition, work |  | yes | src/museum/media/VideoScreen.tsx:92 |
 | `objects.title` | Title (object) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:56 |
 | `objects.description` | Description (object) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:41 |
 | `objects.kind` | Built-in model (object) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:57 |
@@ -846,8 +846,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.inspectable` | Can be turned round in the viewer (object) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:167 |
 | `objects.placeholder` | Still needs content from the workshop (object) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:43 |
 | `objects.alt` | In words, for people who cannot see it (object) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:64 |
-| `objects.height` | Height (object) | the height of its built-in model | exhibition, work |  | yes | src/museum/models/SceneObjects.tsx:63 |
-| `objects.footprint` | Room it takes on the floor: along x and z in metres (object) | its own in each | exhibition, work |  | yes | src/museum/architecture/Wings.tsx:305 |
+| `objects.height` | Height (object) | the height of its built-in model | exhibition, work |  | yes | src/museum/models/SceneObjects.tsx:64 |
+| `objects.footprint` | Room it takes on the floor: along x and z in metres (object) | its own in each | exhibition, work |  | yes | src/museum/architecture/Wings.tsx:318 |
 | `objects.artisanId` | Maker (object) | its own in each | exhibition, work |  | yes | app/guide/page.tsx:256 |
 | `objects.links` | Links in its panel (object) | its own in each | exhibition, work |  | yes | src/museum/models/library.tsx:397 |
 | `objects.links.label` | Words of the link (object) | its own in each | exhibition, work |  | yes | src/museum/models/library.tsx:397 |
@@ -863,7 +863,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.cloths` | Cloths (drying line) | 4 | exhibition, work |  | yes | src/museum/models/courtyard.tsx:80 |
 | `objects.props.images` | Cloth images (drying line) | its own in each | exhibition, work |  | yes | src/museum/models/courtyard.tsx:81 |
 | `objects.props.motif.carving-bench` | Block being carved (carving bench) | star-lattice | exhibition, work |  | yes | src/museum/models/workshop.tsx:53 |
-| `objects.props.width` | Cloth width (textile banner) | 1.3 | exhibition, work |  | yes | src/museum/models/SceneObjects.tsx:48 |
+| `objects.props.width` | Cloth width (textile banner) | 1.3 | exhibition, work |  | yes | src/museum/models/SceneObjects.tsx:49 |
 | `objects.props.cable` | Cable drop (textile banner) | 0.4 | exhibition, work |  | yes | src/museum/models/atrium.tsx:25 |
 | `objects.props.image` | Printed cloth image (textile banner) | its own in each | exhibition, work |  | yes | src/museum/models/atrium.tsx:26 |
 | `objects.props.seats` | Seats (theatre seating) | 8 | exhibition, work |  | yes | src/museum/models/atrium.tsx:215 |
@@ -880,11 +880,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.pins` | Craft cluster pins (map wall) | its own in each | exhibition, work | lang | yes | src/museum/models/mapWall.tsx:361 |
 | `objects.props.motifs` | Blocks shown (vitrine) | rosette,diamond,leaf-trail | exhibition, work |  | yes | src/museum/models/display.tsx:33 |
 | `objects.props.cover` | Glass cover (pedestal) | false | exhibition, work |  | yes | src/museum/models/display.tsx:95 |
-| `objects.props.cols` | Columns (visitors wall) | 8 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:313 |
-| `objects.props.rows` | Rows (visitors wall) | 3 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:314 |
-| `objects.props.width.visitors-wall` | Wall width (visitors wall) | 6.2 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:315 |
-| `objects.props.bottom.visitors-wall` | Bottom edge height (visitors wall) | 1 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:316 |
-| `objects.props.title.visitors-wall` | Title (visitors wall) | The Visitors’ Wall | exhibition, work |  | yes | src/museum/models/printStudio.tsx:318 |
+| `objects.props.cols` | Columns (visitors wall) | 8 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:314 |
+| `objects.props.rows` | Rows (visitors wall) | 3 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:315 |
+| `objects.props.width.visitors-wall` | Wall width (visitors wall) | 6.2 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:316 |
+| `objects.props.bottom.visitors-wall` | Bottom edge height (visitors wall) | 1 | exhibition, work |  | yes | src/museum/models/printStudio.tsx:317 |
+| `objects.props.title.visitors-wall` | Title (visitors wall) | The Visitors’ Wall | exhibition, work |  | yes | src/museum/models/printStudio.tsx:319 |
 | `objects.props.seat` | Seat height (splat) | 0.6 | exhibition, work |  | yes | src/museum/models/artisan.tsx:211 |
 | `objects.props.tableHeight` | Table height (splat) | 0.86 | exhibition, work |  | yes | src/museum/models/artisan.tsx:212 |
 | `objects.props.reach` | Reach to the table (splat) | 0.42 | exhibition, work |  | yes | src/museum/models/artisan.tsx:213 |
@@ -916,7 +916,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.props.logo` | Logo (credits panel) | /brand/dc-handicrafts.png | exhibition, work |  | yes | src/museum/models/credits.tsx:23 |
 | `works.approach` | A click on a work walks up to it | true | museum, exhibition |  | yes | src/museum/navigation/focus.ts:14 |
 | `works.prompt` | Name of the work one stands at | true | museum, exhibition |  | yes | src/museum/ui/ProximityPrompt.tsx:23 |
-| `works.closer` | Looking closely | true | museum, exhibition |  | yes | src/museum/state/store.ts:162 |
+| `works.closer` | Looking closely | true | museum, exhibition |  | yes | src/museum/state/store.ts:164 |
 | `works.listen` | “Listen” at every work | false | museum, exhibition |  | yes | src/museum/ui/Listen.tsx:48 |
 | `works.share` | Sharing a work | true | museum, exhibition |  | yes | src/museum/share/ShareButton.tsx:58 |
 | `works.shown` | Shown | true | work |  | yes | src/museum/sutradhar/works.ts:20 |
@@ -926,8 +926,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `works.related` | Works that belong with it | none | work |  | yes | src/museum/sutradhar/works.ts:41 |
 | `works.sale` | Where it can be bought | not for sale | work |  | yes | src/museum/ui/InfoPanel.tsx:195 |
 | `works.spoken` | Recording of its text | the recording in its record, if there is one | work, lang |  | yes | src/museum/ui/Listen.tsx:28 |
-| `works.labelSide` | Side of a picture’s label | right | museum, exhibition, room, work |  | yes | src/museum/exhibits/Artwork.tsx:250 |
-| `works.labelSize` | Size of the labels | 1 | museum, exhibition, room, work |  | yes | src/museum/exhibits/Artwork.tsx:251 |
+| `works.labelSide` | Side of a picture’s label | right | museum, exhibition, room, work |  | yes | src/museum/exhibits/Artwork.tsx:251 |
+| `works.labelSize` | Size of the labels | 1 | museum, exhibition, room, work |  | yes | src/museum/exhibits/Artwork.tsx:252 |
 | `works.frameWidth` | Width of the frames | 1 | museum, exhibition, room, work |  | yes | src/museum/sutradhar/works.ts:49 |
 | `works.matWidth` | Width of the card inside the frames | 1 | museum, exhibition, room, work |  | yes | src/museum/sutradhar/works.ts:49 |
 | `works.frameColour` | Colour of the frames | as made | museum, exhibition, room, work |  | yes | src/museum/sutradhar/works.ts:49 |
@@ -963,7 +963,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `light.warmth` | Warmth of the lamps | 0 | museum, exhibition, room, work, hour |  | yes | src/museum/sutradhar/lamps.ts:35 |
 | `light.width` | Width of the lamps’ light | 1 | museum, exhibition, room, work |  | yes | src/museum/sutradhar/lamps.ts:36 |
 | `light.fill` | Soft light in the rooms | 1 | museum, exhibition, room, hour |  | yes | src/museum/lighting/Lighting.tsx:80 |
-| `light.hour` | Hour at the start | midday | museum, exhibition |  | yes | src/museum/state/store.ts:170 |
+| `light.hour` | Hour at the start | midday | museum, exhibition |  | yes | src/museum/state/store.ts:172 |
 | `light.turned` | The sun and the moon turned by | 0 | museum, exhibition, hour |  | yes | src/museum/lighting/timeOfDayState.ts:35 |
 | `sky.hourChoice` | A visitor can choose the hour | true | museum, exhibition |  | yes | src/museum/sutradhar/hours.ts:5 |
 | `sky.hours` | Hours a visitor can choose | all five | museum, exhibition |  | yes | src/museum/sutradhar/hours.ts:6 |
@@ -983,12 +983,12 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `walking.speed` | Walking | 1.35 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:26 |
 | `walking.run` | Running | 2.3 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:27 |
 | `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:28 |
-| `walking.look` | How fast one looks round | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:210 |
+| `walking.look` | How fast one looks round | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:217 |
 | `walking.wide` | How much one sees at once | 58 | museum, exhibition |  | yes | src/museum/sutradhar/values.ts:29 |
-| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:71 |
-| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:82 |
-| `walking.soft` | Softness of starting and stopping | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:264 |
-| `walking.turnKeys` | Speed of turning with the arrow keys | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:210 |
+| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:72 |
+| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/museum/navigation/WalkFloor.tsx:85 |
+| `walking.soft` | Softness of starting and stopping | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:271 |
+| `walking.turnKeys` | Speed of turning with the arrow keys | 1 | museum, exhibition |  | yes | src/museum/navigation/VisitorController.tsx:217 |
 | `walking.filmLength` | Length of the flight at the entrance | 11 | museum, exhibition |  | yes | src/museum/navigation/ArrivalFlight.tsx:186 |
 | `walking.touch` | Dead middle of the stick on a telephone | 0.08 | museum, exhibition |  | yes | src/museum/ui/TouchJoystick.tsx:65 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | yes | src/museum/utils/buzz.ts:12 |
@@ -1016,7 +1016,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sound.on` | Sound is on when one enters | false | museum, exhibition |  | yes | src/museum/state/store.ts:136 |
+| `sound.on` | Sound is on when one enters | false | museum, exhibition |  | yes | src/museum/state/store.ts:138 |
 | `sound.all` | Loudness of everything | 1 | museum, exhibition |  | yes | src/museum/media/audioEngine.ts:58 |
 | `sound.hush` | How far other sounds fall while a film is heard | 0.72 | museum, exhibition |  | yes | src/museum/media/audioEngine.ts:211 |
 | `sound.birds` | Birds | 1 | museum, exhibition, hour |  | yes | src/museum/media/soundscape/outdoor.ts:184 |
@@ -1121,7 +1121,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `makers.cluster` | Village or cluster (maker) | its own in each | museum, work | lang | yes | src/museum/content/artisans.ts:14 |
 | `makers.craft` | Craft (maker) | its own in each | museum, work | lang | yes | src/museum/config/panelTexts.ts:21 |
 | `makers.bio` | Their story (maker) | its own in each | museum, work | lang | yes | src/museum/content/artisans.ts:16 |
-| `makers.portrait` | Portrait (maker) | its own in each | museum, work |  | yes | src/museum/config/videos.ts:182 |
+| `makers.portrait` | Portrait (maker) | its own in each | museum, work |  | yes | src/museum/config/videos.ts:181 |
 | `makers.contact` | Contact (maker) | its own in each | museum, work |  | yes | src/museum/content/artisans.ts:19 |
 | `makers.website` | Website (maker) | its own in each | museum, work |  | yes | src/museum/content/artisans.ts:21 |
 | `makers.shopUrl` | Where to buy (maker) | its own in each | museum, work |  | yes | src/museum/content/artisans.ts:23 |
@@ -1135,16 +1135,16 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `visit.film` | Flight on arrival | true | museum, exhibition |  | yes | src/museum/navigation/ArrivalFlight.tsx:62 |
-| `visit.map` | Map at the start | wide | museum, exhibition |  | yes | src/museum/state/store.ts:106 |
+| `visit.map` | Map at the start | wide | museum, exhibition |  | yes | src/museum/state/store.ts:108 |
 | `visit.tour` | Buttons of the guided tour | true | museum, exhibition |  | yes | src/museum/ui/EntryScreen.tsx:303 |
 | `visit.trail` | Trail for families and schools | true | museum, exhibition |  | yes | src/museum/trail/TrailUI.tsx:114 |
 | `visit.photo` | Taking photographs | true | museum, exhibition |  | yes | src/museum/ui/HUD.tsx:279 |
 | `visit.headset` | Headset | true | museum, exhibition |  | yes | src/museum/xr/XRButtons.tsx:36 |
 | `visit.whole` | Button for the whole screen | true | museum, exhibition |  | yes | src/museum/ui/HUD.tsx:307 |
 | `visit.hints` | Hints after entering | true | museum, exhibition |  | yes | src/museum/ui/HelpOverlay.tsx:113 |
-| `ease.calm` | Calm motion from the start | false | museum, exhibition |  | yes | src/museum/a11y/A11yLayer.tsx:41 |
-| `ease.contrast` | Strong contrast from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:111 |
-| `ease.large` | Larger letters from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:111 |
+| `ease.calm` | Calm motion from the start | false | museum, exhibition |  | yes | src/museum/a11y/A11yLayer.tsx:43 |
+| `ease.contrast` | Strong contrast from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:113 |
+| `ease.large` | Larger letters from the start | false | museum, exhibition |  | yes | src/museum/state/store.ts:113 |
 | `visitors.comments` | Comments and guestbook | true | museum, exhibition |  | yes | src/museum/ui/Comments.tsx:56 |
 | `visitors.commentsHeld` | Comments wait until somebody has read them | false | museum, exhibition |  | yes | src/server/handlers/comments.ts:77 |
 | `visitors.commentsLongest` | Longest comment | 1000 | museum, exhibition |  | yes | src/museum/ui/Comments.tsx:57 |
@@ -1178,44 +1178,44 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `words.map.…` | 8 texts: “Floor plan” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:139 |
 | `words.rooms.…` | {room}: closed at present | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:144 |
 | `words.info.…` | 33 texts: “See also” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:145 |
-| `words.help.…` | 37 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:152 |
-| `words.hint.…` | 7 texts: “Drag to look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:190 |
-| `words.prompt.…` | 2 texts: “Tap for details” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:199 |
-| `words.kind.…` | 5 texts: “Textile” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:236 |
-| `words.tour.…` | 26 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:243 |
-| `words.auth.…` | 18 texts: “Visitor account” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:279 |
-| `words.social.…` | 21 texts: “Account: {name}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:297 |
-| `words.comments.…` | 14 texts: “Visitor notes” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:312 |
-| `words.live.…` | 36 texts: “Join the live gallery” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:330 |
-| `words.inspect.…` | 9 texts: “Close 3D viewer” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:337 |
-| `words.a11y.…` | 6 texts: “Now in {zone}.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:348 |
-| `words.guide.…` | 17 texts: “Museum guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:356 |
-| `words.site.…` | 4 texts: “Hand Block Printing” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:375 |
-| `words.partners.…` | Presented by | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:378 |
-| `words.unit.…` | 3 texts: “{n} mm” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:384 |
-| `words.ago.…` | 3 texts: “just now” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:387 |
-| `words.date.…` | {day} {month} {year} | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:390 |
-| `words.month.…` | 12 texts: “January” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:391 |
-| `words.stopped.…` | 5 texts: “Something went wrong while loading the gallery. Reloading usually fi…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:405 |
-| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:410 |
-| `words.nogl.…` | 5 texts: “This exhibition is a 3D walkthrough and needs 3D graphics, which thi…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:413 |
-| `words.said.…` | 31 texts: “Something went wrong. Please try again.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:420 |
-| `words.share.…` | 11 texts: “Share” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:450 |
-| `words.links.…` | 2 texts: “Links” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:461 |
-| `words.maker.…` | 17 texts: “Meet the maker” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:463 |
-| `words.expo.…` | 5 texts: “Exhibitions” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:470 |
-| `words.look.…` | 14 texts: “Examine closely: {title}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:473 |
-| `words.trail.…` | 26 texts: “Find the motifs” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:489 |
-| `words.vr.…` | 4 texts: “Enter VR” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:552 |
-| `words.ar.…` | 8 texts: “View in your space” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:556 |
-| `words.wall.…` | 7 texts: “A Map of Making” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:566 |
-| `words.panel.…` | 10 texts: “THE CRAFT” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:570 |
-| `words.exhibit.…` | Click to inspect in 3D | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:575 |
-| `words.film.…` | 3 texts: “Portrait film” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:576 |
-| `words.board.…` | 3 texts: “READING ROOM” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:579 |
-| `words.sign.…` | Wayfinding | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:582 |
-| `words.image.…` | IMAGE UNAVAILABLE | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:583 |
-| `words.print.…` | 88 texts: “Print it yourself” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:598 |
+| `words.help.…` | 38 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:152 |
+| `words.hint.…` | 7 texts: “Drag to look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:191 |
+| `words.prompt.…` | 2 texts: “Tap for details” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:200 |
+| `words.kind.…` | 5 texts: “Textile” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:237 |
+| `words.tour.…` | 26 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:244 |
+| `words.auth.…` | 18 texts: “Visitor account” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:280 |
+| `words.social.…` | 21 texts: “Account: {name}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:298 |
+| `words.comments.…` | 14 texts: “Visitor notes” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:313 |
+| `words.live.…` | 36 texts: “Join the live gallery” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:331 |
+| `words.inspect.…` | 9 texts: “Close 3D viewer” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:338 |
+| `words.a11y.…` | 6 texts: “Now in {zone}.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:349 |
+| `words.guide.…` | 17 texts: “Museum guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:357 |
+| `words.site.…` | 4 texts: “Hand Block Printing” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:376 |
+| `words.partners.…` | Presented by | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:379 |
+| `words.unit.…` | 3 texts: “{n} mm” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:385 |
+| `words.ago.…` | 3 texts: “just now” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:388 |
+| `words.date.…` | {day} {month} {year} | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:391 |
+| `words.month.…` | 12 texts: “January” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:392 |
+| `words.stopped.…` | 5 texts: “Something went wrong while loading the gallery. Reloading usually fi…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:406 |
+| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:411 |
+| `words.nogl.…` | 5 texts: “This exhibition is a 3D walkthrough and needs 3D graphics, which thi…” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:414 |
+| `words.said.…` | 31 texts: “Something went wrong. Please try again.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:421 |
+| `words.share.…` | 11 texts: “Share” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:451 |
+| `words.links.…` | 2 texts: “Links” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:462 |
+| `words.maker.…` | 17 texts: “Meet the maker” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:464 |
+| `words.expo.…` | 5 texts: “Exhibitions” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:471 |
+| `words.look.…` | 14 texts: “Examine closely: {title}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:474 |
+| `words.trail.…` | 26 texts: “Find the motifs” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:490 |
+| `words.vr.…` | 4 texts: “Enter VR” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:553 |
+| `words.ar.…` | 8 texts: “View in your space” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:557 |
+| `words.wall.…` | 7 texts: “A Map of Making” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:567 |
+| `words.panel.…` | 10 texts: “THE CRAFT” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:571 |
+| `words.exhibit.…` | Click to inspect in 3D | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:576 |
+| `words.film.…` | 3 texts: “Portrait film” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:577 |
+| `words.board.…` | 3 texts: “READING ROOM” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:580 |
+| `words.sign.…` | Wayfinding | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:583 |
+| `words.image.…` | IMAGE UNAVAILABLE | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:584 |
+| `words.print.…` | 88 texts: “Print it yourself” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:599 |
 | `words.page.…` | 3 texts: “Museum” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/more/pages.ts:3 |
 | `words.label.…` | 14 texts: “QR label” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/more/pages.ts:27 |
 
@@ -1262,7 +1262,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.slot` | Stands at (work) | its own in each | exhibition, work |  | yes | museum/src/server/handlers/stone.ts:102 |
 | `sculptures.height` | Height as shown (work) | its own in each | exhibition, work |  | yes | museum/src/museum/config/amenities.ts:19 |
 | `sculptures.real` | Real height (work) | its own in each | exhibition, work |  | yes | museum/src/admin/pages/stone/PieceEditor.tsx:159 |
-| `sculptures.turn` | Turn (work) | 0 | exhibition, work |  | yes | museum/src/metal/engine/works.ts:166 |
+| `sculptures.turn` | Turn (work) | 0 | exhibition, work |  | yes | museum/src/metal/engine/works.ts:169 |
 | `sculptures.visible` | On show (work) | its own in each | exhibition, work |  | yes | museum/src/server/pages.ts:25 |
 | `sculptures.held` | On hold (work) | its own in each | exhibition, work |  | yes | museum/src/admin/pages/content/stamps.ts:29 |
 | `sculptures.releaseNote` | Why the hold can be lifted (work) | its own in each | exhibition, work |  | yes | museum/src/admin/pages/stone/PieceEditor.tsx:181 |
@@ -1280,20 +1280,20 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `works.related` | Works that belong with it | none | work |  | yes | museum/src/metal/sutradhar/shown.ts:101 |
 | `works.sale` | Where it can be bought | nowhere, or the bazaar of the museum | work |  | yes | museum/src/metal/sutradhar/shown.ts:102 |
 | `pictures.focus` | Most important place of a picture | as made | work |  | yes | museum/src/metal/sutradhar/focus.ts:10 |
-| `works.picture` | Picture of a work | as built |  |  | Works here are vessels, bells and figures in the round. Each shows its own model, and its small pictures are made from it. | museum/src/metal/content/types.ts:9 |
-| `works.height` | Height at which it hangs or stands | as built |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | museum/src/metal/content/types.ts:9 |
-| `works.stand` | What it stands on or hangs in | as built |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | museum/src/metal/content/types.ts:9 |
-| `works.lampAngle` | Angle of its lamp | as built |  |  | The shadows a work throws on itself are drawn beforehand for the direction its lamp has now. From another side the light would fall through the metal. Its strength and warmth can be set. | museum/src/metal/engine/works.ts:48 |
+| `works.picture` | Picture of a work | as built |  |  | Works here are vessels, bells and figures in the round. Each shows its own model, and its small pictures are made from it. | museum/src/metal/content/types.ts:12 |
+| `works.height` | Height at which it hangs or stands | as built |  |  | It rests on a stand of the building, whose shadow is drawn beforehand. Another stand, under “Stands at”, gives another height. | museum/src/metal/content/types.ts:12 |
+| `works.stand` | What it stands on or hangs in | as built |  |  | The stands are part of the building, and their shadows are drawn beforehand. Another one is chosen under “Stands at” of the work. | museum/src/metal/content/types.ts:12 |
+| `works.lampAngle` | Angle of its lamp | as built |  |  | The shadows a work throws on itself are drawn beforehand for the direction its lamp has now. From another side the light would fall through the metal. Its strength and warmth can be set. | museum/src/metal/engine/works.ts:51 |
 | `works.labelSide` | Side on which its label stands | as built |  |  | No label stands in the room. The name comes up on the screen when one stands at the work, where nothing covers it. | museum/src/metal/ui/WorkLabel.tsx:37 |
 | `works.labelSize` | Size of its label | as built |  |  | No label stands in the room; the name comes up on the screen. Larger letters are set for the whole museum under Visitors. | museum/src/metal/ui/WorkLabel.tsx:37 |
-| `works.ahead` | How far ahead works are fetched | as built |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | museum/src/metal/engine/works.ts:47 |
+| `works.ahead` | How far ahead works are fetched | as built |  |  | The engine finds it by itself from the speed of the line, so that nothing unfinished is seen. | museum/src/metal/engine/works.ts:50 |
 
 ### Rooms
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | `rooms.light` | Brightness of the room | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:31 |
-| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, hour, quality |  | yes | museum/src/metal/engine/engine.ts:381 |
+| `rooms.exposure` | Exposure of the picture | 1 | museum, exhibition, room, hour, quality |  | yes | museum/src/metal/engine/engine.ts:404 |
 | `rooms.colour` | Warmth of the picture | 0 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:37 |
 | `rooms.lamps` | Strength of the lamps on the works | 1 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
 | `rooms.lampsWarmth` | Warmth of the lamps on the works | 0 | museum, exhibition, room, hour |  | yes | museum/src/metal/sutradhar/light.ts:39 |
@@ -1312,7 +1312,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.signs` | Signs in a room | as built |  |  | They carry the name of the room they lead to and follow it when it is changed. | museum/src/metal/ui/Signs.ts:14 |
 | `rooms.limits` | Where one can walk | as built |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | museum/src/metal/world/collide.ts:14 |
 | `rooms.building` | Shape and size of the rooms | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | museum/src/metal/world/plan.ts:29 |
-| `rooms.walls` | Colour and matter of walls and floors | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | museum/src/metal/engine/metal.ts:44 |
+| `rooms.walls` | Colour and matter of walls and floors | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | museum/src/metal/engine/metal.ts:46 |
 
 ### Sky and weather
 
@@ -1328,7 +1328,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | museum/src/metal/sutradhar/light.ts:74 |
 | `sky.moonPhase` | Phase of the moon | full | museum, exhibition |  | yes | museum/src/metal/sutradhar/light.ts:74 |
 | `sky.rain` | Visitors may choose rain and storm | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/shown.ts:77 |
-| `sky.weather` | Weather a visit begins with | clear | museum, exhibition |  | yes | museum/src/metal/ui/session.ts:145 |
+| `sky.weather` | Weather a visit begins with | clear | museum, exhibition |  | yes | museum/src/metal/ui/session.ts:149 |
 | `sky.hourChoice` | Visitors may choose the hour | as built |  |  | Every visitor may choose day, evening or night, always. The hour a visit begins in can be set. | museum/src/metal/ui/Menus.tsx:80 |
 | `sky.hours` | Which hours there are | as built |  |  | Day, evening and night. The light of each is drawn beforehand, so another hour needs a new drawing by the workshop. | museum/src/metal/ui/Menus.tsx:80 |
 | `sky.night` | How dark the night is | as built |  |  | The light of the night is drawn beforehand. “Brightness of the room” holds for every hour. | museum/src/metal/engine/hours.ts:62 |
@@ -1340,15 +1340,15 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | --- | --- | --- | --- | --- | --- | --- |
 | `walking.speed` | Speed of walking | 3.1 | museum, exhibition |  | yes | museum/src/metal/world/body.ts:103 |
 | `walking.run` | Speed of running | 5.9 | museum, exhibition |  | yes | museum/src/metal/world/body.ts:103 |
-| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:67 |
-| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:266 |
-| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:150 |
-| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | museum/src/metal/engine/walkto.ts:118 |
+| `walking.eyes` | Height of the eyes | 1.62 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:68 |
+| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:269 |
+| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:151 |
+| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | museum/src/metal/engine/walkto.ts:132 |
 | `walking.look` | Speed of looking round | 1 | museum, exhibition |  | yes | museum/src/metal/engine/pad.ts:18 |
-| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:248 |
-| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:278 |
-| `walking.jump` | Jumping | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:249 |
-| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:371 |
+| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:251 |
+| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:281 |
+| `walking.jump` | Jumping | true | museum, exhibition |  | yes | museum/src/metal/engine/visitor.ts:252 |
+| `walking.gong` | Speed of the gong that carries visitors | 1 | museum, exhibition |  | yes | museum/src/metal/engine/engine.ts:393 |
 | `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | yes | museum/src/metal/ui/Help.tsx:44 |
 | `walking.buzz` | Trembling of the telephone | true | museum, exhibition |  | yes | museum/src/metal/engine/buzz.ts:7 |
@@ -1366,9 +1366,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | museum/src/metal/engine/post.ts:48 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:58 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | yes | museum/src/metal/sutradhar/light.ts:60 |
-| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:52 |
-| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:52 |
-| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:52 |
+| `quality.shadows` | Shadows of the sun | as built |  |  | The shadows are drawn beforehand and cost nothing while one walks, so leaving them out would make the picture poorer and nothing faster. | museum/src/metal/engine/engine.ts:53 |
+| `quality.mirrors` | Reflections | as built |  |  | Metal is seen by what it reflects: without it every work would look like clay. What it reflects is drawn beforehand and is the same at each level. | museum/src/metal/engine/engine.ts:53 |
+| `quality.levels` | What else each level holds | as built |  |  | Shadow sheets, samples and the count of lamps are measured on slow computers; other numbers can empty the memory of a telephone. | museum/src/metal/engine/engine.ts:53 |
 
 ### Sound
 
@@ -1389,19 +1389,23 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sound.captions` | What is heard is written, from the start | false | museum, exhibition |  | yes | museum/src/metal/ui/prefs.ts:22 |
 | `sound.captionStay` | How long such a line stays | 4 | museum, exhibition |  | yes | museum/src/metal/sound/captions.ts:33 |
 | `sound.echo` | Visitors may hear their own voice in the gong | true | museum, exhibition | room | yes | museum/src/metal/sutradhar/pages.ts:39 |
-| `sound.hush` | How far everything falls while somebody speaks | 1 | museum, exhibition |  | yes | museum/src/metal/sound/index.ts:327 |
+| `sound.hush` | How far everything falls while somebody speaks | 1 | museum, exhibition |  | yes | museum/src/metal/sound/index.ts:328 |
 | `sound.quietHours` | When it is quiet | as built |  |  | No hour is quieter than another here; at night the crickets come to it. The loudness of each room can be set. | museum/src/metal/sound/index.ts:24 |
 
 ### Walks and films
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `film.stops` | Stops (film) | as the code has it | exhibition |  | yes | museum/src/metal/engine/film.ts:24 |
+| `film.stops` | Stops (film) | as the code has it | exhibition |  | yes | museum/src/metal/engine/film.ts:74 |
 | `film.stops.t` | At (film) | its own in each | exhibition |  | yes | museum/src/museum/config/grandObjects/crafts.ts:16 |
 | `film.stops.p` | Camera (film) | its own in each | exhibition |  | yes | museum/src/museum/config/diyas.ts:49 |
 | `film.stops.l` | Looks at (film) | its own in each | exhibition |  | yes | museum/src/server/handlers/deepzoom.ts:185 |
-| `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | yes | museum/src/admin/pages/stone/FilmEditor.tsx:43 |
-| `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:36 |
+| `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | yes | museum/src/admin/pages/stone/FilmEditor.tsx:44 |
+| `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:106 |
+| `film.stops.sky` | Weather turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:106 |
+| `film.stops.cut` | Jumps here, without a way (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:98 |
+| `film.stops.gong` | The gong stands at (film) | its own in each | exhibition |  | yes | museum/src/metal/content/course.ts:26 |
+| `film.stops.strike` | The gong is struck (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:160 |
 | `walks.on` | Offer the guided tour | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
 | `walks.main` | The short tour: its stops, and their order | all, as made | museum, exhibition |  | yes | museum/src/metal/tour/stops.ts:33 |
 | `walks.long` | The long tour: its stops | every ring, as made | museum, exhibition |  | yes | museum/src/metal/tour/long.ts:29 |
@@ -1504,7 +1508,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `front.top` | Back to top | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 | `front.scroll` | Scroll | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 | `front.facts.…` | 6 texts: “{n}, nearly all scanned from the real object” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
-| `front.about.…` | 5 texts: “A bell you can walk into.” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:743 |
+| `front.about.…` | 5 texts: “A bell you can walk into.” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:744 |
 | `front.spaces.…` | 6 texts: “Explore the rooms” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 | `front.rooms.…` | 3 texts: “High above the clouds you cross a bridge between two chains, and the…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
 | `front.exp.…` | 9 texts: “The experience” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/sutradhar/pages.ts:57 |
@@ -1607,58 +1611,58 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `words.cymbals.…` | 2 texts: “Touch the cymbals” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:132 |
 | `words.voice.…` | 6 texts: “Strike the near gong” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:133 |
 | `words.note.…` | 8 texts: “Sa” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:140 |
-| `words.help.…` | 38 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:150 |
-| `words.hint.…` | 10 texts: “to look” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:183 |
-| `words.more.…` | 21 texts: “Vibration” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:196 |
-| `words.prompt.…` | 3 texts: “Press [E] or click for details” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:198 |
-| `words.photo.…` | 21 texts: “Photo mode · [Enter] to capture · [Esc] to leave” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:201 |
-| `words.panel.…` | 8 texts: “The museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:207 |
-| `words.sky.…` | 4 texts: “Weather” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:215 |
-| `words.torch.…` | 2 texts: “Carry a lamp” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:219 |
-| `words.trouble.…` | 10 texts: “This browser cannot draw the museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:222 |
-| `words.canvas.…` | The museum in three dimensions. Arrow keys and W, A, S, D move you; … | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:232 |
-| `words.bar.…` | 5 texts: “Works” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:233 |
-| `words.sun.…` | 5 texts: “Where the sun stands” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:244 |
-| `words.near.…` | 3 texts: “Watch it being done” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:252 |
-| `words.ours.…` | 6 texts: “Made for this museum to show how a vessel is raised; not a historica…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:255 |
-| `words.jump.…` | Jump | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:259 |
-| `words.lamp.…` | 15 texts: “More light” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:260 |
-| `words.keys.…` | 5 texts: “Jump” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:264 |
-| `words.film.…` | 6 texts: “Play” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:266 |
-| `words.work.…` | 19 texts: “Read” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:272 |
-| `words.sheet.…` | 2 texts: “Close” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:318 |
-| `words.count.…` | 8 texts: “1 work” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:321 |
-| `words.works.…` | 11 texts: “The works” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:331 |
-| `words.todo.…` | 7 texts: “To do” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:342 |
-| `words.station.…` | 3 texts: “Laying out the tools” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:349 |
-| `words.pass.…` | 14 texts: “Your passport” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:352 |
-| `words.mark.…` | 18 texts: “Founders’ marks” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:373 |
-| `words.tip.…` | 8 texts: “Stand in one of the eight bells and press B. It is struck, and the b…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:391 |
-| `words.lang.…` | 2 texts: “This translation is a first draft, made by machine. No fluent reader…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:400 |
-| `words.link.…` | Link copied | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:419 |
-| `words.card.…` | 25 texts: “A card to share” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:423 |
-| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:443 |
-| `words.book.…` | 13 texts: “Guest book” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:451 |
-| `words.live.…` | 45 texts: “Other visitors” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:464 |
-| `words.ar.…` | 10 texts: “See it in your own room” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:503 |
-| `words.vr.…` | 5 texts: “Enter with a headset” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:513 |
-| `words.guide.…` | 15 texts: “The museum as a page” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:520 |
-| `words.shared.…` | 13 texts: “Step {n} of {all}” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:535 |
-| `words.walk.…` | 22 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:548 |
-| `words.tour.…` | 13 texts: “You stand on the last link of the chain. Ahead hangs the great bell,…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:570 |
-| `words.closer.…` | 11 texts: “A close look” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:584 |
-| `words.frame.…` | 12 texts: “Good views” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:595 |
-| `words.trail.…` | 22 texts: “Find the animals” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:614 |
-| `words.heard.…` | 32 texts: “Sounds in words” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:636 |
-| `words.sound.…` | 3 texts: “one small bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:668 |
-| `words.aloft.…` | 6 texts: “Seen from above” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:671 |
-| `words.expo.…` | Exhibitions | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:677 |
-| `words.staff.…` | 16 texts: “Curators’ tools” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:678 |
-| `words.land.…` | 10 texts: “A great bell hangs above the clouds. You cross a chain and walk in. …” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:694 |
-| `words.hall.…` | 7 texts: “The blowing engine that gave a furnace its wind” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:714 |
-| `words.do.…` | 12 texts: “Walk up to the great bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:731 |
-| `words.about.…` | 9 texts: “About this museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:743 |
-| `words.credits.…` | 12 texts: “Credits and licences” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:752 |
+| `words.help.…` | 39 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:150 |
+| `words.hint.…` | 10 texts: “to look” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:184 |
+| `words.more.…` | 21 texts: “Vibration” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:197 |
+| `words.prompt.…` | 3 texts: “Press [E] or click for details” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:199 |
+| `words.photo.…` | 21 texts: “Photo mode · [Enter] to capture · [Esc] to leave” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:202 |
+| `words.panel.…` | 8 texts: “The museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:208 |
+| `words.sky.…` | 4 texts: “Weather” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:216 |
+| `words.torch.…` | 2 texts: “Carry a lamp” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:220 |
+| `words.trouble.…` | 10 texts: “This browser cannot draw the museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:223 |
+| `words.canvas.…` | The museum in three dimensions. Arrow keys and W, A, S, D move you; … | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:233 |
+| `words.bar.…` | 5 texts: “Works” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:234 |
+| `words.sun.…` | 5 texts: “Where the sun stands” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:245 |
+| `words.near.…` | 3 texts: “Watch it being done” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:253 |
+| `words.ours.…` | 6 texts: “Made for this museum to show how a vessel is raised; not a historica…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:256 |
+| `words.jump.…` | Jump | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:260 |
+| `words.lamp.…` | 15 texts: “More light” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:261 |
+| `words.keys.…` | 5 texts: “Jump” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:265 |
+| `words.film.…` | 6 texts: “Play” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:267 |
+| `words.work.…` | 19 texts: “Read” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:273 |
+| `words.sheet.…` | 2 texts: “Close” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:319 |
+| `words.count.…` | 8 texts: “1 work” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:322 |
+| `words.works.…` | 11 texts: “The works” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:332 |
+| `words.todo.…` | 7 texts: “To do” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:343 |
+| `words.station.…` | 3 texts: “Laying out the tools” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:350 |
+| `words.pass.…` | 14 texts: “Your passport” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:353 |
+| `words.mark.…` | 18 texts: “Founders’ marks” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:374 |
+| `words.tip.…` | 8 texts: “Stand in one of the eight bells and press B. It is struck, and the b…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:392 |
+| `words.lang.…` | 2 texts: “This translation is a first draft, made by machine. No fluent reader…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:401 |
+| `words.link.…` | Link copied | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:420 |
+| `words.card.…` | 25 texts: “A card to share” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:424 |
+| `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:444 |
+| `words.book.…` | 13 texts: “Guest book” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:452 |
+| `words.live.…` | 45 texts: “Other visitors” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:465 |
+| `words.ar.…` | 10 texts: “See it in your own room” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:504 |
+| `words.vr.…` | 5 texts: “Enter with a headset” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:514 |
+| `words.guide.…` | 15 texts: “The museum as a page” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:521 |
+| `words.shared.…` | 13 texts: “Step {n} of {all}” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:536 |
+| `words.walk.…` | 22 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:549 |
+| `words.tour.…` | 13 texts: “You stand on the last link of the chain. Ahead hangs the great bell,…” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:571 |
+| `words.closer.…` | 11 texts: “A close look” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:585 |
+| `words.frame.…` | 12 texts: “Good views” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:596 |
+| `words.trail.…` | 22 texts: “Find the animals” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:615 |
+| `words.heard.…` | 32 texts: “Sounds in words” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:637 |
+| `words.sound.…` | 3 texts: “one small bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:669 |
+| `words.aloft.…` | 6 texts: “Seen from above” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:672 |
+| `words.expo.…` | Exhibitions | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:678 |
+| `words.staff.…` | 16 texts: “Curators’ tools” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:679 |
+| `words.land.…` | 10 texts: “A great bell hangs above the clouds. You cross a chain and walk in. …” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:695 |
+| `words.hall.…` | 7 texts: “The blowing engine that gave a furnace its wind” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:715 |
+| `words.do.…` | 12 texts: “Walk up to the great bell” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:732 |
+| `words.about.…` | 9 texts: “About this museum” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:744 |
+| `words.credits.…` | 12 texts: “Credits and licences” and so on | as in the museum | museum, exhibition, lang |  | yes | museum/src/metal/i18n/en.ts:753 |
 
 ### Search engines and sharing
 
@@ -1703,11 +1707,11 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sculptures.slot` | Stands at (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:72 |
 | `sculptures.height` | Height as shown (sculpture) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:37 |
 | `sculptures.real` | Real height (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:35 |
-| `sculptures.turn` | Turn (sculpture) | 0 | exhibition, work |  | yes | src/stone/engine/engine.ts:955 |
-| `sculptures.light` | Light (sculpture) | 1 | exhibition, work |  | yes | src/stone/engine/engine.ts:1856 |
-| `sculptures.warmth` | Warmth of its light (sculpture) | the colour of the lamps in its room | exhibition, work |  | yes | src/stone/engine/engine.ts:1856 |
-| `sculptures.polish` | Polish (sculpture) | 0.08 | exhibition, work |  | yes | src/stone/engine/engine.ts:962 |
-| `sculptures.tint` | Stone colour (sculpture) | the model’s own colours | exhibition, work |  | yes | src/stone/engine/engine.ts:961 |
+| `sculptures.turn` | Turn (sculpture) | 0 | exhibition, work |  | yes | src/stone/engine/engine.ts:966 |
+| `sculptures.light` | Light (sculpture) | 1 | exhibition, work |  | yes | src/stone/engine/engine.ts:1878 |
+| `sculptures.warmth` | Warmth of its light (sculpture) | the colour of the lamps in its room | exhibition, work |  | yes | src/stone/engine/engine.ts:1878 |
+| `sculptures.polish` | Polish (sculpture) | 0.08 | exhibition, work |  | yes | src/stone/engine/engine.ts:973 |
+| `sculptures.tint` | Stone colour (sculpture) | the model’s own colours | exhibition, work |  | yes | src/stone/engine/engine.ts:972 |
 | `sculptures.visible` | On show (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:76 |
 | `sculptures.held` | On hold (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:83 |
 | `sculptures.releaseNote` | Why the hold can be lifted (sculpture) | its own in each | exhibition, work |  | yes | src/stone/content/check.ts:33 |
@@ -1755,12 +1759,12 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `rooms.order` | Order of the rooms in lists | as one walks | museum, exhibition |  | yes | src/stone/sutradhar/pages.ts:13 |
 | `rooms.water` | Waves on the water | 1 | museum, exhibition |  | yes | src/stone/sutradhar/light.ts:94 |
 | `rooms.life` | Pigeons, birds and fish | true | museum, exhibition, room, hour |  | yes | src/stone/sutradhar/light.ts:62 |
-| `rooms.doors` | Doors open or closed | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:50 |
+| `rooms.doors` | Doors open or closed | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:52 |
 | `rooms.limits` | Where one can walk | as built |  |  | It follows from the walls and the works. A work that is moved moves its own limit. | src/stone/world/collide.ts:14 |
 | `rooms.building` | Shape and size of the rooms | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/base.ts:13 |
-| `rooms.walls` | Colour and matter of walls and floors | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/engine/shaders.ts:576 |
+| `rooms.walls` | Colour and matter of walls and floors | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/engine/shaders.ts:583 |
 | `rooms.benches` | Benches | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/north.ts:270 |
-| `rooms.ornament` | Painted and carved ornament | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:47 |
+| `rooms.ornament` | Painted and carved ornament | as built |  |  | It is part of the building: the walls, the shadows and the light are drawn beforehand, so it needs a new drawing by the workshop. | src/stone/world/plan.ts:49 |
 
 ### Sky and weather
 
@@ -1769,7 +1773,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `sky.sun` | Strength of the direct sun and moon | 1 | museum, exhibition, hour |  | yes | src/stone/sutradhar/light.ts:75 |
 | `sky.sunset` | Colour of the evening sun | 1 | museum, exhibition |  | yes | src/stone/sutradhar/light.ts:75 |
 | `sky.night` | Light of the night | 1 | museum, exhibition |  | yes | src/stone/sutradhar/light.ts:75 |
-| `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | src/stone/engine/engine.ts:693 |
+| `sky.moon` | Size of the moon | 1 | museum, exhibition |  | yes | src/stone/engine/engine.ts:704 |
 | `sky.moonPhase` | Phase of the moon | made | museum, exhibition |  | yes | src/stone/engine/moon.ts:43 |
 | `sky.clouds` | Clouds | 0 | museum, exhibition, hour |  | yes | src/stone/engine/clouds.ts:205 |
 | `sky.rain` | Visitors may choose rain | true | museum, exhibition |  | yes | src/stone/sutradhar/pages.ts:44 |
@@ -1790,15 +1794,15 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | --- | --- | --- | --- | --- | --- | --- |
 | `walking.speed` | Speed of walking | 3.1 | museum, exhibition |  | yes | src/stone/world/body.ts:127 |
 | `walking.run` | Speed of running | 5.9 | museum, exhibition |  | yes | src/stone/world/body.ts:127 |
-| `walking.eyes` | Height of the eyes | 1.66 | museum, exhibition |  | yes | src/stone/engine/engine.ts:359 |
-| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:293 |
-| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:149 |
-| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/stone/engine/walkto.ts:115 |
+| `walking.eyes` | Height of the eyes | 1.66 | museum, exhibition |  | yes | src/stone/engine/engine.ts:363 |
+| `walking.soft` | Softness of turning | 1 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:296 |
+| `walking.click` | A click on the floor walks there | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:150 |
+| `walking.ripple` | Ripples where one clicked | true | museum, exhibition |  | yes | src/stone/engine/walkto.ts:126 |
 | `walking.look` | Speed of looking round | 1 | museum, exhibition |  | yes | src/stone/engine/pad.ts:24 |
-| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:260 |
-| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:307 |
-| `walking.jump` | Jumping | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:261 |
-| `walking.swim` | Swimming and diving | true | museum, exhibition, room |  | yes | src/stone/engine/visitor.ts:287 |
+| `walking.turnKeys` | Speed of turning with the arrow keys | 1.6 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:263 |
+| `walking.wide` | How much one sees at once | 60 | museum, exhibition |  | yes | src/stone/engine/visitor.ts:310 |
+| `walking.jump` | Jumping | true | museum, exhibition |  | yes | src/stone/engine/visitor.ts:264 |
+| `walking.swim` | Swimming and diving | true | museum, exhibition, room |  | yes | src/stone/engine/visitor.ts:290 |
 | `walking.ride` | Speed of the rise to a high place | 1 | museum, exhibition |  | yes | src/stone/aloft/lift.ts:20 |
 | `walking.still` | Less movement from the start | false | museum, exhibition |  | yes | src/stone/ui/prefs.ts:21 |
 | `walking.touch` | The stick on a telephone | true | museum, exhibition |  | yes | src/stone/ui/Help.tsx:43 |
@@ -1815,7 +1819,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `quality.startPhone` | Quality at the start on telephones | auto | museum, exhibition |  | yes | src/stone/ui/prefs.ts:49 |
 | `quality.finest` | Ultra can be chosen | true | museum, exhibition |  | yes | src/stone/ui/Menus.tsx:43 |
 | `quality.mirrors` | Mirrors in the water | true | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:87 |
-| `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | src/stone/engine/post.ts:84 |
+| `quality.glow` | Glow of bright things | 1 | museum, exhibition, quality |  | yes | src/stone/engine/post.ts:85 |
 | `quality.sharp` | Sharpness | 1 | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:87 |
 | `quality.grade` | Contrast of the picture | 1 | museum, exhibition, quality |  | yes | src/stone/sutradhar/light.ts:91 |
 | `quality.shadows` | Shadows of the sun | as built |  |  | The shadow is what shows the carving. Each level of quality already has the finest one its graphics memory holds. | src/stone/engine/engine.ts:99 |
@@ -2118,52 +2122,52 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `words.hud.…` | 21 texts: “Museum controls” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:47 |
 | `words.quality.…` | 7 texts: “Auto” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:78 |
 | `words.map.…` | 33 texts: “Map” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:177 |
-| `words.help.…` | 39 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:184 |
-| `words.hint.…` | 10 texts: “to look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:105 |
-| `words.more.…` | 21 texts: “Vibration” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:118 |
+| `words.help.…` | 40 texts: “Visitor guide” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:184 |
+| `words.hint.…` | 10 texts: “to look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:106 |
+| `words.more.…` | 21 texts: “Vibration” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:119 |
 | `words.prompt.…` | 3 texts: “Press [E] or click for details” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:236 |
-| `words.photo.…` | 24 texts: “Photo mode · [Enter] to capture · [Esc] to leave” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:123 |
-| `words.panel.…` | 10 texts: “The museum” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:150 |
-| `words.sky.…` | 4 texts: “Weather” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:158 |
-| `words.torch.…` | 2 texts: “Carry a lamp” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:162 |
-| `words.trouble.…` | 10 texts: “This browser cannot draw the museum” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:167 |
-| `words.canvas.…` | The museum in three dimensions. Arrow keys and W, A, S, D move you; … | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:178 |
-| `words.bar.…` | 5 texts: “Works” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:179 |
-| `words.sun.…` | 5 texts: “Where the sun stands” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:190 |
-| `words.near.…` | 3 texts: “Watch it being done” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:198 |
-| `words.stairs.…` | 2 texts: “Climb to the rim” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:201 |
-| `words.swim.…` | [Space] to rise, [C] to dive | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:203 |
-| `words.jump.…` | Jump | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:204 |
-| `words.lamp.…` | 15 texts: “More light” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:205 |
-| `words.keys.…` | 5 texts: “Jump and climb” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:209 |
-| `words.film.…` | 6 texts: “Play” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:211 |
-| `words.work.…` | 19 texts: “Read” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:218 |
-| `words.sheet.…` | 2 texts: “Close” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:266 |
-| `words.plan.…` | 3 texts: “The plan” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:268 |
-| `words.count.…` | 4 texts: “1 work” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:271 |
-| `words.works.…` | 10 texts: “The works” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:275 |
-| `words.todo.…` | 7 texts: “To do” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:285 |
-| `words.station.…` | 3 texts: “Laying out the tools” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:292 |
-| `words.pass.…` | 14 texts: “Your passport” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:296 |
-| `words.mark.…` | 18 texts: “Masons’ marks” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:319 |
-| `words.tip.…` | 8 texts: “Run off the edge of the moat. The water will catch you.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:337 |
-| `words.link.…` | Link copied | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:364 |
-| `words.card.…` | 5 texts: “A card to share” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:370 |
-| `words.book.…` | 13 texts: “Guest book” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:397 |
-| `words.live.…` | 45 texts: “Other visitors” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:411 |
-| `words.ar.…` | 10 texts: “See it in your own room” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:451 |
-| `words.vr.…` | 5 texts: “Enter with a headset” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:461 |
+| `words.photo.…` | 24 texts: “Photo mode · [Enter] to capture · [Esc] to leave” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:124 |
+| `words.panel.…` | 10 texts: “The museum” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:151 |
+| `words.sky.…` | 4 texts: “Weather” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:159 |
+| `words.torch.…` | 2 texts: “Carry a lamp” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:163 |
+| `words.trouble.…` | 10 texts: “This browser cannot draw the museum” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:168 |
+| `words.canvas.…` | The museum in three dimensions. Arrow keys and W, A, S, D move you; … | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:179 |
+| `words.bar.…` | 5 texts: “Works” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:180 |
+| `words.sun.…` | 5 texts: “Where the sun stands” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:191 |
+| `words.near.…` | 3 texts: “Watch it being done” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:199 |
+| `words.stairs.…` | 2 texts: “Climb to the rim” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:202 |
+| `words.swim.…` | [Space] to rise, [C] to dive | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:204 |
+| `words.jump.…` | Jump | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:205 |
+| `words.lamp.…` | 15 texts: “More light” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:206 |
+| `words.keys.…` | 5 texts: “Jump and climb” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:210 |
+| `words.film.…` | 6 texts: “Play” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:212 |
+| `words.work.…` | 19 texts: “Read” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:219 |
+| `words.sheet.…` | 2 texts: “Close” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:267 |
+| `words.plan.…` | 3 texts: “The plan” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:269 |
+| `words.count.…` | 4 texts: “1 work” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:272 |
+| `words.works.…` | 10 texts: “The works” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:276 |
+| `words.todo.…` | 7 texts: “To do” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:286 |
+| `words.station.…` | 3 texts: “Laying out the tools” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:293 |
+| `words.pass.…` | 14 texts: “Your passport” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:297 |
+| `words.mark.…` | 18 texts: “Masons’ marks” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:320 |
+| `words.tip.…` | 8 texts: “Run off the edge of the moat. The water will catch you.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:338 |
+| `words.link.…` | Link copied | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:365 |
+| `words.card.…` | 5 texts: “A card to share” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:371 |
+| `words.book.…` | 13 texts: “Guest book” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:398 |
+| `words.live.…` | 45 texts: “Other visitors” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:412 |
+| `words.ar.…` | 10 texts: “See it in your own room” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:452 |
+| `words.vr.…` | 5 texts: “Enter with a headset” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:462 |
 | `words.guide.…` | 15 texts: “The museum as a page” and so on | as in the museum | museum, exhibition, lang |  | yes | src/museum/i18n/en.ts:392 |
-| `words.shared.…` | 13 texts: “Step {n} of {all}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:485 |
-| `words.way.…` | 3 texts: “There is no way there on foot. We go as near as we can.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:499 |
-| `words.walk.…` | 19 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:502 |
-| `words.closer.…` | 11 texts: “A close look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:523 |
-| `words.frame.…` | 20 texts: “Good views” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:535 |
-| `words.heard.…` | 19 texts: “Sounds in words” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:562 |
-| `words.trail.…` | 22 texts: “Find the animals” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:581 |
-| `words.aloft.…` | 6 texts: “Seen from above” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:603 |
-| `words.expo.…` | 4 texts: “Exhibitions” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:609 |
-| `words.staff.…` | 16 texts: “Curators’ tools” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:610 |
+| `words.shared.…` | 13 texts: “Step {n} of {all}” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:486 |
+| `words.way.…` | 3 texts: “There is no way there on foot. We go as near as we can.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:500 |
+| `words.walk.…` | 19 texts: “Guided tour” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:503 |
+| `words.closer.…` | 11 texts: “A close look” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:524 |
+| `words.frame.…` | 20 texts: “Good views” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:536 |
+| `words.heard.…` | 19 texts: “Sounds in words” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:563 |
+| `words.trail.…` | 22 texts: “Find the animals” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:582 |
+| `words.aloft.…` | 6 texts: “Seen from above” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:604 |
+| `words.expo.…` | 4 texts: “Exhibitions” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:610 |
+| `words.staff.…` | 16 texts: “Curators’ tools” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/en.ts:611 |
 | `words.site.…` | 5 texts: “The Carved Mountain” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
 | `words.language.…` | 3 texts: “Choose a language” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |
 | `words.update.…` | 3 texts: “A new version of the museum is available.” and so on | as in the museum | museum, exhibition, lang |  | yes | src/stone/i18n/core.ts:145 |

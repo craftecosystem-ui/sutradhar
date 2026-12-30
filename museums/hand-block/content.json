@@ -1226,8 +1226,8 @@
   },
   {
    "id": "maker-portrait-1",
-   "title": "Meet the Maker — Portrait I",
-   "description": "A short portrait film of the craft.",
+   "title": "Printing with the Block",
+   "description": "A short film made for this exhibition.",
    "src": "/videos/process-film-1.webm",
    "placement": {"surface":"workshop-east","at":12.15,"centerHeight":1.45},
    "kind": "portrait",
@@ -1244,8 +1244,8 @@
   },
   {
    "id": "maker-portrait-2",
-   "title": "Meet the Maker — Portrait II",
-   "description": "A short portrait film of the craft.",
+   "title": "Dyeing the Cloth",
+   "description": "A short film made for this exhibition.",
    "src": "/videos/process-film-2.webm",
    "placement": {"surface":"workshop-east","at":16.45,"centerHeight":1.45},
    "kind": "portrait",

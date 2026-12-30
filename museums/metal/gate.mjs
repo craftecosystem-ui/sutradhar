@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from metal's own code at 7e915332c3ada1b95f9c3c36bfbde66ee1398849. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from metal's own code at 328818cbb7801f462df65582b9dc8184ac954c90. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/metal/world/cases.ts
@@ -1041,24 +1041,24 @@ function lay2(layout) {
     if (!r) throw new Error(`The plan has no room “${id}”`);
     return r;
   };
-  const raised = (level) => (level ?? "ground") !== "ground";
+  const raised = (level2) => (level2 ?? "ground") !== "ground";
   for (const r of layout.rooms) spaces.push({ id: r.id, kind: "room", zone: r.zone, level: r.level ?? "ground", raised: raised(r.level), inner: !!r.within, out: outline(r.shape), pad: r.pad ?? PAD, h: r.h ?? Infinity, floors: typeof r.y === "function" ? (x, z) => [high(r.y, x, z)] : (() => {
     const l = [r.y ?? 0];
     return () => l;
   })() });
   const names = doorIds(layout.doors), doors = new Map(layout.doors.map((d, i) => [names[i], d]));
   for (const [i, d] of layout.doors.entries()) {
-    const A = room(d.a), B = room(d.b), [y0, y1] = d.y ?? [high(A.y, ...d.p), high(B.y, ...d.q)], dx = d.q[0] - d.p[0], dz = d.q[1] - d.p[1], L2 = dx * dx + dz * dz, flat2 = [y0], level = d.level ?? A.level ?? B.level, id = names[i];
-    spaces.push({ id, kind: "door", zone: A.zone, other: B.zone, level: level ?? "ground", raised: raised(level), out: outline(longer(d.p, d.q, d.w, reachOf(d.over))), ...d.open ? { open: d.open } : {}, pad: d.pad ?? 0, h: d.h ?? Infinity, floors: y0 === y1 ? () => flat2 : (x, z) => [y0 + (y1 - y0) * Math.max(0, Math.min(1, ((x - d.p[0]) * dx + (z - d.p[1]) * dz) / L2))] });
+    const A = room(d.a), B = room(d.b), [y0, y1] = d.y ?? [high(A.y, ...d.p), high(B.y, ...d.q)], dx = d.q[0] - d.p[0], dz = d.q[1] - d.p[1], L2 = dx * dx + dz * dz, flat2 = [y0], level2 = d.level ?? A.level ?? B.level, id = names[i];
+    spaces.push({ id, kind: "door", zone: A.zone, other: B.zone, level: level2 ?? "ground", raised: raised(level2), out: outline(longer(d.p, d.q, d.w, reachOf(d.over))), ...d.open ? { open: d.open } : {}, pad: d.pad ?? 0, h: d.h ?? Infinity, floors: y0 === y1 ? () => flat2 : (x, z) => [y0 + (y1 - y0) * Math.max(0, Math.min(1, ((x - d.p[0]) * dx + (z - d.p[1]) * dz) / L2))] });
   }
   const solids = (layout.solids ?? []).map((s) => ({ out: outline(s.shape), gap: s.gap ?? 0, in: s.in === void 0 ? null : new Set(typeof s.in === "string" ? [s.in] : s.in), but: (s.but ?? []).map(([q, p]) => [outline(q), p]) }));
   const climbs = [], wells = /* @__PURE__ */ new Map();
   const holed = (s, x, z) => s.kind === "room" && !!wells.get(s.id)?.some((w) => w.holds(x, z));
   for (const s of layout.stairs ?? []) {
-    const t = turning(s), level = `stair ${s.id}`, w = s.w ?? 1.5, ends2 = [];
+    const t = turning(s), level2 = `stair ${s.id}`, w = s.w ?? 1.5, ends2 = [];
     const well = outline({ k: "ring", c: s.c, r0: t.core, r1: s.r });
     for (const id of [s.a, s.b]) wells.set(id, [...wells.get(id) ?? [], well]);
-    spaces.push({ id: s.id, kind: "stair", zone: room(s.a).zone, other: room(s.b).zone, level, raised: true, out: well, pad: 0.3, h: t.headroom, floors: t.floors });
+    spaces.push({ id: s.id, kind: "stair", zone: room(s.a).zone, other: room(s.b).zone, level: level2, raised: true, out: well, pad: 0.3, h: t.headroom, floors: t.floors });
     for (const [id, az, y, end] of [[s.a, s.foot, s.y0, "foot"], [s.b, s.head, s.y1, "head"]]) {
       const R = room(id), o = outline(R.shape);
       let far = s.r + 0.2;
@@ -2468,8 +2468,8 @@ var Gong = class {
       }
       return;
     }
-    const FAST = 3.2 * this.pace, GAIN = 0.8 * this.pace, goal = this.high(this.to), left = goal - this.y, way = Math.sign(left), stop = this.v * this.v / (2 * GAIN);
-    this.v = Math.abs(left) <= stop + Math.abs(this.v) * dt ? Math.max(0.05, Math.abs(this.v) - GAIN * dt) : Math.min(FAST, Math.abs(this.v) + GAIN * dt);
+    const FAST = 3.2 * this.pace, GAIN2 = 0.8 * this.pace, goal = this.high(this.to), left = goal - this.y, way = Math.sign(left), stop = this.v * this.v / (2 * GAIN2);
+    this.v = Math.abs(left) <= stop + Math.abs(this.v) * dt ? Math.max(0.05, Math.abs(this.v) - GAIN2 * dt) : Math.min(FAST, Math.abs(this.v) + GAIN2 * dt);
     const go = Math.min(Math.abs(left), this.v * dt);
     this.y += way * go;
     this.v *= way || 1;
@@ -2603,12 +2603,12 @@ function sightOf(g, air, tube, wall) {
     windows.push({ rooms: rooms2, sees, at });
     last = null;
   }
-  function walk(id, chain, path, seen, level2) {
+  function walk(id, chain, path, seen, level3) {
     seen.add(id);
     if (id === GONG) seen.add(TUBE);
     for (const d of by.get(id) ?? []) {
       const next = d.a === id ? d.b : d.a;
-      if (path.includes(next) || id === GONG && level2 !== null && d.y && Math.abs(d.y[0] - level2) > 0.1) continue;
+      if (path.includes(next) || id === GONG && level3 !== null && d.y && Math.abs(d.y[0] - level3) > 0.1) continue;
       const own2 = across(d, id), r = rooms.get(id), on2 = [...chain, ...chain.length ? bends(r, chain[chain.length - 1], own2[0]) : [], ...own2];
       if (!pierced(on2)) continue;
       if (open2.has(next)) {
@@ -2616,7 +2616,7 @@ function sightOf(g, air, tube, wall) {
         beam(on2, [...path, next], seen);
         continue;
       }
-      walk(next, on2, [...path, next], seen, next === GONG ? d.y?.[0] ?? null : level2);
+      walk(next, on2, [...path, next], seen, next === GONG ? d.y?.[0] ?? null : level3);
     }
   }
   function beam(chain, path, seen) {
@@ -2658,11 +2658,11 @@ function sightOf(g, air, tube, wall) {
     }
     return [...new Set(hits.filter(([f]) => f > best - 1.5).flatMap(([, ids]) => ids))].filter((id) => rooms.has(id) && id !== GONG).sort();
   }
-  const level = (t, e) => t.gong.stops.reduce((b, s) => s.y <= e.y + 0.9 && s.y > b.y ? s : b, t.gong.stops[0]);
+  const level2 = (t, e) => t.gong.stops.reduce((b, s) => s.y <= e.y + 0.9 && s.y > b.y ? s : b, t.gong.stops[0]);
   function reach(e) {
     const t = tube, r = Math.hypot(e.x, e.z);
     if (r < t.out + 0.3) return [r < t.r && e.y > t.gong.y ? t.gong.y - TALL2 : -Infinity, Infinity];
-    const s = level(t, e), far = r + t.r, here2 = Math.abs(t.gong.y - s.y) < 0.6, sill = here2 ? 0 : (1 - Math.min(1, t.gong.gateAt(s.id))) * t.leaf, up = Math.max(0, s.y + t.opening - e.y), down = Math.max(0, e.y - s.y - sill);
+    const s = level2(t, e), far = r + t.r, here2 = Math.abs(t.gong.y - s.y) < 0.6, sill = here2 ? 0 : (1 - Math.min(1, t.gong.gateAt(s.id))) * t.leaf, up = Math.max(0, s.y + t.opening - e.y), down = Math.max(0, e.y - s.y - sill);
     return [here2 ? s.y - MARGIN : e.y - down / (r - t.out) * far - MARGIN, e.y + up / (r - t.r) * far + MARGIN];
   }
   const beside = (e, top) => !!tube && Math.abs(tube.gong.y - top) < 2 && e.y > top && e.y < top + 4 && Math.hypot(e.x, e.z) < tube.out + 2;
@@ -2789,16 +2789,16 @@ function lineIn(at, holds, n = 60) {
   return [...end(own2[0], -1), ...own2.map((i) => at(i / n)), ...end(own2[own2.length - 1], 1)];
 }
 function layoutOf(part, gong) {
-  const on2 = (id) => part(id), kept = PLAN.rooms.filter((r) => on2(r.id)), level = (l) => l === GROUND_LEVEL ? void 0 : l;
+  const on2 = (id) => part(id), kept = PLAN.rooms.filter((r) => on2(r.id)), level2 = (l) => l === GROUND_LEVEL ? void 0 : l;
   const rooms = kept.map((r) => {
-    const base = { id: r.id, zone: zoneNamed(r.name), shape: shapeOf(r), level: level(r.level), h: r.h };
+    const base = { id: r.id, zone: zoneNamed(r.name), shape: shapeOf(r), level: level2(r.level), h: r.h };
     const leg = legOf(r);
     if (!leg) return { ...base, y: r.y, ...r.level === "lamp" && !r.way ? { clear: (x, z) => lampRoof(Math.hypot(x, z)) } : {} };
     const { line: line2 } = leg, out = outline(shapeOf(r));
     return { ...base, y: slope(line2), line: lineIn((t) => along(line2, t), (p) => out.holds(p.x, p.z)) };
   });
   rooms.push({ id: "gong", zone: "gong", shape: { k: "ring", c: O, r0: GONG2.walkFrom, r1: GONG2.walkTo }, y: () => gong.y, h: 4, level: "gong", pad: 0.32 });
-  const doors = PLAN.doors.filter((d) => on2(d.a) && on2(d.b)).map((d) => ({ a: d.a, b: d.b, p: d.p, q: d.q, w: d.w, level: level(d.level) }));
+  const doors = PLAN.doors.filter((d) => on2(d.a) && on2(d.b)).map((d) => ({ a: d.a, b: d.b, p: d.p, q: d.q, w: d.w, level: level2(d.level) }));
   for (const [a, b] of PLAN.links) {
     if (!on2(a)) continue;
     const A = PLAN.rooms.find((r) => r.id === a);
@@ -2806,7 +2806,7 @@ function layoutOf(part, gong) {
       const sides = A.id === "round" ? ["north", "south"] : [A.id.endsWith("north") ? "north" : "south"];
       for (const s of sides) {
         const z = s === "north" ? -1 : 1;
-        doors.push({ a, b, p: [0, z * SILL.to], q: [0, z * SILL.from], w: GATE_WIDE - 0.5, y: [A.y, A.y], level: level(A.level), over: [0.5, 0.4], open: () => gong.isOpen(A.level), seen: false });
+        doors.push({ a, b, p: [0, z * SILL.to], q: [0, z * SILL.from], w: GATE_WIDE - 0.5, y: [A.y, A.y], level: level2(A.level), over: [0.5, 0.4], open: () => gong.isOpen(A.level), seen: false });
       }
       continue;
     }
@@ -2814,11 +2814,11 @@ function layoutOf(part, gong) {
     const leg = legOf(A), B = PLAN.rooms.find((r) => r.id === b);
     if (!leg) {
       const [p2, q2] = joint(A, B);
-      doors.push({ a, b, p: p2, q: q2, w: 2.2, y: [A.y, B.y], level: level(A.level), seen: false });
+      doors.push({ a, b, p: p2, q: q2, w: 2.2, y: [A.y, B.y], level: level2(A.level), seen: false });
       continue;
     }
     const { line: line2, wide } = leg, [t0, t1] = B.ramp ? [0.415, 0.445] : A.ramp ? [0.95, 0.98] : [0.975, 1], p = along(line2, t0), q = along(line2, t1), on1 = A.ramp ? [q.x, q.z] : [q.x + (q.x - p.x) * 0.9, q.z + (q.z - p.z) * 0.9];
-    doors.push({ a, b, p: [p.x, p.z], q: on1, w: wide - 0.2, y: [p.y, q.y], level: level(A.level), seen: false });
+    doors.push({ a, b, p: [p.x, p.z], q: on1, w: wide - 0.2, y: [p.y, q.y], level: level2(A.level), seen: false });
   }
   const solids = PLAN.solids.filter((s) => s.level === GROUND_LEVEL).map((s) => ({ shape: { k: "poly", p: s.p }, gap: 0.25 }));
   return { rooms, doors, solids, state: () => gong.at + (gong.still ? 0 : 0.5) };
@@ -2973,13 +2973,57 @@ var sameMetal = (p) => {
   return !!b && b.material.trim() === p.material && b.model === p.model;
 };
 
+// src/metal/content/course.ts
+var GATES = 1.4;
+var GAIN = 4;
+var RIM = 10.15;
+var OVER = 4;
+function pieceOf(stops, i) {
+  let a = i, b = i;
+  while (a > 0 && !stops[a].cut) a--;
+  while (b + 1 < stops.length && !stops[b + 1].cut) b++;
+  return [a, b];
+}
+var level = (id) => FLOORS[id] ?? 0;
+function ridesOf(stops) {
+  const out = [];
+  let was = -1;
+  stops.forEach((k, i) => {
+    if (k.gong === void 0) return;
+    const a = stops[was];
+    const from2 = was;
+    was = i;
+    if (!a || a.gong === k.gong || pieceOf(stops, i)[0] > from2) return;
+    const y0 = level(a.gong), y1 = level(k.gong), on2 = (p, y) => Math.hypot(p[0], p[2]) < RIM && p[1] > y && p[1] < y + OVER;
+    out.push({ t0: a.t, t1: k.t, from: a.gong, to: k.gong, y0, y1, carries: on2(a.p, y0) && on2(k.p, y1) });
+  });
+  return out;
+}
+function gone(u, T) {
+  if (T <= 0) return u > 0 ? 1 : 0;
+  const r = Math.min(GAIN, T / 2), v = 1 / (T - r), x = Math.max(0, Math.min(T, u));
+  return x < r ? v * x * x / (2 * r) : x < T - r ? v * (x - r / 2) : 1 - v * (T - x) ** 2 / (2 * r);
+}
+function gongAt(stops, t, rides = ridesOf(stops)) {
+  const first = stops.find((k) => k.gong !== void 0);
+  if (!first) return null;
+  const ride = rides.find((r) => t > r.t0 && t < r.t1);
+  if (ride) {
+    const left = t - ride.t0, to = ride.t1 - t, y = ride.y0 + (ride.y1 - ride.y0) * gone(left - GATES, ride.t1 - ride.t0 - 2 * GATES);
+    return { y, at: left < GATES ? ride.from : to < GATES ? ride.to : null, gate: Math.max(0, 1 - left / GATES, 1 - to / GATES), ride };
+  }
+  let id = first.gong;
+  for (const k of stops) if (k.gong !== void 0 && k.t <= t) id = k.gong;
+  return { y: level(id), at: id, gate: 1, ride: null };
+}
+
 // src/metal/world/stand.ts
-var RIM = 0.1;
+var RIM2 = 0.1;
 var WIDEST = 3;
 function standOf(s, radius, foot) {
-  const side = Math.max(s.r, Math.min(Math.min(WIDEST, radius) * 1.12, s.r * 1.9)) / 1.09, long = foot ? Math.abs(foot[0]) + foot[2] + RIM : 0;
+  const side = Math.max(s.r, Math.min(Math.min(WIDEST, radius) * 1.12, s.r * 1.9)) / 1.09, long = foot ? Math.abs(foot[0]) + foot[2] + RIM2 : 0;
   if (long <= side) return { along: side, across: side };
-  return { along: long, across: Math.max(s.r / 1.09, Math.min(side, Math.abs(foot[1]) + foot[3] + RIM * 2)) };
+  return { along: long, across: Math.max(s.r / 1.09, Math.min(side, Math.abs(foot[1]) + foot[3] + RIM2 * 2)) };
 }
 var GAP = 0.7;
 function wallBehind(s) {
@@ -3928,7 +3972,7 @@ function inCase(p, others) {
   return [...new Set(faultsIn(c, all, besideAt(p.slot)).filter((f) => f.id === p.id).map((f) => f.text))];
 }
 function checkFit(p, against) {
-  const out = [], add = (level, field, message) => out.push({ level, on: p.id, field, message }), s = SLOT_BY_ID[p.slot];
+  const out = [], add = (level2, field, message) => out.push({ level: level2, on: p.id, field, message }), s = SLOT_BY_ID[p.slot];
   if (!s) {
     if (!PLANNED.has(p.slot)) add("block", "slot", p.slot ? `“${p.slot}” is not a place in this building.` : "Choose where it stands.");
     return out;
@@ -4209,6 +4253,7 @@ var en = {
   "help.contrast.note": "Solid panels and darker text",
   "help.large": "Larger text",
   "help.large.note": "Enlarges the text on screen",
+  "help.pointer": "Use my system’s pointer",
   "hint.look": "to look",
   "hint.walk": "to walk",
   "hint.work": "to see it close",
@@ -4794,7 +4839,43 @@ var en = {
 var FILM = [
   "A great bell hangs above the clouds.",
   "Seven rings turn round it, and eight bells hang inside.",
-  "A chain leads in. This is its last link."
+  "A chain leads in. This is its last link.",
+  // from here on the long film, in the order in which it is said
+  "The gate is a pair of cymbals, nine metres across.",
+  "Under the great bell, the hollow is forty-five metres high.",
+  "Eight bells hang here in a ring, each in its own metal and its own craft.",
+  "Copper, raised with the hammer. Every blow stays visible.",
+  "Wax threads, turned into metal. The low sun throws a net of light on the floor.",
+  "Iron, forged, folded and riveted. It is the darkest of the eight.",
+  "Bidri: blackened metal, with vines of silver that turn into stars.",
+  "Silver, chased from both sides until the pattern stands out.",
+  "Gold: small grains, fine wires, and drops that hang from the lip.",
+  "Two vaulted ways climb inside the wall, half a turn for each floor.",
+  "Below lies the fire, where metal is melted.",
+  "These great machines are models of ours, built the way such machines were built.",
+  "In the Round, eight ways lead out to the eight bells.",
+  "The great disc in the middle is a gong. It is also the way up.",
+  "Now it is struck, and it rises on one long note.",
+  "Things of the house lie on great swings, as in a home at evening.",
+  "A street of booths, with coins and locks, scales and weights.",
+  "The third ring has the form of a star. Arms are shown here as the work of smiths.",
+  "Music that is struck, and music that is blown.",
+  "Ornaments stand where they are worn, and nobody is there.",
+  "A bronze mirror, taller than a person.",
+  "Telescopes, and overhead the stars in their true places.",
+  "The floor is a dial of twenty-four hours.",
+  "The highest ring. Its only light is fire.",
+  "Sacred images stand here, raised. They were made to be honoured.",
+  "The last part everybody goes on foot: seven times seven steps.",
+  "At the top, a lotus of eight open leaves, each worked in another metal.",
+  "Shiva Nataraja, the Lord of the Dance, made in Tamil Nadu in the 1000s.",
+  "Outside it is night, and the moon stands over the clouds.",
+  "On the lip of the great bell, eight bells hang on one curved arm.",
+  "On the other side, nine stalls stand above the clouds.",
+  "In the north hangs a ship’s hull of copper, keel up.",
+  "Under it stand great machines, and smaller works towards both ends.",
+  "Strike a bell, and the bells tuned to it answer softly.",
+  "Now walk where you like."
 ];
 
 // src/metal/content/film.ts
@@ -4912,6 +4993,7 @@ function shutOff(pieces) {
 }
 
 // src/metal/content/types.ts
+var STOREYS = ["fire", "mouth", "house", "market", "field", "voice", "body", "sky", "lamp"];
 var LICENSES = ["CC0", "CC BY 4.0", "Public domain", "Shown by permission of the owner", "Workshop"];
 
 // src/metal/content/check.ts
@@ -5055,13 +5137,15 @@ function checkContent(c, opts = {}) {
   }
   return out;
 }
-var FILM_MAX = 80;
+var FILM_MAX = 240;
+var SKIES = ["clear", "rain", "storm"];
 var EYE_MIN = 0.4;
 function normalizeFilm(v) {
   if (!Array.isArray(v)) return no("film", "A film is a list of stops.");
   if (v.length < 2 || v.length > FILM_MAX) return no("film", `A film has between 2 and ${FILM_MAX} stops.`);
   let last = -1;
-  return v.map((s, i) => {
+  const under = (i) => no(`film[${i}].p`, `Stop ${i + 1} is under the floor.`), onPlate = [];
+  const all = v.map((s, i) => {
     const at = `film[${i}]`, name = `Stop ${i + 1}`;
     if (!isObj(s)) return no(at, `${name} cannot be read.`);
     const vec = (k) => {
@@ -5076,13 +5160,26 @@ function normalizeFilm(v) {
     last = t;
     const p = vec("p"), l = vec("l");
     if (Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]) < 0.1) no(`${at}.l`, `${name} must look at something other than itself.`);
-    if (p[1] < 14 && p[1] < groundY(p[0], p[2], p[1] - NEAR) + EYE_MIN) no(`${at}.p`, `${name} is under the floor.`);
+    if (Math.hypot(p[0], p[2]) < GONG2.edge && v.some((q) => isObj(q) && q.gong)) onPlate.push(i);
+    else if (p[1] < 14 && p[1] < groundY(p[0], p[2], p[1] - NEAR) + EYE_MIN) under(i);
     const out = { t, p, l };
     if (s.say !== void 0 && s.say !== "") out.say = typeof s.say === "string" && s.say.trim().length <= 240 ? s.say.trim() : no(`${at}.say`, `${name}: the line may have at most 240 characters.`);
     if (s.hour !== void 0 && s.hour !== "") out.hour = HOURS.includes(s.hour) ? s.hour : no(`${at}.hour`, `${name}: the hour is day, gold or night.`);
     if (!out.say) delete out.say;
+    if (s.sky !== void 0 && s.sky !== "") out.sky = SKIES.includes(s.sky) ? s.sky : no(`${at}.sky`, `${name}: the weather is clear, rain or storm.`);
+    if (s.gong !== void 0 && s.gong !== "") out.gong = STOREYS.includes(s.gong) ? s.gong : no(`${at}.gong`, `${name}: the gong stops at ${STOREYS.join(", ")}.`);
+    for (const k of ["cut", "strike"]) if (s[k] !== void 0 && s[k] !== false) {
+      if (s[k] !== true) no(`${at}.${k}`, `${name}: ${k} is yes or no.`);
+      out[k] = true;
+    }
+    if (i === 0) delete out.cut;
     return out;
   });
+  for (const i of onPlate) {
+    const g = gongAt(all, all[i].t);
+    if (all[i].p[1] < 14 && all[i].p[1] < (g ? g.y : groundY(all[i].p[0], all[i].p[2], all[i].p[1] - NEAR)) + EYE_MIN) under(i);
+  }
+  return all;
 }
 
 // src/metal/market/said/en.ts
@@ -6104,7 +6201,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "metal", commit: "7e915332c3ada1b95f9c3c36bfbde66ee1398849" }),
+    about: Object.freeze({ museum: "metal", commit: "328818cbb7801f462df65582b9dc8184ac954c90" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
@@ -6148,7 +6245,7 @@ var gate_metal_default = gate({ sculptures: sculpture, film, opening, introducti
   }
   const now = new Map(pieces.map((p) => [p.id, p])), makers = content.makers && new Set(content.makers.map((m2) => m2.id));
   for (const l of content.listings ?? []) {
-    const add = (field, message, level = "block") => out.push({ level, on: l.id, type: "listings", field, message });
+    const add = (field, message, level2 = "block") => out.push({ level: level2, on: l.id, type: "listings", field, message });
     for (const p of problems(l)) add(p.field, p.message);
     if (l.piece) {
       const why = pieceRefusal(l.piece, now.get(l.piece));

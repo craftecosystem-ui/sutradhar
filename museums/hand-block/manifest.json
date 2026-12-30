@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough",
   "ref": "main",
-  "commit": "e50d7405a27e1c9bbf75fa58a84ba1119eb2ef8c",
-  "digest": "4f41b6284457cb6c1c6a10b62f82890f87afac1f776ec8c663c7c7c00b2ff461"
+  "commit": "ef3e46171d2113686dee48b42e55ec626e1ac102",
+  "digest": "eee4954f011c1fed292f598e441e3c18a2246a7fbb470bf5488c93520b0d052e"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -188,7 +188,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"museum","value":true},
-     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":214,"text":"if (config.spotlight?.enabled === false) return null"}]
+     "readBy": [{"file":"src/museum/exhibits/Artwork.tsx","line":215,"text":"if (config.spotlight?.enabled === false) return null"}]
     },
     {
      "path": "spotlight.intensity",
@@ -199,7 +199,7 @@
      "readBy": [
       {
        "file": "src/museum/exhibits/Artwork.tsx",
-       "line": 220,
+       "line": 221,
        "text": "const intensity = (config.spotlight?.intensity ?? LIGHTING.track.artworkIntensity) * (dist / 2.2) ** 2"
       }
      ]
@@ -214,7 +214,7 @@
      "readBy": [
       {
        "file": "src/museum/exhibits/Artwork.tsx",
-       "line": 218,
+       "line": 219,
        "text": "const angle = coverAngle(layout.outer.w, layout.outer.h, dist, config.spotlight?.spread ?? 1)"
       }
      ]
@@ -229,7 +229,7 @@
      "readBy": [
       {
        "file": "src/museum/exhibits/Artwork.tsx",
-       "line": 261,
+       "line": 262,
        "text": "{config.label !== false && side !== 'none' && <WallLabel config={config} position={labelPos} size={labelSize} />}"
       }
      ]
@@ -538,7 +538,7 @@
      "control": "choice",
      "group": "Media",
      "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}],
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":515,"text":"if (!el || cfg.audio.mode === 'none') return"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":516,"text":"if (!el || cfg.audio.mode === 'none') return"}]
     },
     {
      "path": "audio.volume",
@@ -551,7 +551,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 615,
+       "line": 616,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -565,7 +565,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 615,
+       "line": 616,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -578,7 +578,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 615,
+       "line": 616,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -592,7 +592,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 615,
+       "line": 616,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -606,7 +606,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 614,
+       "line": 615,
        "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
       }
      ]
@@ -636,7 +636,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"field","says":"only a curved screen does","path":"screen"},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":651,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":652,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
     },
     {
      "path": "activationDistance",
@@ -645,14 +645,14 @@
      "group": "Rules",
      "unit": "m",
      "when": {"path":"playback","in":["proximity","click"]},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":448,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":449,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
     },
     {
      "path": "zone",
      "label": "Plays while somebody is in",
      "control": "room",
      "group": "Rules",
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":447,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":448,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
     },
     {
      "path": "kind",
@@ -664,7 +664,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 91,
+       "line": 92,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect, cutAt(cfg.poster ?? cfg.src)[0])"
       }
      ]
@@ -705,7 +705,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 91,
+       "line": 92,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.cropAspect, cutAt(cfg.poster ?? cfg.src)[0])"
       }
      ]
@@ -837,7 +837,7 @@
      "group": "Place",
      "unit": "m",
      "inherited": {"from":"kind","says":"the height of its built-in model"},
-     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":63,"text":"<GLTFModel url={config.model} scale={config.modelScale} height={config.height} />"}]
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":64,"text":"<GLTFModel url={config.model} scale={config.modelScale} height={config.height} />"}]
     },
     {
      "path": "footprint",
@@ -845,7 +845,7 @@
      "control": "json",
      "group": "Place",
      "help": "Without it visitors walk through it.",
-     "readBy": [{"file":"src/museum/architecture/Wings.tsx","line":305,"text":"if (o.zone !== 'workshop' || !o.interactive || !o.footprint) continue"}]
+     "readBy": [{"file":"src/museum/architecture/Wings.tsx","line":318,"text":"if (o.zone !== 'workshop' || !o.interactive || !o.footprint) continue"}]
     },
     {
      "path": "artisanId",
@@ -1023,7 +1023,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1.3},
      "when": {"path":"kind","in":["textile-banner"]},
-     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":48,"text":"const w = num(o, 'width', 1.3)"}]
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":49,"text":"const w = num(o, 'width', 1.3)"}]
     },
     {
      "path": "props.cable",
@@ -1212,7 +1212,7 @@
      "step": 1,
      "inherited": {"from":"kind","value":8},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":313,"text":"const cols = Math.max(1, Math.round(num(config, 'cols', 8)))"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":314,"text":"const cols = Math.max(1, Math.round(num(config, 'cols', 8)))"}]
     },
     {
      "path": "props.rows",
@@ -1224,7 +1224,7 @@
      "step": 1,
      "inherited": {"from":"kind","value":3},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":314,"text":"const rows = Math.max(1, Math.round(num(config, 'rows', 3)))"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":315,"text":"const rows = Math.max(1, Math.round(num(config, 'rows', 3)))"}]
     },
     {
      "path": "props.width",
@@ -1237,7 +1237,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":6.2},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":315,"text":"const width = num(config, 'width', 6.2)"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":316,"text":"const width = num(config, 'width', 6.2)"}]
     },
     {
      "path": "props.bottom",
@@ -1250,7 +1250,7 @@
      "unit": "m",
      "inherited": {"from":"kind","value":1},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":316,"text":"const bottom = num(config, 'bottom', 1.0)"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":317,"text":"const bottom = num(config, 'bottom', 1.0)"}]
     },
     {
      "path": "props.title",
@@ -1259,7 +1259,7 @@
      "group": "Words",
      "inherited": {"from":"kind","value":"The Visitors’ Wall"},
      "when": {"path":"kind","in":["visitors-wall"]},
-     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":318,"text":"const title = str(config, 'title', '')"}]
+     "readBy": [{"file":"src/museum/models/printStudio.tsx","line":319,"text":"const title = str(config, 'title', '')"}]
     },
     {
      "path": "props.seat",
