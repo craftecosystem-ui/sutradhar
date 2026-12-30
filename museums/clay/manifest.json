@@ -9,7 +9,7 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "27b3294fad8f8fb296b783aa82ee4cc1e4287896",
+  "commit": "b445ad38a806c6278bc5472e776a71fdd7ec86ce",
   "digest": "12483062d20e53401890bd8811e49c1e0701bfaaadb7b511a8950125d706e2e0"
  },
  "publishing": {"mode":"at-once"},

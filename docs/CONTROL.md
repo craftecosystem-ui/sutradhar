@@ -4,10 +4,10 @@ Made by `npx tsx scripts/museums/ledger.mjs --table` from `museums/<id>/control.
 
 | Museum | Read at | Lines | Can be changed today | After its release | Not, with the reason | Open: no control and no reason | Of those that can: some reach still wanted |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| clay | 27b3294 | 1544 | 1525 | 0 | 19 | 0 | 15 |
+| clay | b445ad3 | 1544 | 1525 | 0 | 19 | 0 | 15 |
 | hand-block | ea4365e | 1128 | 1111 | 0 | 17 | 0 | 7 |
-| metal | 39b752c | 1236 | 1204 | 0 | 32 | 0 | 3 |
-| stone | 60738fb | 1884 | 1854 | 0 | 30 | 0 | 0 |
+| metal | ec0763d | 1236 | 1204 | 0 | 32 | 0 | 3 |
+| stone | 62b3c1e | 1884 | 1854 | 0 | 30 | 0 | 0 |
 
 A line is a kind of thing: “Title (artwork)” is one line and is changed in every artwork by itself.
 
@@ -55,7 +55,7 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `artworks.deepZoom` | Picture for looking closely (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:56 |
 | `artworks.highRes` | Very large picture (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:51 |
 | `artworks.placement.surface` | Wall (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:176 |
-| `artworks.placement.at` | Where along the wall (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:275 |
+| `artworks.placement.at` | Where along the wall (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:277 |
 | `artworks.placement.centerHeight` | Height of its middle (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:63 |
 | `artworks.frame` | Frame style (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:73 |
 | `artworks.maxWidth` | Widest (artwork) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:66 |
@@ -79,10 +79,10 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `exhibits.material` | Material (exhibit) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:40 |
 | `exhibits.technique` | Technique (exhibit) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:41 |
 | `exhibits.description` | Description (exhibit) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:43 |
-| `exhibits.model` | 3D model (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:297 |
+| `exhibits.model` | 3D model (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:299 |
 | `exhibits.modelScale` | Scale of the model (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/exhibits.ts:30 |
 | `exhibits.placement.surface` | Wall (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:176 |
-| `exhibits.placement.at` | Where along the wall (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:275 |
+| `exhibits.placement.at` | Where along the wall (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:277 |
 | `exhibits.inkColor` | Colour of the stand-in (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/exhibits.ts:36 |
 | `exhibits.placeholderMotif` | Pattern of the stand-in (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/exhibits.ts:32 |
 | `exhibits.placeholder` | Still needs content from the workshop (exhibit) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:79 |
@@ -93,19 +93,19 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `infographics.steps` | Steps (infographic panel) | its own in each | exhibition, work, lang |  | yes | src/museum/config/grandObjects/crafts.ts:239 |
 | `infographics.icon` | Icon (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/infographics.ts:33 |
 | `infographics.placement.surface` | Wall (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:176 |
-| `infographics.placement.at` | Where along the wall (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:275 |
+| `infographics.placement.at` | Where along the wall (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:277 |
 | `infographics.placement.centerHeight` | Height of its middle (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:63 |
-| `infographics.width` | Panel width (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:121 |
-| `infographics.height` | Panel height (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:121 |
+| `infographics.width` | Panel width (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:123 |
+| `infographics.height` | Panel height (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:123 |
 | `infographics.placeholder` | Still needs content from the workshop (infographic panel) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:79 |
 | `videos.title` | Title (video) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:32 |
 | `videos.description` | Description (video) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:43 |
-| `videos.src` | Video file (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:482 |
+| `videos.src` | Video file (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:484 |
 | `videos.poster` | Poster image (video) | its own in each | exhibition, work |  | yes | src/museum/config/videos.ts:21 |
 | `videos.placement.surface` | Wall (video) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:176 |
-| `videos.placement.at` | Where along the wall (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:275 |
+| `videos.placement.at` | Where along the wall (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:277 |
 | `videos.placement.centerHeight` | Height of its middle (video) | its own in each | exhibition, work |  | yes | src/museum/config/artworks.ts:63 |
-| `videos.width` | Screen width (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:121 |
+| `videos.width` | Screen width (video) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:123 |
 | `videos.screen` | Kind of screen (video) | its own in each | exhibition, work |  | yes | src/museum/config/decor.ts:89 |
 | `videos.playback` | When it plays (video) | its own in each | exhibition, work |  | yes | src/museum/config/videos.ts:50 |
 | `videos.loop` | Starts again at the end (video) | its own in each | exhibition, work |  | yes | src/museum/config/videos.ts:53 |
@@ -131,9 +131,9 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `objects.title` | Title (object) | its own in each | exhibition, work, lang |  | yes | src/museum/config/amenities.ts:32 |
 | `objects.description` | Description (object) | its own in each | exhibition, work, lang |  | yes | src/museum/config/artworks.ts:43 |
 | `objects.kind` | Built-in model (object) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:33 |
-| `objects.model` | 3D model (object) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:297 |
+| `objects.model` | 3D model (object) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:299 |
 | `objects.modelScale` | Scale of the model (object) | its own in each | exhibition, work |  | yes | src/museum/config/exhibits.ts:30 |
-| `objects.position` | Where it stands (object) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:282 |
+| `objects.position` | Where it stands (object) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:284 |
 | `objects.rotationDeg` | Turned by (object) | its own in each | exhibition, work |  | yes | src/museum/config/amenities.ts:35 |
 | `objects.zone` | Room (object) | its own in each | exhibition, work |  | yes | src/museum/config/accents.ts:28 |
 | `objects.interactive` | Opens a panel when clicked (object) | its own in each | exhibition, work |  | yes | src/museum/config/grandObjects/crafts.ts:159 |
@@ -513,8 +513,8 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 | `tour.stops.place` | Where one is (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/objects.ts:328 |
 | `tour.stops.title` | Title (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/amenities.ts:32 |
 | `tour.stops.text` | What is said (guided tour) | its own in each | exhibition, lang |  | yes | src/museum/config/grandObjects/crafts.ts:192 |
-| `tour.stops.view.x` | Stands at, east (guided tour) | its own in each | exhibition |  | yes | src/museum/config/accents.ts:86 |
-| `tour.stops.view.z` | Stands at, south (guided tour) | its own in each | exhibition |  | yes | src/museum/config/accents.ts:330 |
+| `tour.stops.view.x` | Stands at, east (guided tour) | its own in each | exhibition |  | yes | src/museum/config/accents.ts:88 |
+| `tour.stops.view.z` | Stands at, south (guided tour) | its own in each | exhibition |  | yes | src/museum/config/accents.ts:332 |
 | `tour.stops.view.yawDeg` | Looks towards (guided tour) | its own in each | exhibition |  | yes | src/museum/config/layout.ts:661 |
 | `tour.stops.view.pitchDeg` | Looks up or down (guided tour) | its own in each | exhibition |  | yes | src/museum/config/museum.ts:223 |
 | `tour.stops.dwellSec` | Stays (guided tour) | 11 | exhibition |  | yes | src/museum/tour/engine.ts:467 |
@@ -1396,16 +1396,16 @@ A field of a record: on Content, on Settings or on Walks and films; `POST /museu
 
 | Line | What | Now | Reaches | Still wanted | In Sutradhar | Code |
 | --- | --- | --- | --- | --- | --- | --- |
-| `film.stops` | Stops (film) | as the code has it | exhibition |  | yes | museum/src/metal/engine/film.ts:76 |
+| `film.stops` | Stops (film) | as the code has it | exhibition |  | yes | museum/src/metal/engine/film.ts:88 |
 | `film.stops.t` | At (film) | its own in each | exhibition |  | yes | museum/src/museum/config/grandObjects/crafts.ts:16 |
 | `film.stops.p` | Camera (film) | its own in each | exhibition |  | yes | museum/src/museum/config/diyas.ts:49 |
 | `film.stops.l` | Looks at (film) | its own in each | exhibition |  | yes | museum/src/server/handlers/deepzoom.ts:185 |
 | `film.stops.say` | Spoken line (film) | its own in each | exhibition |  | yes | museum/src/admin/pages/stone/FilmEditor.tsx:44 |
-| `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:108 |
-| `film.stops.sky` | Weather turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:108 |
-| `film.stops.cut` | Jumps here, without a way (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:100 |
+| `film.stops.hour` | Hour turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:120 |
+| `film.stops.sky` | Weather turns to (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:120 |
+| `film.stops.cut` | Jumps here, without a way (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:112 |
 | `film.stops.gong` | The gong stands at (film) | its own in each | exhibition |  | yes | museum/src/metal/content/course.ts:26 |
-| `film.stops.strike` | The gong is struck (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:162 |
+| `film.stops.strike` | The gong is struck (film) | its own in each | exhibition |  | yes | museum/src/metal/engine/film.ts:185 |
 | `walks.on` | Offer the guided tour | true | museum, exhibition |  | yes | museum/src/metal/sutradhar/pages.ts:38 |
 | `walks.main` | The short tour: its stops, and their order | all, as made | museum, exhibition |  | yes | museum/src/metal/tour/stops.ts:33 |
 | `walks.long` | The long tour: its stops | every ring, as made | museum, exhibition |  | yes | museum/src/metal/tour/long.ts:29 |
