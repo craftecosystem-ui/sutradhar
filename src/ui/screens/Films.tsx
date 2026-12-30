@@ -1,6 +1,6 @@
 'use client'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { typeOf, type ContentType, type Field, type Manifest, type Walk, type WalkStop } from '../../shared/manifest'
 import type { Json } from '../../shared/types'
 import { IconButton } from '../controls/Button'
@@ -197,8 +197,20 @@ function Fixed({ m, walk }: { m: Manifest; walk: Walk }) {
 /** The way on the plan, the list of stops, and Play: it goes from stop to stop and shows the words of each. */
 /** Many moments of a film are only a turn of the eye: nothing is missing there. */
 const unnamed = (film: boolean) => (film ? 'Without words' : 'No name yet')
+const SMALL = '(max-width: 1000px)'
+const watch = (f: () => void) => { const q = window.matchMedia(SMALL); q.addEventListener('change', f); return () => q.removeEventListener('change', f) }
 function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can be drawn to another place. */ onPlace?: (x: number, z: number) => void; m: Manifest; shots: Shot[]; film: boolean; i: number; setI: (i: number) => void; side: React.ReactNode }) {
   const [runs, setRuns] = useState(false)
+  // beside the list the fields stay in the window; where there is no room beside it they open at the chosen line
+  const small = useSyncExternalStore(watch, () => window.matchMedia(SMALL).matches, () => false)
+  const list = useRef<HTMLOListElement>(null), fields = useRef<HTMLElement>(null), [picks, setPicks] = useState(0)
+  const line = () => list.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
+  useEffect(() => {
+    if (!picks) return
+    fields.current?.scrollTo(0, 0)
+    fields.current?.focus({ preventScroll: true })
+    if (window.matchMedia(SMALL).matches) list.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
+  }, [picks])
   const next = shots[i + 1]
   const stay = film && shots[i]?.t !== undefined && next?.t !== undefined ? Math.max(0.5, next.t - (shots[i].t as number)) : Math.min(12, 2 + (shots[i]?.text.length ?? 0) / 16)
   const has = !!next
@@ -217,8 +229,16 @@ function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can b
     const near = (v: number) => Math.round(v * 10) / 10
     return [near(p.x), near(p.y)]
   }
+  const chosen = (
+    <section
+      ref={fields} tabIndex={-1} aria-label={film ? 'The chosen shot' : 'The chosen stop'} className="side stack"
+      onKeyDown={(e) => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open], .float')) return; e.preventDefault(); line()?.focus() }}
+    >
+      {side}
+    </section>
+  )
   return (
-    <div className="cols">
+    <div className="cols shots">
       <div className="main stack">
         {box && placed.length ? (
           <div className="planframe">
@@ -248,20 +268,19 @@ function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can b
           </button>
           <span className="grow wrap" aria-live={runs ? 'polite' : 'off'}>{shots[i]?.text}</span>
         </div>
-        <ol className="pick" aria-label={film ? 'Shots' : 'Stops'} style={{ listStyle: 'none', padding: 0 }}>
+        <ol ref={list} className="pick" aria-label={film ? 'Shots' : 'Stops'} style={{ listStyle: 'none', padding: 0 }}>
           {shots.map((x, n) => (
             <li key={n}>
-              <button type="button" aria-pressed={n === i} onClick={() => { setRuns(false); setI(n) }}>
+              <button type="button" aria-pressed={n === i} onClick={() => { setRuns(false); setI(n); setPicks(picks + 1) }}>
                 <span className="mute num" style={{ minWidth: 44 }}>{x.t !== undefined ? x.t + ' s' : n + 1}</span>
                 <span className="t">{x.name || <span className="mute">{unnamed(film)}</span>}</span>
               </button>
+              {small && !runs && n === i ? chosen : null}
             </li>
           ))}
         </ol>
       </div>
-      <section aria-label={film ? 'The chosen shot' : 'The chosen stop'} className="side stack">
-        {side}
-      </section>
+      {small && shots.length ? null : chosen}
     </div>
   )
 }

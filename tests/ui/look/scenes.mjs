@@ -781,9 +781,23 @@ export const scenes = [
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   // the longest film there is: every stop is in the list, and one that jumps shows it
   { name: 'films-metal', museum: 'metal', at: '/m/metal/films', test: async (k) => {
-    const film = (await k.api('GET', '/museums/metal/manifest')).body.walks.find((w) => w.kind === 'film').stops, rows = await k.page.$$('ol.pick > li > *'), n = film.findIndex((s) => s.cut)
+    const film = (await k.api('GET', '/museums/metal/manifest')).body.walks.find((w) => w.kind === 'film').stops, rows = await k.page.$$('ol.pick > li > button'), n = film.findIndex((s) => s.cut)
     must(rows.length === film.length && film.length > 100, rows.length + ' rows for ' + film.length + ' stops'); must(n > 0, 'no stop jumps')
     await rows[n].click(); await k.wait(300); await k.has('Jumps here, without a way'); await k.has('The gong stands at'); await k.page.screenshot({ path: k.out + '/films-metal-jump-1440.png' })
+    // stop 150, far down: its fields are in the window and can be reached, on a wide screen and on a telephone
+    for (const [w, h] of [[1440, 900], [390, 844]]) {
+      await k.page.setViewport({ width: w, height: h }); await k.wait(400)
+      await (await k.page.$$('ol.pick > li > button'))[149].click(); await k.wait(400)
+      const seen = await k.page.evaluate(() => {
+        const s = document.querySelector('.shots section'), all = [s.querySelector('h2'), ...[...s.querySelectorAll('input')].slice(0, 2)]
+        return { title: all[0].textContent, focus: s.contains(document.activeElement), seen: all.map((e) => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && s.contains(at) }) }
+      })
+      await k.page.screenshot({ path: k.out + '/films-metal-far-' + w + '.png' })
+      must(seen.title.startsWith('150.') && seen.focus && seen.seen.length === 3 && seen.seen.every(Boolean), w + ': the fields of stop 150 are not in the window: ' + JSON.stringify(seen))
+      await k.page.keyboard.press('Escape')
+      must(await k.page.evaluate(() => document.activeElement === document.querySelectorAll('ol.pick > li > button')[149]), w + ': Escape does not go back to the line')
+    }
+    await k.page.setViewport({ width: 1440, height: 900 })
   } },
   { name: 'behaviour', museum: 'clay', at: '/m/clay/behaviour' },
   { name: 'look', museum: 'hand-block', at: M + '/look' },
