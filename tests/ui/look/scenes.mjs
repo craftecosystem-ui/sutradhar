@@ -741,6 +741,15 @@ export const scenes = [
     const seen = () => k.page.$eval('.planframe svg', (e) => e.getAttribute('viewBox').split(' ').map(Number)), shot = (n) => k.page.screenshot({ path: k.out + '/' + n + '-1440.png' })
     const whole = await seen(); await k.has('An empty stand')
     await k.choose('Room', 'The White Gallery'); await k.wait(500); const room = await seen(); must(room[2] < whole[2] / 2, 'the room does not fill the plan: ' + room); await k.has('Works in this room'); await shot('plan-stone-room')
+    // the values of a room come late: what stands below them stays where it is
+    await k.page.evaluate(() => {
+      const f = window.fetch; window.fetch = async (...a) => { if (String(a[0]?.url ?? a[0]).includes('/controls?')) await new Promise((go) => setTimeout(go, 1500)); return f(...a) }
+      window.__tops = []; const look = () => { const b = document.querySelector('.side-body'), h = [...(b?.querySelectorAll('h4') ?? [])].find((e) => e.textContent === 'Works in this room'); if (h && b.querySelector('h3')?.textContent === 'Court of the Monolith') window.__tops.push([Math.round(h.getBoundingClientRect().top - b.getBoundingClientRect().top), !!b.querySelector('[aria-busy]')]); if (window.__tops) requestAnimationFrame(look) }; look()
+    })
+    await k.choose('Room', 'Court of the Monolith'); await k.wait(2500); await k.quiet(); await shot('plan-stone-values')
+    const tops = await k.page.evaluate(() => { const t = window.__tops; window.__tops = null; return t }), waits = tops.filter((x) => x[1]).map((x) => x[0]), there = tops.filter((x) => !x[1]).map((x) => x[0])
+    must(waits.length && there.length, 'the values were not seen to come late: ' + waits.length + ', ' + there.length); must(Math.max(...waits, ...there) - Math.min(...waits, ...there) <= 2, 'the works jump when the values come: ' + [...new Set(tops.map(String))].join(' | '))
+    await k.choose('Room', 'The White Gallery'); await k.wait(500)
     // no mark lies on another: each can be hit
     const near = await k.page.$$eval('.planframe svg circle:nth-of-type(2)', (l) => { const p = l.map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width] }); let n = 0; p.forEach((a, i) => p.slice(i + 1).forEach((b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) < a[2] * 0.95) n++ })); return [p.length, n] })
     must(near[0] > 20 && near[1] === 0, near + ' marks lie on others')
@@ -777,6 +786,13 @@ export const scenes = [
     const l = (await k.api('GET', A + '/changes?state=draft')).body.items, was = l[0]?.before?.[0]?.view, now = l[0]?.after?.[0]?.view
     must(l.length === 1 && now && now.x !== (was?.x ?? 0) && now.z !== (was?.z ?? 17.8), 'the stop did not move: ' + JSON.stringify(l).slice(0, 400)); await k.has('What it is about')
     await k.page.screenshot({ path: k.out + '/films-moved-1440.png' }); await clear(k)
+    // opened inside a line, the fields look as they do beside the list: small buttons in one row, nothing wider than the window
+    for (const w of [390, 768]) {
+      await k.page.setViewport({ width: w, height: 844 }); await k.wait(400)
+      const l = await k.page.$$eval('.pick .side .ib', (all) => all.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label'), Math.round(r.top), Math.round(r.width), Math.round(r.right)] })), row = l.filter((x) => ['Earlier', 'Later', 'Remove it'].includes(x[0]))
+      must(row.length === 3 && row.every((x) => x[1] === row[0][1]) && l.every((x) => x[2] < 64 && x[3] <= w), w + ': the buttons in the line are not as they should be: ' + JSON.stringify(l))
+    }
+    await k.page.setViewport({ width: 1440, height: 900 })
   } },
   { name: 'films-stone', museum: 'stone', at: '/m/stone/films' },
   // the longest film there is: every stop is in the list, and one that jumps shows it

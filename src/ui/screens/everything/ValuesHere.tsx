@@ -12,9 +12,18 @@ import { useGet } from '../../lib/useGet'
 
 const MOST = 8
 export function ValuesHere({ museum, scope, reach, title }: { museum: string; scope: string; reach: Reach; title: string }) {
-  const lines = useGet<Controls>(path(['museums', museum, 'controls'], { at: scope, reach, offered: '1' })).data?.items ?? []
+  const got = useGet<Controls>(path(['museums', museum, 'controls'], { at: scope, reach, offered: '1' })), lines = got.data?.items ?? []
   const drafts = useDrafts(museum).data?.items
   const { state } = useOutbox(museum)
+  // the room it will take is kept until the answer is there, so that what stands below does not jump away under the hand
+  if (!got.data && !got.error)
+    return (
+      <section className="stack tight" aria-label={title} aria-busy>
+        <h4>{title}</h4>
+        <div aria-hidden style={{ visibility: 'hidden' }}>{Array.from({ length: MOST }, (_, n) => <div key={n} className="foundrow"><Icon name="next" size={18} /></div>)}</div>
+        <div aria-hidden style={{ visibility: 'hidden' }}><span className="btn small">All</span></div>
+      </section>
+    )
   if (!lines.length) return null
   const all = `${href(museum, 'everything')}?for=${encodeURIComponent(scope)}`
   // what was set for this place stands first
@@ -25,7 +34,7 @@ export function ValuesHere({ museum, scope, reach, title }: { museum: string; sc
       <div>
         {list.map(({ l, h }) => (
           <Link key={l.id} className="foundrow" prefetch={false} href={`${all}&id=${encodeURIComponent(l.id)}`}>
-            <span className="grow wrap">{named(l)[0]}</span>
+            <span className="grow cut" title={named(l)[0]}>{named(l)[0]}</span>
             <span className={h.own ? 'num bold' : 'num s'}>{sayValue(l, h.value)}</span>
             <Icon name="next" size={18} />
           </Link>

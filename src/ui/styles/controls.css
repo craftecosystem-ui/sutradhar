@@ -134,19 +134,20 @@ input[type='range']:disabled { cursor: not-allowed; opacity: 0.5; }
 
 /* lists to pick from */
 .pick { display: flex; flex-direction: column; }
-.pick button, .pick a { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 3rem; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: start; text-decoration: none; cursor: pointer; }
-.pick :is(button, a):hover { background: var(--row); }
-.pick [aria-pressed='true'], .pick [aria-current] { background: var(--tint); }
+/* (fields opened inside a line keep their own look) */
+.pick button:where(:not(.pick .side *)), .pick a:where(:not(.pick .side *)) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 3rem; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: start; text-decoration: none; cursor: pointer; }
+.pick :is(button, a):where(:not(.pick .side *)):hover { background: var(--row); }
+.pick [aria-pressed='true']:where(:not(.pick .side *)), .pick [aria-current]:where(:not(.pick .side *)) { background: var(--tint); }
 /* walks and films: the fields of the chosen line stay in the window, however long the list is */
 .cols.shots { flex-wrap: nowrap; }
 .cols.shots > .main { flex: 1 1 0; }
 .cols.shots > .side { position: sticky; top: calc(var(--head, 0px) + 12px); flex: 0 1 380px; max-height: calc(100dvh - var(--head, 0px) - 110px); margin: -6px; padding: 6px; overflow-y: auto; }
-.shots .pick button { scroll-margin-block: calc(var(--head, 0px) + 8px) 90px; }
-.shots .pick [aria-pressed='true'] { background: var(--tint); }
-.shots .pick .side { padding: 14px 12px 22px; border-bottom: 1px solid var(--line); }
+.shots .pick > li > button { scroll-margin-block: calc(var(--head, 0px) + 8px) 90px; }
+.shots .pick > li > [aria-pressed='true'] { background: var(--tint); }
+.shots .pick .side { min-width: 0; padding: 14px 12px 22px; border-bottom: 1px solid var(--line); }
 @media (max-width: 1000px) { .cols.shots { display: block; } }
-.pick .t { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.pick .s { display: block; color: var(--mute); font-size: var(--t1); overflow-wrap: anywhere; }
+.pick .t:where(:not(.pick .side *)) { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.pick .s:where(:not(.pick .side *)) { display: block; color: var(--mute); font-size: var(--t1); overflow-wrap: anywhere; }
 
 /* tables */
 .tablebox { overflow-x: auto; max-width: 100%; position: relative; }

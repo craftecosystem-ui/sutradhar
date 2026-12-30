@@ -272,7 +272,7 @@ function Stage({ m, shots, film, i, setI, side, onPlace }: { /** The point can b
           {shots.map((x, n) => (
             <li key={n}>
               <button type="button" aria-pressed={n === i} onClick={() => { setRuns(false); setI(n); setPicks(picks + 1) }}>
-                <span className="mute num" style={{ minWidth: 44 }}>{x.t !== undefined ? x.t + ' s' : n + 1}</span>
+                <span className="mute num" style={{ minWidth: film ? 60 : 44 }}>{x.t !== undefined ? x.t + ' s' : n + 1}</span>
                 <span className="t">{x.name || <span className="mute">{unnamed(film)}</span>}</span>
               </button>
               {small && !runs && n === i ? chosen : null}

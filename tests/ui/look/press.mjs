@@ -118,9 +118,18 @@ async function press(key) {
     if (v === undefined) return { did: 'has only one choice' }
     await el.select(v)
   } else {
-    await el.evaluate((e) => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
     // a message that may lie over it is put away first, as a person does
     await page.evaluate(() => document.querySelectorAll('.toast .shut').forEach((b) => b.click()))
+    // while the page still moves it is brought into sight again; measured when it has stood still for two frames, wherever that is
+    await el.evaluate(async (e) => {
+      let was = '', same = 0
+      for (let n = 0; n < 120 && same < 2 && e.isConnected; n++) {
+        e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+        await new Promise((go) => requestAnimationFrame(go))
+        const r = e.getBoundingClientRect(), now = [r.x, r.y, r.width, r.height].join()
+        same = now === was ? same + 1 : 0; was = now
+      }
+    })
     const over = await el.evaluate((e) => { const r = e.getClientRects()[0], t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !t ? 'out of sight' : e.contains(t) || t.closest('label')?.contains(e) ? null : `${t.tagName}.${String(t.className?.baseVal ?? t.className)}` })
     if (over) return { covered: over }
     // what loads by itself when it comes into sight may be gone before the pointer is there
