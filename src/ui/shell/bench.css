@@ -357,7 +357,7 @@ html:has(.tray) { scroll-padding-bottom: calc(var(--foot, 0px) + 92px); }
 .outside .icon { flex: none; }
 .bench .nav a:hover { color: var(--ink); }
 /* the head of a table lies under the bar and the tabs */
-.bench .tablebox { --head: calc(3.5rem + 45px); }
+.bench :is(.tablebox, .shots) { --head: calc(3.5rem + 45px); }
 /* with less room the views show their drawings only */
 .filters { container-type: inline-size; }
 @container (max-width: 880px) { .switch .wide { display: none; } }
