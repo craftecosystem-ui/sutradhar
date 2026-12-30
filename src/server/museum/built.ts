@@ -8,7 +8,7 @@ import type { ContentType, Item } from '@/shared/manifest'
 import type { Json } from '@/shared/types'
 import type { Q } from '../db'
 import { same } from './paths'
-import { ownRecords, type MuseumInfo } from './registry'
+import { oldWords, ownRecords, type MuseumInfo } from './registry'
 import type { Stored } from './stores'
 
 export interface Texts { title: string; subtitle: string; intro: string }
@@ -50,9 +50,41 @@ export async function liveRelease(q: Q, m: MuseumInfo, ex: string): Promise<Rele
   return n ? (((await row(c.collection, `r${String(n).padStart(6, '0')}`)) as Released | undefined) ?? null) : null
 }
 
+const isItem = (v: unknown): v is Fields => !!v && typeof v === 'object' && !Array.isArray(v)
+/**
+ * A saved sentence that is, word for word, one the museum says no more gives way to the build's own for that very field, or to nothing if
+ * it has none: so visitors read it (src/museum/content/giveWay.ts in the hand block and clay museums, the same step by step). What was
+ * saved in other languages for it translates the old sentence and goes with it. Everything else stays as it was saved.
+ */
+export function giveWay(saved: Fields, own: Fields | undefined, old: ReadonlySet<string>, byId = false): Fields {
+  const out: Fields = { ...saved }, isOld = (v: unknown) => typeof v === 'string' && old.has(v)
+  const part = (x: Fields, i: number, of: unknown) => { const list = Array.isArray(of) ? of.filter(isItem) : []; return byId ? list.find((y) => y.id === x.id) : isOld(x.label) ? list[i] : list.find((y) => y.label === x.label) }
+  for (const [k, v] of Object.entries(saved)) {
+    if (Array.isArray(v)) out[k] = v.map((x, i) => (isItem(x) ? giveWay(x, part(x, i, own?.[k]), old) : x)) as Json
+    if (!isOld(v) || (!own && ['title', 'name', 'label'].includes(k))) continue
+    if (own?.[k] !== undefined) out[k] = own[k]; else if (own) delete out[k]; else out[k] = ''
+    const said: Fields = { ...(isItem(saved.i18n) ? saved.i18n : {}), ...(isItem(out.i18n) ? out.i18n : {}) }, ours = isItem(own?.i18n) ? own.i18n : {}
+    for (const lang of new Set([...Object.keys(said), ...Object.keys(ours)])) {
+      const words: Fields = { ...(isItem(said[lang]) ? said[lang] : {}) }, theirs = ours[lang], word = isItem(theirs) ? theirs[k] : undefined
+      delete words[k]
+      if (word !== undefined) words[k] = word
+      said[lang] = words
+    }
+    if (Object.keys(said).length) out.i18n = said
+  }
+  return out
+}
+/** The rows as visitors read them, where the museum has sentences it says no more: works, makers and the stops of the tour. */
+function plain(m: MuseumInfo, t: ContentType, rows: Stored[]): Stored[] {
+  const old = m.from === 'file' ? oldWords(m) : null, tour = t.store.table === 'exhibitions' && t.store.column === 'tour'
+  if (!old || !(tour || t.store.table === 'artisans' || (t.store.table === 'content_items' && t.many))) return rows
+  const own = new Map((ownRecords(m)?.[t.id] ?? []).map((r) => [r.id, r]))
+  return rows.map((r) => (r.item ? { ...r, item: { ...giveWay(r.item as Fields, own.get(r.id) as Fields | undefined, old, tour), id: r.id } as Item } : r))
+}
+
 /** The rows of a type with what the build brings: in place of a seed nobody has touched, under what a curator changed, and where there is no row. */
-export async function withBuilt(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, rows: Stored[], id: string | null): Promise<Stored[]> {
-  const s = t.store
+export async function withBuilt(q: Q, m: MuseumInfo, t: ContentType, ex: string | null, saved: Stored[], id: string | null): Promise<Stored[]> {
+  const s = t.store, rows = plain(m, t, saved)
   if (m.from !== 'file' || !ex || s.table === 'artisans' || s.table === 'market_listings' || (s.table === 'exhibitions' && s.column === '*')) return rows
   // what a build brings is the museum's first exhibition; another one has what was put there
   if (ex !== m.manifest!.exhibitions.find((e) => e.isDefault)?.id && ex !== m.manifest!.exhibitions[0]?.id) return rows

@@ -115,6 +115,17 @@ export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | 
 export const gateUrl = (id: string) => pathToFileURL(path.join(home(), id, 'gate.mjs')).href
 const gates = new Map<string, Promise<Gate>>()
 const told = new Map<string, { at: number; all: Record<string, Record<string, string>> }>()
+const olden = new Map<string, { at: number; all: ReadonlySet<string> }>()
+/** Sentences the museum says no more (old.json); null: it has no such list. */
+export function oldWords(m: Pick<MuseumInfo, 'id'>): ReadonlySet<string> | null {
+  const file = path.join(home(), m.id, 'old.json'), at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs, had = olden.get(file)
+  if (at === undefined) return null
+  if (had?.at === at) return had.all
+  const all = new Set(JSON.parse(fs.readFileSync(file, 'utf8')) as string[])
+  olden.set(file, { at, all })
+  return all
+}
+
 /** What the museum tells about a room by itself, by language (told.json, where a museum reads it aloud); null: it is not known here. */
 export function toldAt(m: Pick<MuseumInfo, 'id'>, room: string, lang: string): string | null {
   const file = path.join(home(), m.id, 'told.json'), at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs
