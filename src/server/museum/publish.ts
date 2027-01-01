@@ -24,7 +24,7 @@ import { labelOf, same, stable, titleOf } from './paths'
 import { gateFor, tryClean, type Held } from './records'
 import { findMuseum, lookOnly, type MuseumInfo } from './registry'
 import { asContent, compose, hasReleases, lockReleases, onShow, partOf, shownOf, lost, storeRelease, toBuild, unpublishedInStudio } from './release'
-import { builtOf, differing, hasBuild } from './built'
+import { builtOf, differing, hasBuild, putUpItself, staysUp } from './built'
 import { afterAnswer, keyOf, known, make, soon } from './whole'
 import { askPlace } from './place'
 import { erase } from './erase'
@@ -70,6 +70,8 @@ async function plan(q: Q, tx: Tx | null, m: MuseumInfo, targets: Target[], admin
     }
     const op: Op = !next ? 'delete' : restoring ? 'restore' : s.item ? 'update' : 'create'
     if (!next && !s.item) continue
+    // a draft from before this was refused
+    if (!next && putUpItself(m, t.type, t.id)) p.problems.push({ level: 'block', on: t.id, type: t.type.id, message: staysUp(title) })
     p.writes.push({ type: t.type, exhibition: t.exhibition, id: t.id, stored: s, next, raw, op, title, changes: t.changes.map((c) => c.id) })
   }
   for (const t of off) {
@@ -369,6 +371,8 @@ async function backPlan(q: Q, tx: Tx | null, m: MuseumInfo, n: number, asked: st
     else targets.set(k, { type: typeIn(m, h.type), exhibition: h.exhibition, id: h.id, changes: [], to: h.before, last: h.after })
   }
   if (!targets.size) return clash('That is what visitors see now.')
+  // it was in the bin then, and the museum showed its own all the same
+  for (const t of targets.values()) t.to ??= putUpItself(m, t.type, t.id) ?? null
   // a work the build brings may say other things since, by a later build: only what the publications changed goes back
   for (const t of targets.values()) if (t.to && t.last && builtOf(m, t.type).some((b) => b.id === t.id)) {
     const now = (await readOne(q, m, t.type, t.exhibition, t.id)).item, fields = Object.entries(differing(t.last, t.to))

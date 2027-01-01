@@ -12,6 +12,7 @@ import type { ChangesAnswer, Copies, Copy, CopyPlan } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { json, nowIso, type Db, type Q } from '../db'
 import { bad, clash, notFound } from '../errors'
+import { putUpItself } from './built'
 import { keep, mayEdit, type Edit } from './changes'
 import { isValue, rowsOf, VALUE, valuesOfMuseum } from './controls'
 import { baseOf, lockMuseum, openChanges } from './drafts'
@@ -119,7 +120,10 @@ async function back(c: Call): Promise<ChangesAnswer> {
     const add = (id: string, op: Edit['op'], value: Edit['value']) => { const s = now.get(id) ?? { id, item: null, stamp: 'new', at: null, by: null, sort: 0 }; edits.push({ t, id, ex: k.exhibition, path: '', op, value, base: baseOf(s, waits.filter((x) => x.type === t.id && x.item === id && x.exhibition === k.exhibition)), at: edits.length }) }
     if (isValue(t)) for (const [id, s] of now) if (rowsOf(id, s.item).length && !then.has(id)) then.set(id, { id })
     for (const [id, i] of then) { if (isValue(t) && !t.lines.has(id)) continue; const s = now.get(id); if (!s?.item || !same({ ...s.item, id }, i)) add(id, 'restore', i as Edit['value']) }
-    if (t.many && !isValue(t)) for (const [id, s] of now) if (s.item && !s.built && !then.has(id)) add(id, 'delete', null) // a copy from before did not know what only the build brings
+    if (t.many && !isValue(t)) for (const [id, s] of now) if (s.item && !s.built && !then.has(id)) { // a copy from before did not know what only the build brings
+      const own = putUpItself(m, t, id)
+      if (!own) add(id, 'delete', null); else if (!same({ ...s.item, id }, own)) add(id, 'restore', own as Edit['value'])
+    }
   }
   if (!edits.length) return clash('Everything is as it was then.')
   for (const e of edits) mayEdit(c, e.t, '', e.op, e.id)

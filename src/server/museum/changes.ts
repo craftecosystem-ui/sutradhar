@@ -8,6 +8,7 @@ import { countActs, isOwn } from '../agent/limits'
 import type { Call } from '../api/call'
 import { json, nowIso, type Param, type Tx } from '../db'
 import { clash, bad, HttpError, notAllowed, notFound } from '../errors'
+import { putUpItself, staysUp } from './built'
 import { isValue, lineFor, personOnly, rightsFor, VALUE, valuesOfMuseum, wrongScope, wrongValue } from './controls'
 import { apply, baseOf, conflictOf, isStale, lockMuseum, openChanges, readBase, toChange, type ChangeRow } from './drafts'
 import { goneOf, needConsent, putPlace, refuse } from './consent'
@@ -98,6 +99,8 @@ export async function readEdit(c: Asker, v: unknown, i: number): Promise<Edit> {
   }
   if (JSON.stringify(value).length > 512 * 1024) return bad('That is too long.', path || at)
   mayEdit(c, t, path, op)
+  const own = op === 'delete' && putUpItself(c.museum, t, id)
+  if (own) return clash(staysUp(titleOf(t, own, id)))
   return { t, id, ex, path, op, value, base: e.base, at: i }
 }
 

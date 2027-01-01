@@ -46,9 +46,23 @@ test('clay: an object the museum puts up itself is there without a row, and its 
   const r = (await see(one)).body; assert.equal(r.built, true); assert.deepEqual(r.published, of(one))
   const draft = ids(await change(me, 'clay', 'objects', one, 'title', 'A shelf')); assert.equal(await row(one), undefined, 'a draft makes no row')
   await out('clay', draft); assert.deepEqual((await row(one))!.json, { ...of(one), title: 'A shelf' }); assert.equal((await see(one)).body.built, undefined)
-  // deleted it is in the bin, as any other
-  await out('clay', ids(await change(me, 'clay', 'objects', one, '', null, { op: 'delete' }))); assert.equal(await row(one), undefined); assert.equal((await see(one)).status, 404)
   assert.equal(await row(two), undefined); assert.equal((await see(two)).body.built, true)
+})
+
+test('clay: what the museum puts up itself cannot be deleted; what was deleted before can be put back, and that undone', async () => {
+  const [one, two] = ['c-wall-bracket-1', 'craft-longpi-c-wall-1'], of = ownContent('clay').objects.find((o) => o.id === one)!, other = ownContent('clay').objects[0].id, see = async (id: string) => (await ask('GET', `/museums/clay/records/objects/${id}`, me)).body.published
+  const edit = async (id: string) => ({ type: 'objects', id, op: 'delete', path: '', value: null, base: await base(me, 'clay', 'objects', id) }), send = (edits: object[]) => ask('POST', '/museums/clay/changes', me, { edits })
+  for (const few of [[one], [two], [other, one]]) { const r = await send(await Promise.all(few.map(edit))); assert.equal(r.status, 409, JSON.stringify(r.body)); assert.match(r.body.message, /puts “.+” up itself and would show it again\. It cannot be deleted\./) }
+  assert.deepEqual((await ask('GET', '/museums/clay/changes?state=draft', me)).body.items, [], 'with several, none is kept')
+  // as it was left by a delete from before
+  await drop('clay', [one]); await db.run("INSERT INTO content_revisions (site, exhibition_id, collection, item_id, op, json, actor_id, actor_email, created_at) VALUES ('clay', $1, 'objects', $2, 'delete', $3, 'x', 'x@example.org', now())", [HOMES.clay, one, JSON.stringify({ ...of, title: 'A shelf' })])
+  const copy = await ask('POST', '/museums/clay/copies', me), bin = (await ask('GET', '/museums/clay/trash', me)).body.items.find((x: { id: string }) => x.id === one)
+  const put = () => send([{ type: 'objects', id: one, op: 'restore', path: '', value: bin.rev, base: 'new~0' }])
+  const done = await out('clay', ids(await put())); assert.equal((await see(one)).title, 'A shelf')
+  // back to a copy or a publication from when it was in the bin: the museum's own, not a delete
+  const back = await ask('POST', `/museums/clay/copies/${copy.body.id}/back`, me); assert.deepEqual(back.body.changes.map((x: { item: string; op: string }) => [x.item, x.op]), [[one, 'restore']], JSON.stringify(back.body).slice(0, 300))
+  for (const i of ids(back)) await ask('DELETE', `/museums/clay/changes/${i}`, me)
+  const undone = await settled(me, 'clay', await ask('POST', `/museums/clay/batches/${done.number - 1}/back`, me)); assert.equal(undone.status, 200, JSON.stringify(undone.body).slice(0, 300)); assert.equal((await see(one)).title, of.title)
 })
 
 test('back to what the build brings: an action of the history, a publication like any other', async () => {

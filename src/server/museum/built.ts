@@ -27,6 +27,9 @@ export function builtOf(m: MuseumInfo, t: ContentType): Item[] {
   const kind = t.store.table === 'content_items' ? t.store.kind : undefined
   return (ownRecords(m)?.[t.id] ?? []).map((r) => (kind ? { kind, ...r } : r))
 }
+/** The build's own copy of a record the museum puts up itself: without a row that is what visitors see, so it can be changed back to this but not deleted. */
+export const putUpItself = (m: MuseumInfo, t: ContentType, id: string) => (putsUp(m)?.[t.id]?.includes(id) ? builtOf(m, t).find((r) => r.id === id) : undefined)
+export const staysUp = (title: string) => `The museum puts “${title}” up itself and would show it again. It cannot be deleted.`
 export function differing(base: Item, mine: Item): Fields {
   const out: Fields = {}
   for (const k of new Set([...Object.keys(base), ...Object.keys(mine)])) if (k !== 'kind' && !same(base[k] ?? null, mine[k] ?? null)) out[k] = (mine[k] ?? null) as Json

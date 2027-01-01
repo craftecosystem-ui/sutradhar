@@ -11,7 +11,7 @@ import { seal } from '../../src/server/auth/seal'
 import { setCaller } from '../../src/server/museum/links'
 import { setFiles } from '../../src/server/museum/storage'
 import { ask, OWNER, signIn, type Answer } from './world'
-import { findMuseum } from '../../src/server/museum/registry'
+import { findMuseum, putsUp } from '../../src/server/museum/registry'
 import { base, change, HOMES, memoryFiles, ownContent, photograph, publish, REAL, realWorld, saidYes, settled, versionOf, grant } from './museums'
 
 let db: Db, me: string
@@ -211,7 +211,7 @@ for (const m of REAL) test(`${m}: files, points, walks, tasks, jobs, values, mar
 })
 
 for (const m of ['clay', 'hand-block', 'stone']) test(`${m}: its own records through its own checks: edit, publish, restore, trash, put back, plan`, async () => {
-  const go = wall(m), type = WORK[m], own = ownContent(m), rec = own[type][0], title = String(rec.title), last = own[type].at(-1)!
+  const go = wall(m), type = WORK[m], own = ownContent(m), rec = own[type][0], title = String(rec.title), last = own[type].findLast((x) => x.kind !== 'spectacle' && !putsUp({ id: m })?.[type]?.includes(x.id))!
   const send = async (path: string, value: unknown, more: object = {}) => go('POST', '/museums/:m/changes', {}, { edits: [{ type, id: rec.id, path, value, base: await base(me, m, type, rec.id), ...more }] })
   const out = async (list: number[], more: object = {}) => go('POST', '/museums/:m/publish', {}, { ids: list, digest: (await ask('POST', `/museums/${m}/check`, me, { ids: list })).body.digest, ...more })
   const stored = async (id: string) => (await ask('GET', `/museums/${m}/records/${type}/${encodeURIComponent(id)}`, me)).body.published
