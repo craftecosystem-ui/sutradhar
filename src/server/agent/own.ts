@@ -188,7 +188,8 @@ async function session(db: Db, id: string, began: number): Promise<void> {
           await q.run('UPDATE sd_jobs SET cost = coalesce(cost, 0) + $2, updated_at = $3 WHERE id = $1', [id, a.rupees, nowIso()])
         })
         await quiet()
-        const seen = watch(db, id, run), m = await co.turn(by.key(), { model: by.model, system: SYSTEM, tools: [...tools(k, by, trial), PLAN], history, live: seen.live }).catch(async (e: unknown) => {
+        // opened before the watch begins: a key that cannot be read throws here, and nothing may stay behind that goes on looking
+        const key = by.key(), seen = watch(db, id, run), m = await co.turn(key, { model: by.model, system: SYSTEM, tools: [...tools(k, by, trial), PLAN], history, live: seen.live }).catch(async (e: unknown) => {
           // nothing of it goes into the conversation, and nothing it asked for is done: it is asked again from the same place
           if (!(e instanceof Broken)) throw e
           await paid(by.model, e)
