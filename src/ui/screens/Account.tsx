@@ -13,6 +13,7 @@ import { forget, know, refresh, useGet } from '../lib/useGet'
 import { count, dayOf, when } from '../lib/when'
 import { AccountPassword } from './AccountPassword'
 import { AccountSecond } from './AccountSecond'
+import { OwnKeys } from './services/OwnKeys'
 import { lastMuseum } from '../shell/last'
 import { Title } from '../shell/Title'
 import { to } from '../lib/base'
@@ -138,6 +139,7 @@ export function Account() {
           ))}
         </section>
       </div>
+      <OwnKeys />
     </main>
   )
 }

@@ -11,7 +11,7 @@ import { ApiError, words } from '../../lib/api'
 import { rupees } from '../../lib/services'
 import { count } from '../../lib/when'
 
-type Company = Pick<MyService, 'id' | 'name' | 'sends' | 'looks' | 'from'> & { key: { last4: string } | null }
+type Company = Pick<MyService, 'id' | 'name' | 'sends' | 'looks' | 'from'> & { key: { last4: string } | null; /** What is often taken for a key and is none. */ not?: string }
 export const NoSeal = () => <p role="alert">This server cannot keep a key safe yet: SUTRADHAR_SEAL is not set.</p>
 
 /** `can`: keys may be entered and taken away here. `now`: whose key there is. `more`: what else is said of the company. `gone`: what happens without this key. */
@@ -80,6 +80,7 @@ function GiveKey({ x, onSave, onClose }: { x: Company; onSave: (key: string) => 
   return (
     <Dialog title={`A key from ${x.name}`} onClose={onClose} fixed={busy} foot={<button type="button" className="btn main" disabled={busy || !secret.trim()} onClick={() => void save()}>{busy ? 'The key is tried' : 'Try it and keep it'}</button>}>
       <p>{x.sends}</p>
+      {x.not ? <p>{x.not}</p> : null}
       <div ref={box}>
         <TextField data-first must type="password" autoComplete="off" spellCheck={false} label="Key" value={secret} readOnly={busy} note={`It looks like ${x.looks}. It is tried once, kept locked, and never shown again.`} wrong={wrong?.field ? wrong.text : undefined} onText={setSecret} />
       </div>
