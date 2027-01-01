@@ -1,5 +1,5 @@
 /** Keys of companies in plain words: what one is for, who pays for what I start, and what my own money allows. */
-import type { MyService, MyServices, Service, Use } from '../../shared/types'
+import type { MyService, MyServices, Service, Spending, Use, UseState } from '../../shared/types'
 import { to } from './base'
 
 export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
@@ -30,3 +30,20 @@ export function asKnown(items: readonly MyService[]): (MyService & { not: string
 }
 /** Money is shown as soon as there is a key, and as long as something was spent or a limit holds. */
 export const hasMoney = (s: MyServices) => s.items.some((x) => x.key) || s.money.limit !== null || s.money.spent + s.money.held > 0
+
+/** Who pays when I start it. */
+export const whoPays = (u: Pick<UseState, 'pays'>) => (u.pays === 'me' ? 'When you start it, you pay, with your own key.' : u.pays === 'museum' ? 'When you start it, the museum pays, with its key.' : u.pays === 'all' ? 'When you start it, it is paid with the key for all museums.' : '')
+/** Which company does it. Company and model are the museum's choice: with my own key it may be another, and none is named then as the one in use. */
+export function whoDoes(u: Pick<UseState, 'usable' | 'why' | 'pays' | 'service' | 'model' | 'offers'>): string {
+  const its = u.service ? `${u.offers.find((o) => o.service === u.service)?.name ?? u.service}, ${u.model}` : ''
+  return !u.usable ? (u.why ?? '') : u.pays === 'me' ? (its && `For others here ${its}`) : its && `Now ${its}`
+}
+/** What can be done here, by the museum's keys or by mine alone. */
+export const usesShown = (uses: readonly UseState[]) => uses.filter((u) => u.offers.length || u.pays || (u.use === 'listen' && u.allowed))
+/** Apart from the museum's own sum, and never whose it was. */
+export const byPeople = (s: Pick<Spending, 'byPeople'> | undefined) => (s?.byPeople ? `Paid by people with their own keys: ${rupees(s.byPeople)}` : '')
+/** Under what is asked of the agent, when I pay for it myself. */
+export function mineSaid(m: MyServices['money'] | undefined): string {
+  if (!m) return 'It is paid with your own key.'
+  return m.limit === null ? 'It would be paid with your own key, and begins only once you have set a limit for the month.' : `It begins at once, and is paid with your own key: ${rupees(m.spent)} this month of ${rupees(m.limit)}.`
+}

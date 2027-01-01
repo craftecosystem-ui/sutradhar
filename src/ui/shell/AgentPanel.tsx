@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Manifest } from '../../shared/manifest'
 import { typeOf } from '../../shared/manifest'
-import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey } from '../../shared/types'
+import type { Change, ChangesAnswer, Connection, Job, JobState, OwnKey, Services } from '../../shared/types'
 import { Refused, Wait } from '../controls/State'
 import { useToast } from '../controls/Toast'
 import { useAbout } from '../lib/about'
@@ -33,9 +33,10 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
   const here = about?.museum === museum ? about : null
   const [whole, setWhole] = useState(false)
   const its = useGet<OwnKey>(path(['museums', museum, 'key'])), key = its.data
-  const asks = useAsking(museum), own = !!key?.last4 && !!asks?.may
+  const paid = useGet<Services>(path(['museums', museum, 'services'])), pays = paid.data?.uses.find((u) => u.use === 'agent' && u.usable)?.pays
+  const asks = useAsking(museum), own = pays === 'me' || (!!key?.last4 && !!asks?.may)
   // until it is known who would do it, nothing begins: it would go to somebody else
-  const unsure = (!key && !its.error) || (!!key?.last4 && !asks)
+  const unsure = (!key && !its.error) || (!paid.data && !paid.error) || (!!key?.last4 && !asks)
   const mine = (useGet<{ items: Connection[] }>('/connections').data?.items ?? []).filter((c) => !c.revoked)
   const [turn, setTurn] = useState(0)
   const l = usePages<Job>(path(['museums', museum, 'jobs']), turn)
@@ -96,7 +97,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
         ) : l.error ? <Refused error={l.error} again={l.again} /> : <Wait what="Reading what was asked" />}
       </div>
       <form onSubmit={start}>
-        {none ? <p className="s">{key?.last4 ? asks?.why : 'No agent works here yet: connect one, or give the museum a key of its own.'} <Link href={href(museum, 'connections')}>Connections</Link></p> : null}
+        {none ? <p className="s">{key?.last4 ? asks?.why : 'No agent works for you here yet: connect one, or use a key, the museum’s or one of your own.'} <Link href={href(museum, 'connections')}>Connections</Link></p> : null}
         <div className="ask-box">
           {here ? (
             <button type="button" className="chip" aria-pressed={!whole} onClick={() => setWhole(!whole)}>
@@ -106,7 +107,7 @@ export function AgentPanel({ museum, m, onClose }: { museum: string; m: Manifest
           ) : null}
           <textarea ref={field} rows={3} aria-label="What should be done" maxLength={2000} value={ask} placeholder={here && !whole ? 'What should it do here?' : 'For example: make the labels in the first room shorter'} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); start() } }} />
           <div className="line">
-            <span className="s grow">{own ? `Paid by use: ₹${key.spent ?? 0} this month${key.limit === null ? '' : ` of ₹${key.limit}`}` : mine.length ? `Goes to ${mine.map((c) => c.client).join(' or ')}` : ''}</span>
+            <span className="s grow">{pays === 'me' ? 'Paid with your own key' : own ? `Paid by use: ₹${key?.spent ?? 0} this month${key?.limit == null ? '' : ` of ₹${key.limit}`}` : mine.length ? `Goes to ${mine.map((c) => c.client).join(' or ')}` : ''}</span>
             <button type="submit" className="btn main" disabled={busy || unsure || !ask.trim()}>
               {busy ? 'One moment' : 'Send'}
             </button>

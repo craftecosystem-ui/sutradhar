@@ -3,7 +3,7 @@ import { Beginning } from './content/look'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import type { Change, ChangesAnswer, Connection, Job, JobState, Page, Services } from '../../shared/types'
+import type { Change, ChangesAnswer, Connection, Job, JobState, MyServices, Page, Services } from '../../shared/types'
 import { SelectField, TextField } from '../controls/Field'
 import { Icon } from '../controls/icons'
 import { Refused, Wait } from '../controls/State'
@@ -14,6 +14,7 @@ import { takeBack } from '../lib/edits'
 import { mayTakeBack, useDrafts, useMe } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
+import { MINE, mineSaid, OWN_KEYS } from '../lib/services'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { Pill } from '../controls/Select'
@@ -46,8 +47,9 @@ export function Agents() {
   // the museum's own agent begins at once; the others come and ask
   const services = useGet<Services>(path(['museums', museum, 'services'])), paid = services.data
   const key = paid?.uses.find((u) => u.use === 'agent' && u.usable), money = paid?.money
+  const mine = key?.pays === 'me', purse = useGet<MyServices>(mine ? MINE : null).data?.money
   const [who, setWho] = useState<'own' | 'mine' | ''>('')
-  const asks = useAsking(museum), able = !!key && !!asks?.may
+  const asks = useAsking(museum), able = !!key && (mine || !!asks?.may)
   // until it is known who would do it, nothing begins: it would go to somebody else
   const unsure = (!paid && !services.error) || (!!key && !asks)
   const own = able && (who || 'own') === 'own'
@@ -133,7 +135,7 @@ export function Agents() {
         {own && !all ? <button type="button" className="btn" disabled={busy || !ask.trim()} onClick={() => void start(null, true)}>Try it first</button> : null}
         {own ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
-            {money?.limit === null ? <>It begins only once a limit for the month is set. <Link href={href(museum, 'connections')}>Set it</Link>.</> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''}${all ? '' : ' “Try it first” costs too, and only says what it would do.'}`}
+            {mine ? <>{mineSaid(purse)} <Link href={OWN_KEYS}>Your own keys</Link>.</> : money?.limit === null ? <>It begins only once a limit for the month is set. <Link href={href(museum, 'connections')}>Set it</Link>.</> : `It begins at once, and is paid by use: ₹${money?.spent ?? 0} this month of ₹${money?.limit ?? 0}.${asks?.limit ? ` Of the ₹${asks.limit} a month that are yours, ₹${asks.spent ?? 0} are used.` : ''}${all ? '' : ' “Try it first” costs too, and only says what it would do.'}`}
             {all ? ' It looks into every museum, changes nothing, and answers here. Only owners of every museum see it.' : ''}
           </p>
         ) : live.length ? (
@@ -141,7 +143,7 @@ export function Agents() {
             The first of your connected agents that asks for work takes it: {live.map((c) => c.client).join(', ')}.
           </p>
         ) : null}
-        {key && asks && !asks.may ? <p className="mute" style={{ flexBasis: '100%' }}>{asks.why}</p> : null}
+        {key && !mine && asks && !asks.may ? <p className="mute" style={{ flexBasis: '100%' }}>{asks.why}</p> : null}
         {!own && agents.data && !live.length ? (
           <p className="mute" style={{ flexBasis: '100%' }}>
             No agent is connected to you yet. What you write here waits until one is. <Link href={href(museum, 'connections')}>Connect one</Link>.
