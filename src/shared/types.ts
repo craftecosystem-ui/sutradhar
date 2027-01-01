@@ -809,6 +809,12 @@ export interface Money { limit: number | null; spent: number; held: number; rupe
  * The key for all museums: GET /services (`uses` is empty), PUT and DELETE /services/:service, PUT /services/money: only who is an owner of every museum.
  */
 export interface Services { ready: boolean; items: ServiceState[]; uses: UseState[]; money: Money }
+/**
+ * GET /me/services: my own keys, seen and used by me alone. PUT /me/services/:service { key } (tried first; 400 with field "key" when refused),
+ * DELETE /me/services/:service, PUT /me/services/money { limit }. Writes ask for a fresh sign-in (401 sign_in_again). Each answers with the whole again.
+ */
+export interface MyServices { ready: boolean; items: MyService[]; money: { limit: number | null; spent: number; held: number; rupeesPerDollar: number } }
+export interface MyService { id: Service; name: string; usable: boolean; why: string | null; uses: Use[]; sends: string; looks: string; from: string; key: { last4: string; at: string } | null }
 /** `service` null: back to what holds by itself. `allowed`: see UseState. `voices`: those given are set, null takes one away. */
 export interface UseBody { service?: Service | null; model?: string; allowed?: boolean; voices?: Record<string, VoiceChoice | null> }
 /** GET /museums/:m/spending?month=2026-12: where the money went. */
