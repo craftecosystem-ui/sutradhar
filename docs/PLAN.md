@@ -11,7 +11,7 @@ This file is the contract between the parts. Change it first, then the code.
 |---|---|---|
 | Museums | 4, all released with Sutradhar and open | `museums/<id>/manifest.json` |
 | Languages of the museums | 23 in each (English and the 22 scheduled languages of India) | the same |
-| Lines that can be changed | stone 1,853 of 1,883, clay 1,524 of 1,543, hand block 1,110 of 1,127, metal 1,199 of 1,231 | `docs/CONTROL.md` |
+| Lines that can be changed | stone 1,860 of 1,890, clay 1,527 of 1,546, hand block 1,115 of 1,132, metal 1,208 of 1,240 | `docs/CONTROL.md` |
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
 | Routes of the API | 231. Agents may never use 164, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
@@ -323,7 +323,7 @@ One list, for the whole of Sutradhar. Whoever builds or proves one takes it out 
 | Whether a thing that is moved stands in another thing | Not looked at | The sizes of all things in the manifest |
 | Deleting a museum's record for good | It is taken away and stays in the museum's own history | A decision: it would write into the museums' history |
 | Behaviour: rules of one's own (who, when, what happens); games: which, how hard, what they give | Hidden | Museums that read them |
-| Lines of the ledger, `docs/CONTROL.md`, that cannot be changed | 19 in clay, 17 in hand block, 30 in stone, 40 in metal, each with its reason there. Some lines still want a further reach (a room, an hour, a language): 21 in clay, 11 in hand block, 14 in metal | Whoever wants one of them; after each release of a museum `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
+| Lines of the ledger, `docs/CONTROL.md`, that cannot be changed | 19 in clay, 17 in hand block, 30 in stone, 32 in metal, each with its reason there. Some lines still want a further reach (a room, an hour, a language): 15 in clay, 7 in hand block, 3 in metal | Whoever wants one of them; after each release of a museum `scripts/museums/ledger.mjs … --released <commit>` (docs/MUSEUM-SIDE.md) |
 | Shop: open or closed, paying online, currency, where orders go | Hidden | The same; paying needs a company for payments |
 | Pages and look: parts of a page and their order, corners, letters of titles, the pages About, Visit, Shop and Page not found | Hidden | The same |
 | Checks: contrast, buttons without a name | Hidden | A browser in the museums' own checks |

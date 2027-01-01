@@ -7,7 +7,7 @@ One Vercel project, one shared database, the museums' own bucket. Nothing deploy
 ## Each release
 
 1. **One commit** of `main` with `checks` green: types, lint, tests (`tests/server/attacks.test.ts` among them) in PGlite and in Postgres 17.6, build, doors.
-2. **The tables first:** `node scripts/deploy/with-live.mjs migrate`. By hand, never by the running site. It runs what has come since the last time and says so; a second run says "Nothing to do". The newest is `024` (`src/server/db/migrations.ts`; there is no `008`). The running version goes on with the new tables; the new version may not stand without them.
+2. **The tables first:** `node scripts/deploy/with-live.mjs migrate`. By hand, never by the running site. It runs what has come since the last time and says so; a second run says "Nothing to do". The newest is `027` (`src/server/db/migrations.ts`; there is no `008` and no `025`). The running version goes on with the new tables; the new version may not stand without them.
    - They make and extend only tables named `sd_…`; `strayStatement` (`src/server/db/migrate.ts`) refuses any other statement before it runs. No foreign key to a museum's table, so no trigger on one.
    - They lie in the schema `public` beside the museums' tables, **not in a schema of their own**. Row security is on with no policy: Supabase's public API gives nothing of them.
    - No museum's table is altered. The running site does write rows in them: `users` and `sessions` at a sign-in; content, makers, exhibitions, files, comments, prints, enquiries, history and audit when somebody publishes or moderates.
