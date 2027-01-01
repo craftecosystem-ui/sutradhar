@@ -127,6 +127,7 @@ Translations, descriptions of pictures, voices and the agent are done by compani
 - For work you start, yours goes first, then the museum’s, then the one for all museums. Settings, Connections says for each kind of work who pays.
 - If your key is refused or used up, or your limit is reached, the work stops. Nothing is charged to the museum instead.
 - A translator needs an owner’s yes for what the museum pays, not for what they pay themselves.
+- Planned jobs begin by themselves, so they are always paid by the museum.
 
 ## When something is refused
 

@@ -51,7 +51,7 @@ export function Routines({ museum, able, onClose }: { museum: string; /** The mu
   return (
     <Dialog title="Jobs that begin by themselves" wide onClose={onClose} foot={sets ? <button type="button" className="btn main" onClick={() => setOpen('new')}><Icon name="plus" size={18} />New planned job</button> : null}>
       <p>The museum’s own agent does what you write, and what it does waits as a proposal. Looking at the links asks no company and costs nothing. Times are India’s; a job begins within about five minutes of its time.</p>
-      {!able ? <p>For work by an agent the museum needs one of its own, with a key. <Link href={href(museum, 'connections')}>Connections</Link></p> : null}
+      {!able ? <p>For work by an agent the museum needs one of its own, with a key of the museum: a planned job begins by itself, so nobody’s own key pays for it. <Link href={href(museum, 'connections')}>Connections</Link></p> : null}
       {got.error ? <Refused error={got.error} again={got.again} /> : !got.data ? <Wait what="Reading the planned jobs" /> : !got.data.items.length ? <p className="s">Nothing is planned.</p> : (
         <ul className="plain rows">
           {got.data.items.map((r) => (
