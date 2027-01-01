@@ -67,6 +67,33 @@ export const LINKS = () => {
     return new Response(JSON.stringify({ check }), { status: 200, headers: { 'content-type': 'application/json' } })
   }
 }
+/** One's own keys as the server keeps them, with an invented one: a word that is no key is refused, one beginning "invented-" is taken. Only the last four signs stay in `window.keys`. */
+const MY_KEYS = () => {
+  const real = window.fetch, at = '2027-01-01T05:00:00.000Z', say = (b, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } }); window.keys = []
+  const one = (id, name, uses, from) => ({ id, name, usable: true, why: null, uses, sends: `What you ask, and the records the work needs, are sent to ${name}.`, looks: 'one long word', from, key: null })
+  const mine = { ready: true, items: [one('elevenlabs', 'ElevenLabs', ['guide', 'sounds', 'listen'], 'https://elevenlabs.io'), one('sarvam', 'Sarvam', ['translate', 'guide'], 'https://www.sarvam.ai'), one('google', 'Google', ['agent', 'translate', 'pictures'], 'https://aistudio.google.com'), one('openai', 'OpenAI', ['agent', 'translate', 'pictures'], 'https://platform.openai.com'), one('anthropic', 'Anthropic', ['agent', 'translate', 'pictures'], 'https://platform.claude.com')], money: { limit: null, spent: 0, held: 0, rupeesPerDollar: 90 } }
+  window.fetch = async (...a) => {
+    const on = /\/me\/services(?:\/(\w+))?$/.exec(String(a[0]?.url ?? a[0])), method = a[1]?.method ?? 'GET', body = typeof a[1]?.body === 'string' ? JSON.parse(a[1].body) : null
+    if (!on) return real(...a)
+    const x = mine.items.find((i) => i.id === on[1])
+    if (method === 'DELETE') x.key = null
+    else if (on[1] === 'money') mine.money.limit = body.limit
+    else if (method === 'PUT') { if (!body.key.startsWith('invented-')) return say({ error: 'bad', message: `That does not look like a key from ${x.name}.`, field: 'key' }, 400); x.key = { last4: body.key.slice(-4), at }; window.keys.push(x.key.last4) }
+    return say(mine)
+  }
+}
+/** Three uses, each paid by another, as the server works it out for whoever asks; and what people paid themselves. */
+const WHO_PAYS = () => {
+  const real = window.fetch, say = (b) => new Response(JSON.stringify(b), { status: 200, headers: { 'content-type': 'application/json' } }), offers = [{ service: 'sarvam', name: 'Sarvam', models: [{ id: 'example', name: 'Example', price: null, usable: true, why: null }] }]
+  const use = (use, name, pays, more) => ({ use, name, usable: true, why: null, service: 'sarvam', model: 'example', voices: {}, chosen: false, allowed: null, offers, pays, withheld: null, ...more })
+  window.fetch = async (...a) => {
+    const u = String(a[0]?.url ?? a[0]), r = await real(...a)
+    if (!r.ok || !/hand-block\/(services|spending)$/.test(u)) return r
+    const b = await r.json()
+    if (u.endsWith('/spending')) return say({ ...b, byPeople: 1234.5 })
+    return say({ ...b, uses: [use('agent', 'The museum’s own agent', 'me', { service: null, model: null, offers: [], allowed: false, withheld: 'What makers and visitors said is not sent, because an owner allowed it for another company.' }), use('translate', 'Translation', 'museum'), use('pictures', 'Describing pictures', 'all')] })
+  }
+}
 const askedLast = (k) => k.page.evaluate(() => window.asked.at(-1))
 /** Every change that waits was made by a machine, and the first work has a proposal of one: the screens must say so. */
 const MACHINE = () => {
@@ -342,6 +369,27 @@ export const scenes = [
     await k.page.screenshot({ path: k.out + '/account-second-codes-1440.png', fullPage: true })
     await k.click('I have kept them', 'button'); await k.has('10 of 10 recovery codes are left')
   } },
+  // one's own keys: the three that people know first, a key refused and taken, the limit asked for at once, the focus never lost
+  { name: 'own-keys', at: '/account', before: (k) => k.play(MY_KEYS), act: async (k) => k.has('Anthropic (Claude)'), test: async (k) => {
+    const on = () => k.page.evaluate(() => { const e = document.activeElement; return e.getAttribute('aria-label') ?? (e.tagName === 'INPUT' ? 'the field' : e.tagName) })
+    const field = () => k.page.evaluate(() => document.querySelector('dialog input').value)
+    const names = await k.page.evaluate(() => [...document.querySelectorAll('#own-keys h3')].map((e) => e.textContent)); must(names.join() === 'Anthropic (Claude),OpenAI (ChatGPT),Google (Gemini),ElevenLabs,Sarvam', 'not in this order: ' + names)
+    for (const w of ['Only you see these keys', 'nothing is charged to the museum instead', 'It works for the museum’s own agent, translation and describing pictures.', 'a ChatGPT subscription alone is not one', 'are sent to OpenAI']) await k.has(w)
+    await k.click('Add a key of OpenAI'); must((await on()) === 'the field' && (await k.page.evaluate(() => document.activeElement.type)) === 'password', 'the focus is not in the field for the key')
+    await k.fill('Key', 'not-a-key'); await k.click('Try it and keep it', 'dialog button'); await k.wait(400); await k.has('does not look like a key')
+    must((await field()) === '' && (await on()) === 'the field', 'the refused key is still there, or the focus is lost')
+    await k.fill('Key', 'invented-for-this-test-wxyz'); await k.click('Try it and keep it', 'dialog button'); await k.wait(500)
+    await k.has('At most in a month'); await k.has('Until it is set, nothing is done with them'); await k.page.screenshot({ path: k.out + '/own-keys-limit-1440.png' })
+    await k.fill('Rupees', '500'); await k.click('Save', 'dialog button'); await k.wait(500)
+    must((await on()) === 'Change the key of OpenAI (ChatGPT)', 'after the limit the focus is on ' + (await on())); await k.has('of ₹500 this month'); await k.has('Your key ends in wxyz')
+    const left = await k.page.evaluate(() => document.documentElement.outerHTML + location.href + JSON.stringify(localStorage) + JSON.stringify(sessionStorage)); must(!left.includes('invented-for-this-test'), 'the key is still somewhere in the page')
+    for (const [w, h] of [[1440, 900], [768, 1024], [390, 844]]) { await k.page.setViewport({ width: w, height: h }); await k.wait(300); await k.page.screenshot({ path: `${k.out}/own-keys-with-one-${w}.png`, fullPage: true }) }
+    await k.page.setViewport({ width: 1440, height: 900 }); await k.wait(300)
+    await k.click('Take the key of OpenAI'); await k.has('What you start is then paid with the museum’s key'); await k.click('Take it away', 'dialog .foot button'); await k.wait(500)
+    must((await on()) === 'Add a key of OpenAI (ChatGPT)', 'after taking it away the focus is on ' + (await on())); await k.has('No key of yours yet')
+  } },
+  { name: 'own-keys-dark', at: '/account', before: (k) => k.play(MY_KEYS), act: dark },
+  { name: 'own-keys-add', at: '/account', before: (k) => k.play(MY_KEYS), act: async (k) => { await k.click('Add a key of Google'); await k.has('a Google AI subscription for Gemini alone is not one') } },
   { name: 'signin-second', at: '/signin', act: toCode, test: async (k) => {
     await toCode(k); await k.click('Use a recovery code', 'button'); await k.fill('Recovery code', PHONE.codes[0]); await k.click('Come in', 'button'); await k.wait(1500); await k.quiet()
     must((await k.api('GET', '/me')).body.person?.email === PHONE.who, 'the recovery code does not open')
@@ -1000,6 +1048,15 @@ export const scenes = [
     // a word that is no key is refused beside the field, and nothing leaves this server
     await k.click('Add a key of Anthropic'); await k.fill('Key', 'not-a-key'); await k.click('Try it and keep it'); await k.wait(500); await k.has('does not look like a key')
   } },
+  // somebody who may change no key of the museum still sees who pays for what they start, and the way to their own
+  { name: 'who-pays', museum: 'hand-block', route: A + '/services', at: M + '/connections', before: async (k) => {
+    await k.play(WHO_PAYS); await k.api('POST', '/people', { pattern: ASKER, museum: 'hand-block', role: 'translator' }); must((await k.api('POST', '/auth/dev', { email: ASKER })).status < 300, 'they cannot sign in')
+  }, act: async (k) => k.has('you pay, with your own key'), test: async (k) => {
+    for (const w of ['the museum pays, with its key', 'paid with the key for all museums', 'an owner allowed it for another company', 'Paid by people with their own keys: ₹1,234.5 this month', 'For what you start, one of your own is enough']) await k.has(w)
+    must(!(await k.page.evaluate(() => [...document.querySelectorAll('.companies button')].length)), 'a translator is offered the museum’s keys')
+    await k.play(MY_KEYS); await k.go(M + '/connections'); await k.click('Your own keys', 'a'); await k.page.waitForSelector('#own-keys h3'); await k.wait(600)
+    must(k.page.url().endsWith('/account#own-keys'), 'it leads to ' + k.page.url()); const top = await k.page.evaluate(() => document.querySelector('#own-keys').getBoundingClientRect().top); must(top >= 0 && top < 900, 'the part is out of sight: ' + top)
+  }, after: async (k) => { await fresh(k); await k.api('PATCH', '/people', { pattern: ASKER, museum: 'hand-block', role: null }) } },
   { name: 'system', route: '/log', at: M + '/system', test: async (k) => {
     await k.click('Make one now'); await k.wait(800); must((await k.api('GET', A + '/copies')).body.items.length, 'no copy was made')
     await k.click('Make a key'); await k.fill('What is it for', 'A test'); await k.click('Make it', 'dialog .foot button'); await k.has('It is shown only now'); await k.click('Close', 'dialog button')

@@ -85,7 +85,7 @@ Museum, Everything lists all that can be changed in this museum, part by part: w
 
 Museum, Languages shows what is missing in each language, and each text beside its English. "Read and right" says that a person has read the words as they are now; it falls away when they change. "How this museum writes" holds the museum's manner and its own words, which every translation is told.
 
-"Translate many" and "Have it translated" ask a paid service, if an owner has set one up. They only propose: you read and take or refuse each under Agents.
+"Translate many" and "Have it translated" ask a paid service, with the museum’s key or [your own](#a-key-of-your-own). They only propose: you read and take or refuse each under Agents.
 
 ## Walk and review
 
@@ -115,6 +115,20 @@ Figures count only visitors who agreed to it. Comments, prints, orders and enqui
 
 An agent does what you could do, but only proposes unless you allow drafts. Its proposals carry its name and wait until a person takes or refuses them. "Stop all" holds every agent of the museum. How to connect your own: [CONNECT.md](CONNECT.md).
 
+## A key of your own
+
+Translations, descriptions of pictures, voices and the agent are done by companies that are paid by use. An owner can enter a key for the museum; you can also use one of your own, from Anthropic (Claude), OpenAI (ChatGPT), Google (Gemini), ElevenLabs or Sarvam.
+
+1. Open your account, at the top right, and go to "Your own keys".
+2. "Add a key", and paste it. It is tried once, kept locked and never shown again. A subscription to Claude, ChatGPT or Gemini alone is not a key: "Get a key" leads to the right page of the company.
+3. Say how much it may cost in a month. Without a limit nothing is done with it. The limit holds for all your keys together, in every museum.
+
+- Only you see and use your keys. The museum sees one sum of what people paid with their own, without names.
+- For work you start, yours goes first, then the museum’s, then the one for all museums. Settings, Connections says for each kind of work who pays.
+- If your key is refused or used up, or your limit is reached, the work stops. Nothing is charged to the museum instead.
+- A translator needs an owner’s yes for what the museum pays, not for what they pay themselves.
+- Planned jobs begin by themselves, so they are always paid by the museum.
+
 ## When something is refused
 
 | It says | It means |
@@ -122,4 +136,4 @@ An agent does what you could do, but only proposes unless you allow drafts. Its 
 | Somebody else saved in between | Both versions are shown; choose |
 | The museum can only be looked at and drafted in | It has not been released with Sutradhar yet. Your drafts stay |
 | Sign in again | The last sign-in is older than twelve hours |
-| No service does this yet | An owner has to enter a company's key under Settings, Connections |
+| No service does this for you here yet | It needs a company's key with a limit: the museum's, which an owner enters under Settings, Connections, or one of your own |

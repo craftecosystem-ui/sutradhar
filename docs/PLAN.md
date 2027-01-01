@@ -309,6 +309,7 @@ What moved inside a page:
 | Everything: a long text was only shown in its line | A field of three lines, typed in there; the whole text in the panel |
 | (new) | Agents, "Try it first"; under a job "Say more", "Pause", "Go on", "Do it for real", "Take back all of this"; the same beside every page with "Talk" |
 | (new) | Agents, "Planned jobs": jobs that begin by themselves |
+| (new) | Your account, "Your own keys": a key for each company that only this person uses, with one limit; Connections says for each use who pays |
 | (new) | System, "Who did what": "Person" shows what one of them did |
 | (new) | The letters `n`, `u` and `c` press "New", "Undo" and "Check" where the page has them; the list with `?` |
 

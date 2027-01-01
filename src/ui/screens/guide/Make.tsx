@@ -12,6 +12,7 @@ import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
 import { may, useMe } from '../../lib/me'
 import { href } from '../../lib/pages'
+import { mayMake } from '../../lib/services'
 import { hasWords, worded } from '../../lib/translate'
 import { refresh, useGet } from '../../lib/useGet'
 import { count } from '../../lib/when'
@@ -23,20 +24,21 @@ const rupees = (n: number) => '₹' + n.toLocaleString('en-IN', { maximumFractio
 const useWho = (museum: string, kind: Kind) => useGet<Services>(path(['museums', museum, 'services'])).data?.uses.find((u) => u.use === (kind === 'describe' ? 'pictures' : kind))
 const SAYS = {
   guide: { none: 'No voice is chosen for this museum yet.', way: 'Voices', one: 'Have it spoken', many: (n: string) => `Have ${n} spoken`, again: 'Also what has been spoken already', thing: 'sound', nothing: 'There is nothing to speak.', begun: 'It is being spoken. It stands among the jobs, under Agents.', then: 'Each sound says that a machine spoke it. Visitors hear it only after a person has taken it and published.' },
-  describe: { none: 'No service describes pictures for this museum yet.', way: 'Who does what', one: 'Have the picture described', many: (n: string) => `Have the pictures of ${n} described`, again: 'Also what a machine has described already', thing: 'picture', nothing: 'There is no picture without words.', begun: 'It is being described. You read it under Agents, beside the picture, and take what is right.', then: 'What a person has written always stays. Each description is marked as made by a machine; look at the picture before you take it.' },
-  translate: { none: 'No service translates for this museum yet.', way: 'Who does what', one: 'Have it translated', many: (n: string) => `Have ${n} translated`, again: 'Also what has a translation already', thing: 'translation', nothing: 'There is nothing to translate.', begun: 'It is being translated. You read it under Agents, and take what is right.', then: 'What visitors see now is translated, not what waits in a draft. Each translation is marked as made by a machine and not read yet; visitors see it only after a person has taken it and published.' },
+  describe: { none: 'No service describes pictures for you here yet. It needs a key with a limit, the museum’s or one of your own.', way: 'Who does what', one: 'Have the picture described', many: (n: string) => `Have the pictures of ${n} described`, again: 'Also what a machine has described already', thing: 'picture', nothing: 'There is no picture without words.', begun: 'It is being described. You read it under Agents, beside the picture, and take what is right.', then: 'What a person has written always stays. Each description is marked as made by a machine; look at the picture before you take it.' },
+  translate: { none: 'No service translates for you here yet. It needs a key with a limit, the museum’s or one of your own.', way: 'Who does what', one: 'Have it translated', many: (n: string) => `Have ${n} translated`, again: 'Also what has a translation already', thing: 'translation', nothing: 'There is nothing to translate.', begun: 'It is being translated. You read it under Agents, and take what is right.', then: 'What visitors see now is translated, not what waits in a draft. Each translation is marked as made by a machine and not read yet; visitors see it only after a person has taken it and published.' },
 }
 /** Offered only where somebody can do it; else the way there. */
 export function MakeButton({ museum, kind, onClick, children, quiet, brief, told, small = true }: { museum: string; kind: Kind; /** Says nothing where nobody can do it. */ quiet?: boolean; /** Among other buttons, where the same is said nearby. */ brief?: boolean; /** Only the sentence for whom nobody has allowed it: there is nothing to press here now. */ told?: boolean; small?: boolean; onClick: () => void; children: string }) {
   const use = useWho(museum, kind), me = useMe(), held = useLookOnly(museum), asks = useAsking(museum)
   // translations are kept beside the museum until they are published, so they may wait even where nothing can be published yet
   if (!use || (kind === 'guide' ? held || !may(me, museum, 'works') : kind === 'describe' ? !may(me, museum, 'works') : !may(me, museum, 'words') && !may(me, museum, 'works'))) return null
-  // the museum pays for it: whom no owner has allowed is told who can
-  if (use.usable && me.access[museum]?.role === 'translator' && !asks?.may) return asks && !brief ? <p className="s wrap" style={{ order: 1, flex: '1 0 100%' }}><b>{children}:</b> {asks.why}</p> : null
+  // the museum pays for it: whom no owner has allowed is told who can; who pays with a key of their own needs nobody's yes
+  const can = mayMake(use, me.access[museum]?.role === 'translator', !!asks?.may)
+  if (can === 'ask') return asks && !brief ? <p className="s wrap" style={{ order: 1, flex: '1 0 100%' }}><b>{children}:</b> {asks.why}</p> : null
   if (told) return null
-  if (use.usable && (kind !== 'guide' || Object.keys(use.voices).length)) return <button type="button" className={'btn' + (small ? ' small' : '')} onClick={onClick}><Icon name={kind === 'guide' ? 'sound' : kind === 'describe' ? 'picture' : 'languages'} size={18} />{children}</button>
+  if (can === 'go' && (kind !== 'guide' || Object.keys(use.voices).length)) return <button type="button" className={'btn' + (small ? ' small' : '')} onClick={onClick}><Icon name={kind === 'guide' ? 'sound' : kind === 'describe' ? 'picture' : 'languages'} size={18} />{children}</button>
   if (quiet) return null
-  return <p className="s">{SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
+  return <p className="s">{can === 'why' ? use.why : SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
 }
 export function Make({ museum, m, kind, records: all, pick, begin = [], head, at, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Which of them it is about, for the languages that are ticked. Absent: all. */ pick?: (langs: string[], again: boolean) => RecordRef[]; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode | ((langs: string[], again: boolean) => ReactNode); /** Only the text at this place. */ at?: string; onClose: () => void }) {
   const toast = useToast(), says = SAYS[kind], tongues = kind !== 'describe'
