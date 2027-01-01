@@ -46,8 +46,8 @@ test('clay: an object the museum puts up itself is there without a row, and its 
   const r = (await see(one)).body; assert.equal(r.built, true); assert.deepEqual(r.published, of(one))
   const draft = ids(await change(me, 'clay', 'objects', one, 'title', 'A shelf')); assert.equal(await row(one), undefined, 'a draft makes no row')
   await out('clay', draft); assert.deepEqual((await row(one))!.json, { ...of(one), title: 'A shelf' }); assert.equal((await see(one)).body.built, undefined)
-  // the museum puts it up again also when its row is deleted, and so it is listed again
-  await out('clay', ids(await change(me, 'clay', 'objects', one, '', null, { op: 'delete' }))); assert.equal(await row(one), undefined); assert.equal((await see(one)).body.built, true)
+  // deleted it is in the bin, as any other
+  await out('clay', ids(await change(me, 'clay', 'objects', one, '', null, { op: 'delete' }))); assert.equal(await row(one), undefined); assert.equal((await see(one)).status, 404)
   assert.equal(await row(two), undefined); assert.equal((await see(two)).body.built, true)
 })
 

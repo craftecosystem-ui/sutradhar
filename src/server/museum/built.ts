@@ -109,13 +109,13 @@ export async function withBuilt(q: Q, m: MuseumInfo, t: ContentType, ex: string 
     return [{ id: t.id, item: { ...item, id: t.id }, stamp: 'new', at: null, by: null, sort: 0, built: true }]
   }
   if (s.table !== 'content_items') return rows
-  if (!inReleases(m)) {
-    // in the other museums visitors read the rows themselves, and beside them what the museum puts up itself where there is no row, also after a delete
-    const itself = new Set(putsUp(m)?.[t.id]), have = new Set(rows.map((r) => r.id))
-    return [...rows, ...own.filter((p) => (id === null || p.id === id) && itself.has(p.id) && !have.has(p.id)).map((p): Stored => ({ id: p.id, item: p, stamp: 'new', at: null, by: null, sort: 1e6, built: true }))]
-  }
+  // in the other museums visitors read the rows themselves, and beside them what the museum puts up itself where there is no row and nobody deleted it
+  const releases = inReleases(m), itself = new Set(releases ? [] : putsUp(m)?.[t.id]), there = new Set(rows.map((r) => r.id))
+  const lacks = own.filter((p) => (id === null || p.id === id) && itself.has(p.id) && !there.has(p.id))
+  if (!releases && !lacks.length) return rows
   const last = new Map((await q.query<{ item_id: string; op: string }>(
     `SELECT DISTINCT ON (item_id) item_id, op FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3${id === null ? '' : ' AND item_id = $4'} ORDER BY item_id, id DESC`, [m.id, ex, s.collection, ...(id === null ? [] : [id])])).map((r) => [r.item_id, r.op]))
+  if (!releases) return [...rows, ...lacks.filter((p) => last.get(p.id) !== 'delete').map((p): Stored => ({ id: p.id, item: p, stamp: 'new', at: null, by: null, sort: 1e6, built: true }))]
   const have = new Map(rows.map((r) => [r.id, r])), built = new Map(own.map((p) => [p.id, p])), live = rows.some((r) => last.has(r.id) && built.has(r.id)) ? await liveRelease(q, m, ex) : null
   const laid = (r: Stored): Stored => { const b = built.get(r.id); return !b || !r.item ? r : last.has(r.id) ? { ...r, item: current(r.item, b, live) } : { ...r, item: b } }
   const fresh = own.filter((p) => (id === null || p.id === id) && !have.has(p.id) && last.get(p.id) !== 'delete')
