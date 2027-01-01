@@ -35,7 +35,7 @@ const run = async (as: string, request?: string) => { const r = await start(as, 
 const make = async (as: string, b: object, m = M) => { const r = await ask('POST', `${m}/make`, as, { ...b, most: 100 }); assert.equal(r.status, 201, JSON.stringify(r.body)); return { id: r.body.id as string, ...(await atRest(db, r.body.id)) } }
 const estimate = async (as: string, b: object, m = M) => (await ask<Estimate>('POST', `${m}/make/estimate`, as, b)).body
 const refuse = async (job: string) => { const l = (await ask<{ items: Change[] }>('GET', `${M}/changes?state=proposed&job=${job}`, me)).body.items; if (l.length) assert.equal((await ask('POST', `${M}/changes/decide`, me, { ids: l.map((x) => x.id), take: false })).status, 200); return l }
-const useOf = async (as: string, u: Use) => (await ask<Services>('GET', `${M}/services`, as)).body.uses.find((x) => x.use === u)!
+const payerOf = async (as: string, u: Use) => (await ask<Services>('GET', `${M}/services`, as)).body.uses.find((x) => x.use === u)!
 const paid = async () => Number((await db.one<{ n: number }>('SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend'))!.n)
 const near = (a: number, b: number, what = '') => assert.ok(Math.abs(a - b) < 1e-6, `${what} ${a} ${b}`)
 const whose = () => [...new Set(play.heard.map((h) => h.key))]
@@ -58,8 +58,8 @@ for (const [i, c] of THREE.entries()) test(`${NAMES[c]}, from end to end: tried,
   // without a limit of their own nothing begins, though the museum has both key and money
   const none = await start(as); assert.deepEqual([none.status, none.body.error], [409, 'no_money']); assert.match(none.body.message, /one’s own.*no limit.*The museum is not charged instead/); assert.equal(play.heard.length, 0)
   assert.equal((await ask('PUT', '/me/services/money', as, { limit: 500 })).status, 200)
-  for (const u of ['agent', 'translate', 'pictures'] as const) { const x = await useOf(as, u); assert.deepEqual([x.usable, x.why, x.pays, x.withheld], [true, null, 'me', null], u) }
-  const texts = await useOf(as, 'texts'); assert.deepEqual([texts.usable, texts.pays], [false, null], 'short texts are made with no company yet')
+  for (const u of ['agent', 'translate', 'pictures'] as const) { const x = await payerOf(as, u); assert.deepEqual([x.usable, x.why, x.pays, x.withheld], [true, null, 'me', null], u) }
+  const texts = await payerOf(as, 'texts'); assert.deepEqual([texts.usable, texts.pays], [false, null], 'short texts are made with no company yet')
 
   // the agent, a translation and a picture
   const before = await paid(), look = await run(as); assert.deepEqual([look.state, look.last], ['done', 'Looked.'], look.steps.join(' | ')); assert.ok(look.cost > 0)
@@ -79,7 +79,7 @@ for (const [i, c] of THREE.entries()) test(`${NAMES[c]}, from end to end: tried,
   const all = JSON.stringify([kept.body, await db.query('SELECT * FROM sd_person_keys'), await db.query('SELECT * FROM sd_log'), await db.query('SELECT steps FROM sd_jobs'), (await ask('GET', `${M}/services`, me)).body, (await ask('GET', '/log?museum=clay', me)).body]); assert.ok(!all.includes(key.slice(0, 20)))
 
   const gone = await ask<MyServices>('DELETE', `/me/services/${c}`, as); assert.equal(gone.status, 200); assert.equal(itemOf(gone.body, c).key, null); assert.equal(gone.body.money.limit, 500, 'the limit stays')
-  clear(); assert.equal((await useOf(as, 'agent')).pays, 'museum'); assert.equal((await run(as)).state, 'done'); assert.deepEqual(whose(), [MUSEUMS]); assert.ok(await paid() > before, 'from now on the museum pays again')
+  clear(); assert.equal((await payerOf(as, 'agent')).pays, 'museum'); assert.equal((await run(as)).state, 'done'); assert.deepEqual(whose(), [MUSEUMS]); assert.ok(await paid() > before, 'from now on the museum pays again')
 })
 
 test('with keys of all three: the company the museum chose goes first, with the model it chose; without that one, the first that can', async () => {
@@ -89,10 +89,10 @@ test('with keys of all three: the company the museum chose goes first, with the 
     const model = COMPANIES[c].models.at(-1)!; clear(); assert.equal((await ask('PUT', `${M}/uses/agent`, me, { service: c, model })).status, 200); assert.equal((await ask('PUT', `${M}/uses/translate`, me, { service: c })).status, 200)
     assert.equal((await run(as)).state, 'done'); await refuse((await make(as, WORDS)).id)
     assert.deepEqual(play.heard.map((h) => [h.company, h.key]), [[c, key(c)], [c, key(c)]]); assert.equal(play.heard[0].model, model)
-    const u = await useOf(as, 'agent'); assert.deepEqual([u.pays, u.service, u.chosen], ['me', c, true])
+    const u = await payerOf(as, 'agent'); assert.deepEqual([u.pays, u.service, u.chosen], ['me', c, true])
   }
   // the museum has chosen Google; their own from Google goes: another of theirs pays, never the museum's
-  clear(); await ask('DELETE', '/me/services/google', as); const u = await useOf(as, 'agent'); assert.deepEqual([u.pays, u.service, u.usable], ['me', 'google', true], 'what the museum has chosen still stands there')
+  clear(); await ask('DELETE', '/me/services/google', as); const u = await payerOf(as, 'agent'); assert.deepEqual([u.pays, u.service, u.usable], ['me', 'google', true], 'what the museum has chosen still stands there')
   assert.equal((await run(as)).state, 'done'); assert.deepEqual(play.heard.map((h) => [h.key, h.model]), [[key('anthropic'), COMPANIES.anthropic.models[0]]])
   for (const c of ['openai', 'google']) assert.equal((await ask('DELETE', `${M}/services/${c}`, me)).status, 200)
   for (const x of ['agent', 'translate']) assert.equal((await ask('PUT', `${M}/uses/${x}`, me, { service: null })).status, 200)
@@ -181,7 +181,7 @@ test('the guide keeps the voices the museum chose; for each company its person�
   const SARVAM = keyOf('sarvam', 'guide'), ELEVEN = keyOf('elevenlabs', 'museum'), as = await person('guide'), body = { kind: 'guide', records: [KETTLE], langs: ['en', 'hi'] }
   assert.equal((await ask('PUT', `${M}/services/elevenlabs`, me, { key: ELEVEN })).status, 200); assert.equal((await ask('PUT', `${M}/uses/guide`, me, { voices: { en: { service: 'elevenlabs', model: 'eleven_v4', voice: 'v1' } } })).status, 200)
   // an owner may look at voices, hear and choose them with a key of their own, where the museum has none of that company; nobody else is told
-  const offers = async (who: string, u: Use) => (await useOf(who, u)).offers.map((x) => x.service), others = async (who: string) => Promise.all((['agent', 'translate', 'pictures', 'sounds', 'listen'] as const).map((u) => offers(who, u))), had = await others(me); assert.deepEqual(await offers(me, 'guide'), ['elevenlabs'])
+  const offers = async (who: string, u: Use) => (await payerOf(who, u)).offers.map((x) => x.service), others = async (who: string) => Promise.all((['agent', 'translate', 'pictures', 'sounds', 'listen'] as const).map((u) => offers(who, u))), had = await others(me); assert.deepEqual(await offers(me, 'guide'), ['elevenlabs'])
   assert.equal((await ask('GET', `${M}/voices?service=sarvam&lang=hi`, me)).status, 409); await giveKey(me, 'sarvam', keyOf('sarvam', 'owners'))
   assert.deepEqual(await offers(me, 'guide'), ['elevenlabs', 'sarvam']); assert.deepEqual(await offers(as, 'guide'), ['elevenlabs']); assert.deepEqual(await others(me), had, 'other work is chosen among the museum’s companies, as before')
   const its0 = await paid(), mine0 = (await mine(me)).money.spent, heard = await ask('POST', `${M}/voices/hear`, me, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'hi', text: 'नमस्ते' }); assert.equal(heard.status, 200, JSON.stringify(heard.body)); assert.equal(play.spoken.at(-1)!.key, keyOf('sarvam', 'owners')); assert.ok((await mine(me)).money.spent > mine0); assert.equal(await paid(), its0); clear()
@@ -189,12 +189,12 @@ test('the guide keeps the voices the museum chose; for each company its person�
   const v = await ask('PUT', `${M}/uses/guide`, me, { voices: { hi: { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita' } } }); assert.equal(v.status, 200, JSON.stringify(v.body)); await ask('DELETE', '/me/services/sarvam', me)
   await db.run(`UPDATE content_items SET json = jsonb_set(json, '{i18n}', '{"hi":{"title":"केतली","description":"यह एक केतली है।"}}') WHERE exhibition_id = $1 AND collection = 'artworks' AND id = 'clay-c-01'`, [HOME.clay])
   const before = await estimate(as, body); assert.deepEqual(before.by.map((x) => x.service), ['elevenlabs']); assert.match(before.skipped.find((x) => x.lang === 'hi')!.why, /no key from Sarvam/)
-  await giveKey(as, 'sarvam', SARVAM); const e = await estimate(as, body); assert.deepEqual(e.by.map((x) => x.service).sort(), ['elevenlabs', 'sarvam']); assert.match(e.sends, /What goes to Sarvam is paid with your own key, the rest by the museum/); assert.equal((await useOf(as, 'guide')).pays, 'museum', 'not all of it is theirs')
+  await giveKey(as, 'sarvam', SARVAM); const e = await estimate(as, body); assert.deepEqual(e.by.map((x) => x.service).sort(), ['elevenlabs', 'sarvam']); assert.match(e.sends, /What goes to Sarvam is paid with your own key, the rest by the museum/); assert.equal((await payerOf(as, 'guide')).pays, 'museum', 'not all of it is theirs')
   const was = await paid(), j = await make(as, body); assert.equal(j.state, 'proposed', j.steps.join(' | ')); assert.deepEqual([...new Set(play.spoken.map((x) => `${x.service} ${x.key}`))].sort(), [`elevenlabs ${ELEVEN}`, `sarvam ${SARVAM}`])
   const own = (await mine(as)).money.spent, its = await paid() - was; assert.ok(own > 0 && its > 0); near(own + its, j.cost, 'the job has cost both')
   // to hear a voice costs a little: theirs
   const h = await ask('POST', `${M}/voices/hear`, as, { service: 'sarvam', model: 'bulbul:v3', voice: 'ishita', lang: 'hi', text: 'नमस्ते' }); assert.equal(h.status, 200, JSON.stringify(h.body)); assert.equal(play.spoken.at(-1)!.key, SARVAM); assert.ok((await mine(as)).money.spent > own); near(await paid() - was, its)
-  await giveKey(as, 'elevenlabs', keyOf('elevenlabs', 'guide')); assert.equal((await useOf(as, 'guide')).pays, 'me')
+  await giveKey(as, 'elevenlabs', keyOf('elevenlabs', 'guide')); assert.equal((await payerOf(as, 'guide')).pays, 'me')
 })
 
 test('whoever is taken off the list takes their keys with them, and nobody else’s', async () => {
