@@ -139,6 +139,11 @@ export async function keyForPerson(q: Q, museum: string, s: Service, person: str
   const k = await keyFor(q, museum, s)
   return typeof k === 'string' ? k : { ...k, own: false }
 }
+/** Only to look at voices, which costs nothing: the museum's key, or else the own key of whoever looks, so that voices can be chosen where the museum has none. */
+export async function keyToLook(q: Q, museum: string, s: Service, person: string): Promise<{ key(): string } | string> {
+  const k = await keyFor(q, museum, s), mine = typeof k === 'string' ? (await keysOf(q, person)).get(s) : undefined
+  return mine ? { key: openMine(mine) } : k
+}
 /** For work under way, by what was written down when it began. */
 export async function keyAgain(q: Q, museum: string, s: Service, person: string, own: boolean): Promise<Paying | string> {
   if (!own) { const k = await keyFor(q, museum, s); return typeof k === 'string' ? k : { ...k, own } }
@@ -178,7 +183,7 @@ async function readVoices(c: Call, was: UseState['voices'], v: unknown): Promise
     if (x === null) { delete out[lang]; continue }
     const s = x.service, co = speaks(s) ? SPEAKERS[s] : bad('This company does not speak here.', 'voices'), mod = co.models.includes(x.model as string) ? (x.model as string) : bad(`The model is one of ${co.models.join(', ')}.`, 'voices')
     if (!Object.hasOwn(co.langs(mod), lang)) return bad(`${co.name} does not speak this language with ${mod}.`, 'voices')
-    const k = await keyFor(c.db, m.id, s as SpeechService), id = typeof x.voice === 'string' && /^[\w-]{1,100}$/.test(x.voice) ? x.voice : bad('Which voice?', 'voices')
+    const k = await keyToLook(c.db, m.id, s as SpeechService, c.who.person.id), id = typeof x.voice === 'string' && /^[\w-]{1,100}$/.test(x.voice) ? x.voice : bad('Which voice?', 'voices')
     if (typeof k === 'string') return bad(k, 'voices')
     let found: { id: string; name: string; models: string[]; langs: string[] } | undefined
     await tryKey(s as SpeechService, '', async () => { found = (await co.voices(k.key(), { id })).find((y) => y.id === id) })

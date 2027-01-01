@@ -39,7 +39,7 @@ import { COST_OF_JOB, countHeld, hold, letGo, noRoom, noRoomMine, round, settle,
 import { heardRoutes } from './heard'
 import { join } from './mp3'
 import { atMost, cuts, doubts, groups, nameOf as companyOf, translate, translates, translateTrouble, Unreadable, whole, type Job as Turn, type Lines, type TranslateService } from './translate'
-import { chooseFor, keyAgain, keyFor, keyForPerson, keysOf, paysNow, refusedMine, SERVICES, voiceFor, type Chosen } from './services'
+import { chooseFor, keyAgain, keyFor, keyForPerson, keyToLook, keysOf, paysNow, refusedMine, SERVICES, voiceFor, type Chosen } from './services'
 import { NOT_HELD, notStopped, stopped } from './stop'
 import { SPEAKERS, speaks, speechTrouble, type SpeechService } from './speech'
 
@@ -376,9 +376,9 @@ async function start(c: Call): Promise<Job> {
 export const startMake = (db: Db, job: string) => afterAnswer(work(db, job))
 /** The job waits again: whoever let it is asked for from now on, and what is still to be done goes with their own key if they have one from its company. null: it is no job of this kind. `pays`: what is to be said in the job when another key pays than before. */
 export async function readyMake(q: Q, job: string, person: string): Promise<{ pays: string | null } | null> {
-  const r = await q.one<{ museum: string; tasks: Task[] }>('SELECT museum, tasks FROM sd_makes WHERE job = $1 FOR UPDATE', [job])
+  const r = await q.one<{ museum: string; tasks: Task[]; person: string }>('SELECT museum, tasks, person FROM sd_makes WHERE job = $1 FOR UPDATE', [job])
   if (!r) return null
-  const open = r.tasks.filter((t) => !t.left && !(t.kind === 'guide' ? t.file : t.asked)), my = await keysOf(q, person), was = json(open.map((t) => !!t.own))
+  const open = r.tasks.filter((t) => !t.left && !(t.kind === 'guide' ? t.file : t.asked)), my = await keysOf(q, person), who = (by: string) => json(open.map((t) => (t.own ? by : ''))), was = who(r.person)
   for (const s of new Set<Service>(open.map((t) => t.service))) {
     const kind = open.find((t) => t.service === s)!.kind, by = my.has(s) || kind === 'guide' ? '' : await chooseFor(q, r.museum, USE[kind], person)
     // the work is in the form, and at the price, of one company
@@ -388,7 +388,7 @@ export async function readyMake(q: Q, job: string, person: string): Promise<{ pa
   await q.run('UPDATE sd_makes SET person = $2, tasks = $3, tries = 0 WHERE job = $1', [job, person, json(r.tasks)])
   const { museum, mine } = payers(open)
   await mustAsk(q, r.museum, person, 0, !museum.length && mine.length > 0)
-  return { pays: json(open.map((t) => !!t.own)) === was ? null : museum.length && mine.length ? 'From here on a part is paid with the own key of whoever let it go on, and the rest with the key the museum uses.' : paysNow(!museum.length) }
+  return { pays: who(person) === was ? null : museum.length && mine.length ? 'From here on a part is paid with the own key of whoever let it go on, and the rest with the key the museum uses.' : paysNow(!museum.length) }
 }
 /** For the scheduler: what waits, and what a server had to leave. */
 export async function goOnWithMakes(db: Db): Promise<number> {
@@ -592,7 +592,7 @@ async function ofCompany<T>(s: SpeechService, f: () => Promise<T>, own = false):
   }
 }
 async function voices(c: Call): Promise<{ items: Voice[] }> {
-  const p = c.url.searchParams, s = speaker(p.get('service')), lang = p.get('lang'), model = p.get('model'), co = SPEAKERS[s], k = await keyFor(c.db, c.museum.id, s)
+  const p = c.url.searchParams, s = speaker(p.get('service')), lang = p.get('lang'), model = p.get('model'), co = SPEAKERS[s], k = await keyToLook(c.db, c.museum.id, s, c.who.person.id)
   if (typeof k === 'string') return clash(k)
   if (model && !co.models.includes(model)) return bad(`The model is one of ${co.models.join(', ')}.`, 'model')
   const all = await ofCompany(s, () => co.voices(k.key(), { search: (p.get('q') ?? '').trim().slice(0, 100) || undefined }))

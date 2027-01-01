@@ -9,7 +9,7 @@ import type { MyServices } from '@/shared/types'
 import type { Call, Route } from '../api/call'
 import { canSeal, seal } from '../auth/seal'
 import { nowIso } from '../db'
-import { notAllowed } from '../errors'
+import { HttpError, notAllowed } from '../errors'
 import { mayWork } from './askers'
 import { myMoney, readLimit } from './money'
 import { IDS, keysOf, myLock, NOT_YET, readKey, serviceIn, SERVICES, tryKey, usesOf } from './services'
@@ -25,7 +25,8 @@ const working = (c: Call) => { if (!mayWork(c.who.rights)) notAllowed('Whoever o
 async function put(c: Call): Promise<MyServices> {
   working(c)
   const s = serviceIn(c.params.service), key = readKey(s, (await c.json()).key), me = c.who.person.id
-  await tryKey(s, key)
+  // it is the key that is at fault here, whatever the company says of it
+  await tryKey(s, key).catch((e: unknown) => { throw e instanceof HttpError && e.extra.field === 'model' ? new HttpError(400, 'bad_request', `${SERVICES[s].name} does not let this key use the model that is tried here.`, { field: 'key' }) : e })
   await c.db.run('INSERT INTO sd_person_keys (person, service, sealed, last4, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (person, service) DO UPDATE SET sealed = excluded.sealed, last4 = excluded.last4, at = excluded.at', [me, s, seal(myLock(me, s), key), key.slice(-4), nowIso()])
   return show(c)
 }

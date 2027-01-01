@@ -48,7 +48,9 @@ const looks = (k: Kit, name: string) => k.listTools({ for: 'own' }).some((t) => 
 /** What makers told and visitors sent goes to a company only if an owner has allowed it. */
 const OTHERS_WORDS = ['visitor_comments', 'visitor_prints', 'maker_stories']
 const PEOPLES = ['comment', 'print', 'enquiry', 'story', 'invite']
-const tools = ({ listTools }: Kit, allowed: boolean, trial = false) => listTools({ for: 'own' }).filter((t) => (allowed || !OTHERS_WORDS.includes(t.name)) && (!trial || t.annotations.readOnlyHint)).map((t) => ({ name: t.name, description: t.description, schema: t.inputSchema as Record<string, unknown> }))
+/** With a key whose company may not read these words, nor what the agent said of them in other jobs. */
+const shut = (by: Pick<Choice, 'allowed' | 'own'>) => (by.allowed ? [] : by.own ? [...OTHERS_WORDS, 'list_jobs'] : OTHERS_WORDS)
+const tools = ({ listTools }: Kit, by: Pick<Choice, 'allowed' | 'own'>, trial = false) => listTools({ for: 'own' }).filter((t) => !shut(by).includes(t.name) && (!trial || t.annotations.readOnlyHint)).map((t) => ({ name: t.name, description: t.description, schema: t.inputSchema as Record<string, unknown> }))
 
 interface Run { job: string; museum: string; person: string; company: AgentService; messages: unknown[]; turns: number; tries: number; round: number; /** With its person's own key. */ own: boolean | null; /** The round in which it last read what visitors or makers said; -1: never, null: perhaps. */ others: number | null }
 
@@ -63,9 +65,9 @@ const LONG = 200_000
 
 /** A job for the museum's own agent, from the beginning. In the transaction that makes it, or that lets it wait again. `round`: who works on an earlier one writes nothing more. `byItself`: nobody started it, so the museum pays. Answers what is to be said in the job when another key pays than before. */
 export async function readyRun(q: Q, museum: string, job: string, person: string, first?: Said, byItself = false): Promise<string | null> {
-  const { service, own } = await mayBegin(q, museum, person, byItself), was = await q.one<{ own: boolean | null }>('SELECT own FROM sd_runs WHERE job = $1', [job])
+  const { service, own } = await mayBegin(q, museum, person, byItself), was = await q.one<Pick<Run, 'own' | 'person'>>('SELECT own, person FROM sd_runs WHERE job = $1', [job])
   await q.run(`INSERT INTO sd_runs (job, museum, person, company, talk, own, others) VALUES ($1, $2, $3, $4, $5, $6, -1) ON CONFLICT (job) DO UPDATE SET person = excluded.person, company = excluded.company, own = excluded.own, messages = '[]', inbox = '[]', plan = '[]', turns = 0, tries = 0, last_read = 0, others = coalesce(sd_runs.others, sd_runs.round), round = sd_runs.round + 1`, [job, museum, person, service, json(first ? [first] : []), own])
-  return was && !!was.own !== own ? paysNow(own) : null
+  return was && other(was, own, person) ? paysNow(own) : null
 }
 /** It goes on where it was, with all that was said; `more`: what a person says now. */
 export async function goOnRun(q: Q, museum: string, job: string, person: string, more?: Said, note?: string, anew = false): Promise<string | null> {
@@ -75,8 +77,10 @@ export async function goOnRun(q: Q, museum: string, job: string, person: string,
   if (anew || was.person !== person || was.company !== service || was.last_read > LONG || (own && !allowed && holdsOthers(was))) await readyRun(q, museum, job, person)
   else await q.run('UPDATE sd_runs SET person = $2, own = $3, turns = 0, tries = 0 WHERE job = $1', [job, person, own])
   if (more) await tell(q, job, more, note)
-  return !!was.own !== own ? paysNow(own) : null
+  return other(was, own, person) ? paysNow(own) : null
 }
+/** Another key pays than before. */
+const other = (was: Pick<Run, 'own' | 'person'>, own: boolean, person: string) => !!was.own !== own || (own && was.person !== person)
 /** What visitors or makers said may stand in the conversation as it goes to the company. */
 const holdsOthers = (r: Pick<Run, 'others' | 'round'>) => r.others === null || Number(r.others) === Number(r.round)
 /** Heard at the next moment when nothing is half done. */
@@ -184,7 +188,7 @@ async function session(db: Db, id: string, began: number): Promise<void> {
           await q.run('UPDATE sd_jobs SET cost = coalesce(cost, 0) + $2, updated_at = $3 WHERE id = $1', [id, a.rupees, nowIso()])
         })
         await quiet()
-        const seen = watch(db, id, run), m = await co.turn(by.key(), { model: by.model, system: SYSTEM, tools: [...tools(k, by.allowed, trial), PLAN], history, live: seen.live }).catch(async (e: unknown) => {
+        const seen = watch(db, id, run), m = await co.turn(by.key(), { model: by.model, system: SYSTEM, tools: [...tools(k, by, trial), PLAN], history, live: seen.live }).catch(async (e: unknown) => {
           // nothing of it goes into the conversation, and nothing it asked for is done: it is asked again from the same place
           if (!(e instanceof Broken)) throw e
           await paid(by.model, e)
@@ -225,7 +229,7 @@ async function session(db: Db, id: string, began: number): Promise<void> {
         const done: Done[] = []
         // written down before it reads them, so that it holds also when a server stops in between
         if (by.allowed && !holdsOthers(run) && calls.some((b) => OTHERS_WORDS.includes(b.name))) { run.others = run.round; await db.run('UPDATE sd_runs SET others = $2 WHERE job = $1 AND round = $2', [id, run.round]) }
-        for (const b of calls) done.push(b.name === PLAN.name ? await showPlan(db, id, b) : await runTool(b, run.museum, id, by.allowed, trial, wide, { origin: 'http://localhost', token }))
+        for (const b of calls) done.push(b.name === PLAN.name ? await showPlan(db, id, b) : await runTool(b, run.museum, id, by, trial, wide, { origin: 'http://localhost', token }))
         history.push(...co.results(done))
         await save()
         const did = calls.filter((b) => b.name !== PLAN.name)
@@ -284,9 +288,9 @@ async function showPlan(db: Db, job: string, b: Asked): Promise<Done> {
   if (ok) await db.run('UPDATE sd_runs SET plan = $2 WHERE job = $1', [job, json(l.map((s) => ({ text: s.text.slice(0, 200), done: s.done })))])
   return { id: b.id, name: b.name, bad: !ok, parts: [{ text: ok ? 'The person sees it.' : 'Send { steps: [{ text, done }] }, at most 30.' }] }
 }
-async function runTool(b: Asked, museum: string, job: string, allowed: boolean, trial: boolean, wide: boolean, at: { origin: string; token: string }): Promise<Done> {
+async function runTool(b: Asked, museum: string, job: string, by: Pick<Choice, 'allowed' | 'own'>, trial: boolean, wide: boolean, at: { origin: string; token: string }): Promise<Done> {
   const no = (text: string): Done => ({ id: b.id, name: b.name, bad: true, parts: [{ text }] })
-  if (typeof b.input !== 'object' || b.input === null || !tools(await kit(), allowed, trial).some((t) => t.name === b.name)) return no('There is no such tool.')
+  if (typeof b.input !== 'object' || b.input === null || !tools(await kit(), by, trial).some((t) => t.name === b.name)) return no('There is no such tool.')
   const input = { ...(b.input as Record<string, unknown>) }
   // and never the words of a maker who has not agreed
   if (b.name === 'maker_stories') input.state = 'yes'
