@@ -29,6 +29,13 @@ const GALLERY = [
   [/^look\.(headings|letters)$/, [L], 'It chooses the Latin letters. Every other script has letters of its own.'],
   [/^search\.(title|description|picture)$/, [R, W], 'A room or a work has no page of its own that a search engine could list: a link to it opens the museum, with the museum’s own card.'],
 ]
+/**
+ * Settings that change nothing while the museum does not offer the thing: the line, the museum's own constant that says so, and what the
+ * curators read at the line. The setting stays, and what is set is kept; once the constant is true the words go by themselves.
+ */
+export const RESTS = [
+  ['quality.traced', { clay: 'src/museum/effects/rayTraceStore.ts#OFFERED', 'hand-block': 'src/museum/effects/rayTraceStore.ts#RAY_TRACE_OFFERED' }, 'The museum does not offer these pictures now, so this changes nothing for visitors. What is set here is kept for when they come back.'],
+]
 /** Wishes that are settled: which lines of a museum, which reach they do not need, and what does it instead. The curators read it at the line. */
 export const INSTEAD = {
   clay: GALLERY,

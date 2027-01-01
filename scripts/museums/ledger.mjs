@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import * as esbuild from 'esbuild'
 import { Control } from '../../src/shared/control.ts'
 import { APART } from './control/apart.mjs'
-import { FIXED, INSTEAD, THINGS } from './control/things.mjs'
+import { FIXED, INSTEAD, RESTS, THINGS } from './control/things.mjs'
 import { print } from './make.mjs'
 
 const ts = createRequire(import.meta.url)('typescript')
@@ -222,6 +222,13 @@ export async function ledger(path, { ref = 'HEAD', released } = {}) {
         now: none ? { says: thing.fixed ?? 'as built' } /* the constant that was found stands near it in the code; it is not the value of it */ : by.length ? { says: 'its own in each room' } : short(found.now), nowAt: by.length ? by.map(([k, value]) => ({ at: `room:${k}`, value })) : undefined,
         reach: [], wants: none ? undefined : thing.wants, by: none ? { none } : { open: true }, since: null, people: thing.people,
       }))
+    }
+    // what the museum reads and does not offer now, by a constant of its own
+    for (const [line, by, why] of RESTS) if (by[id]) {
+      const l = items.find((x) => x.id === line), found = code.at(by[id])
+      if (!l || typeof found?.now !== 'boolean') { wrong.push(`RESTS: ${line} or ${by[id]} is not there`); continue }
+      behind.add(found.name)
+      if (!found.now) l.instead = why
     }
     // and every other named value
     const aside = join(OUT, id, 'apart.json'), known = new Set(existsSync(aside) ? JSON.parse(readFileSync(aside, 'utf8')).flatMap((x) => x.names) : [])

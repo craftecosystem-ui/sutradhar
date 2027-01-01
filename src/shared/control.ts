@@ -55,7 +55,7 @@ export const Line = z
     nowAt: z.array(z.strictObject({ at: Text, value: Json })).optional(),
     reach: z.array(z.enum(REACHES)),
     wants: z.array(z.enum(REACHES)).optional(),
-    /** What does the work where this line does not reach, or why nothing has to. Written by a person, in scripts/museums/control. */
+    /** What does the work where this line does not reach, or why nothing has to, or that it changes nothing for now. Written by a person, in scripts/museums/control. */
     instead: Text.optional(),
     /** A text or a recording in a language: one that is set without a language is the English one, and the museum shows it in no other. */
     english: z.literal(true).optional(),
