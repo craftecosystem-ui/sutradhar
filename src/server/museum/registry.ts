@@ -115,20 +115,22 @@ export function ownRecords(m: Pick<MuseumInfo, 'id'>): Record<string, Item[]> | 
 export const gateUrl = (id: string) => pathToFileURL(path.join(home(), id, 'gate.mjs')).href
 const gates = new Map<string, Promise<Gate>>()
 const told = new Map<string, { at: number; all: Record<string, Record<string, string>> }>()
-const olden = new Map<string, { at: number; all: unknown }>()
-function oldOf<A, B>(id: string, name: string, as: (all: A) => B): B | null {
-  const file = path.join(home(), id, name), at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs, had = olden.get(file)
+const asides = new Map<string, { at: number; all: unknown }>()
+function fileAs<A, B>(id: string, name: string, as: (all: A) => B): B | null {
+  const file = path.join(home(), id, name), at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs, had = asides.get(file)
   if (at === undefined) return null
   if (had?.at === at) return had.all as B
   const all = as(JSON.parse(fs.readFileSync(file, 'utf8')) as A)
-  olden.set(file, { at, all })
+  asides.set(file, { at, all })
   return all
 }
 /** Sentences the museum says no more (old.json); null: it has no such list. */
-export const oldWords = (m: Pick<MuseumInfo, 'id'>) => oldOf(m.id, 'old.json', (all: string[]): ReadonlySet<string> => new Set(all))
+export const oldWords = (m: Pick<MuseumInfo, 'id'>) => fileAs(m.id, 'old.json', (all: string[]): ReadonlySet<string> => new Set(all))
 export interface OldPlace { surface: string; at: number }
 /** Where the museum once hung a thing and does no more, by its id (old-places.json); null: it has moved nothing. */
-export const oldPlaces = (m: Pick<MuseumInfo, 'id'>) => oldOf(m.id, 'old-places.json', (all: Record<string, OldPlace>) => all)
+export const oldPlaces = (m: Pick<MuseumInfo, 'id'>) => fileAs(m.id, 'old-places.json', (all: Record<string, OldPlace>) => all)
+/** What the museum puts up itself where no row has it, by type (puts-up.json); null: it shows its rows and nothing else. */
+export const putsUp = (m: Pick<MuseumInfo, 'id'>) => fileAs(m.id, 'puts-up.json', (all: Record<string, string[]>) => all)
 
 /** What the museum tells about a room by itself, by language (told.json, where a museum reads it aloud); null: it is not known here. */
 export function toldAt(m: Pick<MuseumInfo, 'id'>, room: string, lang: string): string | null {

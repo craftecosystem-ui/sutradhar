@@ -8,6 +8,7 @@
  *   museums/<id>/told.json       what it tells about each room by itself, in its languages, where that is read aloud (stone, metal)
  *   museums/<id>/old.json        sentences it says no more, also where a saved copy still has them (hand block, clay)
  *   museums/<id>/old-places.json where it once hung a thing and does no more, also where a saved copy still has it there (clay)
+ *   museums/<id>/puts-up.json    the objects it puts up itself where no saved row has them (hand block, clay)
  *
  *   node scripts/museums/make.mjs <path to the repository> [--ref <branch>]           writes them
  *   node scripts/museums/make.mjs <path to the repository> [--ref <branch>] --check   writes nothing; ends with 1 when they are out of date
@@ -149,6 +150,8 @@ export async function make(path, { ref: wanted, commit: pinned } = {}) {
       const old = await import(pathToFileURL(join(tmp, 'old.mjs')).href)
       files['old.json'] = `${print(old.default)}\n`
       if (old.places) files['old-places.json'] = `${print(old.places)}\n`
+      writeFileSync(join(tmp, 'puts-up.mjs'), await bundle('puts-up.mjs'))
+      files['puts-up.json'] = `${print((await import(pathToFileURL(join(tmp, 'puts-up.mjs')).href)).default)}\n`
     }
     const digest = createHash('sha256')
     for (const f of [...inputs].sort()) digest.update(f).update('\0').update(readFileSync(join(root, f))).update('\0')

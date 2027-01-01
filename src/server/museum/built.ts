@@ -8,7 +8,7 @@ import type { ContentType, Item } from '@/shared/manifest'
 import type { Json } from '@/shared/types'
 import type { Q } from '../db'
 import { same } from './paths'
-import { oldPlaces, oldWords, ownRecords, type MuseumInfo, type OldPlace } from './registry'
+import { oldPlaces, oldWords, ownRecords, putsUp, type MuseumInfo, type OldPlace } from './registry'
 import type { Stored } from './stores'
 
 export interface Texts { title: string; subtitle: string; intro: string }
@@ -108,8 +108,12 @@ export async function withBuilt(q: Q, m: MuseumInfo, t: ContentType, ex: string 
     if (rows.length) return rows
     return [{ id: t.id, item: { ...item, id: t.id }, stamp: 'new', at: null, by: null, sort: 0, built: true }]
   }
-  // in the other museums visitors read the rows themselves: what has none is not on show there
-  if (s.table !== 'content_items' || !inReleases(m)) return rows
+  if (s.table !== 'content_items') return rows
+  if (!inReleases(m)) {
+    // in the other museums visitors read the rows themselves, and beside them what the museum puts up itself where there is no row, also after a delete
+    const itself = new Set(putsUp(m)?.[t.id]), have = new Set(rows.map((r) => r.id))
+    return [...rows, ...own.filter((p) => (id === null || p.id === id) && itself.has(p.id) && !have.has(p.id)).map((p): Stored => ({ id: p.id, item: p, stamp: 'new', at: null, by: null, sort: 1e6, built: true }))]
+  }
   const last = new Map((await q.query<{ item_id: string; op: string }>(
     `SELECT DISTINCT ON (item_id) item_id, op FROM content_revisions WHERE site = $1 AND exhibition_id = $2 AND collection = $3${id === null ? '' : ' AND item_id = $4'} ORDER BY item_id, id DESC`, [m.id, ex, s.collection, ...(id === null ? [] : [id])])).map((r) => [r.item_id, r.op]))
   const have = new Map(rows.map((r) => [r.id, r])), built = new Map(own.map((p) => [p.id, p])), live = rows.some((r) => last.has(r.id) && built.has(r.id)) ? await liveRelease(q, m, ex) : null

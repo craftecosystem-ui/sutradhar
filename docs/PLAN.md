@@ -50,6 +50,7 @@ museums/<id>/content.json    what its own build brings, for a computer's own dat
 museums/<id>/told.json       what it tells about each room by itself, in its languages (stone, metal): read aloud by the spoken guide
 museums/<id>/old.json        sentences it says no more, also where a saved copy still has them (hand block, clay)
 museums/<id>/old-places.json where it once hung a thing and does no more, also where a saved copy still has it there (clay)
+museums/<id>/puts-up.json    the objects it puts up itself where no saved row has them (hand block, clay)
 scripts/museums/make.mjs     makes manifest and gate from a museum's repository; the same input gives the same bytes
 src/server/db                pool, PGlite, migrations (sd_migrations)
 src/server/auth              Google sign-in, shared users and sessions, grants, agent tokens

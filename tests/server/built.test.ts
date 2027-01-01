@@ -37,6 +37,20 @@ for (const m of ['stone', 'metal']) test(`${m}: 52 works the database does not k
   const back = await ask('POST', `/museums/${m}/batches/${first.number}/back`, me); assert.ok([200, 202].includes(back.status), JSON.stringify(back.body).slice(0, 400))
 })
 
+test('clay: an object the museum puts up itself is there without a row, and its first change makes the row; any other without a row is not', async () => {
+  const own = ownContent('clay').objects, puts = (JSON.parse(fs.readFileSync('museums/clay/puts-up.json', 'utf8')) as { objects: string[] }).objects, [one, two] = ['c-wall-bracket-1', 'craft-longpi-c-wall-1']
+  const other = own.find((o) => !puts.includes(o.id) && o.kind !== 'spectacle')!.id, of = (id: string) => own.find((o) => o.id === id)!, see = (id: string) => ask('GET', `/museums/clay/records/objects/${id}`, me)
+  const row = (id: string) => db.one<{ json: object }>("SELECT json FROM content_items WHERE exhibition_id = $1 AND collection = 'objects' AND id = $2", [HOMES.clay, id])
+  await drop('clay', [one, two, other])
+  assert.equal((await ask('GET', '/museums/clay/records?type=objects&limit=1', me)).body.total, own.length - 1); assert.equal((await see(other)).status, 404)
+  const r = (await see(one)).body; assert.equal(r.built, true); assert.deepEqual(r.published, of(one))
+  const draft = ids(await change(me, 'clay', 'objects', one, 'title', 'A shelf')); assert.equal(await row(one), undefined, 'a draft makes no row')
+  await out('clay', draft); assert.deepEqual((await row(one))!.json, { ...of(one), title: 'A shelf' }); assert.equal((await see(one)).body.built, undefined)
+  // the museum puts it up again also when its row is deleted, and so it is listed again
+  await out('clay', ids(await change(me, 'clay', 'objects', one, '', null, 'delete'))); assert.equal(await row(one), undefined); assert.equal((await see(one)).body.built, true)
+  assert.equal(await row(two), undefined); assert.equal((await see(two)).body.built, true)
+})
+
 test('back to what the build brings: an action of the history, a publication like any other', async () => {
   const m = 'metal', waits = await change(me, m, 'sculptures', ownContent(m).sculptures[5].id, 'title', 'Still a draft'); assert.equal(waits.status, 200)
   assert.ok((await live(m)) > 0); assert.equal((await ask('GET', `/museums/${m}/batches`, me)).body.canBuild, true)
