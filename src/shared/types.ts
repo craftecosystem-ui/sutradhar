@@ -797,6 +797,13 @@ export interface UseState {
   offers: { service: Service; name: string; models: ServiceModel[] }[]
   /** Needs an owner's word first, because what makers or visitors said would go to a company. null: needs none. */
   allowed: boolean | null
+  /**
+   * Whose key pays when I start this: mine, the museum's, the one for all museums. null: nobody's, it is not usable. `usable` and `why` too are for whoever asks;
+   * `service`, `model`, `chosen`, `offers` and `allowed` are the museum's, whoever asks. The guide may have voices of two companies: 'me' only if mine pays for all of them; the estimate says it for each.
+   */
+  pays: 'me' | 'museum' | 'all' | null
+  /** What makers and visitors said is not sent, because my own key leads to another company than the one the owner allowed: a sentence. null: nothing is withheld for that reason. */
+  withheld: string | null
 }
 export interface VoiceChoice { service: Service; model: string; voice: string; name: string }
 /** In rupees. `limit` null: none set, and nothing that costs money begins. `held`: kept aside for work that is under way. */
@@ -809,10 +816,16 @@ export interface Money { limit: number | null; spent: number; held: number; rupe
  * The key for all museums: GET /services (`uses` is empty), PUT and DELETE /services/:service, PUT /services/money: only who is an owner of every museum.
  */
 export interface Services { ready: boolean; items: ServiceState[]; uses: UseState[]; money: Money }
+/**
+ * GET /me/services: my own keys, seen and used by me alone. PUT /me/services/:service { key } (tried first; 400 with field "key" when refused),
+ * DELETE /me/services/:service, PUT /me/services/money { limit }. Writes ask for a fresh sign-in (401 sign_in_again). Each answers with the whole again.
+ */
+export interface MyServices { ready: boolean; items: MyService[]; money: { limit: number | null; spent: number; held: number; rupeesPerDollar: number } }
+export interface MyService { id: Service; name: string; usable: boolean; why: string | null; uses: Use[]; sends: string; looks: string; from: string; key: { last4: string; at: string } | null }
 /** `service` null: back to what holds by itself. `allowed`: see UseState. `voices`: those given are set, null takes one away. */
 export interface UseBody { service?: Service | null; model?: string; allowed?: boolean; voices?: Record<string, VoiceChoice | null> }
 /** GET /museums/:m/spending?month=2026-12: where the money went. */
-export interface Spending { month: string; total: number; by: { service: Service; model: string; use: Use; rupees: number; calls: number }[]; jobs: { job: string; title: string; rupees: number }[] }
+export interface Spending { month: string; total: number; by: { service: Service; model: string; use: Use; rupees: number; calls: number }[]; jobs: { job: string; title: string; rupees: number }[]; /** Paid by people themselves with their own keys, without names; not in `total`. */ byPeople: number }
 
 /**
  * GET /museums/:m/voices?service&lang&model&q: those for the language first. `langs`: in which it was tried, `models`: which can speak with it.
@@ -1168,6 +1181,10 @@ export interface Api {
   'POST /museums/:m/remarks': Remark
   'DELETE /museums/:m/remarks/:id': { ok: true }
   'GET /me/sessions': { items: Session[] }
+  'GET /me/services': MyServices
+  'PUT /me/services/:service': MyServices
+  'DELETE /me/services/:service': MyServices
+  'PUT /me/services/money': MyServices
   'DELETE /me/sessions/:id': { ok: true }
   'GET /people': People
   'POST /people': People

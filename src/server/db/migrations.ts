@@ -397,4 +397,23 @@ create index if not exists sd_changes_last on sd_changes(museum, state, at)`,
 alter table sd_agent_hooks enable row level security;
 create index if not exists sd_agent_hooks_next on sd_agent_hooks(museum, next_at)`,
   },
+  {
+    // keys of a person's own, their limit, and what was paid with them: in a table by itself, so that no sum of a museum's money, nor of a program from before
+    // this, ever has it in. Of a run: whether its person's own key pays (null: the museum's), and in which round it last read what visitors or makers said
+    // (-1: never; null: from before this, so perhaps)
+    name: '028_own_keys',
+    sql: `create table if not exists sd_person_keys (person text not null, service text not null, sealed text not null, last4 text not null, at timestamptz not null default now(), primary key (person, service));
+alter table sd_person_keys enable row level security;
+create table if not exists sd_person_money (person text primary key, month_limit numeric not null, at timestamptz not null default now());
+alter table sd_person_money enable row level security;
+create table if not exists sd_person_spend (
+  id bigint generated always as identity primary key, person text not null, museum text not null, job text not null, service text not null, model text not null, what text not null,
+  tokens_in bigint not null, tokens_again bigint not null, tokens_out bigint not null, rupees numeric not null, held boolean not null default false, ref text unique, at timestamptz not null default now());
+alter table sd_person_spend enable row level security;
+create index if not exists sd_person_spend_month on sd_person_spend(person, at);
+create index if not exists sd_person_spend_museum on sd_person_spend(museum, at);
+create index if not exists sd_person_spend_job on sd_person_spend(job);
+alter table sd_runs add column if not exists own boolean;
+alter table sd_runs add column if not exists others integer`,
+  },
 ]

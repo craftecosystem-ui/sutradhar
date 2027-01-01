@@ -15,7 +15,7 @@ This file is the contract between the parts. Change it first, then the code.
 | Roles | 5, over 9 rights | "Roles and rights" below |
 | Tools of the connector | 68: 44 read, 15 propose, 9 write drafts. The museum’s own agent has 49 of them. 4 skills | `src/server/agent/kit` |
 | Routes of the API | 231. Agents may never use 164, read with 45, propose with 12, write drafts with 10 | `src/server/api/routes.ts` |
-| Migrations | 25, the newest `027_agent_hooks` (there is no `008` and no `025`) | `src/server/db/migrations.ts` |
+| Migrations | 26, the newest `028_own_keys` (there is no `008` and no `025`) | `src/server/db/migrations.ts` |
 
 ## Rules that are never bent
 

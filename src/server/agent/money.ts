@@ -75,5 +75,7 @@ export async function spending(c: Call): Promise<Spending> {
   const by = await c.db.query<{ service: Service; model: string; use: Use; rupees: number | string; calls: number | string }>(
     `SELECT coalesce(s.service, CASE WHEN s.model LIKE 'claude%' THEN 'anthropic' ELSE 'openai' END) AS service, s.model, s.what AS use, sum(s.rupees) AS rupees, count(*) AS calls FROM sd_spend s WHERE ${W} GROUP BY 1, 2, 3 ORDER BY 4 DESC, 2`, p)
   const jobs = await c.db.query<{ job: string; title: string | null; rupees: number | string }>(`SELECT s.job, max(CASE WHEN j.home IS NULL THEN left(j.request, 200) ELSE 'Asked about all museums' END) AS title, sum(s.rupees) AS rupees FROM sd_spend s LEFT JOIN sd_jobs j ON j.id = s.job AND coalesce(j.home, j.museum) = s.museum WHERE ${W} GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 100`, p)
-  return { month, total: by.reduce((n, r) => n + Number(r.rupees), 0), by: by.map((r) => ({ ...r, rupees: Number(r.rupees), calls: Number(r.calls) })), jobs: jobs.map((r) => ({ job: r.job, title: r.title ?? '', rupees: Number(r.rupees) })) }
+  // what people paid themselves: one sum, without names
+  const byPeople = Number((await c.db.one<{ n: number | string }>(`SELECT coalesce(sum(s.rupees), 0) AS n FROM sd_person_spend s WHERE ${W}`, p))!.n)
+  return { month, total: by.reduce((n, r) => n + Number(r.rupees), 0), by: by.map((r) => ({ ...r, rupees: Number(r.rupees), calls: Number(r.calls) })), jobs: jobs.map((r) => ({ job: r.job, title: r.title ?? '', rupees: Number(r.rupees) })), byPeople }
 }

@@ -149,6 +149,7 @@ export async function show(q: Q, museum: string): Promise<Services> {
     return {
       use, name: USES[use].name, usable: ok, why: ok ? null : d, service: ok ? d.service : null, model: ok ? d.model : null, chosen: ok && d.chosen, voices: rows.get(use)?.voices ?? {}, allowed: USES[use].asks ? rows.get(use)?.allowed === true : null,
       offers: IDS.filter((s) => SERVICES[s].uses[use]?.length && (k.own.has(s) || k.all.has(s))).map((s) => ({ service: s, name: SERVICES[s].name, models: SERVICES[s].uses[use]!.map((m) => model(s, m)) })),
+      pays: ok ? (d.shared ? 'all' : 'museum') : null, withheld: null,
     }
   })
   return { ready: canSeal(), items, uses, money: await moneyOf(q, museum, [...k.all.keys()].some((s) => !k.own.has(s))) }
