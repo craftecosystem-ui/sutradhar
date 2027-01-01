@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-metal",
   "ref": "main",
-  "commit": "409815eb66869cabb26310808c42a66fd3f8b211",
-  "digest": "bd0d8b99bff03553771a00c077593b41a577c2244e74571ed10c49f59369018a"
+  "commit": "dbebec435d4583f35cfdb95da1be5aa27f07f77c",
+  "digest": "2d2140b06c0013d91f22f6bb2dc084c7da8de5d012e052871b6ed9ad5010cdce"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -101,7 +101,7 @@
       "readBy": [
        {
         "file": "museum/src/metal/engine/works.ts",
-        "line": 169,
+        "line": 176,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, k = pc.height / (q.height || pc.height); if (!spin) { const m = middleOf(slot, q.dims && [q.dims.w * k, q.dims.h * k, q.dims.d * k], q.tall, pc.turn, "
        }
       ]
@@ -287,7 +287,7 @@
      "readBy": [
       {
        "file": "museum/src/metal/ui/StoneApp.tsx",
-       "line": 102,
+       "line": 110,
        "text": "const dusk = openDaylight(e, back ? 'keep' : opensAt(readLink().hour, content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__museum = handle(e) as never"
       }
      ]
@@ -9937,7 +9937,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/StoneApp.tsx",
-     "line": 102,
+     "line": 110,
      "text": "const dusk = openDaylight(e, back ? 'keep' : opensAt(readLink().hour, content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__museum = handle(e) as never"
     }
    ],
@@ -10005,7 +10005,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 130,
+     "line": 136,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -10016,7 +10016,7 @@
    "readBy": [
     {
      "file": "museum/src/metal/ui/session.ts",
-     "line": 130,
+     "line": 136,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]

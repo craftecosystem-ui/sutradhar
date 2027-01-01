@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from hand-block's own code at 13de4f7cd55acd9272a2eaaf85296e586adbb82f. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from hand-block's own code at b35893a6ad7cf1a18ddd6ddb5016dc5b96596584. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/i18n/languages.ts
@@ -502,7 +502,7 @@ var ZONES = [
   { id: "reveal", name: "Craft Court & Reveal Wall", short: "Craft Court", rect: { minX: -gx, maxX: gx, minZ: gzNorth, maxZ: passageNorthZ }, spawn: { x: -rw.width / 2 - 1.6, z: KEY.revealSouthZ + 0.6, yawDeg: 25 }, height: H },
   { id: "gallery-a", name: "Gallery Display A", short: "Gallery A", rect: { minX: -gx, maxX: -PO, minZ: passageNorthZ, maxZ: 0 }, spawn: { x: -KEY.aisleInnerX, z: passageNorthZ + 0.8, yawDeg: 180 }, height: H },
   { id: "gallery-b", name: "Gallery Display B", short: "Gallery B", rect: { minX: PO, maxX: gx, minZ: passageNorthZ, maxZ: bayDividerZ }, spawn: { x: KEY.aisleInnerX, z: passageNorthZ + 0.8, yawDeg: 180 }, height: H },
-  { id: "gallery-c", name: "Gallery Display C", short: "Gallery C", rect: { minX: PO, maxX: gx, minZ: bayDividerZ, maxZ: 0 }, spawn: { x: KEY.aisleInnerX, z: bayDividerZ - 0.2, yawDeg: 180 }, height: H }
+  { id: "gallery-c", name: "Gallery Display C", short: "Gallery C", rect: { minX: PO, maxX: gx, minZ: bayDividerZ, maxZ: 0 }, spawn: { x: KEY.aisleInnerX, z: bayDividerZ + 0.8, yawDeg: 180 }, height: H }
 ];
 var courtZ = (KEY.revealNorthZ + gzNorth) / 2;
 var BENCHES = [
@@ -3601,7 +3601,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "hand-block", commit: "13de4f7cd55acd9272a2eaaf85296e586adbb82f" }),
+    about: Object.freeze({ museum: "hand-block", commit: "b35893a6ad7cf1a18ddd6ddb5016dc5b96596584" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

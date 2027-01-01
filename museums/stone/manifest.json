@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-stone",
   "ref": "main",
-  "commit": "a05b57d015d01b3db70fba1f36b04422a1032ca1",
-  "digest": "05cc9f27b2c5a8c7574150ec5799d8505b99d2ed6a7b5c4c014bd0486e161d87"
+  "commit": "49ca607e7511f4e41083c22205bb64b88af574ab",
+  "digest": "3c426ab15ed76e420896a54099bfb572755e0843a360061b6fd88de04d2c16c6"
  },
  "publishing": {"mode":"release","releases":{"collection":"stone-releases","live":{"collection":"stone-state","id":"live"},"kept":60}},
  "languages": [
@@ -99,7 +99,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 966,
+        "line": 1029,
         "text": "const { piece: pc, slot, root, uniforms: u } = q, th = Math.PI - ((slot.yaw + (pc.turn ?? 0)) * Math.PI) / 180, k = pc.height / (q.height || pc.height)"
        }
       ]
@@ -120,7 +120,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1878,
+        "line": 1991,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -141,7 +141,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 1878,
+        "line": 1991,
         "text": "for (const q of this.placed.values()) { const z = q.slot.zone, dim = DIM[q.piece.id] ?? 0, warm = q.piece.warmth ?? WARM[z], own = warm ? kelvin(warm) : null, set = ours?.lamp(z, q.piece.id, dt), k = "
        }
       ]
@@ -155,7 +155,7 @@
      "min": 0,
      "max": 1,
      "step": 0.01,
-     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":973,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
+     "inherited": {"from":"museum","value":0.08,"readBy":[{"file":"src/stone/engine/engine.ts","line":1036,"text":"u.uPolish.value = pc.polish ?? 0.08"}]}
     },
     {
      "path": "tint",
@@ -169,7 +169,7 @@
       "readBy": [
        {
         "file": "src/stone/engine/engine.ts",
-        "line": 972,
+        "line": 1035,
         "text": "const c = new THREE.Color(pc.tint ?? '#ffffff'); (u.uTint.value as THREE.Vector3).set(c.r, c.g, c.b)"
        }
       ]
@@ -295,7 +295,7 @@
      "readBy": [
       {
        "file": "src/stone/ui/StoneApp.tsx",
-       "line": 117,
+       "line": 122,
        "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
       }
      ]
@@ -4300,7 +4300,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/StoneApp.tsx",
-     "line": 117,
+     "line": 122,
      "text": "const dusk = openDaylight(e, back ? 'keep' : readLink().hour ?? (content.opening === 'local' ? null : content.opening)); off = () => { detach(); studio.close(); dusk() }; set({ pieces }); window.__mus"
     }
    ],
@@ -4362,7 +4362,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 175,
+     "line": 180,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]
@@ -4373,7 +4373,7 @@
    "readBy": [
     {
      "file": "src/stone/ui/session.ts",
-     "line": 175,
+     "line": 180,
      "text": "const id = h.get('object') ?? h.get('piece') ?? q.get('piece'), z = h.get('zone') ?? q.get('room'), hr = q.get('hour')"
     }
    ]

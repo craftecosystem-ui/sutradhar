@@ -9,8 +9,8 @@
  "source": {
   "repository": "craftecosystem-ui/virtual-walkthrough-clay",
   "ref": "main",
-  "commit": "42799e6299506a6bc0dbe748a94aa7b6d10df750",
-  "digest": "ff3192bcfb76d3cc63c17100bc9a0977c817f26fd1484ede25ed6b605d9fdee3"
+  "commit": "6a8be3f679448d6323ae726993213f3bdae85256",
+  "digest": "f1115f6fac33f9c122faad086b3b23b5847540e0e19091c6a699bf377f2177d0"
  },
  "publishing": {"mode":"at-once"},
  "languages": [
@@ -517,7 +517,7 @@
      "control": "choice",
      "group": "Media",
      "options": [{"value":"spatial","label":"From the screen"},{"value":"surround","label":"All round the room"},{"value":"none","label":"Silent"}],
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":510,"text":"if (!el || cfg.audio.mode === 'none') return"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":537,"text":"if (!el || cfg.audio.mode === 'none') return"}]
     },
     {
      "path": "audio.volume",
@@ -530,7 +530,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 603,
+       "line": 630,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -544,7 +544,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 603,
+       "line": 630,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -557,7 +557,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 603,
+       "line": 630,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -571,7 +571,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 603,
+       "line": 630,
        "text": "level = cfg.audio.volume * inverseDistanceGain(d, cfg.audio.refDistance, cfg.audio.rolloff, cfg.audio.maxDistance)"
       }
      ]
@@ -585,7 +585,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 602,
+       "line": 629,
        "text": "if (cfg.audio.mode === 'surround') for (const s of cfg.audio.speakers ?? []) d = Math.min(d, Math.hypot(cam.x - s.position[0], cam.y - s.position[1], cam.z - s.position[2]))"
       }
      ]
@@ -615,7 +615,7 @@
      "control": "switch",
      "group": "Light",
      "inherited": {"from":"field","says":"only a curved screen does","path":"screen"},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":639,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":666,"text":"const spill = (cfg.lightSpill ?? cfg.screen === 'curved') && preset.areaLights"}]
     },
     {
      "path": "activationDistance",
@@ -624,14 +624,14 @@
      "group": "Rules",
      "unit": "m",
      "when": {"path":"playback","in":["proximity","click"]},
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":443,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":470,"text":"const near = d <= (cfg.activationDistance ?? (cfg.zone ? 0 : 10))"}]
     },
     {
      "path": "zone",
      "label": "Plays while somebody is in",
      "control": "room",
      "group": "Rules",
-     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":442,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
+     "readBy": [{"file":"src/museum/media/VideoScreen.tsx","line":469,"text":"const inZone = cfg.zone ? zoneAt(visitor.x, visitor.z)?.id === cfg.zone : false"}]
     },
     {
      "path": "kind",
@@ -643,7 +643,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 90,
+       "line": 91,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.src, cfg.cropAspect)"
       }
      ]
@@ -684,7 +684,7 @@
      "readBy": [
       {
        "file": "src/museum/media/VideoScreen.tsx",
-       "line": 90,
+       "line": 91,
        "text": "if (cfg.kind === 'portrait' && m.aspect && m.texture) m.aspect = applyPortraitCrop(m.texture, m.aspect, cfg.src, cfg.cropAspect)"
       }
      ]
@@ -868,8 +868,8 @@
      "readBy": [
       {
        "file": "src/museum/models/SceneObjects.tsx",
-       "line": 127,
-       "text": "<GLTFModel url={config.model} scale={config.modelScale} height={config.height} keyLight={inScene} />"
+       "line": 133,
+       "text": "<GLTFModel url={team ?? config.model!} fade scale={config.modelScale} height={config.height} keyLight={inScene} />"
       }
      ]
     },
@@ -960,7 +960,7 @@
      "label": "Credit: where it is from",
      "control": "text",
      "group": "Label",
-     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":399,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
+     "readBy": [{"file":"src/museum/ui/InfoPanel.tsx","line":400,"text":"const src = /^https?:\\/\\//.test(credit.source)"}]
     },
     {
      "path": "credit.license",
@@ -984,7 +984,7 @@
      "readBy": [
       {
        "file": "src/museum/ui/InfoPanel.tsx",
-       "line": 414,
+       "line": 415,
        "text": "<a href={credit.licenseUrl ?? LICENSE_URL[credit.license]} target=\"_blank\" rel=\"noopener noreferrer license\" tabIndex={tabIndex}>"
       }
      ]
@@ -1828,7 +1828,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":"h-inner-1,h-inner-2,h-inner-3,h-inner-4"},
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":187,"text":"const surfacesText = str(config, 'surfaces', 'h-inner-1,h-inner-2,h-inner-3,h-inner-4')"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":194,"text":"const surfacesText = str(config, 'surfaces', 'h-inner-1,h-inner-2,h-inner-3,h-inner-4')"}]
     },
     {
      "path": "props.layers",
@@ -1836,7 +1836,7 @@
      "control": "longtext",
      "group": "Model",
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":186,"text":"const layersText = str(config, 'layers', '')"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":193,"text":"const layersText = str(config, 'layers', '')"}]
     },
     {
      "path": "props.sweepSec",
@@ -1846,7 +1846,7 @@
      "unit": "s",
      "inherited": {"from":"kind","value":40},
      "when": {"path":"kind","in":["strata-wall"]},
-     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":185,"text":"const sweepSec = Math.max(8, num(config, 'sweepSec', 40))"}]
+     "readBy": [{"file":"src/museum/models/strataWall.tsx","line":192,"text":"const sweepSec = Math.max(8, num(config, 'sweepSec', 40))"}]
     },
     {
      "path": "props.length",
@@ -2423,7 +2423,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":false},
      "when": {"path":"kind","in":["atmosphere"]},
-     "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":158,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}]
+     "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":161,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}]
     },
     {
      "path": "props.gradeStrength",
@@ -2594,7 +2594,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":""},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":58,"text":"const e = sourcedOf(str(o, 'slug', ''))"}]
+     "readBy": [{"file":"src/museum/models/SceneObjects.tsx","line":60,"text":"const e = sourcedOf(str(o, 'slug', ''))"}]
     },
     {
      "path": "props.finish",
@@ -2613,7 +2613,7 @@
      ],
      "inherited": {"from":"kind","value":"asis"},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":321,"text":"const finish = str(config, 'finish', entry.finish)"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":312,"text":"const finish = str(config, 'finish', entry.finish)"}]
     },
     {
      "path": "props.lod",
@@ -2622,7 +2622,7 @@
      "group": "Model",
      "inherited": {"from":"kind","value":true},
      "when": {"path":"kind","in":["sourced-model"]},
-     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":324,"text":"const lodOn = config.props?.lod !== false"}]
+     "readBy": [{"file":"src/museum/models/sourcedModel.tsx","line":315,"text":"const lodOn = config.props?.lod !== false"}]
     },
     {
      "path": "props.height",
@@ -3309,8 +3309,7 @@
      "group": "Model",
      "options": [{"value":"none","label":"None"},{"value":"slot","label":"Slot"}],
      "inherited": {"from":"kind","value":"none"},
-     "when": {"path":"kind","in":["team-piece"]},
-     "readBy": [{"file":"src/museum/models/teamPiece.tsx","line":50,"text":"const d = config.props?.stand === 'slot' ? FLAT : d0"}]
+     "when": {"path":"kind","in":["team-piece"]}
     }
    ],
    "blank": {"title":"","kind":"sourced-model","position":[0,0,0],"rotationDeg":0,"zone":"library","placeholder":true},
@@ -3336,7 +3335,7 @@
       "path": "i18n.{lang}.kicker",
       "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
      },
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":174,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}]
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":175,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}]
     },
     {
      "path": "title",
@@ -3347,7 +3346,7 @@
       "path": "i18n.{lang}.title",
       "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
      },
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":145,"text":"const titleW100 = ctx.measureText(T.title).width"}]
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":146,"text":"const titleW100 = ctx.measureText(T.title).width"}]
     },
     {
      "path": "subtitle",
@@ -3358,7 +3357,7 @@
       "path": "i18n.{lang}.subtitle",
       "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
      },
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":186,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}]
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":187,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}]
     },
     {
      "path": "intro",
@@ -3369,7 +3368,7 @@
       "path": "i18n.{lang}.intro",
       "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
      },
-     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":155,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}]
+     "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":156,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}]
     }
    ],
    "bundled": 1
@@ -6043,7 +6042,7 @@
     "path": "i18n.{lang}.kicker",
     "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
    },
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":174,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":175,"text":"ctx.fillText(T.kicker.toUpperCase(), m(left), Y(y))"}],
    "id": "introduction-kicker",
    "heading": "Words at the door",
    "type": "introduction"
@@ -6057,7 +6056,7 @@
     "path": "i18n.{lang}.title",
     "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
    },
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":145,"text":"const titleW100 = ctx.measureText(T.title).width"}],
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":146,"text":"const titleW100 = ctx.measureText(T.title).width"}],
    "id": "introduction-title",
    "heading": "Words at the door",
    "type": "introduction"
@@ -6071,7 +6070,7 @@
     "path": "i18n.{lang}.subtitle",
     "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
    },
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":186,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":187,"text":"ctx.fillText(T.subtitle, m(left), Y(y))"}],
    "id": "introduction-subtitle",
    "heading": "Words at the door",
    "type": "introduction"
@@ -6085,7 +6084,7 @@
     "path": "i18n.{lang}.intro",
     "languages": ["as","bn","brx","doi","gu","hi","kn","ks","kok","mai","ml","mni","mr","ne","or","pa","sa","sat","sd","ta","te","ur"]
    },
-   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":155,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
+   "readBy": [{"file":"src/museum/materials/wallGraphics.ts","line":156,"text":"const introLines = wrap(ctx, T.intro, introMaxW)"}],
    "id": "introduction-intro",
    "heading": "Words at the door",
    "type": "introduction"
@@ -6321,7 +6320,7 @@
    "control": "switch",
    "group": "Model",
    "inherited": {"from":"kind","value":false},
-   "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":158,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}],
+   "readBy": [{"file":"src/museum/spectacle/overlays/atmosphere.tsx","line":161,"text":"const allowed = kindProps('atmosphere').petrichorCaption === true"}],
    "id": "atmosphere-petrichorCaption",
    "heading": "Weather",
    "type": "objects",
@@ -6445,37 +6444,37 @@
   {
    "opens": "gallery",
    "pattern": "/gallery{exhibition}",
-   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":62,"text":"return <MuseumClient exhibition={ex.slug} />"}]
+   "readBy": [{"file":"app/gallery/[slug]/page.tsx","line":65,"text":"return <MuseumClient exhibition={ex.slug} />"}]
   },
   {
    "opens": "room",
    "pattern": "/gallery{exhibition}#zone={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "artworks",
    "pattern": "/gallery{exhibition}#artwork={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "exhibits",
    "pattern": "/gallery{exhibition}#exhibit={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "infographics",
    "pattern": "/gallery{exhibition}#infographic={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "videos",
    "pattern": "/gallery{exhibition}#video={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {
    "opens": "objects",
    "pattern": "/gallery{exhibition}#object={id}",
-   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":44,"text":"const link = parseDeepLink(window.location.hash)"}]
+   "readBy": [{"file":"src/museum/share/DeepLinkHandler.tsx","line":45,"text":"const link = parseDeepLink(window.location.hash)"}]
   },
   {"opens":"makers","pattern":"/makers/{id}"}
  ],

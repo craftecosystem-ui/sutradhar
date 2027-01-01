@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from metal's own code at 409815eb66869cabb26310808c42a66fd3f8b211. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from metal's own code at dbebec435d4583f35cfdb95da1be5aa27f07f77c. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/metal/world/cases.ts
@@ -4093,10 +4093,11 @@ var en = {
   "entry.footer": "Metal crafts of India and the world",
   "entry.presentedBy": "Presented by",
   "entry.logoIit": "Indian Institute of Technology Kharagpur",
-  "room.coming": "Bringing in this room, whole",
+  "room.coming": "Bringing in the whole room",
   "room.share": "{n}% of it is here",
   "room.back": "Go back to where you were",
   "room.entrance": "Go to the entrance",
+  "room.still": "Works of this room still coming: {n}",
   "room.closed": "{room}: closed at the moment",
   "entry.works": "Bringing in every work, whole",
   "entry.light": "Preparing the light",
@@ -4105,6 +4106,7 @@ var en = {
   "entry.step.ready": "Ready",
   "entry.slow": "The first visit takes a little longer. Your browser keeps the rooms for the next one.",
   "entry.slower": "Nearly there. Large pictures take a moment on a slow connection.",
+  "entry.now": "Enter without waiting",
   "entry.tip": "Tip",
   "entry.note.touch": "Best held sideways, with headphones",
   "entry.note.desk": "Best on a computer, with headphones",
@@ -4226,6 +4228,7 @@ var en = {
   "help.touch": "Touch",
   "help.drag": "Drag",
   "help.turn": "Turn",
+  "help.upDown": "Look up and down",
   "help.run": "Run",
   "help.walkTo": "Walk to a spot",
   "help.clickFloor": "Click the floor",
@@ -6429,7 +6432,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "metal", commit: "409815eb66869cabb26310808c42a66fd3f8b211" }),
+    about: Object.freeze({ museum: "metal", commit: "dbebec435d4583f35cfdb95da1be5aa27f07f77c" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

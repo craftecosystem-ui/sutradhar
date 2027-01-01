@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from stone's own code at a05b57d015d01b3db70fba1f36b04422a1032ca1. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from stone's own code at 49ca607e7511f4e41083c22205bb64b88af574ab. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/stone/world/collection-2.ts
@@ -1553,9 +1553,10 @@ var BRACKETS = {
   workshop: [[63.15, 9.25, 3.1], [68.95, 8.2, 3.1], [78.85, 9.25, 3.1], [59.75, -7.75, 2.9], [70.4, -11.55, 5], [67.15, -11.25, 5], [78.15, -8.2, 3.05], [88.95, -2.5, 3.1, "end"]],
   bazaar: [66.5, 72.5, 84].flatMap((x) => [[x + (x < 71 ? -0.84 : 0.84), 7.68, 2.9], [x + (x < 71 ? 0.84 : -0.84), -7.68, 2.9]]).concat([[60.5 + 0.84, -7.68, 2.9], [78.5 - 0.84, -7.68, 2.9]])
 };
+var LOW_LAMP = [-2.3, 0.55, M.z - 0.9];
 var LAMPS = [
   { p: [2.35, 1.6, M.z - 0.9], power: 11 },
-  { p: [-2.3, 0.55, M.z - 0.9], power: 8 },
+  { p: LOW_LAMP, power: 8 },
   // low, one before each of the two lords: light from beside and below brings their relief out, and still reaches the lotus overhead
   ...[-29.1, -20.4, 22.7, 26.9].map((x) => ({ p: [x, 2.6, 24.1], power: 12 })),
   // before the map wall and the partners' slab
@@ -3635,7 +3636,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "stone", commit: "a05b57d015d01b3db70fba1f36b04422a1032ca1" }),
+    about: Object.freeze({ museum: "stone", commit: "49ca607e7511f4e41083c22205bb64b88af574ab" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);

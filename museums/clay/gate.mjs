@@ -1,4 +1,4 @@
-// Made by scripts/museums/make.mjs from clay's own code at 42799e6299506a6bc0dbe748a94aa7b6d10df750. Do not edit: change the museum, then make it again.
+// Made by scripts/museums/make.mjs from clay's own code at 6a8be3f679448d6323ae726993213f3bdae85256. Do not edit: change the museum, then make it again.
 const NO_ENV = {}
 
 // src/museum/config/museum.ts
@@ -1199,8 +1199,8 @@ var INFOGRAPHICS = [
     title: "Longpi black pottery",
     body: "Longpi pottery comes from the Tangkhul Naga villages of Longpi in the Ukhrul district of Manipur. It is made without a wheel, from ground black stone mixed with clay, shaped by hand and with moulds, fired, and polished with leaves to a dark sheen.",
     icon: "map",
-    // between the first two podiums (the formation gate stands before the first)
-    placement: onDrum("c-outer-1", (MUSEUM.podium.anglesDeg.c[0] + MUSEUM.podium.anglesDeg.c[1]) / 2, 1.75),
+    // between the first two podiums (the formation gate stands before the first), beside the first bracket of the wall (grandObjects/crafts.ts, C_WALL)
+    placement: onDrum("c-outer-1", MUSEUM.podium.anglesDeg.c[0] * 0.4 + MUSEUM.podium.anglesDeg.c[1] * 0.6, 1.75),
     ...PANEL,
     placeholder: true,
     i18n: {
@@ -7236,7 +7236,7 @@ var C_WALL_PIECES = [
 var C_WALL_Y = 2.1;
 var C_WALL = C_WALL_PIECES.flatMap((p, i) => {
   const angs = MUSEUM.podium.anglesDeg.c;
-  const a = i < angs.length - 1 ? (angs[i] + angs[i + 1]) / 2 : angs[angs.length - 1] - (angs[angs.length - 2] - angs[angs.length - 1]) / 2;
+  const a = i === 0 ? angs[0] * 0.83 + angs[1] * 0.17 : i < angs.length - 1 ? (angs[i] + angs[i + 1]) / 2 : angs[angs.length - 1] - (angs[angs.length - 2] - angs[angs.length - 1]) / 2;
   const r = KEY.ringR - 0.17;
   const rot = facingIn(a);
   return [
@@ -9322,7 +9322,7 @@ var shared = {
 };
 function gate(types, check) {
   return Object.freeze({
-    about: Object.freeze({ museum: "clay", commit: "42799e6299506a6bc0dbe748a94aa7b6d10df750" }),
+    about: Object.freeze({ museum: "clay", commit: "6a8be3f679448d6323ae726993213f3bdae85256" }),
     types: Object.freeze(Object.keys(types)),
     normalise(type, item2, previous = null, writer = {}) {
       if (!Object.hasOwn(types, type)) throw new Error(`This museum has no “${type}”.`);
