@@ -104,7 +104,7 @@ async function begin(db: Db, id: string): Promise<boolean> {
       }
       const job = randomUUID(), at = nowIso(), said = kind ? `${r.request}\n\nThis began because of ${news.length} new ${news.length === 1 ? kind.one : kind.many}: ${news.slice(-50).map((x) => x.id).join(', ')}${news.length > 50 ? ' (the newest 50)' : ''}` : r.request
       await q.run("INSERT INTO sd_jobs (id, museum, request, cost_limit, by_email, at, updated_at, own) VALUES ($1, $2, $3, $4, $5, $6, $6, true)", [job, r.museum, said, r.cost_limit, r.by_email, at])
-      await readyRun(q, r.museum, job, r.person, { by: 'person', who: r.by_email, at, text: said })
+      await readyRun(q, r.museum, job, r.person, { by: 'person', who: r.by_email, at, text: said }, true)
       await on(q, r, 'last_job = $5, last_at = $6, failed = NULL, upto = $7', [job, at, upto])
       await log(q, r.museum, { id: r.person, email: r.by_email, agent: null }, 'job', `The planned job “${r.name}” began`, { kind: 'job', id: job })
       return true

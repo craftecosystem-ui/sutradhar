@@ -7,7 +7,7 @@ import type { Call } from '../api/call'
 import { config } from '../config'
 import { json, nowIso, type Q, type Tx } from '../db'
 import { bad, clash, notAllowed, notFound } from '../errors'
-import { untick } from '../agent/askers'
+import { forgetKeys, untick } from '../agent/askers'
 import { log } from '../museum/log'
 import { museums } from '../museum/registry'
 import { lastPost } from '../post'
@@ -118,6 +118,7 @@ export async function grantTo(q: Tx, c: Call, pattern: string, museum: string, r
   }
   await endAccess(q, isDomain(pattern) ? pattern : boxOf(pattern))
   if (was !== role) await untick(q, pattern, museum)
+  if (role === null) await forgetKeys(q, pattern, false)
   if (was !== role) await log(q, museum === EVERY ? null : museum, actor(c), 'access', role === null ? `Took away the role of ${pattern}` : `Made ${pattern} ${known.get(role)!.name.toLowerCase()}`, { kind: 'person', id: boxOf(pattern) })
   return was
 }

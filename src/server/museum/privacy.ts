@@ -2,6 +2,7 @@
 import 'server-only'
 import type { VisitorData, VisitorsKeep } from '@/shared/types'
 import type { Call, Route } from '../api/call'
+import { forgetStrayKeys } from '../agent/askers'
 import { isAddress } from '../auth/session'
 import { config } from '../config'
 import { json, nowIso, type Db, type Q } from '../db'
@@ -33,6 +34,7 @@ export async function forget(db: Db): Promise<number> {
   }
   // whoever has given up their account took their comments with them: also those in the bin
   n += await db.run(`DELETE FROM sd_bin WHERE kind = 'comment' AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = ${ROW}->>'user_id')`)
+  await forgetStrayKeys(db)
   return n + (await forgetPace(db))
 }
 

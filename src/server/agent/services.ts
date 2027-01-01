@@ -2,6 +2,9 @@
  * The companies whose services are paid with a key, and who does what. A key is a museum's own, or one for all museums ('*');
  * the museum's own goes first. It can be entered only for a company something here is finished with, is tried before it is
  * kept, lies sealed to its museum and its company, and is never answered, logged or given to an agent.
+ *
+ * A person may keep keys of their own (mine.ts). What a person starts goes with theirs first (chooseFor, keyForPerson); who pays is then written down
+ * with the work, which keeps to it or stops: it never turns to another key by itself. `choose` and `keyFor` know the museum's keys alone.
  */
 import 'server-only'
 import type { AgentCompany, OwnKey, Service, ServiceKey, ServiceModel, Services, ServiceState, Use, UseState } from '@/shared/types'
@@ -30,7 +33,7 @@ interface Def {
   list(key: string): Promise<{ id: string; name: string }[]>
   trouble(e: unknown): { kind: Trouble; log: string } | null
 }
-const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
+export const NOT_YET = 'Nothing here works with it yet, so no key can be entered.'
 const forAgents = (id: AgentService, more: Pick<Def, 'sends' | 'looks' | 'from'>): Def => {
   const c = COMPANIES[id]
   return { ...more, name: c.name, key: c.key, uses: { agent: c.models, translate: c.models, pictures: c.models }, price: c.price, probe: (key) => c.probe(key, c.models[0]), list: c.list, trouble: c.trouble }
@@ -50,15 +53,15 @@ export const SERVICES: Record<Service, Def> = {
   elevenlabs: elevenDef(forSpeech('elevenlabs', { sends: 'The texts you have spoken, and the sounds you describe, are sent to ElevenLabs; recordings of makers only when an owner has allowed it and the maker has agreed. Its sounds may be used by a museum only with a paid plan there.', looks: 'one long word', from: 'https://elevenlabs.io/app/developers/api-keys' })),
   sarvam: sarvamDef(forSpeech('sarvam', { sends: 'The texts you have spoken or translated are sent to Sarvam, in India.', looks: 'one long word', from: 'https://indus.sarvam.ai' })),
 }
-const IDS = Object.keys(SERVICES) as Service[]
+export const IDS = Object.keys(SERVICES) as Service[]
 /** `asks`: what makers or visitors said may be in it, so an owner allows it first. */
 const USES: Record<Use, { name: string; asks?: true }> = {
   agent: { name: 'The museum’s own agent', asks: true }, texts: { name: 'Short texts' }, translate: { name: 'Translation' }, pictures: { name: 'Describing pictures' },
   guide: { name: 'The spoken guide' }, sounds: { name: 'Sound effects' }, listen: { name: 'Writing down speech', asks: true }, backgrounds: { name: 'Made pictures, for backgrounds' },
 }
 const USE_IDS = Object.keys(USES) as Use[]
-const serviceIn = (v: unknown): Service => (typeof v === 'string' && Object.hasOwn(SERVICES, v) ? (v as Service) : notFound('There is no such company here.'))
-const usesOf = (s: Service) => USE_IDS.filter((u) => SERVICES[s].uses[u]?.length)
+export const serviceIn = (v: unknown): Service => (typeof v === 'string' && Object.hasOwn(SERVICES, v) ? (v as Service) : notFound('There is no such company here.'))
+export const usesOf = (s: Service) => USE_IDS.filter((u) => SERVICES[s].uses[u]?.length)
 
 /* ------------------------------------------------------------------ keys */
 interface KeyRow { museum: string; service: Service; sealed: string; last4: string; by_email: string; at: string }
@@ -87,7 +90,7 @@ const toKey = (r: KeyRow | undefined): ServiceKey | null => (r ? { last4: r.last
 
 /* ------------------------------------------------------------------ who does what */
 interface UseRow { what: Use; service: Service | null; model: string | null; allowed: boolean | null; voices: UseState['voices'] }
-export interface Choice { service: Service; model: string; /** With the key for all museums. */ shared: boolean; chosen: boolean; allowed: boolean; key(): string }
+export interface Choice { service: Service; model: string; /** With the key for all museums. */ shared: boolean; chosen: boolean; allowed: boolean; /** With a key of the person's own. */ own: boolean; /** Why the owner's word about what makers and visitors said does not hold for this key. */ withheld: string | null; key(): string }
 function decide(use: Use, row: UseRow | undefined, k: Awaited<ReturnType<typeof keysFor>>): Choice | string {
   const have = (s: Service) => k.own.get(s) ?? k.all.get(s), can = IDS.filter((s) => SERVICES[s].uses[use]?.length)
   if (!can.length) return 'This is not built yet.'
@@ -95,8 +98,57 @@ function decide(use: Use, row: UseRow | undefined, k: Awaited<ReturnType<typeof 
   const s = row?.service && can.includes(row.service) ? row.service : can.find(have)
   if (!s) return `There is no key for it yet. It works with ${can.map((x) => SERVICES[x].name).join(' or ')}.`
   const models = SERVICES[s].uses[use]!, key = have(s)!, mine = row?.service === s
-  return { service: s, model: mine && row.model && models.includes(row.model) ? row.model : models[0], shared: key.museum === ALL, chosen: mine, allowed: row?.allowed === true, key: () => unseal(lockFor(key.museum, s), key.sealed) }
+  return { service: s, model: mine && row.model && models.includes(row.model) ? row.model : models[0], shared: key.museum === ALL, chosen: mine, allowed: row?.allowed === true, own: false, withheld: null, key: () => unseal(lockFor(key.museum, s), key.sealed) }
 }
+
+/* ------------------------------------------------------------------ a person's own keys */
+export interface MyRow { person: string; service: Service; sealed: string; last4: string; at: string }
+/** No museum's id has a colon in it: a person's key never opens as a museum's, nor as another person's. */
+export const myLock = (person: string, s: Service) => `person:${person}/${s}`
+export const keysOf = async (q: Q, person: string) => new Map((await q.query<MyRow>('SELECT * FROM sd_person_keys WHERE person = $1', [person])).filter((r) => Object.hasOwn(SERVICES, r.service)).map((r) => [r.service, r]))
+const openMine = (r: MyRow) => () => unseal(myLock(r.person, r.service), r.sealed)
+/**
+ * With a key of their own, or null: they have none that can do this. The museum's company goes first, then the first of theirs that can, with the model we
+ * suggest. An owner's word that makers' and visitors' words may be sent was given for the company the museum uses, and holds for no other.
+ */
+function decideMine(use: Use, row: UseRow | undefined, its: Choice | string, my: Map<Service, MyRow>, only?: Service): Choice | null {
+  const can = IDS.filter((s) => SERVICES[s].uses[use]?.length && my.has(s) && (!only || s === only)), now = typeof its === 'string' ? null : its.service, s = [row?.service, now].find((x) => !!x && can.includes(x)) ?? can[0]
+  if (!s) return null
+  const models = SERVICES[s].uses[use]!, mine = row?.service === s, allowed = row?.allowed === true && now === s
+  return {
+    service: s, model: mine && row.model && models.includes(row.model) ? row.model : models[0], shared: false, chosen: false, own: true, allowed, key: openMine(my.get(s)!),
+    withheld: USES[use].asks && row?.allowed && !allowed ? `What makers and visitors said is not sent to ${SERVICES[s].name}, the company of your own key: an owner has allowed it only for ${now ? SERVICES[now].name : 'the company the museum uses, and the museum has no key now'}.` : null,
+  }
+}
+/** For what a person starts: their own key first, then the museum's, then the one for all. */
+export async function chooseFor(q: Q, museum: string, use: Use, person: string): Promise<Choice | string> {
+  const row = (await chosenFor(q, museum)).get(use), its = decide(use, row, await keysFor(q, museum))
+  return decideMine(use, row, its, await keysOf(q, person)) ?? its
+}
+/** For work that was begun with a key of that person's own, at this company. A text: it is not there any more, and the work stops. */
+export async function chooseMine(q: Q, museum: string, use: Use, person: string, s: Service): Promise<Choice | string> {
+  const row = (await chosenFor(q, museum)).get(use)
+  return decideMine(use, row, decide(use, row, await keysFor(q, museum)), await keysOf(q, person), s) ?? goneMine(s)
+}
+const goneMine = (s: Service) => `The own key from ${SERVICES[s].name} that this was begun with is there no more. The museum is not charged instead. Whoever lets it go on pays from then on, with a key of their own, or else with the key the museum uses.`
+export type Paying = { shared: boolean; own: boolean; key(): string }
+/** The key of one company for what a person starts. */
+export async function keyForPerson(q: Q, museum: string, s: Service, person: string): Promise<Paying | string> {
+  const r = (await keysOf(q, person)).get(s)
+  if (r) return { shared: false, own: true, key: openMine(r) }
+  const k = await keyFor(q, museum, s)
+  return typeof k === 'string' ? k : { ...k, own: false }
+}
+/** For work under way, by what was written down when it began. */
+export async function keyAgain(q: Q, museum: string, s: Service, person: string, own: boolean): Promise<Paying | string> {
+  if (!own) { const k = await keyFor(q, museum, s); return typeof k === 'string' ? k : { ...k, own } }
+  const r = (await keysOf(q, person)).get(s)
+  return r ? { shared: false, own, key: openMine(r) } : goneMine(s)
+}
+/** Said in a job when somebody lets it go on and another key pays from then on. */
+export const paysNow = (own: boolean) => (own ? 'From here on it is paid with the own key of whoever let it go on.' : 'From here on it is paid with the key the museum uses.')
+/** What a company said of a key, in a job or to the person. `own`: the museum's is not taken in its place. */
+export const refusedMine = (name: string): Record<string, string> => ({ key: `${name} does not accept the own key of whoever asked for this, or that key may not do this. The museum is not charged instead.`, model: `${name} does not let the own key of whoever asked for this use the model. The museum is not charged instead.`, credit: `The account at ${name} of whoever asked for this has no credit left, or has reached its own limit. The museum is not charged instead.` })
 const chosenFor = async (q: Q, museum: string) => new Map((await q.query<UseRow>('SELECT * FROM sd_service_uses WHERE museum = $1', [museum])).map((r) => [r.what, r]))
 /** Who does this here, and with which key. A text: why nobody can. */
 export async function choose(q: Q, museum: string, use: Use): Promise<Choice | string> {
@@ -109,13 +161,13 @@ export async function keyFor(q: Q, museum: string, s: Service): Promise<{ shared
   const k = await keysFor(q, museum), row = k.own.get(s) ?? k.all.get(s)
   return row ? { shared: row.museum === ALL, key: () => unseal(lockFor(row.museum, s), row.sealed) } : `There is no key from ${SERVICES[s].name} any more.`
 }
-export interface Chosen { service: SpeechService; model: string; voice: string; name: string }
-/** The voice an owner chose for a language. A text: why nobody speaks it. */
-export async function voiceFor(q: Q, museum: string, lang: string): Promise<Chosen | string> {
+export interface Chosen { service: SpeechService; model: string; voice: string; name: string; own: boolean }
+/** The voice an owner chose for a language, with the key of whoever asks if they have one from its company. A text: why nobody speaks it. */
+export async function voiceFor(q: Q, museum: string, lang: string, person: string): Promise<Chosen | string> {
   const v = (await chosenFor(q, museum)).get('guide')?.voices[lang]
   if (!v || !speaks(v.service) || !SPEAKERS[v.service].models.includes(v.model)) return 'No voice has been chosen for this language yet. An owner chooses it under Connections.'
-  const k = await keyFor(q, museum, v.service)
-  return typeof k === 'string' ? k : { ...v, service: v.service }
+  const k = await keyForPerson(q, museum, v.service, person)
+  return typeof k === 'string' ? k : { ...v, service: v.service, own: k.own }
 }
 /** The voices as they shall be: each is looked for at its company, so that none is kept that does not exist. */
 async function readVoices(c: Call, was: UseState['voices'], v: unknown): Promise<UseState['voices']> {
@@ -138,18 +190,22 @@ async function readVoices(c: Call, was: UseState['voices'], v: unknown): Promise
 
 /* ------------------------------------------------------------------ the screen */
 const model = (s: Service, id: string, name = id): ServiceModel => ({ id, name, price: SERVICES[s].price(id), usable: true, why: null })
-export async function show(q: Q, museum: string): Promise<Services> {
-  const k = await keysFor(q, museum), rows = await chosenFor(q, museum), all = museum === ALL
+/** `person`: whoever asks. Of their own keys it says only to them whether one pays here. */
+export async function show(q: Q, museum: string, person: string): Promise<Services> {
+  const k = await keysFor(q, museum), rows = await chosenFor(q, museum), all = museum === ALL, my = all ? new Map<Service, MyRow>() : await keysOf(q, person)
+  const paysAt = (s: Service) => (my.has(s) ? 'me' : k.own.has(s) ? 'museum' : k.all.has(s) ? 'all' : null)
   const items = IDS.map((id): ServiceState => {
     const d = SERVICES[id], uses = usesOf(id)
     return { id, name: d.name, usable: uses.length > 0, why: uses.length ? null : NOT_YET, uses, sends: d.sends, looks: d.looks, from: d.from, key: toKey((all ? k.all : k.own).get(id)), shared: !all && k.all.has(id) }
   })
   const uses = all ? [] : USE_IDS.map((use): UseState => {
-    const d = decide(use, rows.get(use), k), ok = typeof d !== 'string'
+    const d = decide(use, rows.get(use), k), ok = typeof d !== 'string', mine = decideMine(use, rows.get(use), d, my), by = mine ?? d
+    // each voice is of one company, whoever pays: it is said to be mine only if all of them are
+    const spoken = use === 'guide' ? Object.values(rows.get(use)?.voices ?? {}).map((v) => paysAt(v.service)).filter((x) => x !== null) : []
     return {
-      use, name: USES[use].name, usable: ok, why: ok ? null : d, service: ok ? d.service : null, model: ok ? d.model : null, chosen: ok && d.chosen, voices: rows.get(use)?.voices ?? {}, allowed: USES[use].asks ? rows.get(use)?.allowed === true : null,
+      use, name: USES[use].name, usable: typeof by !== 'string', why: typeof by === 'string' ? by : null, service: ok ? d.service : null, model: ok ? d.model : null, chosen: ok && d.chosen, voices: rows.get(use)?.voices ?? {}, allowed: USES[use].asks ? rows.get(use)?.allowed === true : null,
       offers: IDS.filter((s) => SERVICES[s].uses[use]?.length && (k.own.has(s) || k.all.has(s))).map((s) => ({ service: s, name: SERVICES[s].name, models: SERVICES[s].uses[use]!.map((m) => model(s, m)) })),
-      pays: ok ? (d.shared ? 'all' : 'museum') : null, withheld: null,
+      pays: spoken.find((x) => x !== 'me') ?? spoken[0] ?? (typeof by === 'string' ? null : paysAt(by.service)), withheld: mine?.withheld ?? null,
     }
   })
   return { ready: canSeal(), items, uses, money: await moneyOf(q, museum, [...k.all.keys()].some((s) => !k.own.has(s))) }
@@ -159,7 +215,7 @@ const logFor = (q: Q, c: Call, action: string, line: string) => log(q, c.museum?
 const whose = (m: string) => (m === ALL ? 'the key for all museums' : 'the museum’s own key')
 
 /** Tries it; says in plain words why not. */
-async function tryKey(s: Service, key: string, on = () => SERVICES[s].probe(key)) {
+export async function tryKey(s: Service, key: string, on = () => SERVICES[s].probe(key)) {
   const d = SERVICES[s]
   try { await on() } catch (e) {
     const t = d.trouble(e)?.kind
@@ -169,7 +225,7 @@ async function tryKey(s: Service, key: string, on = () => SERVICES[s].probe(key)
     throw new HttpError(502, 'failed', `${d.name} does not answer. Please try again.`)
   }
 }
-function readKey(s: Service, v: unknown): string {
+export function readKey(s: Service, v: unknown): string {
   const d = SERVICES[s], key = typeof v === 'string' ? v.trim() : ''
   if (!usesOf(s).length) return bad(NOT_YET, 'service')
   if (!key) return bad('Paste the key.', 'key')
@@ -189,19 +245,19 @@ async function putKey(c: Call): Promise<Services> {
   const s = serviceIn(c.params.service), key = readKey(s, (await c.json()).key)
   await tryKey(s, key)
   await c.db.tx((q) => keep(q, c, s, key))
-  return show(c.db, where(c))
+  return show(c.db, where(c), c.who.person.id)
 }
 async function dropKey(c: Call): Promise<Services> {
   const s = serviceIn(c.params.service)
   await moveOld(c.db, where(c))
   await c.db.tx((q) => forget(q, c, s))
-  return show(c.db, where(c))
+  return show(c.db, where(c), c.who.person.id)
 }
 async function putMoney(c: Call): Promise<Services> {
   const limit = readLimit((await c.json()).limit), m = where(c)
   await moveOld(c.db, m)
   await c.db.tx(async (q) => { await setLimit(q, m, limit, c.who.person.email); await logFor(q, c, 'money', `At most ₹${limit} a month${m === ALL ? ' for all museums, with the key for all' : ''}`) })
-  return show(c.db, m)
+  return show(c.db, m, c.who.person.id)
 }
 async function putUse(c: Call): Promise<Services> {
   const use = c.params.use as Use, b = await c.json(), m = c.museum.id
@@ -220,7 +276,7 @@ async function putUse(c: Call): Promise<Services> {
     const said = [s !== was?.service || mod !== was?.model ? (s ? `${SERVICES[s].name}, ${mod}` : 'by itself, from the keys there are') : '', b.voices === undefined ? '' : `voices: ${Object.entries(voices).map(([l, v]) => `${l} ${v.name}`).join(', ') || 'none'}`, b.allowed === undefined ? '' : b.allowed ? 'what makers and visitors said may be sent' : 'what makers and visitors said is not sent'].filter(Boolean).join('; ')
     if (said) await logFor(q, c, 'key', `${USES[use].name}: ${said}`)
   })
-  return show(c.db, m)
+  return show(c.db, m, c.who.person.id)
 }
 const saveUse = (q: Q, museum: string, use: Use, s: Service | null, mod: string | null, allowed: boolean | null, by: string, voices: UseState['voices'] = {}) => q.run(
   'INSERT INTO sd_service_uses (museum, what, service, model, allowed, voices, by_email, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (museum, what) DO UPDATE SET service = excluded.service, model = excluded.model, allowed = excluded.allowed, voices = excluded.voices, by_email = excluded.by_email, at = excluded.at', [museum, use, s, mod, allowed, json(voices), by, nowIso()])
@@ -265,14 +321,14 @@ async function oldDrop(c: Call): Promise<OwnKey> {
 
 const M = '/museums/:m', EVERYWHERE = { everywhere: 'people' as const }
 export const serviceRoutes: Route[] = [
-  { method: 'GET', path: `${M}/services`, for: 'read', agents: 'never', writes: null, run: (c) => show(c.db, c.museum.id) },
+  { method: 'GET', path: `${M}/services`, for: 'read', agents: 'never', writes: null, run: (c) => show(c.db, c.museum.id, c.who.person.id) },
   { method: 'PUT', path: `${M}/services/:service`, for: 'people', agents: 'never', fresh: true, writes: 'keys', run: putKey },
   { method: 'DELETE', path: `${M}/services/:service`, for: 'people', agents: 'never', fresh: true, writes: 'keys', run: dropKey },
   { method: 'GET', path: `${M}/services/:service/models`, for: 'people', agents: 'never', writes: null, run: models },
   { method: 'PUT', path: `${M}/uses/:use`, for: 'people', agents: 'never', fresh: true, writes: 'keys', run: putUse },
   { method: 'PUT', path: `${M}/money`, for: 'people', agents: 'never', fresh: true, writes: 'keys', run: putMoney },
   { method: 'GET', path: `${M}/spending`, for: 'read', agents: 'never', writes: null, run: spending },
-  { method: 'GET', path: '/services', for: EVERYWHERE, agents: 'never', writes: null, run: (c) => show(c.db, ALL) },
+  { method: 'GET', path: '/services', for: EVERYWHERE, agents: 'never', writes: null, run: (c) => show(c.db, ALL, c.who.person.id) },
   { method: 'PUT', path: '/services/:service', for: EVERYWHERE, agents: 'never', fresh: true, writes: 'keys', run: putKey },
   { method: 'DELETE', path: '/services/:service', for: EVERYWHERE, agents: 'never', fresh: true, writes: 'keys', run: dropKey },
   { method: 'PUT', path: '/services/money', for: EVERYWHERE, agents: 'never', fresh: true, writes: 'keys', run: putMoney },

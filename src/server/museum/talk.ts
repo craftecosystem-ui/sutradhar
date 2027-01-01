@@ -34,20 +34,22 @@ async function say(c: Call): Promise<JobAnswer> {
   const starts = await c.db.tx(async (q) => {
     const j = await q.one<JobRow>(`SELECT * FROM sd_jobs WHERE ${jobsOf(c)} AND id = $2 FOR UPDATE`, [c.museum.id, c.params.id])
     if (!j) return notFound('There is no such job.')
-    const run = await q.one<{ person: string }>('SELECT person FROM sd_runs WHERE job = $1', [j.id])
+    const run = await q.one<{ person: string; own: boolean | null }>('SELECT person, own FROM sd_runs WHERE job = $1', [j.id])
     if (!j.own || !run) return clash('Only with the museum’s own agent can one go on talking here.')
     const more: Said = { by: 'person', who: a.email, at: nowIso(), text }, busy = j.state === 'running' || j.state === 'waiting'
     // it works with the rights of the one it works for
     if (busy && run.person !== c.who.person.id) return clash('It works for somebody else just now. Pause it first, or wait until it has ended.')
     if (busy && real && j.trial) return clash('Wait until the trial has ended.')
     if (limit !== undefined) await q.run('UPDATE sd_jobs SET cost_limit = $2 WHERE id = $1', [j.id, limit])
-    await mustAsk(q, c.museum.id, c.who.person.id)
-    if (busy) await tell(q, j.id, more)
-    else {
-      await goOnRun(q, c.museum.id, j.id, c.who.person.id, more, real && j.trial ? 'The trial is over: from now on you can propose changes.\n\n' : '',
+    if (busy) {
+      // it goes on with the key it was begun with
+      await mustAsk(q, c.museum.id, c.who.person.id, 0, !!run.own)
+      await tell(q, j.id, more)
+    } else {
+      const pays = await goOnRun(q, c.museum.id, j.id, c.who.person.id, more, real && j.trial ? 'The trial is over: from now on you can propose changes.\n\n' : '',
         // what the company refused, for its length or its words, it would refuse again
         j.state === 'failed')
-      await q.run("UPDATE sd_jobs SET state = 'waiting', trial = trial AND NOT $2, updated_at = $3 WHERE id = $1", [j.id, real, nowIso()])
+      await q.run("UPDATE sd_jobs SET state = 'waiting', trial = trial AND NOT $2, steps = steps || $4::jsonb, updated_at = $3 WHERE id = $1", [j.id, real, nowIso(), json(pays ? [{ at: nowIso(), text: pays }] : [])])
     }
     await log(q, c.museum.id, a, 'job', j.home ? 'Said more to the museum’s own agent, about all museums' : `Said to the agent: ${text.slice(0, 200)}`, { kind: 'job', id: j.id })
     return !busy

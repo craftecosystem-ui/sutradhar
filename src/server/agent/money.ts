@@ -2,10 +2,13 @@
  * What the museum's keys cost. Nothing that is paid for begins without a limit set by an owner, and nothing once that limit is
  * reached. Where the price is known beforehand, it is written down before the company is asked: a server that stops in between
  * leaves it counted, never forgotten.
+ *
+ * What somebody pays with a key of their own lies in a table of its own (sd_person_spend) and counts against that person's limit alone.
+ * Words about it may stand in a job, where others read them: so they name neither the person nor an amount that only the person knows.
  */
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import type { Money, Service, Spending, Use } from '@/shared/types'
+import type { Money, MyServices, Service, Spending, Use } from '@/shared/types'
 import type { Call } from '../api/call'
 import { config } from '../config'
 import { nowIso, type Db, type Q } from '../db'
@@ -14,7 +17,7 @@ import { bad, HttpError } from '../errors'
 import { notStopped } from './stop'
 
 export const ALL = '*'
-export interface Paid { museum: string; job: string; service: Service; model: string; use: Use; /** With the key for all museums. */ shared: boolean; /** Who asked, where it is counted by person. */ person?: string }
+export interface Paid { museum: string; job: string; service: Service; model: string; use: Use; /** With the key for all museums. */ shared: boolean; /** Who asked, where it is counted by person. */ person?: string; /** With a key of that person's own. */ own?: boolean }
 
 export const MONTH = "at >= date_trunc('month', now())"
 const limitOf = async (q: Q, m: string) => { const r = await q.one<{ month_limit: number | string }>('SELECT month_limit FROM sd_money WHERE museum = $1', [m]); return r ? Number(r.month_limit) : null }
@@ -38,32 +41,57 @@ export async function noRoom(q: Q, museum: string, shared: boolean, rupees = 0):
   }
   return null
 }
+const NOT_INSTEAD = 'The museum is not charged instead.'
+/** The same for a key of one's own: that person's limit, over all museums, and no other. */
+export async function noRoomMine(q: Q, person: string, rupees = 0): Promise<string | null> {
+  const { limit, all } = await mineOf(q, person), where = 'Whoever asked for this sets it under “Your account”.'
+  if (limit === null) return `This is paid with a key of one’s own, and no limit has been set yet for what that may cost in a month. ${NOT_INSTEAD} ${where}`
+  if (all >= limit) return `The limit for the key of one’s own that pays for this is reached for this month. ${NOT_INSTEAD} ${where}`
+  return all + rupees > limit ? `This would cost up to ₹${round(rupees)}, more than is left this month of the limit for the key of one’s own that pays for it. ${NOT_INSTEAD} ${where}` : null
+}
+async function mineOf(q: Q, person: string) {
+  const l = await q.one<{ month_limit: number | string }>('SELECT month_limit FROM sd_person_money WHERE person = $1', [person])
+  const r = (await q.one<{ all: number | string; held: number | string }>(`SELECT coalesce(sum(rupees), 0) AS all, coalesce(sum(rupees) FILTER (WHERE held), 0) AS held FROM sd_person_spend WHERE person = $1 AND ${MONTH}`, [person]))!
+  return { limit: l ? Number(l.month_limit) : null, all: Number(r.all), held: Number(r.held) }
+}
+export async function myMoney(q: Q, person: string): Promise<MyServices['money']> { const { limit, all, held } = await mineOf(q, person); return { limit, spent: all - held, held, rupeesPerDollar: config.rupeesPerDollar } }
+/** By whoever pays. */
+export const noRoomFor = (q: Q, p: Pick<Paid, 'museum' | 'shared' | 'own' | 'person'>, rupees = 0) => (p.own ? noRoomMine(q, p.person!, rupees) : noRoom(q, p.museum, p.shared, rupees))
 export const round = (n: number) => (n < 1 ? Math.ceil(n * 100) / 100 : Math.ceil(n * 10) / 10)
 
 const INSERT = 'INSERT INTO sd_spend (museum, job, model, tokens_in, tokens_again, tokens_out, rupees, at, service, what, shared, held, ref, person) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)'
+/** A word for what is kept aside lies in one of these. */
+const TABLES = ['sd_spend', 'sd_person_spend']
 export interface Tokens { in: number; again: number; out: number }
 const NONE: Tokens = { in: 0, again: 0, out: 0 }
+const write = (q: Q, p: Paid, rupees: number, t: Tokens, ref: string | null) => (p.own
+  ? q.run('INSERT INTO sd_person_spend (person, museum, job, service, model, what, tokens_in, tokens_again, tokens_out, rupees, held, ref, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)', [p.person!, p.museum, p.job, p.service, p.model, p.use, t.in, t.again, t.out, rupees, ref !== null, ref, nowIso()])
+  : q.run(INSERT, [p.museum, p.job, p.model, t.in, t.again, t.out, rupees, nowIso(), p.service, p.use, p.shared, ref !== null, ref, p.person ?? null]))
 /** What has been paid. */
-export const spend = (q: Q, p: Paid, rupees: number, t: Tokens = NONE) => q.run(INSERT, [p.museum, p.job, p.model, t.in, t.again, t.out, rupees, nowIso(), p.service, p.use, p.shared, false, null, p.person ?? null])
+export const spend = (q: Q, p: Paid, rupees: number, t: Tokens = NONE) => write(q, p, rupees, t, null)
+/** All that a job, `$1`, has cost, whoever paid. */
+export const COST_OF_JOB = '(SELECT coalesce(sum(rupees), 0) FROM (SELECT rupees FROM sd_spend WHERE job = $1 UNION ALL SELECT rupees FROM sd_person_spend WHERE job = $1) paid)'
 /** Before a call whose price is known: kept aside, or 409. Two at once cannot both take the last rupee. `may`: what else must hold just then; it throws. */
 export async function hold(db: Db, p: Paid, rupees: number, may?: (q: Q) => Promise<void>): Promise<string> {
   const ref = randomUUID()
   await db.tx(async (q) => {
     // always the museum first: two that wait for each other cannot be
-    for (const m of p.shared ? [p.museum, ALL] : [p.museum]) await q.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [72_2706, m])
+    for (const m of p.own ? [`person:${p.person}`] : p.shared ? [p.museum, ALL] : [p.museum]) await q.query('SELECT pg_advisory_xact_lock($1, hashtext($2))', [72_2706, m])
     // another code than for money: work that meets it waits, and does not end
     await notStopped(q, p.museum)
-    const why = await noRoom(q, p.museum, p.shared, rupees)
+    const why = await noRoomFor(q, p, rupees)
     if (why) throw new HttpError(409, 'no_money', why)
     await may?.(q)
-    await q.run(INSERT, [p.museum, p.job, p.model, 0, 0, 0, rupees, nowIso(), p.service, p.use, p.shared, true, ref, p.person ?? null])
+    await write(q, p, rupees, NONE, ref)
   })
   return ref
 }
 /** The company has answered: what it really cost. */
-export const settle = (q: Q, ref: string, rupees: number, t: Tokens = NONE) => q.run('UPDATE sd_spend SET held = false, rupees = $2, tokens_in = $3, tokens_again = $4, tokens_out = $5 WHERE ref = $1', [ref, rupees, t.in, t.again, t.out])
+export async function settle(q: Q, ref: string, rupees: number, t: Tokens = NONE): Promise<void> { for (const table of TABLES) await q.run(`UPDATE ${table} SET held = false, rupees = $2, tokens_in = $3, tokens_again = $4, tokens_out = $5 WHERE ref = $1`, [ref, rupees, t.in, t.again, t.out]) }
 /** The company has refused, so it costs nothing. Not after silence: then it may have been done, and stays counted. */
-export const letGo = (q: Q, ref: string) => q.run('DELETE FROM sd_spend WHERE ref = $1 AND held', [ref])
+export async function letGo(q: Q, ref: string): Promise<void> { for (const table of TABLES) await q.run(`DELETE FROM ${table} WHERE ref = $1 AND held`, [ref]) }
+/** A server stopped in the middle of a call for this job: it may have been paid, and stays counted. */
+export async function countHeld(q: Q, job: string): Promise<void> { for (const table of TABLES) await q.run(`UPDATE ${table} SET held = false WHERE job = $1 AND held`, [job]) }
 
 export function readLimit(v: unknown): number { return typeof v === 'number' && v > 0 && v <= 1e7 ? v : bad('How much may it cost in a month, in rupees?', 'limit') }
 export const setLimit = (q: Q, museum: string, limit: number, by: string) => q.run('INSERT INTO sd_money (museum, month_limit, by_email, at) VALUES ($1, $2, $3, $4) ON CONFLICT (museum) DO UPDATE SET month_limit = excluded.month_limit, by_email = excluded.by_email, at = excluded.at', [museum, limit, by, nowIso()])

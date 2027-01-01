@@ -11,7 +11,7 @@ import { nowIso, type Q, type Tx } from '../db'
 import { bad, clash, HttpError, notAllowed, notFound, notReady } from '../errors'
 import { admitted, invitation, secondStep } from '../letters'
 import { canMail } from '../mail'
-import { untick } from '../agent/askers'
+import { forgetKeys, untick } from '../agent/askers'
 import { log } from '../museum/log'
 import { museums } from '../museum/registry'
 import { post } from '../post'
@@ -188,6 +188,7 @@ export async function remove(c: Call): Promise<People> {
     if (!n) return notFound('Nothing was given to them here.')
     await within(q, c, pattern)
     await untick(q, pattern, EVERY)
+    await forgetKeys(q, pattern, true)
     await endLinks(q, pattern); await endAccess(q, isDomain(pattern) ? pattern : box)
     await log(q, null, actor(c), 'access', `Took ${pattern} off the list`, { kind: 'person', id: box })
   })
