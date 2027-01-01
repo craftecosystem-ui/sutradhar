@@ -23,11 +23,12 @@ export async function change(museum: string, edits: readonly Edit[], { whole, ..
     } catch (e) {
       if (whole || !(e instanceof ApiError) || (e.status !== 400 && e.status !== 409 && e.status !== 422)) throw e
       // one of them is at fault: halve until it stands alone, so that the good ones are kept
+      const theirs = e.status === 409 ? ((e.body as Refusal | undefined)?.conflicts ?? []) : []
       if (part.length > 1) {
         const half = Math.ceil(part.length / 2)
         await send(part.slice(0, half))
         await send(part.slice(half))
-      } else if (e.status === 409) out.conflicts.push(...((e.body as Refusal | undefined)?.conflicts ?? []))
+      } else if (theirs.length) out.conflicts.push(...theirs)
       else out.refused.push({ edit: part[0].id, message: e.message })
     }
   }
