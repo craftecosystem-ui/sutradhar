@@ -25,22 +25,22 @@ after(async () => { noStandIns(); setFiles(undefined); await db.close() })
 beforeEach(clear)
 
 const allow = async (use: Use, allowed: boolean) => assert.equal((await ask('PUT', `${M}/uses/${use}`, me, { allowed })).status, 200)
-const use = async (as: string, u: Use) => (await ask<Services>('GET', `${M}/services`, as)).body.uses.find((x) => x.use === u)!
+const useOf = async (as: string, u: Use) => (await ask<Services>('GET', `${M}/services`, as)).body.uses.find((x) => x.use === u)!
 const run = async (as: string) => { const r = await ask('POST', `${M}/jobs`, as, { request: 'What do visitors say?', own: true }); assert.equal(r.status, 201, JSON.stringify(r.body)); return { id: r.body.id as string, ...(await atRest(db, r.body.id)) } }
 const say = async (as: string, id: string) => { const r = await ask('POST', `${M}/jobs/${id}/say`, as, { text: 'And now?' }); assert.equal(r.status, 200, JSON.stringify(r.body)); return atRest(db, id) }
 const comments = (): { calls: [string, unknown][] } => ({ calls: [['visitor_comments', { museum: 'clay' }]] })
 const paid = async () => Number((await db.one<{ n: number }>('SELECT coalesce(sum(rupees), 0) AS n FROM sd_spend'))!.n)
 
 test('an owner’s word holds for the company the museum uses: a key of that company may read them, a key of another never, and the page says why', async () => {
-  assert.deepEqual([(await use(a, 'agent')).withheld, (await use(g, 'agent')).withheld], [null, null], 'nobody has allowed anything: nothing is withheld for that reason')
+  assert.deepEqual([(await useOf(a, 'agent')).withheld, (await useOf(g, 'agent')).withheld], [null, null], 'nobody has allowed anything: nothing is withheld for that reason')
   await run(a); assert.ok(!play.heard[0].tools.includes('visitor_comments')); await allow('agent', true); clear()
-  assert.equal((await use(a, 'agent')).withheld, null); const w = await use(g, 'agent'); assert.deepEqual([w.pays, w.allowed], ['me', true]); assert.match(w.withheld!, /not sent to OpenAI.*only for Anthropic/); assert.equal((await use(me, 'agent')).withheld, null)
+  assert.equal((await useOf(a, 'agent')).withheld, null); const w = await useOf(g, 'agent'); assert.deepEqual([w.pays, w.allowed], ['me', true]); assert.match(w.withheld!, /not sent to OpenAI.*only for Anthropic/); assert.equal((await useOf(me, 'agent')).withheld, null)
   play.next = [comments]; await run(a); assert.ok(play.heard[0].tools.includes('visitor_comments')); assert.ok(play.heard[1].all.includes(VISITORS)); clear()
   play.next = [(h) => { for (const t of ['visitor_comments', 'visitor_prints', 'maker_stories', 'list_jobs']) assert.ok(!h.tools.includes(t), t); return { calls: [['visitor_comments', { museum: 'clay' }], ['list_jobs', { museum: 'clay' }]] } }]
   assert.equal((await run(g)).state, 'done'); assert.equal(play.heard.length, 2); assert.ok(!play.heard[1].all.includes(VISITORS)); assert.match(play.heard[1].all, /There is no such tool/)
   // the museum has no key itself: its owner's word was for no company that can be known
-  assert.equal((await ask('DELETE', `${M}/services/anthropic`, me)).status, 200); assert.match((await use(a, 'agent')).withheld!, /the museum has no key now/); clear(); await run(a); assert.ok(!play.heard[0].tools.includes('visitor_comments'))
-  assert.equal((await ask('PUT', `${M}/services/anthropic`, me, { key: MUSEUMS })).status, 200); assert.equal((await use(a, 'agent')).withheld, null)
+  assert.equal((await ask('DELETE', `${M}/services/anthropic`, me)).status, 200); assert.match((await useOf(a, 'agent')).withheld!, /the museum has no key now/); clear(); await run(a); assert.ok(!play.heard[0].tools.includes('visitor_comments'))
+  assert.equal((await ask('PUT', `${M}/services/anthropic`, me, { key: MUSEUMS })).status, 200); assert.equal((await useOf(a, 'agent')).withheld, null)
 })
 
 test('a conversation that has read them goes on with another company without them, and without what was answered from them', async () => {
@@ -75,6 +75,6 @@ test('a recording and a sound: with their own key, without the museum’s money;
   const r = await listen(a); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(play.spoken.map((x) => x.key), [OWN]); assert.equal(await paid(), was); assert.ok((await mine(a)).money.spent > own)
   const s = await ask('POST', `${M}/effects`, a, { text: 'A hammer on brass', seconds: 6, most: 5 }); assert.equal(s.status, 201, JSON.stringify(s.body)); assert.equal(play.spoken.at(-1)!.key, OWN); assert.equal(await paid(), was)
   assert.equal((await listen(g)).status, 200); assert.equal(play.spoken.at(-1)!.key, MUSEUM, 'who has none of that company goes with the museum’s'); assert.ok(await paid() > was); clear()
-  assert.equal((await ask('DELETE', `${M}/services/elevenlabs`, me)).status, 200); const shut = await listen(a); assert.deepEqual([shut.status, shut.body.error], [409, 'not_allowed']); assert.match(shut.body.message, /not sent to ElevenLabs/); assert.match((await offer(a)).why, /not sent to ElevenLabs/); assert.match((await use(a, 'listen')).withheld!, /ElevenLabs/); assert.equal(play.spoken.length, 0)
+  assert.equal((await ask('DELETE', `${M}/services/elevenlabs`, me)).status, 200); const shut = await listen(a); assert.deepEqual([shut.status, shut.body.error], [409, 'not_allowed']); assert.match(shut.body.message, /not sent to ElevenLabs/); assert.match((await offer(a)).why, /not sent to ElevenLabs/); assert.match((await useOf(a, 'listen')).withheld!, /ElevenLabs/); assert.equal(play.spoken.length, 0)
   assert.equal(itemOf(await mine(a), 'elevenlabs').key!.last4, '4321')
 })
