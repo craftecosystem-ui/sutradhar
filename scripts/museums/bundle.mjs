@@ -15,7 +15,7 @@ import { dirname, join, relative } from 'node:path'
 const LIFTED = {
   'src/admin/pages/content/ItemEditor.tsx': { names: ['validate', 'refWarnings'], head: "import { getPath, surfaceRange, surfaceWarning, type FieldDef } from '../../fields'\nimport { isBlank } from './model'\ntype ContentRefs = { exists(target: string, id: string): boolean | null }\n" },
 }
-const OPENED = { 'src/museum/content/content.ts': ['placeable', 'bundledWins', 'RETIRED_IDS'] }
+const OPENED = { 'src/museum/content/content.ts': ['placeable', 'bundledWins', 'RETIRED_IDS'], 'src/museum/content/giveWay.ts': ['OLD_PLACES'] }
 
 /** `words`: also the words of the other languages, which the museum fetches only when a visitor asks; but not the labels of its works. */
 export function museumPlugin(root, inputs, words = false) {

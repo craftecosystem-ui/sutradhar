@@ -8,7 +8,7 @@ import type { ContentType, Item } from '@/shared/manifest'
 import type { Json } from '@/shared/types'
 import type { Q } from '../db'
 import { same } from './paths'
-import { oldWords, ownRecords, type MuseumInfo } from './registry'
+import { oldPlaces, oldWords, ownRecords, type MuseumInfo, type OldPlace } from './registry'
 import type { Stored } from './stores'
 
 export interface Texts { title: string; subtitle: string; intro: string }
@@ -74,12 +74,20 @@ export function giveWay(saved: Fields, own: Fields | undefined, old: ReadonlySet
   }
   return out
 }
-/** The rows as visitors read them, where the museum has sentences it says no more: works, makers and the stops of the tour. */
+/** A saved place that is, to the last digit, where the code once hung the thing gives way to the build's own (placeGivesWay there). Any other was chosen and stays. */
+export function placeGivesWay(saved: Fields, own: Fields | undefined, old: OldPlace | undefined): Fields {
+  const p = saved.placement
+  return old && own?.placement && isItem(p) && p.surface === old.surface && p.at === old.at ? { ...saved, placement: own.placement } : saved
+}
+/** The rows as visitors read them, where the museum has sentences it says no more, or has moved a thing: works, makers and the stops of the tour. */
 function plain(m: MuseumInfo, t: ContentType, rows: Stored[]): Stored[] {
-  const old = m.from === 'file' ? oldWords(m) : null, tour = t.store.table === 'exhibitions' && t.store.column === 'tour'
-  if (!old || !(tour || t.store.table === 'artisans' || (t.store.table === 'content_items' && t.many))) return rows
+  const old = m.from === 'file' ? oldWords(m) : null, places = m.from === 'file' ? oldPlaces(m) : null, tour = t.store.table === 'exhibitions' && t.store.column === 'tour'
+  if (!(old || places) || !(tour || t.store.table === 'artisans' || (t.store.table === 'content_items' && t.many))) return rows
   const own = new Map((ownRecords(m)?.[t.id] ?? []).map((r) => [r.id, r]))
-  return rows.map((r) => (r.item ? { ...r, item: { ...giveWay(r.item as Fields, own.get(r.id) as Fields | undefined, old, tour), id: r.id } as Item } : r))
+  return rows.map((r) => {
+    const mine = own.get(r.id) as Fields | undefined
+    return r.item ? { ...r, item: { ...placeGivesWay(giveWay(r.item as Fields, mine, old ?? new Set(), tour), mine, places?.[r.id]), id: r.id } as Item } : r
+  })
 }
 
 /** The rows of a type with what the build brings: in place of a seed nobody has touched, under what a curator changed, and where there is no row. */
