@@ -207,9 +207,11 @@ export async function show(q: Q, museum: string, person: string): Promise<Servic
     const d = decide(use, rows.get(use), k), ok = typeof d !== 'string', mine = decideMine(use, rows.get(use), d, my), by = mine ?? d
     // each voice is of one company, whoever pays: it is said to be mine only if all of them are
     const spoken = use === 'guide' ? Object.values(rows.get(use)?.voices ?? {}).map((v) => paysAt(v.service)).filter((x) => x !== null) : []
+    // a voice may be chosen with a key of one's own (keyToLook); which company does other work is chosen among the museum's alone
+    const offered = (s: Service) => k.own.has(s) || k.all.has(s) || (use === 'guide' && my.has(s))
     return {
       use, name: USES[use].name, usable: typeof by !== 'string', why: typeof by === 'string' ? by : null, service: ok ? d.service : null, model: ok ? d.model : null, chosen: ok && d.chosen, voices: rows.get(use)?.voices ?? {}, allowed: USES[use].asks ? rows.get(use)?.allowed === true : null,
-      offers: IDS.filter((s) => SERVICES[s].uses[use]?.length && (k.own.has(s) || k.all.has(s))).map((s) => ({ service: s, name: SERVICES[s].name, models: SERVICES[s].uses[use]!.map((m) => model(s, m)) })),
+      offers: IDS.filter((s) => SERVICES[s].uses[use]?.length && offered(s)).map((s) => ({ service: s, name: SERVICES[s].name, models: SERVICES[s].uses[use]!.map((m) => model(s, m)) })),
       pays: spoken.find((x) => x !== 'me') ?? spoken[0] ?? (typeof by === 'string' ? null : paysAt(by.service)), withheld: mine?.withheld ?? null,
     }
   })

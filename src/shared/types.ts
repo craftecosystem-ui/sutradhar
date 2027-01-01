@@ -799,7 +799,7 @@ export interface UseState {
   allowed: boolean | null
   /**
    * Whose key pays when I start this: mine, the museum's, the one for all museums. null: nobody's, it is not usable. `usable` and `why` too are for whoever asks;
-   * `service`, `model`, `chosen`, `offers` and `allowed` are the museum's, whoever asks. The guide may have voices of two companies: 'me' only if mine pays for all of them; the estimate says it for each.
+   * `service`, `model`, `chosen`, `offers` and `allowed` are the museum's, whoever asks; only for `guide` does `offers` also hold the companies of my own keys, since I may choose voices with them. The guide may have voices of two companies: 'me' only if mine pays for all of them; the estimate says it for each.
    */
   pays: 'me' | 'museum' | 'all' | null
   /** What makers and visitors said is not sent, because my own key leads to another company than the one the owner allowed: a sentence. null: nothing is withheld for that reason. */
