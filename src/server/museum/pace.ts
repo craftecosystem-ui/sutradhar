@@ -51,6 +51,8 @@ export async function slowerRooms(q: Q, m: MuseumInfo): Promise<Problem[]> {
 const MANY = 20, TIMES = 3
 /** Two notices every browser gives by itself when a page is laid out anew: nothing is broken, nobody sees anything. Whole messages only, so that nothing else hides behind them. */
 export const NOTICE = '^(uncaught )?(error: )?ResizeObserver loop (completed with undelivered notifications|limit exceeded)\\.?$'
+/** Our own test browser, which walks through the live museums: it says so itself, and is no visitor. */
+export const OURS = '%HeadlessChrome%'
 /** What a message means, in plain words, and what to do. A visitor's page sent the message, and anybody can: it is sorted here, and never quoted, stored or sent on. */
 const SORTS: [string, RegExp, string, string][] = [
   ['picture', /webgl|context ?lost|gpu|shader/i, 'the browser lost its 3D picture', 'look on which devices it happened, and walk through the museum on one like them'],
@@ -67,7 +69,7 @@ const KEPT_ALIKE = 50, VISIT = 30 * 60_000, READ = 5000
 export interface Fault { id: string; words: string; next: string; times: number; visits: number; more: boolean }
 /** The fault seen most often in the last day. No visit is written down with a fault: those of the same kind of device within half an hour of each other count as one. */
 export async function mostly(q: Q, m: string): Promise<Fault | null> {
-  const rows = await q.query<{ fingerprint: string; kind: string; message: string; device: string; created_at: number | string }>("SELECT fingerprint, kind, message, concat_ws('|', ua, gpu, tier) AS device, created_at FROM client_errors WHERE site = $1 AND created_at >= $2 AND message !~* $3 ORDER BY created_at DESC LIMIT $4", [m, Date.now() - DAY, NOTICE, READ])
+  const rows = await q.query<{ fingerprint: string; kind: string; message: string; device: string; created_at: number | string }>("SELECT fingerprint, kind, message, concat_ws('|', ua, gpu, tier) AS device, created_at FROM client_errors WHERE site = $1 AND created_at >= $2 AND message !~* $3 AND (ua IS NULL OR ua NOT LIKE $5) ORDER BY created_at DESC LIMIT $4", [m, Date.now() - DAY, NOTICE, READ, OURS])
   const by = new Map<string, Fault & { last: Map<string, number>; alike: Map<string, number> }>()
   for (const r of rows.reverse()) {
     const [id, words, next] = sortOf(r.kind, r.message), at = Number(r.created_at), f = by.get(id) ?? { id, words, next, times: 0, visits: 0, more: false, last: new Map(), alike: new Map() }, n = (f.alike.get(r.fingerprint) ?? 0) + 1
@@ -79,7 +81,7 @@ export async function mostly(q: Q, m: string): Promise<Fault | null> {
 }
 /** Faults the museum's own pages reported from visitors' browsers: in the last day, and on a day of the week before. */
 export async function faultsOf(q: Q, m: string): Promise<{ day: number; usual: number }> {
-  const at = Date.now(), r = (await q.one<{ day: number | string; week: number | string }>('SELECT count(*) FILTER (WHERE created_at >= $2) AS day, count(*) FILTER (WHERE created_at < $2) AS week FROM client_errors WHERE site = $1 AND created_at >= $3 AND message !~* $4', [m, at - DAY, at - 8 * DAY, NOTICE]))!
+  const at = Date.now(), r = (await q.one<{ day: number | string; week: number | string }>('SELECT count(*) FILTER (WHERE created_at >= $2) AS day, count(*) FILTER (WHERE created_at < $2) AS week FROM client_errors WHERE site = $1 AND created_at >= $3 AND message !~* $4 AND (ua IS NULL OR ua NOT LIKE $5)', [m, at - DAY, at - 8 * DAY, NOTICE, OURS]))!
   return { day: Number(r.day), usual: Number(r.week) / 7 }
 }
 /** For the scheduler: a museum that became slow or breaks at its visitors stands in its log, and so in the e-mails; the same at most once a week. */

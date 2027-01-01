@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import type { Db } from '../../src/server/db'
+import { goOnWithRuns } from '../../src/server/agent/own'
 import { beginRoutines } from '../../src/server/museum/routines'
 import { setFiles } from '../../src/server/museum/storage'
 import type { Routine, Services, Use } from '../../src/shared/types'
@@ -58,7 +59,7 @@ test('the leave is taken back while it works with such words: it stops, and begi
 
 test('what nobody started goes with the museum’s key, also when whoever planned it has one; a person who goes on with it pays', async () => {
   const r = await ask<Routine>('POST', `${M}/routines`, a, { name: 'Weekly look', request: 'Look', when: { every: 'week', day: 1, at: '09:30' }, limit: 20 }); assert.equal(r.status, 201, JSON.stringify(r.body))
-  const own = (await mine(a)).money.spent, was = await paid(); await db.run("UPDATE sd_routines SET next = now() - interval '1 minute' WHERE id = $1", [r.body.id]); assert.equal(await beginRoutines(db), 1)
+  const own = (await mine(a)).money.spent, was = await paid(); await db.run("UPDATE sd_routines SET next = now() - interval '1 minute' WHERE id = $1", [r.body.id]); assert.equal(await beginRoutines(db), 1); assert.equal(await goOnWithRuns(db), 1, 'the scheduler takes it up')
   const { id } = (await db.one<{ id: string }>('SELECT id FROM sd_jobs WHERE own ORDER BY at DESC LIMIT 1'))!, j = await atRest(db, id); assert.equal(j.state, 'done', j.steps.join(' | ')); assert.deepEqual(play.heard.map((h) => h.key), [MUSEUMS]); assert.equal((await mine(a)).money.spent, own); assert.ok(await paid() > was); clear()
   const more = await say(a, id); assert.match(more.steps.join(' | '), /From here on it is paid with the own key/); assert.deepEqual(play.heard.map((h) => h.key), [keyOf('anthropic', 'same')]); await ask('DELETE', `${M}/routines/${r.body.id}`, me)
 })

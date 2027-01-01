@@ -92,6 +92,8 @@ test('the two notices browsers give by themselves are no faults; of real ones th
     await db.run("DELETE FROM sd_log WHERE action = 'broken'")
     await put(50, 'stone', 'ResizeObserver loop completed with undelivered notifications.'); await put(50, 'stone', 'ResizeObserver loop limit exceeded'); await put(30, 'stone', 'Uncaught Error: ResizeObserver loop limit exceeded', { at: now - 3 * 24 * 60 * MIN })
     assert.deepEqual(await faultsOf(db, 'stone'), { day: 0, usual: 0 }); assert.equal(await mostly(db, 'stone'), null); assert.equal(await tellTrouble(db), 0)
+    // our own test browser walks through the live museums too, and is no visitor
+    await put(30, 'metal', 'Could not load /models/x.glb: Failed to fetch', { ua: 'Mozilla/5.0 (Windows NT 10.0) HeadlessChrome/159.0.0.0 Safari/537.36' }); assert.deepEqual(await faultsOf(db, 'metal'), { day: 0, usual: 0 }); assert.equal(await mostly(db, 'metal'), null); assert.equal(await tellTrouble(db), 0)
     // twenty real ones beside them; what only begins like a notice is a fault
     await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl' }); await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', at: now - 50 * MIN }); await put(4, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', ua: 'b' }); await put(1, 'stone', 'WebGL context lost. SECRET', { kind: 'webgl', at: now - 5 * MIN })
     await put(6, 'stone', 'Cannot read properties of undefined (SECRET)'); assert.equal(await tellTrouble(db), 0, 'nineteen')
