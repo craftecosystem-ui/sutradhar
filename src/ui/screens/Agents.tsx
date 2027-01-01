@@ -14,7 +14,7 @@ import { takeBack } from '../lib/edits'
 import { mayTakeBack, useDrafts, useMe } from '../lib/me'
 import { recordHref, roomName, useManifest, useMuseumId } from '../lib/museum'
 import { href } from '../lib/pages'
-import { MINE, mineSaid, OWN_KEYS } from '../lib/services'
+import { MINE, mineSaid, museumHas, OWN_KEYS } from '../lib/services'
 import { refresh, useGet } from '../lib/useGet'
 import { usePages } from '../lib/usePages'
 import { Pill } from '../controls/Select'
@@ -116,7 +116,7 @@ export function Agents() {
         Agents
       </Title>
       <Held museum={museum} />
-      {plans ? <Routines museum={museum} able={!!key} onClose={() => setPlans(false)} /> : null}
+      {plans ? <Routines museum={museum} able={museumHas(key)} onClose={() => setPlans(false)} /> : null}
       <form className="line end panel" onSubmit={(e) => void start(e)}>
         <div style={{ flex: '3 1 320px' }}>
           <TextField grows label="What should be done" value={ask} maxLength={2000} placeholder="For example: shorter labels" onText={setAsk} />

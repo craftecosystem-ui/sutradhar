@@ -13,7 +13,7 @@ import { Voices } from './guide/Voices'
 import { Askers } from './agents/Askers'
 import { DayLimits } from './agents/DayLimits'
 import { KeyCards, Limit, NoSeal, Spent } from './services/Keys'
-import { byPeople, OWN_KEYS, usesShown, whoDoes, whoPays } from '../lib/services'
+import { byPeople, museumHas, OWN_KEYS, usesShown, whoDoes, whoPays } from '../lib/services'
 import { know, useGet } from '../lib/useGet'
 import { when } from '../lib/when'
 
@@ -93,7 +93,7 @@ export function Services({ museum }: { museum: string | null }) {
                   ))}
                 </div>
               ) : null}
-              {museum && s.uses.some((u) => u.use === 'agent' && u.usable) ? <><DayLimits museum={museum} />{owner ? <Askers museum={museum} /> : null}</> : null}
+              {museum && s.uses.some((u) => u.use === 'agent' && museumHas(u)) ? <><DayLimits museum={museum} />{owner ? <Askers museum={museum} /> : null}</> : null}
               {limit ? <Limit now={s.money.limit} onClose={() => setLimit(false)} onSave={async (n) => { await put('PUT', museum ? ['money'] : ['services', 'money'], { limit: n }); toast('Saved.') }} /> : null}
             </>
           )

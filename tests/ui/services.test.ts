@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MyService, MyServices, UseState } from '../../src/shared/types'
-import { asKnown, byPeople, forWhat, hasMoney, mineSaid, OWN_KEYS, usesShown, whoDoes, whoPays } from '../../src/ui/lib/services'
+import { asKnown, byPeople, forWhat, hasMoney, mayMake, mineSaid, museumHas, OWN_KEYS, usesShown, whoDoes, whoPays } from '../../src/ui/lib/services'
 import { KeyCards, Spent } from '../../src/ui/screens/services/Keys'
 
 const company = (id: MyService['id'], name: string, more: Partial<MyService> = {}): MyService => ({ id, name, usable: true, why: null, uses: ['translate'], sends: `Sent to ${name}.`, looks: 'one long word', from: 'https://example.org/keys', key: null, ...more })
@@ -38,6 +38,25 @@ test('with my own key no company is named as the one in use', () => {
 test('what only my own key can do is shown too', () => {
   const l = [use(), use({ use: 'guide', offers: [], pays: 'me' }), use({ use: 'sounds', offers: [], pays: null }), use({ use: 'listen', offers: [], pays: null, allowed: true })]
   assert.deepEqual(usesShown(l).map((u) => u.use), ['translate', 'guide', 'listen'])
+})
+test('a translator needs an owner’s yes for the museum’s money, and none for their own', () => {
+  assert.equal(mayMake(use(), true, false), 'ask')
+  assert.equal(mayMake(use(), true, true), 'go')
+  assert.equal(mayMake(use({ pays: 'me' }), true, false), 'go')
+  assert.equal(mayMake(use(), false, false), 'go')
+  // a key of their own, but for something else
+  assert.equal(mayMake(use({ usable: false, pays: null, why: 'Your key is for another company.' }), true, true), 'why')
+  assert.equal(mayMake(use({ usable: false, pays: null, why: 'There is no key.' }), false, true), 'none')
+})
+test('my own key does not make the museum one that has an agent', () => {
+  assert.equal(museumHas(use()), true)
+  assert.equal(museumHas(use({ pays: 'me' })), true)
+  assert.equal(museumHas(use({ pays: 'me', offers: [] })), false)
+  assert.equal(museumHas(use({ usable: false, pays: null })), false)
+  assert.equal(museumHas(undefined), false)
+})
+test('where a screen says that there is no key yet, it names one’s own too', () => {
+  for (const [f, says] of [['screens/guide/Make', 'the museum’s or one of your own'], ['shell/AgentPanel', 'the museum’s or one of your own'], ['screens/Services', 'one of your own is enough'], ['screens/agents/Askers', 'a key of their own']]) assert.ok(fs.readFileSync(`src/ui/${f}.tsx`, 'utf8').includes(says), f)
 })
 test('what people paid themselves is one sum, and is not there without one', () => {
   assert.equal(byPeople({ byPeople: 1234.5 }), 'Paid by people with their own keys: ₹1,234.5')

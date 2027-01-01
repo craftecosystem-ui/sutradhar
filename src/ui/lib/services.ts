@@ -47,3 +47,13 @@ export function mineSaid(m: MyServices['money'] | undefined): string {
   if (!m) return 'It is paid with your own key.'
   return m.limit === null ? 'It would be paid with your own key, and begins only once you have set a limit for the month.' : `It begins at once, and is paid with your own key: ${rupees(m.spent)} this month of ${rupees(m.limit)}.`
 }
+/** The museum itself can have it done: what begins without a person, and what an owner allows others, is about that, not about my own key. */
+export const museumHas = (u: Pick<UseState, 'usable' | 'pays' | 'offers'> | undefined) => !!u?.usable && (u.pays !== 'me' || u.offers.length > 0)
+/**
+ * Whether I can have it made. "ask": an owner has not allowed this translator, and it would be the museum's money. "why": a translator for whom this one
+ * use does not work, say because their own key is for another: the server's reason is the exact one. "none": nobody's key does it yet.
+ */
+export function mayMake(u: Pick<UseState, 'usable' | 'pays' | 'why'>, translator: boolean, allowed: boolean): 'go' | 'ask' | 'why' | 'none' {
+  if (u.usable) return translator && u.pays !== 'me' && !allowed ? 'ask' : 'go'
+  return translator && allowed && u.why ? 'why' : 'none'
+}

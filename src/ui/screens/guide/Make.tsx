@@ -12,6 +12,7 @@ import { useToast } from '../../controls/Toast'
 import { api, path, words } from '../../lib/api'
 import { may, useMe } from '../../lib/me'
 import { href } from '../../lib/pages'
+import { mayMake } from '../../lib/services'
 import { hasWords, worded } from '../../lib/translate'
 import { refresh, useGet } from '../../lib/useGet'
 import { count } from '../../lib/when'
@@ -32,11 +33,12 @@ export function MakeButton({ museum, kind, onClick, children, quiet, brief, told
   // translations are kept beside the museum until they are published, so they may wait even where nothing can be published yet
   if (!use || (kind === 'guide' ? held || !may(me, museum, 'works') : kind === 'describe' ? !may(me, museum, 'works') : !may(me, museum, 'words') && !may(me, museum, 'works'))) return null
   // the museum pays for it: whom no owner has allowed is told who can; who pays with a key of their own needs nobody's yes
-  if (use.usable && use.pays !== 'me' && me.access[museum]?.role === 'translator' && !asks?.may) return asks && !brief ? <p className="s wrap" style={{ order: 1, flex: '1 0 100%' }}><b>{children}:</b> {asks.why}</p> : null
+  const can = mayMake(use, me.access[museum]?.role === 'translator', !!asks?.may)
+  if (can === 'ask') return asks && !brief ? <p className="s wrap" style={{ order: 1, flex: '1 0 100%' }}><b>{children}:</b> {asks.why}</p> : null
   if (told) return null
-  if (use.usable && (kind !== 'guide' || Object.keys(use.voices).length)) return <button type="button" className={'btn' + (small ? ' small' : '')} onClick={onClick}><Icon name={kind === 'guide' ? 'sound' : kind === 'describe' ? 'picture' : 'languages'} size={18} />{children}</button>
+  if (can === 'go' && (kind !== 'guide' || Object.keys(use.voices).length)) return <button type="button" className={'btn' + (small ? ' small' : '')} onClick={onClick}><Icon name={kind === 'guide' ? 'sound' : kind === 'describe' ? 'picture' : 'languages'} size={18} />{children}</button>
   if (quiet) return null
-  return <p className="s">{SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
+  return <p className="s">{can === 'why' ? use.why : SAYS[kind].none} <Link className="btn small" href={href(museum, 'connections')}>{SAYS[kind].way}</Link></p>
 }
 export function Make({ museum, m, kind, records: all, pick, begin = [], head, at, onClose }: { museum: string; m: Manifest; kind: Kind; /** null: they are still being read. */ records: RecordRef[] | null; /** Which of them it is about, for the languages that are ticked. Absent: all. */ pick?: (langs: string[], again: boolean) => RecordRef[]; /** Languages that are ticked at first. */ begin?: string[]; /** What is asked before the languages. */ head?: ReactNode | ((langs: string[], again: boolean) => ReactNode); /** Only the text at this place. */ at?: string; onClose: () => void }) {
   const toast = useToast(), says = SAYS[kind], tongues = kind !== 'describe'
